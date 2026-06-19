@@ -3,9 +3,10 @@ package email_test
 import (
 	"testing"
 
-	"github.com/ralvarezdev/email"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/ralvarezdev/email"
 )
 
 func TestNewAddress(t *testing.T) {
@@ -60,10 +61,10 @@ func TestMessageValidate(t *testing.T) {
 	to, _ := email.NewAddress("recv@example.com", "")
 
 	tests := []struct {
+		target  error
 		name    string
 		msg     email.Message
 		wantErr bool
-		target  error
 	}{
 		{
 			name: "valid text only",

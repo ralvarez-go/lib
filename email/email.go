@@ -47,14 +47,14 @@ func (a Address) IsZero() bool {
 // At least one of HTML or Text must be non-empty, and To must contain at least one Address.
 // Text is used as a plaintext fallback when HTML is also set.
 type Message struct {
+	ReplyTo *Address
 	From    Address
-	To      []Address
-	CC      []Address   // optional; adapters that do not support CC may ignore it
-	BCC     []Address   // optional; adapters that do not support BCC may ignore it
-	ReplyTo *Address    // nil omits the Reply-To header
 	Subject string
-	HTML    string // optional when Text is set; used as the text/html part
-	Text    string // optional when HTML is set; used as the text/plain part
+	HTML    string
+	Text    string
+	To      []Address
+	CC      []Address
+	BCC     []Address
 }
 
 // Validate checks that msg satisfies the minimum requirements for delivery.

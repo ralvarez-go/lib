@@ -5,10 +5,11 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/ralvarezdev/email"
-	"github.com/ralvarezdev/email/memory"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/ralvarezdev/email"
+	"github.com/ralvarezdev/email/memory"
 )
 
 func TestMailer_Send_CapturesMessage(t *testing.T) {

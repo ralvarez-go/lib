@@ -8,8 +8,9 @@ import (
 	"fmt"
 	"net/textproto"
 
-	email "github.com/ralvarezdev/email"
 	gomail "gopkg.in/gomail.v2"
+
+	email "github.com/ralvarezdev/email"
 )
 
 const (
@@ -29,21 +30,18 @@ const (
 
 // Config holds the SMTP connection parameters.
 type Config struct {
-	Host     string        // SMTP server hostname
-	Port     int           // 587 for STARTTLS, 465 for implicit TLS
-	Username string        // SMTP authentication username
-	Password string        // SMTP authentication password
-	From     email.Address // default sender when Message.From is zero
+	From     email.Address
+	Host     string
+	Username string
+	Password string
+	Port     int
 }
 
 // SendError wraps an SMTP transmission error and indicates whether it is permanent.
 // Permanent errors (SMTP 5xx) should not be retried; transient errors (4xx) may be.
 type SendError struct {
-	// Permanent reports whether the server rejected the message with a 5xx code.
-	// A false value indicates a transient 4xx failure that may succeed on retry.
+	Err       error
 	Permanent bool
-	// Err is the underlying error returned by the SMTP server.
-	Err error
 }
 
 // Error implements the error interface.
@@ -54,11 +52,11 @@ func (e *SendError) Unwrap() error { return e.Err }
 
 // Mailer delivers messages via SMTP. Construct with NewMailer.
 type Mailer struct {
-	cfg    Config
 	dialer *gomail.Dialer
+	cfg    Config
 }
 
-// NewMailer constructs a Mailer from cfg. The dialer is initialised but no
+// NewMailer constructs a Mailer from cfg. The dialer is initialized but no
 // connection is opened until Send is called.
 func NewMailer(cfg Config) *Mailer {
 	d := gomail.NewDialer(cfg.Host, cfg.Port, cfg.Username, cfg.Password)

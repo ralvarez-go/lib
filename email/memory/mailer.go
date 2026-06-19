@@ -11,8 +11,8 @@ import (
 
 // Mailer captures every sent Message for assertion in tests. It satisfies email.Mailer.
 type Mailer struct {
-	mu   sync.Mutex
 	sent []email.Message
+	mu   sync.Mutex
 }
 
 // NewMailer constructs an empty Mailer ready for use.
