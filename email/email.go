@@ -1,0 +1,76 @@
+// Package email delivers email messages. It provides the Mailer interface,
+// the Message payload, and the Address value object shared by all adapters.
+// It has no external dependencies — only adapters may import third-party libs.
+package email
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/mail"
+)
+
+var (
+	// ErrNoRecipients is returned by Validate when Message.To is empty.
+	ErrNoRecipients = errors.New("email: To must contain at least one address")
+	// ErrNoBody is returned by Validate when both Message.HTML and Message.Text are empty.
+	ErrNoBody = errors.New("email: at least one of HTML or Text must be non-empty")
+)
+
+// Address is a validated email address. Construct with NewAddress; never use
+// a raw string where Address is expected.
+type Address struct {
+	name  string
+	email string
+}
+
+// NewAddress returns a validated Address or an error if addr is malformed.
+func NewAddress(addr, name string) (Address, error) {
+	if _, err := mail.ParseAddress(addr); err != nil {
+		return Address{}, fmt.Errorf("invalid email address %q: %w", addr, err)
+	}
+	return Address{name: name, email: addr}, nil
+}
+
+// String returns the RFC 5322 formatted address ("Name <email>" or "email").
+func (a Address) String() string {
+	ma := mail.Address{Name: a.name, Address: a.email}
+	return ma.String()
+}
+
+// IsZero reports whether a is the zero value (unconstructed).
+func (a Address) IsZero() bool {
+	return a.email == ""
+}
+
+// Message is the complete payload passed to Mailer.Send.
+// At least one of HTML or Text must be non-empty, and To must contain at least one Address.
+// Text is used as a plaintext fallback when HTML is also set.
+type Message struct {
+	From    Address
+	To      []Address
+	CC      []Address   // optional; adapters that do not support CC may ignore it
+	BCC     []Address   // optional; adapters that do not support BCC may ignore it
+	ReplyTo *Address    // nil omits the Reply-To header
+	Subject string
+	HTML    string // optional when Text is set; used as the text/html part
+	Text    string // optional when HTML is set; used as the text/plain part
+}
+
+// Validate checks that msg satisfies the minimum requirements for delivery.
+// It returns ErrNoRecipients and/or ErrNoBody as appropriate, joined via errors.Join.
+func (m Message) Validate() error {
+	var errs []error
+	if len(m.To) == 0 {
+		errs = append(errs, ErrNoRecipients)
+	}
+	if m.HTML == "" && m.Text == "" {
+		errs = append(errs, ErrNoBody)
+	}
+	return errors.Join(errs...)
+}
+
+// Mailer delivers email messages.
+type Mailer interface {
+	Send(ctx context.Context, msg Message) error
+}
