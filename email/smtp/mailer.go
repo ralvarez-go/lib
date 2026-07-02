@@ -44,17 +44,17 @@ type SendError struct {
 	Permanent bool
 }
 
-// Error implements the error interface.
-func (e *SendError) Error() string { return fmt.Sprintf("smtp: send failed: %v", e.Err) }
-
-// Unwrap returns the underlying SMTP error for use with errors.Is and errors.As.
-func (e *SendError) Unwrap() error { return e.Err }
-
 // Mailer delivers messages via SMTP. Construct with NewMailer.
 type Mailer struct {
 	dialer *gomail.Dialer
 	cfg    Config
 }
+
+// Error implements the error interface.
+func (e *SendError) Error() string { return fmt.Sprintf("smtp: send failed: %v", e.Err) }
+
+// Unwrap returns the underlying SMTP error for use with errors.Is and errors.As.
+func (e *SendError) Unwrap() error { return e.Err }
 
 // NewMailer constructs a Mailer from cfg. The dialer is initialized but no
 // connection is opened until Send is called.

@@ -17,11 +17,30 @@ var (
 	ErrNoBody = errors.New("email: at least one of HTML or Text must be non-empty")
 )
 
+// Mailer delivers email messages.
+type Mailer interface {
+	Send(ctx context.Context, msg Message) error
+}
+
 // Address is a validated email address. Construct with NewAddress; never use
 // a raw string where Address is expected.
 type Address struct {
 	name  string
 	email string
+}
+
+// Message is the complete payload passed to Mailer.Send.
+// At least one of HTML or Text must be non-empty, and To must contain at least one Address.
+// Text is used as a plaintext fallback when HTML is also set.
+type Message struct {
+	ReplyTo *Address
+	From    Address
+	Subject string
+	HTML    string
+	Text    string
+	To      []Address
+	CC      []Address
+	BCC     []Address
 }
 
 // NewAddress returns a validated Address or an error if addr is malformed.
@@ -43,20 +62,6 @@ func (a Address) IsZero() bool {
 	return a.email == ""
 }
 
-// Message is the complete payload passed to Mailer.Send.
-// At least one of HTML or Text must be non-empty, and To must contain at least one Address.
-// Text is used as a plaintext fallback when HTML is also set.
-type Message struct {
-	ReplyTo *Address
-	From    Address
-	Subject string
-	HTML    string
-	Text    string
-	To      []Address
-	CC      []Address
-	BCC     []Address
-}
-
 // Validate checks that msg satisfies the minimum requirements for delivery.
 // It returns ErrNoRecipients and/or ErrNoBody as appropriate, joined via errors.Join.
 func (m Message) Validate() error {
@@ -68,9 +73,4 @@ func (m Message) Validate() error {
 		errs = append(errs, ErrNoBody)
 	}
 	return errors.Join(errs...)
-}
-
-// Mailer delivers email messages.
-type Mailer interface {
-	Send(ctx context.Context, msg Message) error
 }

@@ -9,6 +9,21 @@ import (
 	"github.com/ralvarezdev/email"
 )
 
+var (
+	addrFoo   = "foo@example.com"
+	addrBare  = "bare@example.com"
+	addrX     = "x@example.com"
+	addrSendlr = "sender@example.com"
+	addrRecv  = "recv@example.com"
+)
+
+func mustAddr(t *testing.T, addr, name string) email.Address {
+	t.Helper()
+	a, err := email.NewAddress(addr, name)
+	require.NoError(t, err)
+	return a
+}
+
 func TestNewAddress(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -16,8 +31,8 @@ func TestNewAddress(t *testing.T) {
 		dispName string
 		wantErr  bool
 	}{
-		{"valid bare email", "foo@example.com", "", false},
-		{"valid with display name", "foo@example.com", "Foo Bar", false},
+		{"valid bare email", addrFoo, "", false},
+		{"valid with display name", addrFoo, "Foo Bar", false},
 		{"empty string", "", "", true},
 		{"missing @", "notanemail", "", true},
 		{"missing domain", "foo@", "", true},
@@ -38,12 +53,10 @@ func TestNewAddress(t *testing.T) {
 }
 
 func TestAddressString(t *testing.T) {
-	a, err := email.NewAddress("foo@example.com", "Foo Bar")
-	require.NoError(t, err)
+	a := mustAddr(t, addrFoo, "Foo Bar")
 	assert.Equal(t, `"Foo Bar" <foo@example.com>`, a.String())
 
-	b, err := email.NewAddress("bare@example.com", "")
-	require.NoError(t, err)
+	b := mustAddr(t, addrBare, "")
 	assert.Equal(t, "<bare@example.com>", b.String())
 }
 
@@ -51,14 +64,13 @@ func TestAddressIsZero(t *testing.T) {
 	var zero email.Address
 	assert.True(t, zero.IsZero())
 
-	a, err := email.NewAddress("x@example.com", "")
-	require.NoError(t, err)
+	a := mustAddr(t, addrX, "")
 	assert.False(t, a.IsZero())
 }
 
 func TestMessageValidate(t *testing.T) {
-	from, _ := email.NewAddress("sender@example.com", "")
-	to, _ := email.NewAddress("recv@example.com", "")
+	from := mustAddr(t, addrSendlr, "")
+	to := mustAddr(t, addrRecv, "")
 
 	tests := []struct {
 		target  error
