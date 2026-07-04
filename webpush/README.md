@@ -21,7 +21,7 @@ identity"); the same reasoning applies here.
 |---|---|
 | `webpush` (root) | `Sender`/`SubscriptionStore` ports, `Subscription`/`Notification` types — no third-party imports |
 | `vapid/` | adapter: `Sender` via `github.com/SherClockHolmes/webpush-go`, authenticated with a VAPID keypair |
-| `postgres/` | adapter: `SubscriptionStore` via `pgx` |
+| `postgres/` | adapter: `SubscriptionStore` via sqlc-generated code (`postgres/db/`) over `pgx` — same pattern as `identity/auth/postgres` |
 
 ## Quick start
 
@@ -56,8 +56,10 @@ and mail them."
 
 ## Postgres schema
 
-`postgres.Store` expects a table matching (see the package doc comment for
-the exact DDL):
+[`schema.sql`](schema.sql) is the source of truth for `sqlc generate`
+(config in [`sqlc.yaml`](sqlc.yaml); queries in `postgres/queries/`,
+generated code in `postgres/db/` — do not edit that directory by hand, run
+`sqlc generate` after changing a query or `schema.sql`):
 
 ```sql
 CREATE TABLE push_subscriptions (
@@ -71,8 +73,9 @@ CREATE TABLE push_subscriptions (
 CREATE INDEX push_subscriptions_user_idx ON push_subscriptions (user_id);
 ```
 
-No migration tooling ships in this module — add this table via whatever
-migration system the consuming app already uses.
+No migration tooling ships in this module — apply this DDL via whatever
+migration system the consuming app already uses, and keep it in sync with
+`schema.sql` by hand.
 
 ## Guide
 

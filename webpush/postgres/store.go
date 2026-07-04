@@ -1,16 +1,8 @@
-// Package postgres implements webpush.SubscriptionStore using pgx.
-//
-// Expects a table matching:
-//
-//	CREATE TABLE push_subscriptions (
-//	    id         uuid        PRIMARY KEY,
-//	    user_id    uuid        NOT NULL,
-//	    endpoint   text        NOT NULL UNIQUE,
-//	    auth       text        NOT NULL,
-//	    p256dh     text        NOT NULL,
-//	    created_at timestamptz NOT NULL DEFAULT now()
-//	);
-//	CREATE INDEX push_subscriptions_user_idx ON push_subscriptions (user_id);
+// Package postgres implements webpush.SubscriptionStore backed by
+// PostgreSQL. SQL is executed via sqlc-generated code in the db/
+// subdirectory; schema.sql at the module root is the source of truth for
+// codegen — apply that DDL via whatever migration system the consuming app
+// already uses.
 package postgres
 
 import (
@@ -21,16 +13,17 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/ralvarezdev/webpush"
+	db "github.com/ralvarezdev/webpush/postgres/db"
 )
 
 // Store implements webpush.SubscriptionStore backed by PostgreSQL.
 type Store struct {
-	pool *pgxpool.Pool
+	q *db.Queries
 }
 
 // NewStore constructs a Store.
 func NewStore(pool *pgxpool.Pool) *Store {
-	return &Store{pool: pool}
+	return &Store{q: db.New(pool)}
 }
 
 // Save implements webpush.SubscriptionStore. Assigns a fresh UUID v7 on
@@ -42,11 +35,13 @@ func (s *Store) Save(ctx context.Context, sub webpush.Subscription) error {
 		return fmt.Errorf("postgres: generate subscription id: %w", err)
 	}
 
-	const q = `
-		INSERT INTO push_subscriptions (id, user_id, endpoint, auth, p256dh)
-		VALUES ($1, $2, $3, $4, $5)
-		ON CONFLICT (endpoint) DO UPDATE SET auth = EXCLUDED.auth, p256dh = EXCLUDED.p256dh`
-	if _, err := s.pool.Exec(ctx, q, id.String(), sub.UserID, sub.Endpoint, sub.Auth, sub.P256dh); err != nil {
+	if err := s.q.SaveSubscription(ctx, db.SaveSubscriptionParams{
+		ID:       id.String(),
+		UserID:   sub.UserID,
+		Endpoint: sub.Endpoint,
+		Auth:     sub.Auth,
+		P256dh:   sub.P256dh,
+	}); err != nil {
 		return fmt.Errorf("postgres: save subscription: %w", err)
 	}
 	return nil
@@ -54,35 +49,27 @@ func (s *Store) Save(ctx context.Context, sub webpush.Subscription) error {
 
 // FindByUserID implements webpush.SubscriptionStore.
 func (s *Store) FindByUserID(ctx context.Context, userID string) ([]webpush.Subscription, error) {
-	const q = `
-		SELECT id, user_id, endpoint, auth, p256dh, created_at
-		  FROM push_subscriptions
-		 WHERE user_id = $1
-		 ORDER BY created_at`
-	rows, err := s.pool.Query(ctx, q, userID)
+	rows, err := s.q.FindSubscriptionsByUserID(ctx, userID)
 	if err != nil {
 		return nil, fmt.Errorf("postgres: find subscriptions: %w", err)
 	}
-	defer rows.Close()
-
-	var subs []webpush.Subscription
-	for rows.Next() {
-		var sub webpush.Subscription
-		if err := rows.Scan(&sub.ID, &sub.UserID, &sub.Endpoint, &sub.Auth, &sub.P256dh, &sub.CreatedAt); err != nil {
-			return nil, fmt.Errorf("postgres: scan subscription: %w", err)
+	subs := make([]webpush.Subscription, len(rows))
+	for i, r := range rows {
+		subs[i] = webpush.Subscription{
+			ID:        r.ID,
+			UserID:    r.UserID,
+			Endpoint:  r.Endpoint,
+			Auth:      r.Auth,
+			P256dh:    r.P256dh,
+			CreatedAt: r.CreatedAt.Time,
 		}
-		subs = append(subs, sub)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("postgres: find subscriptions: %w", err)
 	}
 	return subs, nil
 }
 
 // DeleteByEndpoint implements webpush.SubscriptionStore.
 func (s *Store) DeleteByEndpoint(ctx context.Context, endpoint string) error {
-	const q = `DELETE FROM push_subscriptions WHERE endpoint = $1`
-	if _, err := s.pool.Exec(ctx, q, endpoint); err != nil {
+	if err := s.q.DeleteSubscriptionByEndpoint(ctx, endpoint); err != nil {
 		return fmt.Errorf("postgres: delete subscription: %w", err)
 	}
 	return nil
