@@ -51,10 +51,14 @@ type Mailer struct {
 }
 
 // Error implements the error interface.
-func (e *SendError) Error() string { return fmt.Sprintf("smtp: send failed: %v", e.Err) }
+func (e *SendError) Error() string {
+	return fmt.Sprintf("smtp: send failed: %v", e.Err)
+}
 
 // Unwrap returns the underlying SMTP error for use with errors.Is and errors.As.
-func (e *SendError) Unwrap() error { return e.Err }
+func (e *SendError) Unwrap() error {
+	return e.Err
+}
 
 // NewMailer constructs a Mailer from cfg. The dialer is initialized but no
 // connection is opened until Send is called.
