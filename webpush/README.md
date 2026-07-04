@@ -1,43 +1,82 @@
-# webplatform
+# webpush
 
-A knowledge base of framework-agnostic web-platform integration guides —
-WebAuthn/passkeys, PWA push notifications, and future additions like
-OAuth/OIDC frontend flows or service-worker caching strategies. Reused across
-every project in `../` the same way [`email`](../email) is a reused code
-module, except this repo ships knowledge, not a package.
+A reusable Go module for Web Push notifications — the `Sender` and
+`SubscriptionStore` ports, a `Subscription`/`Notification` payload, and
+adapters for sending (VAPID) and storage (Postgres). Reused across every
+project in `../` the same way [`email`](../email) is a reused mechanism:
+apps need it independently of any one domain model, so it's a shared module,
+not a slice inside `identity`.
 
-## Scope
+## Why this is a separate repo
 
-A guide belongs here when it answers "how do you integrate browser capability
-X into a web app," independent of any one project's stack or domain model.
+Push notifications aren't an identity/auth concern, and they aren't tied to
+any one app's domain — they're infrastructure, the same category as sending
+an email. `identity`'s own spec draws exactly this line for `email` ("email
+delivery is not a domain; it is a mechanism apps need independently of
+identity"); the same reasoning applies here.
 
-It does **not** belong here when:
-- It only makes sense with a specific domain model — e.g. exactly how
-  WebAuthn credentials are stored as ports/adapters in
-  [`identity`](../identity) lives in that repo's own docs, not here.
-- It's specific to one running application's config, routes, or file layout.
+## Packages
 
-When in doubt: if pasting the guide into an unrelated project's `docs/`
-folder would still make sense verbatim, it belongs here.
+| Package | Owns |
+|---|---|
+| `webpush` (root) | `Sender`/`SubscriptionStore` ports, `Subscription`/`Notification` types — no third-party imports |
+| `vapid/` | adapter: `Sender` via `github.com/SherClockHolmes/webpush-go`, authenticated with a VAPID keypair |
+| `postgres/` | adapter: `SubscriptionStore` via `pgx` |
 
-## Guides
+## Quick start
 
-- [WebAuthn / passkeys web integration](docs/2026-07-04-webauthn-passkeys.md)
-- [PWA OS-level push notifications](docs/2026-07-04-pwa-push-notifications.md)
+```go
+sender := vapid.New(vapid.Config{
+    PublicKey:  cfg.VAPIDPublicKey,
+    PrivateKey: cfg.VAPIDPrivateKey,
+    Subscriber: "mailto:ops@example.com", // required — see the guide below
+})
+store := postgres.NewStore(pool)
 
-## Using a guide
+// Subscribe (from your POST /push/subscribe handler):
+_ = store.Save(ctx, webpush.Subscription{
+    UserID:   userID,
+    Endpoint: body.Endpoint,
+    Auth:     body.Keys.Auth,
+    P256dh:   body.Keys.P256dh,
+})
 
-These are references, not a library — there's nothing to import. Read the
-relevant guide, adapt the pluggable bits (backend library, DB schema types)
-to your stack, and where a guide has a concrete worked example in a sibling
-repo (e.g. `identity`'s WebAuthn extension), it's linked from a "see also" at
-the top.
+// Send (looking up the recipient's subscriptions is the caller's job, same
+// as looking up an email address before calling email.Mailer.Send):
+subs, _ := store.FindByUserID(ctx, userID)
+for _, sub := range subs {
+    _ = sender.Send(ctx, sub, webpush.Notification{Title: "...", Body: "..."})
+}
+```
 
-## Adding a guide
+There's no orchestrating "send to user" helper in this module — deciding who
+to notify and how to handle partial failures across a user's devices is
+app-specific, the same way `email` doesn't wrap "look up this user's address
+and mail them."
 
-One Markdown file per topic in `docs/`, named `YYYY-MM-DD-topic.md`. Keep
-stack-specific bits presented as *examples among options*, not the only way
-— see the existing guides for the pattern. No `go.mod` — this repo is
-documentation only; if a guide ever needs a runnable example, put it in an
-`examples/<topic>/` folder rather than making the whole repo a buildable
-package.
+## Postgres schema
+
+`postgres.Store` expects a table matching (see the package doc comment for
+the exact DDL):
+
+```sql
+CREATE TABLE push_subscriptions (
+    id         uuid        PRIMARY KEY,
+    user_id    uuid        NOT NULL,
+    endpoint   text        NOT NULL UNIQUE,
+    auth       text        NOT NULL,
+    p256dh     text        NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX push_subscriptions_user_idx ON push_subscriptions (user_id);
+```
+
+No migration tooling ships in this module — add this table via whatever
+migration system the consuming app already uses.
+
+## Guide
+
+See [docs/2026-07-04-pwa-push-notifications.md](docs/2026-07-04-pwa-push-notifications.md)
+for the full picture: the frontend half (manifest, service worker, the
+subscribe flow) this module doesn't cover, plus the VAPID/deployment gotchas
+that motivated its design.
