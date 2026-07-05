@@ -10,11 +10,11 @@ import (
 )
 
 var (
-	addrFoo   = "foo@example.com"
-	addrBare  = "bare@example.com"
-	addrX     = "x@example.com"
+	addrFoo    = "foo@example.com"
+	addrBare   = "bare@example.com"
+	addrX      = "x@example.com"
 	addrSendlr = "sender@example.com"
-	addrRecv  = "recv@example.com"
+	addrRecv   = "recv@example.com"
 )
 
 func mustAddr(t *testing.T, addr, name string) email.Address {
