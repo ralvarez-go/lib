@@ -10,13 +10,6 @@ import (
 	"time"
 )
 
-var (
-	// ErrNoEndpoint is returned by Validate when Subscription.Endpoint is empty.
-	ErrNoEndpoint = errors.New("webpush: subscription endpoint is required")
-	// ErrNoKeys is returned by Validate when Subscription.Auth or P256dh is empty.
-	ErrNoKeys = errors.New("webpush: subscription auth and p256dh keys are required")
-)
-
 // Sender delivers a notification to one subscription.
 type Sender interface {
 	Send(ctx context.Context, sub Subscription, n Notification) error
@@ -56,6 +49,13 @@ type Notification struct {
 	Body  string `json:"body"`
 	URL   string `json:"url,omitempty"`
 }
+
+var (
+	// ErrNoEndpoint is returned by Validate when Subscription.Endpoint is empty.
+	ErrNoEndpoint = errors.New("webpush: subscription endpoint is required")
+	// ErrNoKeys is returned by Validate when Subscription.Auth or P256dh is empty.
+	ErrNoKeys = errors.New("webpush: subscription auth and p256dh keys are required")
+)
 
 // Validate checks that sub has the minimum fields required to send to it.
 func (s Subscription) Validate() error {

@@ -12,9 +12,6 @@ import (
 	"github.com/ralvarezdev/webpush"
 )
 
-// defaultTTL is the push service TTL (seconds) applied when Config.TTL is unset.
-const defaultTTL = 3600
-
 // Config holds the VAPID keypair and JWT subject required to send.
 type Config struct {
 	// PublicKey and PrivateKey are the VAPID keypair — generate once with
@@ -34,6 +31,9 @@ type Config struct {
 type Sender struct {
 	cfg Config
 }
+
+// defaultTTL is the push service TTL (seconds) applied when Config.TTL is unset.
+const defaultTTL = 3600
 
 // New constructs a Sender from cfg.
 func New(cfg Config) *Sender {
