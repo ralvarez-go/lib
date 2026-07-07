@@ -46,7 +46,7 @@ func New(cfg Config) *Sender {
 // Send implements webpush.Sender.
 func (s *Sender) Send(ctx context.Context, sub webpush.Subscription, n webpush.Notification) error {
 	if err := sub.Validate(); err != nil {
-		return err
+		return fmt.Errorf("validate subscription: %w", err)
 	}
 
 	payload, err := json.Marshal(n)

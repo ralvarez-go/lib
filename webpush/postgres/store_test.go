@@ -23,6 +23,7 @@ func setupTestDB(t *testing.T) *pgxpool.Pool {
 }
 
 func TestStoreSave(t *testing.T) {
+	t.Parallel()
 	pool := setupTestDB(t)
 	store := NewStore(pool)
 	ctx := context.Background()
@@ -44,6 +45,7 @@ func TestStoreSave(t *testing.T) {
 }
 
 func TestStoreSaveUpsert(t *testing.T) {
+	t.Parallel()
 	pool := setupTestDB(t)
 	store := NewStore(pool)
 	ctx := context.Background()
@@ -88,6 +90,7 @@ func TestStoreSaveUpsert(t *testing.T) {
 }
 
 func TestStoreFindByUserID(t *testing.T) {
+	t.Parallel()
 	pool := setupTestDB(t)
 	store := NewStore(pool)
 	ctx := context.Background()
@@ -135,6 +138,7 @@ func TestStoreFindByUserID(t *testing.T) {
 }
 
 func TestStoreFindByUserIDEmpty(t *testing.T) {
+	t.Parallel()
 	pool := setupTestDB(t)
 	store := NewStore(pool)
 	ctx := context.Background()
@@ -152,6 +156,7 @@ func TestStoreFindByUserIDEmpty(t *testing.T) {
 }
 
 func TestStoreDeleteByEndpoint(t *testing.T) {
+	t.Parallel()
 	pool := setupTestDB(t)
 	store := NewStore(pool)
 	ctx := context.Background()
@@ -196,6 +201,7 @@ func TestStoreDeleteByEndpoint(t *testing.T) {
 }
 
 func TestStoreSubscriptionTimestamp(t *testing.T) {
+	t.Parallel()
 	pool := setupTestDB(t)
 	store := NewStore(pool)
 	ctx := context.Background()

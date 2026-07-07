@@ -17,6 +17,7 @@ package migrate
 import (
 	"context"
 	"database/sql"
+	"fmt"
 
 	"github.com/pressly/goose/v3"
 	"github.com/pressly/goose/v3/database"
@@ -36,7 +37,11 @@ const TableName = "webpush_schema_version"
 // migrations yourself (custom ordering, telemetry, a shared transaction);
 // otherwise prefer Up.
 func NewProvider(db *sql.DB) (*goose.Provider, error) {
-	return goose.NewProvider(Dialect, db, migrations.FS, goose.WithTableName(TableName))
+	p, err := goose.NewProvider(Dialect, db, migrations.FS, goose.WithTableName(TableName))
+	if err != nil {
+		return nil, fmt.Errorf("create goose provider: %w", err)
+	}
+	return p, nil
 }
 
 // Up applies all pending webpush migrations. It is idempotent and safe to call
@@ -47,7 +52,10 @@ func Up(ctx context.Context, db *sql.DB) error {
 		return err
 	}
 	_, err = p.Up(ctx)
-	return err
+	if err != nil {
+		return fmt.Errorf("apply migrations: %w", err)
+	}
+	return nil
 }
 
 // Down rolls back the most recently applied webpush migration.
@@ -57,7 +65,10 @@ func Down(ctx context.Context, db *sql.DB) error {
 		return err
 	}
 	_, err = p.Down(ctx)
-	return err
+	if err != nil {
+		return fmt.Errorf("rollback migration: %w", err)
+	}
+	return nil
 }
 
 // Version returns the current applied webpush schema version (0 if none).
@@ -66,7 +77,11 @@ func Version(ctx context.Context, db *sql.DB) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
-	return p.GetDBVersion(ctx)
+	v, err := p.GetDBVersion(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("get schema version: %w", err)
+	}
+	return v, nil
 }
 
 // Status returns the applied/pending state of each webpush migration.
@@ -75,5 +90,9 @@ func Status(ctx context.Context, db *sql.DB) ([]*goose.MigrationStatus, error) {
 	if err != nil {
 		return nil, err
 	}
-	return p.Status(ctx)
+	s, err := p.Status(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("get migration status: %w", err)
+	}
+	return s, nil
 }

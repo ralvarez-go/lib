@@ -3,6 +3,7 @@ package testhelper
 import (
 	"context"
 	"fmt"
+	"net"
 	"os"
 	"testing"
 	"time"
@@ -43,11 +44,10 @@ func ConnectDB(t *testing.T, cfg DBConfig) *pgxpool.Pool {
 	t.Helper()
 
 	dsn := fmt.Sprintf(
-		"postgres://%s:%s@%s:%s/%s?sslmode=disable",
+		"postgres://%s:%s@%s/%s?sslmode=disable",
 		cfg.User,
 		cfg.Password,
-		cfg.Host,
-		cfg.Port,
+		net.JoinHostPort(cfg.Host, cfg.Port),
 		cfg.Database,
 	)
 
