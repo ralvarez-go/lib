@@ -9,7 +9,7 @@ import (
 	"github.com/ralvarezdev/email"
 )
 
-var (
+const (
 	addrFoo    = "foo@example.com"
 	addrBare   = "bare@example.com"
 	addrX      = "x@example.com"
@@ -79,28 +79,79 @@ func TestMessageValidate(t *testing.T) {
 		wantErr bool
 	}{
 		{
-			name: "valid text only",
-			msg:  email.Message{From: from, To: []email.Address{to}, Subject: "hi", Text: "hello"},
+			target: nil,
+			name:   "valid text only",
+			msg: email.Message{
+				ReplyTo: nil,
+				From:    from,
+				Subject: "hi",
+				HTML:    "",
+				Text:    "hello",
+				To:      []email.Address{to},
+				CC:      nil,
+				BCC:     nil,
+			},
+			wantErr: false,
 		},
 		{
-			name: "valid html only",
-			msg:  email.Message{From: from, To: []email.Address{to}, Subject: "hi", HTML: "<p>hi</p>"},
+			target: nil,
+			name:   "valid html only",
+			msg: email.Message{
+				ReplyTo: nil,
+				From:    from,
+				Subject: "hi",
+				HTML:    "<p>hi</p>",
+				Text:    "",
+				To:      []email.Address{to},
+				CC:      nil,
+				BCC:     nil,
+			},
+			wantErr: false,
 		},
 		{
-			name: "valid both",
-			msg:  email.Message{From: from, To: []email.Address{to}, Subject: "hi", Text: "hi", HTML: "<p>hi</p>"},
+			target: nil,
+			name:   "valid both",
+			msg: email.Message{
+				ReplyTo: nil,
+				From:    from,
+				Subject: "hi",
+				HTML:    "<p>hi</p>",
+				Text:    "hi",
+				To:      []email.Address{to},
+				CC:      nil,
+				BCC:     nil,
+			},
+			wantErr: false,
 		},
 		{
-			name:    "no recipients",
-			msg:     email.Message{From: from, Subject: "hi", Text: "hello"},
+			target: email.ErrNoRecipients,
+			name:   "no recipients",
+			msg: email.Message{
+				ReplyTo: nil,
+				From:    from,
+				Subject: "hi",
+				HTML:    "",
+				Text:    "hello",
+				To:      nil,
+				CC:      nil,
+				BCC:     nil,
+			},
 			wantErr: true,
-			target:  email.ErrNoRecipients,
 		},
 		{
-			name:    "no body",
-			msg:     email.Message{From: from, To: []email.Address{to}, Subject: "hi"},
+			target: email.ErrNoBody,
+			name:   "no body",
+			msg: email.Message{
+				ReplyTo: nil,
+				From:    from,
+				Subject: "hi",
+				HTML:    "",
+				Text:    "",
+				To:      []email.Address{to},
+				CC:      nil,
+				BCC:     nil,
+			},
 			wantErr: true,
-			target:  email.ErrNoBody,
 		},
 	}
 

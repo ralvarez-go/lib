@@ -74,7 +74,7 @@ func NewMailer(cfg Config) *Mailer {
 // gomail does not propagate it through the dial/send cycle.
 func (m *Mailer) Send(ctx context.Context, msg email.Message) error {
 	if err := msg.Validate(); err != nil {
-		return err
+		return fmt.Errorf("smtp: validation failed: %w", err)
 	}
 
 	from := msg.From

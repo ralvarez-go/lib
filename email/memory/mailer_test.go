@@ -12,7 +12,7 @@ import (
 	"github.com/ralvarezdev/email/memory"
 )
 
-var (
+const (
 	addrNoReply = "noreply@example.com"
 	addrUser    = "user@example.com"
 	addrA       = "a@example.com"
@@ -32,11 +32,14 @@ func TestMailer_Send_CapturesMessage(t *testing.T) {
 	to := mustAddr(t, addrUser, "User")
 
 	msg := email.Message{
+		ReplyTo: nil,
 		From:    from,
-		To:      []email.Address{to},
 		Subject: "Reset your password",
-		Text:    "Click here: https://example.com/reset",
 		HTML:    `<p>Click <a href="https://example.com/reset">here</a></p>`,
+		Text:    "Click here: https://example.com/reset",
+		To:      []email.Address{to},
+		CC:      nil,
+		BCC:     nil,
 	}
 
 	err := m.Send(context.Background(), msg)
@@ -53,7 +56,8 @@ func TestMailer_Send_RejectsNoRecipients(t *testing.T) {
 	m := memory.NewMailer()
 	from := mustAddr(t, addrNoReply, "")
 
-	err := m.Send(context.Background(), email.Message{From: from, Subject: "hi", Text: "body"})
+	msg := email.Message{ReplyTo: nil, From: from, Subject: "hi", HTML: "", Text: "body", To: nil, CC: nil, BCC: nil}
+	err := m.Send(context.Background(), msg)
 	require.ErrorIs(t, err, email.ErrNoRecipients)
 }
 
@@ -62,7 +66,17 @@ func TestMailer_Send_RejectsNoBody(t *testing.T) {
 	from := mustAddr(t, addrNoReply, "")
 	to := mustAddr(t, addrUser, "")
 
-	err := m.Send(context.Background(), email.Message{From: from, To: []email.Address{to}, Subject: "hi"})
+	msg := email.Message{
+		ReplyTo: nil,
+		From:    from,
+		Subject: "hi",
+		HTML:    "",
+		Text:    "",
+		To:      []email.Address{to},
+		CC:      nil,
+		BCC:     nil,
+	}
+	err := m.Send(context.Background(), msg)
 	require.ErrorIs(t, err, email.ErrNoBody)
 }
 
@@ -70,7 +84,16 @@ func TestMailer_Reset(t *testing.T) {
 	m := memory.NewMailer()
 	from := mustAddr(t, addrA, "")
 	to := mustAddr(t, addrB, "")
-	msg := email.Message{From: from, To: []email.Address{to}, Subject: "x", Text: "y"}
+	msg := email.Message{
+		ReplyTo: nil,
+		From:    from,
+		Subject: "x",
+		HTML:    "",
+		Text:    "y",
+		To:      []email.Address{to},
+		CC:      nil,
+		BCC:     nil,
+	}
 
 	require.NoError(t, m.Send(context.Background(), msg))
 	require.Len(t, m.Sent(), 1)
@@ -86,10 +109,14 @@ func TestMailer_Send_CapturesMultiple(t *testing.T) {
 
 	for i := range 3 {
 		msg := email.Message{
+			ReplyTo: nil,
 			From:    from,
-			To:      []email.Address{to},
 			Subject: fmt.Sprintf("msg %d", i),
+			HTML:    "",
 			Text:    "body",
+			To:      []email.Address{to},
+			CC:      nil,
+			BCC:     nil,
 		}
 		require.NoError(t, m.Send(context.Background(), msg))
 	}
@@ -101,7 +128,16 @@ func TestMailer_Sent_ReturnsCopy(t *testing.T) {
 	m := memory.NewMailer()
 	from := mustAddr(t, addrA, "")
 	to := mustAddr(t, addrB, "")
-	msg := email.Message{From: from, To: []email.Address{to}, Subject: "x", Text: "y"}
+	msg := email.Message{
+		ReplyTo: nil,
+		From:    from,
+		Subject: "x",
+		HTML:    "",
+		Text:    "y",
+		To:      []email.Address{to},
+		CC:      nil,
+		BCC:     nil,
+	}
 
 	require.NoError(t, m.Send(context.Background(), msg))
 

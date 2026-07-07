@@ -5,6 +5,7 @@ package logger
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 
 	email "github.com/ralvarezdev/email"
@@ -34,7 +35,7 @@ func NewMailer(log *slog.Logger) *Mailer {
 // avoid noisy output; Text is truncated to 200 characters.
 func (m *Mailer) Send(ctx context.Context, msg email.Message) error {
 	if err := msg.Validate(); err != nil {
-		return err
+		return fmt.Errorf("logger: validation failed: %w", err)
 	}
 
 	preview := msg.Text

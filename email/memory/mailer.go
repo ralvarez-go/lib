@@ -4,6 +4,7 @@ package memory
 
 import (
 	"context"
+	"fmt"
 	"sync"
 
 	email "github.com/ralvarezdev/email"
@@ -17,13 +18,13 @@ type Mailer struct {
 
 // NewMailer constructs an empty Mailer ready for use.
 func NewMailer() *Mailer {
-	return &Mailer{}
+	return &Mailer{sent: nil, mu: sync.Mutex{}}
 }
 
 // Send validates msg and appends it to the captured message list.
 func (m *Mailer) Send(ctx context.Context, msg email.Message) error {
 	if err := msg.Validate(); err != nil {
-		return err
+		return fmt.Errorf("memory: validation failed: %w", err)
 	}
 	m.mu.Lock()
 	m.sent = append(m.sent, msg)
