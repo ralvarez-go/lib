@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	webpushgo "github.com/SherClockHolmes/webpush-go"
 
@@ -60,7 +61,7 @@ func (s *Sender) Send(ctx context.Context, sub webpush.Subscription, n webpush.N
 	}, &webpushgo.Options{
 		VAPIDPublicKey:  s.cfg.PublicKey,
 		VAPIDPrivateKey: s.cfg.PrivateKey,
-		Subscriber:      s.cfg.Subscriber,
+		Subscriber:      vapidSubscriber(s.cfg.Subscriber),
 		TTL:             s.cfg.TTL,
 	})
 	if err != nil {
@@ -68,4 +69,16 @@ func (s *Sender) Send(ctx context.Context, sub webpush.Subscription, n webpush.N
 	}
 	defer resp.Body.Close()
 	return nil
+}
+
+// vapidSubscriber strips a leading "mailto:" from subscriber, if present.
+//
+// webpush-go's VAPID JWT builder unconditionally prepends "mailto:" to any
+// subscriber that isn't an "https:" URL, without checking for an existing
+// "mailto:" prefix. Passing an already-prefixed value (as our own README
+// example does) doubles it to "mailto:mailto:..." — a malformed `sub` claim
+// that Chrome/FCM tolerate but that Apple's web push service rejects with a
+// 403. Stripping the prefix here lets webpush-go re-add it exactly once.
+func vapidSubscriber(subscriber string) string {
+	return strings.TrimPrefix(subscriber, "mailto:")
 }
