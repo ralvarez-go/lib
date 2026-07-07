@@ -110,7 +110,7 @@ func TestMessageValidate(t *testing.T) {
 			if tt.wantErr {
 				require.Error(t, err)
 				if tt.target != nil {
-					assert.ErrorIs(t, err, tt.target)
+					require.ErrorIs(t, err, tt.target)
 				}
 				return
 			}
