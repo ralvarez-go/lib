@@ -30,6 +30,10 @@ func NewStore(pool *pgxpool.Pool) *Store {
 // first insert; on an existing endpoint it updates the keys in place and
 // leaves the stored id untouched.
 func (s *Store) Save(ctx context.Context, sub webpush.Subscription) error {
+	if err := sub.Validate(); err != nil {
+		return fmt.Errorf("postgres: %w", err)
+	}
+
 	id, err := uuid.NewV7()
 	if err != nil {
 		return fmt.Errorf("postgres: generate subscription id: %w", err)

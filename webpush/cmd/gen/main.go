@@ -92,7 +92,7 @@ func run() error {
 func extractUp(path string) (string, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("read %s: %w", path, err)
 	}
 
 	var buf bytes.Buffer
