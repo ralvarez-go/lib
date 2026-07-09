@@ -32,7 +32,8 @@ func NewMailer(log *slog.Logger) *Mailer {
 }
 
 // Send validates msg and logs its metadata. HTML is never logged in full to
-// avoid noisy output; Text is truncated to 200 characters.
+// avoid noisy output; Text is truncated to 200 characters. Unlike smtp,
+// msg.From is logged as-is — no default sender is substituted.
 func (m *Mailer) Send(ctx context.Context, msg email.Message) error {
 	if err := msg.Validate(); err != nil {
 		return fmt.Errorf("logger: validation failed: %w", err)

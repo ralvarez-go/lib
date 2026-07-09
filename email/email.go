@@ -10,13 +10,6 @@ import (
 	"net/mail"
 )
 
-var (
-	// ErrNoRecipients is returned by Validate when Message.To is empty.
-	ErrNoRecipients = errors.New("email: To must contain at least one address")
-	// ErrNoBody is returned by Validate when both Message.HTML and Message.Text are empty.
-	ErrNoBody = errors.New("email: at least one of HTML or Text must be non-empty")
-)
-
 // Mailer delivers email messages.
 type Mailer interface {
 	Send(ctx context.Context, msg Message) error
@@ -32,6 +25,11 @@ type Address struct {
 // Message is the complete payload passed to Mailer.Send.
 // At least one of HTML or Text must be non-empty, and To must contain at least one Address.
 // Text is used as a plaintext fallback when HTML is also set.
+//
+// If From is the zero value, some adapters substitute their own configured
+// default sender (see smtp.Config.From) while others do not; this
+// substitution is not guaranteed across adapters. Construct From explicitly
+// unless the specific adapter's default-sender behavior is documented.
 type Message struct {
 	ReplyTo *Address
 	From    Address
@@ -42,6 +40,13 @@ type Message struct {
 	CC      []Address
 	BCC     []Address
 }
+
+var (
+	// ErrNoRecipients is returned by Validate when Message.To is empty.
+	ErrNoRecipients = errors.New("email: To must contain at least one address")
+	// ErrNoBody is returned by Validate when both Message.HTML and Message.Text are empty.
+	ErrNoBody = errors.New("email: at least one of HTML or Text must be non-empty")
+)
 
 // NewAddress returns a validated Address or an error if addr is malformed.
 func NewAddress(addr, name string) (Address, error) {

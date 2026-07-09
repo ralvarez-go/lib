@@ -13,23 +13,11 @@ import (
 	email "github.com/ralvarezdev/email"
 )
 
-const (
-	portImplicitTLS        = 465
-	smtpPermanentThreshold = 500
-
-	headerFrom    = "From"
-	headerTo      = "To"
-	headerCC      = "Cc"
-	headerBCC     = "Bcc"
-	headerReplyTo = "Reply-To"
-	headerSubject = "Subject"
-
-	mimeTextPlain = "text/plain"
-	mimeTextHTML  = "text/html"
-)
-
 // Config holds the SMTP connection parameters.
 type Config struct {
+	// From is the default sender used when Message.From is the zero value.
+	// This substitution is specific to this adapter; logger and memory do
+	// not apply an equivalent default.
 	From     email.Address
 	Host     string
 	Username string
@@ -49,6 +37,21 @@ type Mailer struct {
 	dialer *gomail.Dialer
 	cfg    Config
 }
+
+const (
+	portImplicitTLS        = 465
+	smtpPermanentThreshold = 500
+
+	headerFrom    = "From"
+	headerTo      = "To"
+	headerCC      = "Cc"
+	headerBCC     = "Bcc"
+	headerReplyTo = "Reply-To"
+	headerSubject = "Subject"
+
+	mimeTextPlain = "text/plain"
+	mimeTextHTML  = "text/html"
+)
 
 // Error implements the error interface.
 func (e *SendError) Error() string {
@@ -77,9 +80,20 @@ func (m *Mailer) Send(ctx context.Context, msg email.Message) error {
 		return fmt.Errorf("smtp: validation failed: %w", err)
 	}
 
+	gm := buildMessage(msg, m.cfg)
+
+	if err := m.dialer.DialAndSend(gm); err != nil {
+		return &SendError{Err: err, Permanent: isPermanent(err)}
+	}
+	return nil
+}
+
+// buildMessage translates msg into a gomail.Message ready for delivery,
+// applying cfg.From as the sender when msg.From is the zero value.
+func buildMessage(msg email.Message, cfg Config) *gomail.Message {
 	from := msg.From
 	if from.IsZero() {
-		from = m.cfg.From
+		from = cfg.From
 	}
 
 	gm := gomail.NewMessage()
@@ -108,10 +122,7 @@ func (m *Mailer) Send(ctx context.Context, msg email.Message) error {
 		}
 	}
 
-	if err := m.dialer.DialAndSend(gm); err != nil {
-		return &SendError{Err: err, Permanent: isPermanent(err)}
-	}
-	return nil
+	return gm
 }
 
 func toStrings(addrs []email.Address) []string {

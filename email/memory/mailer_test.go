@@ -27,6 +27,8 @@ func mustAddr(t *testing.T, addr, name string) email.Address {
 }
 
 func TestMailer_Send_CapturesMessage(t *testing.T) {
+	t.Parallel()
+
 	m := memory.NewMailer()
 	from := mustAddr(t, addrNoReply, "No Reply")
 	to := mustAddr(t, addrUser, "User")
@@ -53,6 +55,8 @@ func TestMailer_Send_CapturesMessage(t *testing.T) {
 }
 
 func TestMailer_Send_RejectsNoRecipients(t *testing.T) {
+	t.Parallel()
+
 	m := memory.NewMailer()
 	from := mustAddr(t, addrNoReply, "")
 
@@ -62,6 +66,8 @@ func TestMailer_Send_RejectsNoRecipients(t *testing.T) {
 }
 
 func TestMailer_Send_RejectsNoBody(t *testing.T) {
+	t.Parallel()
+
 	m := memory.NewMailer()
 	from := mustAddr(t, addrNoReply, "")
 	to := mustAddr(t, addrUser, "")
@@ -81,6 +87,8 @@ func TestMailer_Send_RejectsNoBody(t *testing.T) {
 }
 
 func TestMailer_Reset(t *testing.T) {
+	t.Parallel()
+
 	m := memory.NewMailer()
 	from := mustAddr(t, addrA, "")
 	to := mustAddr(t, addrB, "")
@@ -103,6 +111,8 @@ func TestMailer_Reset(t *testing.T) {
 }
 
 func TestMailer_Send_CapturesMultiple(t *testing.T) {
+	t.Parallel()
+
 	m := memory.NewMailer()
 	from := mustAddr(t, addrA, "")
 	to := mustAddr(t, addrB, "")
@@ -125,6 +135,8 @@ func TestMailer_Send_CapturesMultiple(t *testing.T) {
 }
 
 func TestMailer_Sent_ReturnsCopy(t *testing.T) {
+	t.Parallel()
+
 	m := memory.NewMailer()
 	from := mustAddr(t, addrA, "")
 	to := mustAddr(t, addrB, "")

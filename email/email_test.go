@@ -25,6 +25,8 @@ func mustAddr(t *testing.T, addr, name string) email.Address {
 }
 
 func TestNewAddress(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name     string
 		addr     string
@@ -41,6 +43,8 @@ func TestNewAddress(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			a, err := email.NewAddress(tt.addr, tt.dispName)
 			if tt.wantErr {
 				require.Error(t, err)
@@ -53,6 +57,8 @@ func TestNewAddress(t *testing.T) {
 }
 
 func TestAddressString(t *testing.T) {
+	t.Parallel()
+
 	a := mustAddr(t, addrFoo, "Foo Bar")
 	assert.Equal(t, `"Foo Bar" <foo@example.com>`, a.String())
 
@@ -61,6 +67,8 @@ func TestAddressString(t *testing.T) {
 }
 
 func TestAddressIsZero(t *testing.T) {
+	t.Parallel()
+
 	var zero email.Address
 	assert.True(t, zero.IsZero())
 
@@ -69,6 +77,8 @@ func TestAddressIsZero(t *testing.T) {
 }
 
 func TestMessageValidate(t *testing.T) {
+	t.Parallel()
+
 	from := mustAddr(t, addrSendlr, "")
 	to := mustAddr(t, addrRecv, "")
 
@@ -157,6 +167,8 @@ func TestMessageValidate(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			err := tt.msg.Validate()
 			if tt.wantErr {
 				require.Error(t, err)

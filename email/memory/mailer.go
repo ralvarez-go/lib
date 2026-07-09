@@ -21,7 +21,8 @@ func NewMailer() *Mailer {
 	return &Mailer{sent: nil, mu: sync.Mutex{}}
 }
 
-// Send validates msg and appends it to the captured message list.
+// Send validates msg and appends it to the captured message list. Unlike
+// smtp, msg.From is captured as-is — no default sender is substituted.
 func (m *Mailer) Send(ctx context.Context, msg email.Message) error {
 	if err := msg.Validate(); err != nil {
 		return fmt.Errorf("memory: validation failed: %w", err)
