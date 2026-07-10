@@ -1,73 +1,96 @@
+// Package testhelper starts an ephemeral Postgres container for webpush's
+// integration tests via testcontainers-go, applies webpush's schema, and
+// hands back a ready-to-use connection pool. No external database or manual
+// docker compose step is required to run the tests.
 package testhelper
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
-	"net"
-	"os"
 	"testing"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	_ "github.com/jackc/pgx/v5/stdlib" // sql.Open("pgx", ...) driver
+	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
+
+	"github.com/ralvarezdev/webpush/migrate"
 )
 
 const (
-	// DBConnectTimeout is the maximum time to wait for database connection.
-	DBConnectTimeout = 10 * time.Second
 	// DBOperationTimeout is the maximum time to wait for database operations (truncate, acquire).
 	DBOperationTimeout = 5 * time.Second
+
+	containerImage    = "postgres:17-alpine"
+	containerUser     = "testuser"
+	containerPassword = "testpass"
+	containerDatabase = "webpush_test"
 )
 
-// DBConfig holds test database configuration
-type DBConfig struct {
-	Host     string
-	Port     string
-	User     string
-	Password string
-	Database string
+// Container wraps a running Postgres test container and its connection pool.
+type Container struct {
+	pool      *pgxpool.Pool
+	container *tcpostgres.PostgresContainer
 }
 
-// GetDBConfig returns test database configuration from environment or defaults
-func GetDBConfig() DBConfig {
-	return DBConfig{
-		Host:     getEnv("DB_HOST", "localhost"),
-		Port:     getEnv("DB_PORT", "5433"),
-		User:     getEnv("DB_USER", "testuser"),
-		Password: getEnv("DB_PASSWORD", "testpass"),
-		Database: getEnv("DB_NAME", "webpush_test"),
-	}
-}
-
-// ConnectDB connects to the test database
-func ConnectDB(t *testing.T, cfg DBConfig) *pgxpool.Pool {
-	t.Helper()
-
-	dsn := fmt.Sprintf(
-		"postgres://%s:%s@%s/%s?sslmode=disable",
-		cfg.User,
-		cfg.Password,
-		net.JoinHostPort(cfg.Host, cfg.Port),
-		cfg.Database,
+// StartContainer launches a Postgres container, applies webpush's schema via
+// migrate.Up, and returns a Container ready for tests. Call Close (typically
+// from TestMain after m.Run()) to tear it down.
+func StartContainer(ctx context.Context) (*Container, error) {
+	pgContainer, err := tcpostgres.Run(ctx,
+		containerImage,
+		tcpostgres.WithDatabase(containerDatabase),
+		tcpostgres.WithUsername(containerUser),
+		tcpostgres.WithPassword(containerPassword),
+		tcpostgres.BasicWaitStrategies(),
 	)
+	if err != nil {
+		return nil, fmt.Errorf("start postgres container: %w", err)
+	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), DBConnectTimeout)
-	defer cancel()
+	dsn, err := pgContainer.ConnectionString(ctx, "sslmode=disable")
+	if err != nil {
+		return nil, fmt.Errorf("get connection string: %w", err)
+	}
+
+	if migrateErr := applyMigrations(ctx, dsn); migrateErr != nil {
+		return nil, migrateErr
+	}
 
 	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
-		t.Fatalf("failed to create pool: %v", err)
+		return nil, fmt.Errorf("create pool: %w", err)
 	}
 
-	if err := pool.Ping(ctx); err != nil {
-		t.Fatalf("failed to ping database: %v", err)
+	return &Container{pool: pool, container: pgContainer}, nil
+}
+
+func applyMigrations(ctx context.Context, dsn string) error {
+	db, err := sql.Open("pgx", dsn)
+	if err != nil {
+		return fmt.Errorf("open db: %w", err)
 	}
+	defer db.Close()
 
-	t.Cleanup(func() {
-		pool.Close()
-	})
+	if err := migrate.Up(ctx, db); err != nil {
+		return fmt.Errorf("apply migrations: %w", err)
+	}
+	return nil
+}
 
-	return pool
+// Pool returns the connection pool for the running container.
+func (c *Container) Pool() *pgxpool.Pool {
+	return c.pool
+}
+
+// Close closes the connection pool and terminates the container.
+func (c *Container) Close(ctx context.Context) error {
+	c.pool.Close()
+	if err := c.container.Terminate(ctx); err != nil {
+		return fmt.Errorf("terminate container: %w", err)
+	}
+	return nil
 }
 
 // TruncateTables removes all data from tables but keeps schema intact
@@ -82,30 +105,4 @@ func TruncateTables(t *testing.T, pool *pgxpool.Pool, tables []string) {
 			t.Fatalf("failed to truncate table %s: %v", table, err)
 		}
 	}
-}
-
-// GetConnection returns a single connection from the pool
-func GetConnection(t *testing.T, pool *pgxpool.Pool) *pgx.Conn {
-	t.Helper()
-
-	ctx, cancel := context.WithTimeout(context.Background(), DBOperationTimeout)
-	defer cancel()
-
-	conn, err := pool.Acquire(ctx)
-	if err != nil {
-		t.Fatalf("failed to acquire connection: %v", err)
-	}
-
-	t.Cleanup(func() {
-		conn.Release()
-	})
-
-	return conn.Conn()
-}
-
-func getEnv(key, defaultVal string) string {
-	if val := os.Getenv(key); val != "" {
-		return val
-	}
-	return defaultVal
 }

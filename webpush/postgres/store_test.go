@@ -2,6 +2,8 @@ package postgres_test
 
 import (
 	"context"
+	"log"
+	"os"
 	"testing"
 	"time"
 
@@ -13,14 +15,36 @@ import (
 	"github.com/ralvarezdev/webpush/postgres"
 )
 
+// testPool is shared across tests in this package: TestMain starts a single
+// Postgres container for the whole run and go test's TestXxx functions have
+// no way to receive it other than package state.
+//
+//nolint:gochecknoglobals // shared testcontainers pool, set once in TestMain
+var testPool *pgxpool.Pool
+
+func TestMain(m *testing.M) {
+	ctx := context.Background()
+
+	c, err := testhelper.StartContainer(ctx)
+	if err != nil {
+		log.Fatalf("failed to start test postgres container: %v", err)
+	}
+	testPool = c.Pool()
+
+	code := m.Run()
+
+	if err := c.Close(ctx); err != nil {
+		log.Printf("failed to close test postgres container: %v", err)
+	}
+	os.Exit(code)
+}
+
 func setupTestDB(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	cfg := testhelper.GetDBConfig()
-	pool := testhelper.ConnectDB(t, cfg)
-	testhelper.TruncateTables(t, pool, []string{
+	testhelper.TruncateTables(t, testPool, []string{
 		"push_subscriptions",
 	})
-	return pool
+	return testPool
 }
 
 func TestStoreSave(t *testing.T) {
