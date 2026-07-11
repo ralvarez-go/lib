@@ -36,8 +36,8 @@ func startDB(t *testing.T) *sql.DB {
 		t.Fatalf("start postgres container: %v", err)
 	}
 	t.Cleanup(func() {
-		if err := pgContainer.Terminate(context.Background()); err != nil {
-			t.Errorf("terminate container: %v", err)
+		if terminateErr := pgContainer.Terminate(context.Background()); terminateErr != nil {
+			t.Errorf("terminate container: %v", terminateErr)
 		}
 	})
 
@@ -63,7 +63,8 @@ func tableExists(t *testing.T, db *sql.DB, table string) bool {
 	t.Helper()
 
 	var exists bool
-	err := db.QueryRow(
+	err := db.QueryRowContext(
+		t.Context(),
 		"SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = $1)",
 		table,
 	).Scan(&exists)
@@ -100,7 +101,7 @@ func TestUpIsIdempotent(t *testing.T) {
 		t.Fatalf("Version after first Up: %v", err)
 	}
 
-	if err := migrate.Up(ctx, db); err != nil {
+	if err = migrate.Up(ctx, db); err != nil {
 		t.Fatalf("second Up: %v", err)
 	}
 	secondVersion, err := migrate.Version(ctx, db)
@@ -177,7 +178,7 @@ func TestStatusReflectsAppliedState(t *testing.T) {
 		}
 	}
 
-	if err := migrate.Up(ctx, db); err != nil {
+	if err = migrate.Up(ctx, db); err != nil {
 		t.Fatalf("Up: %v", err)
 	}
 
