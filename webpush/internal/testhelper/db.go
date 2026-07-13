@@ -8,8 +8,6 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib" // sql.Open("pgx", ...) driver
@@ -19,9 +17,6 @@ import (
 )
 
 const (
-	// DBOperationTimeout is the maximum time to wait for database operations (truncate, acquire).
-	DBOperationTimeout = 5 * time.Second
-
 	containerImage    = "postgres:18-alpine"
 	containerUser     = "testuser"
 	containerPassword = "testpass"
@@ -91,18 +86,4 @@ func (c *Container) Close(ctx context.Context) error {
 		return fmt.Errorf("terminate container: %w", err)
 	}
 	return nil
-}
-
-// TruncateTables removes all data from tables but keeps schema intact
-func TruncateTables(t *testing.T, pool *pgxpool.Pool, tables []string) {
-	t.Helper()
-
-	ctx, cancel := context.WithTimeout(context.Background(), DBOperationTimeout)
-	defer cancel()
-
-	for _, table := range tables {
-		if _, err := pool.Exec(ctx, fmt.Sprintf("TRUNCATE TABLE %s CASCADE", table)); err != nil {
-			t.Fatalf("failed to truncate table %s: %v", table, err)
-		}
-	}
 }

@@ -2,6 +2,7 @@ package postgres_test
 
 import (
 	"context"
+	"encoding/base64"
 	"log"
 	"os"
 	"testing"
@@ -14,6 +15,13 @@ import (
 	"github.com/ralvarezdev/webpush/internal/testhelper"
 	"github.com/ralvarezdev/webpush/postgres"
 )
+
+// encKey base64url-encodes s, standing in for a real Web Push auth/p256dh
+// key (which Store expects to receive already base64url-encoded, as browsers
+// hand them out).
+func encKey(s string) string {
+	return base64.RawURLEncoding.EncodeToString([]byte(s))
+}
 
 // testPool is shared across tests in this package: TestMain starts a single
 // Postgres container for the whole run and go test's TestXxx functions have
@@ -39,17 +47,9 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-func setupTestDB(t *testing.T) *pgxpool.Pool {
-	t.Helper()
-	testhelper.TruncateTables(t, testPool, []string{
-		"push_subscriptions",
-	})
-	return testPool
-}
-
 func TestStoreSave(t *testing.T) {
 	t.Parallel()
-	pool := setupTestDB(t)
+	pool := testPool
 	store := postgres.NewStore(pool)
 	ctx := context.Background()
 
@@ -59,8 +59,8 @@ func TestStoreSave(t *testing.T) {
 	sub := webpush.Subscription{
 		UserID:   userID,
 		Endpoint: endpoint,
-		Auth:     "auth_key_123",
-		P256dh:   "p256dh_key_456",
+		Auth:     encKey("auth_key_123"),
+		P256dh:   encKey("p256dh_key_456"),
 	}
 
 	err := store.Save(ctx, sub)
@@ -71,7 +71,7 @@ func TestStoreSave(t *testing.T) {
 
 func TestStoreSaveUpsert(t *testing.T) {
 	t.Parallel()
-	pool := setupTestDB(t)
+	pool := testPool
 	store := postgres.NewStore(pool)
 	ctx := context.Background()
 
@@ -81,8 +81,8 @@ func TestStoreSaveUpsert(t *testing.T) {
 	sub := webpush.Subscription{
 		UserID:   userID,
 		Endpoint: endpoint,
-		Auth:     "auth_v1",
-		P256dh:   "p256dh_v1",
+		Auth:     encKey("auth_v1"),
+		P256dh:   encKey("p256dh_v1"),
 	}
 
 	// Save first time
@@ -92,8 +92,8 @@ func TestStoreSaveUpsert(t *testing.T) {
 	}
 
 	// Update with same endpoint (upsert)
-	sub.Auth = "auth_v2"
-	sub.P256dh = "p256dh_v2"
+	sub.Auth = encKey("auth_v2")
+	sub.P256dh = encKey("p256dh_v2")
 	err = store.Save(ctx, sub)
 	if err != nil {
 		t.Fatalf("failed to upsert subscription: %v", err)
@@ -109,14 +109,14 @@ func TestStoreSaveUpsert(t *testing.T) {
 		t.Errorf("expected 1 subscription, got %d", len(subs))
 	}
 
-	if subs[0].Auth != "auth_v2" || subs[0].P256dh != "p256dh_v2" {
+	if subs[0].Auth != encKey("auth_v2") || subs[0].P256dh != encKey("p256dh_v2") {
 		t.Errorf("expected updated keys, got Auth=%s P256dh=%s", subs[0].Auth, subs[0].P256dh)
 	}
 }
 
 func TestStoreFindByUserID(t *testing.T) {
 	t.Parallel()
-	pool := setupTestDB(t)
+	pool := testPool
 	store := postgres.NewStore(pool)
 	ctx := context.Background()
 
@@ -128,8 +128,8 @@ func TestStoreFindByUserID(t *testing.T) {
 		sub := webpush.Subscription{
 			UserID:   userID,
 			Endpoint: endpoint,
-			Auth:     "auth_" + uuid.New().String()[:8],
-			P256dh:   "p256dh_" + uuid.New().String()[:8],
+			Auth:     encKey("auth_" + uuid.New().String()[:8]),
+			P256dh:   encKey("p256dh_" + uuid.New().String()[:8]),
 		}
 		if err := store.Save(ctx, sub); err != nil {
 			t.Fatalf("failed to save subscription: %v", err)
@@ -164,7 +164,7 @@ func TestStoreFindByUserID(t *testing.T) {
 
 func TestStoreFindByUserIDEmpty(t *testing.T) {
 	t.Parallel()
-	pool := setupTestDB(t)
+	pool := testPool
 	store := postgres.NewStore(pool)
 	ctx := context.Background()
 
@@ -182,7 +182,7 @@ func TestStoreFindByUserIDEmpty(t *testing.T) {
 
 func TestStoreDeleteByEndpoint(t *testing.T) {
 	t.Parallel()
-	pool := setupTestDB(t)
+	pool := testPool
 	store := postgres.NewStore(pool)
 	ctx := context.Background()
 
@@ -193,8 +193,8 @@ func TestStoreDeleteByEndpoint(t *testing.T) {
 	sub := webpush.Subscription{
 		UserID:   userID,
 		Endpoint: endpoint,
-		Auth:     "auth_123",
-		P256dh:   "p256dh_456",
+		Auth:     encKey("auth_123"),
+		P256dh:   encKey("p256dh_456"),
 	}
 	if err := store.Save(ctx, sub); err != nil {
 		t.Fatalf("failed to save subscription: %v", err)
@@ -227,7 +227,7 @@ func TestStoreDeleteByEndpoint(t *testing.T) {
 
 func TestStoreSubscriptionTimestamp(t *testing.T) {
 	t.Parallel()
-	pool := setupTestDB(t)
+	pool := testPool
 	store := postgres.NewStore(pool)
 	ctx := context.Background()
 
@@ -237,8 +237,8 @@ func TestStoreSubscriptionTimestamp(t *testing.T) {
 	sub := webpush.Subscription{
 		UserID:   userID,
 		Endpoint: endpoint,
-		Auth:     "auth_123",
-		P256dh:   "p256dh_456",
+		Auth:     encKey("auth_123"),
+		P256dh:   encKey("p256dh_456"),
 	}
 
 	beforeSave := time.Now()

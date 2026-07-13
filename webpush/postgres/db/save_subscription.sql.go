@@ -19,8 +19,8 @@ type SaveSubscriptionParams struct {
 	ID       string
 	UserID   string
 	Endpoint string
-	Auth     string
-	P256dh   string
+	Auth     []byte
+	P256dh   []byte
 }
 
 func (q *Queries) SaveSubscription(ctx context.Context, arg SaveSubscriptionParams) error {

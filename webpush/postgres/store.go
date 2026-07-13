@@ -1,13 +1,15 @@
 // Package postgres implements webpush.SubscriptionStore backed by
 // PostgreSQL. SQL is executed via sqlc-generated code in the db/
-// subdirectory; schema.sql at the module root is the source of truth for
-// codegen — apply that DDL via whatever migration system the consuming app
-// already uses.
+// subdirectory; migrations/ is the source of truth for codegen — apply
+// those via the migrate package (or whatever migration system the
+// consuming app already uses).
 package postgres
 
 import (
 	"context"
+	"encoding/base64"
 	"fmt"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -15,6 +17,13 @@ import (
 	"github.com/ralvarezdev/webpush"
 	db "github.com/ralvarezdev/webpush/postgres/db"
 )
+
+// decodeKey decodes a base64url-encoded Web Push key (auth or p256dh) as
+// returned by PushSubscription.toJSON() on the client, tolerating both
+// padded and unpadded input.
+func decodeKey(s string) ([]byte, error) {
+	return base64.RawURLEncoding.DecodeString(strings.TrimRight(s, "="))
+}
 
 // Store implements webpush.SubscriptionStore backed by PostgreSQL.
 type Store struct {
@@ -39,12 +48,21 @@ func (s *Store) Save(ctx context.Context, sub webpush.Subscription) error {
 		return fmt.Errorf("postgres: generate subscription id: %w", err)
 	}
 
+	auth, err := decodeKey(sub.Auth)
+	if err != nil {
+		return fmt.Errorf("postgres: decode auth key: %w", err)
+	}
+	p256dh, err := decodeKey(sub.P256dh)
+	if err != nil {
+		return fmt.Errorf("postgres: decode p256dh key: %w", err)
+	}
+
 	if err := s.q.SaveSubscription(ctx, db.SaveSubscriptionParams{
 		ID:       id.String(),
 		UserID:   sub.UserID,
 		Endpoint: sub.Endpoint,
-		Auth:     sub.Auth,
-		P256dh:   sub.P256dh,
+		Auth:     auth,
+		P256dh:   p256dh,
 	}); err != nil {
 		return fmt.Errorf("postgres: save subscription: %w", err)
 	}
@@ -63,8 +81,8 @@ func (s *Store) FindByUserID(ctx context.Context, userID string) ([]webpush.Subs
 			ID:        r.ID,
 			UserID:    r.UserID,
 			Endpoint:  r.Endpoint,
-			Auth:      r.Auth,
-			P256dh:    r.P256dh,
+			Auth:      base64.RawURLEncoding.EncodeToString(r.Auth),
+			P256dh:    base64.RawURLEncoding.EncodeToString(r.P256dh),
 			CreatedAt: r.CreatedAt.Time,
 		}
 	}

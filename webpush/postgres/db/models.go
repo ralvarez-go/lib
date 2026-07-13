@@ -12,7 +12,7 @@ type PushSubscription struct {
 	ID        string
 	UserID    string
 	Endpoint  string
-	Auth      string
-	P256dh    string
+	Auth      []byte
+	P256dh    []byte
 	CreatedAt pgtype.Timestamptz
 }
