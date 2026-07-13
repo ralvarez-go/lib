@@ -22,7 +22,7 @@ const (
 	// DBOperationTimeout is the maximum time to wait for database operations (truncate, acquire).
 	DBOperationTimeout = 5 * time.Second
 
-	containerImage    = "postgres:17-alpine"
+	containerImage    = "postgres:18-alpine"
 	containerUser     = "testuser"
 	containerPassword = "testpass"
 	containerDatabase = "webpush_test"

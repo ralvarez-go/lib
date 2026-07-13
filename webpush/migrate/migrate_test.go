@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	containerImage    = "postgres:17-alpine"
+	containerImage    = "postgres:18-alpine"
 	containerUser     = "testuser"
 	containerPassword = "testpass"
 	containerDatabase = "migrate_test"
@@ -129,20 +129,21 @@ func TestDownRollsBackSchema(t *testing.T) {
 		t.Fatal("expected push_subscriptions table to exist after Up")
 	}
 
-	if err := migrate.Down(ctx, db); err != nil {
-		t.Fatalf("Down: %v", err)
+	for {
+		version, err := migrate.Version(ctx, db)
+		if err != nil {
+			t.Fatalf("Version: %v", err)
+		}
+		if version == 0 {
+			break
+		}
+		if err := migrate.Down(ctx, db); err != nil {
+			t.Fatalf("Down: %v", err)
+		}
 	}
 
 	if tableExists(t, db, "push_subscriptions") {
-		t.Error("expected push_subscriptions table to be gone after Down")
-	}
-
-	version, err := migrate.Version(ctx, db)
-	if err != nil {
-		t.Fatalf("Version after Down: %v", err)
-	}
-	if version != 0 {
-		t.Errorf("expected version 0 after rolling back the only migration, got %d", version)
+		t.Error("expected push_subscriptions table to be gone after rolling back all migrations")
 	}
 }
 

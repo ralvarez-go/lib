@@ -56,14 +56,20 @@ and mail them."
 
 ## Postgres schema
 
-[`schema.sql`](schema.sql) is the source of truth for `sqlc generate`
-(config in [`sqlc.yaml`](sqlc.yaml); queries in `postgres/queries/`,
-generated code in `postgres/db/` — do not edit that directory by hand, run
-`sqlc generate` after changing a query or `schema.sql`):
+[`migrations/`](migrations/) holds the goose-formatted SQL migrations that
+are the source of truth for `sqlc generate` (config in
+[`sqlc.yaml`](sqlc.yaml); queries in `postgres/queries/`, generated code in
+`postgres/db/` — do not edit that directory by hand, run `sqlc generate`
+after changing a query or a migration). Call `migrate.Up` (see
+[`migrate/`](migrate)) before the consuming app's own migrations to apply
+them; webpush tracks its own history in a dedicated
+`webpush_schema_version` table, independent of the app's.
+
+Resulting schema (requires **PostgreSQL 18+** for `uuidv7()`):
 
 ```sql
 CREATE TABLE push_subscriptions (
-    id         uuid        PRIMARY KEY,
+    id         uuid        PRIMARY KEY DEFAULT uuidv7(),
     user_id    uuid        NOT NULL,
     endpoint   text        NOT NULL UNIQUE,
     auth       text        NOT NULL,
@@ -72,10 +78,6 @@ CREATE TABLE push_subscriptions (
 );
 CREATE INDEX push_subscriptions_user_idx ON push_subscriptions (user_id);
 ```
-
-No migration tooling ships in this module — apply this DDL via whatever
-migration system the consuming app already uses, and keep it in sync with
-`schema.sql` by hand.
 
 ## Guide
 
