@@ -20,7 +20,7 @@ throughput) and isn't tied to any one app's domain — same reasoning
 |---|---|
 | `ratelimit` (root) | `Limiter` port, `Config`/`Result` types — no third-party imports |
 | `memory/` | adapter: in-process token bucket, guarded by a mutex — for tests and single-instance fallback |
-| `valkey/` | adapter: token bucket via an atomic Lua script over `github.com/valkey-io/valkey-go` — for multi-instance deployments sharing one Valkey |
+| `valkey/` | adapters: `Limiter` (token bucket) and `GCRALimiter` (GCRA), each an atomic Lua script over `github.com/valkey-io/valkey-go` — for multi-instance deployments sharing one Valkey |
 
 The root package declares the port; nothing outside `memory/` and `valkey/`
 imports a specific backing store. A consumer wires whichever adapter fits
@@ -36,11 +36,19 @@ sustained traffic exceed `Rate` — a fixed window lets a key spend 2x its
 budget by timing requests around the window boundary, which token bucket
 doesn't allow.
 
-The Valkey adapter performs the read-refill-spend cycle atomically in a
-single Lua script per call, using the Valkey server's own `TIME` command
-rather than the caller's clock — so concurrent instances never race on the
-same key, and clock skew between app instances can't desynchronize a
-bucket's state.
+`valkey.Limiter` performs the read-refill-spend cycle atomically in a single
+Lua script per call, using the Valkey server's own `TIME` command rather
+than the caller's clock — so concurrent instances never race on the same
+key, and clock skew between app instances can't desynchronize a bucket's
+state.
+
+`valkey.GCRALimiter` admits/denies identically (same `Config`, same
+`Result`) via GCRA — a token-bucket-equivalent algorithm that stores one
+value per key (the theoretical arrival time of the next conforming request)
+instead of two, and does less arithmetic per call. Prefer it over
+`valkey.Limiter` unless you specifically want the token-bucket
+implementation; see [docs/2026-07-17-algorithms.md](docs/2026-07-17-algorithms.md)
+for the tradeoffs of algorithms not implemented here.
 
 ## Quick start
 
@@ -51,7 +59,8 @@ cfg := ratelimit.Config{Rate: 10, Burst: 20} // 10 req/s, bursts up to 20
 limiter, err := memory.New(cfg)
 
 // Multiple instances sharing state:
-limiter, err := valkey.New(client, cfg)
+limiter, err := valkey.New(client, cfg)     // token bucket
+limiter, err := valkey.NewGCRA(client, cfg) // GCRA — same behavior, cheaper
 
 // Framework-agnostic — the core doesn't know what Gin or net/http is,
 // same as identity's auth.AttemptLimiter. Wrap it in your own middleware:
