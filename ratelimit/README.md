@@ -1,0 +1,75 @@
+# ratelimit
+
+A reusable Go module for rate limiting requests by key (user, IP, API key) —
+the `Limiter` port, a `Config`/`Result` pair, and token-bucket adapters for
+in-memory and Valkey-backed enforcement. Reused across every project in
+`../` the same way [`webpush`](../webpush) is: rate limiting isn't a domain
+concern of any one app, it's infrastructure any HTTP service needs.
+
+## Why this is a separate repo
+
+Server-side inbound rate limiting isn't an identity/auth concern (that's
+`identity/auth.AttemptLimiter`, which counts failed login attempts, not API
+throughput) and isn't tied to any one app's domain — same reasoning
+[`webpush`](../webpush)'s README gives for why it isn't folded into
+`identity`.
+
+## Packages
+
+| Package | Owns |
+|---|---|
+| `ratelimit` (root) | `Limiter` port, `Config`/`Result` types — no third-party imports |
+| `memory/` | adapter: in-process token bucket, guarded by a mutex — for tests and single-instance fallback |
+| `valkey/` | adapter: token bucket via an atomic Lua script over `github.com/valkey-io/valkey-go` — for multi-instance deployments sharing one Valkey |
+
+The root package declares the port; nothing outside `memory/` and `valkey/`
+imports a specific backing store. A consumer wires whichever adapter fits
+its deployment and depends only on `ratelimit.Limiter` everywhere else —
+same hexagonal shape as `webpush.SubscriptionStore`/`postgres.Store`.
+
+## Algorithm
+
+Token bucket, not fixed window: each key starts with `Config.Burst` tokens
+and refills continuously at `Config.Rate` tokens/second, capped at `Burst`.
+`Allow` spends one token per call. This absorbs short bursts without letting
+sustained traffic exceed `Rate` — a fixed window lets a key spend 2x its
+budget by timing requests around the window boundary, which token bucket
+doesn't allow.
+
+The Valkey adapter performs the read-refill-spend cycle atomically in a
+single Lua script per call, using the Valkey server's own `TIME` command
+rather than the caller's clock — so concurrent instances never race on the
+same key, and clock skew between app instances can't desynchronize a
+bucket's state.
+
+## Quick start
+
+```go
+cfg := ratelimit.Config{Rate: 10, Burst: 20} // 10 req/s, bursts up to 20
+
+// Single instance / tests:
+limiter, err := memory.New(cfg)
+
+// Multiple instances sharing state:
+limiter, err := valkey.New(client, cfg)
+
+// Framework-agnostic — the core doesn't know what Gin or net/http is,
+// same as identity's auth.AttemptLimiter. Wrap it in your own middleware:
+result, err := limiter.Allow(ctx, apiKey)
+if err != nil {
+    // limiter itself failed (e.g. store unreachable) — caller decides
+    // whether to fail open or closed.
+}
+if !result.Allowed {
+    // reject with result.RetryAfter
+}
+```
+
+## Testing
+
+`memory/` uses table-style unit tests with no external dependencies.
+`valkey/` uses [`internal/testhelper`](internal/testhelper) to spin up an
+ephemeral Valkey container via testcontainers-go — no manual docker compose
+step required, same pattern as `identity/internal/testhelper` and
+`webpush/internal/testhelper`. Run `task test:valkey` (docker required) or
+`task test` for both.
