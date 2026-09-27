@@ -20,13 +20,27 @@ type (
 	}
 
 	// Table describes a list view: its column headers and how to project one
-	// item into a row.
+	// item into a row. Borderless drops the surrounding box and header
+	// separators, leaving only aligned columns.
 	Table[T any] struct {
-		Headers []string
-		Row     func(T) []any
-		Sort    *Sort
+		Headers    []string
+		Row        func(T) []any
+		Sort       *Sort
+		Borderless bool
 	}
 )
+
+// borderlessStyle is go-pretty's border-free style: no box, no header
+// separator, columns separated by two spaces — the "aligned rows" look.
+var borderlessStyle = table.Style{
+	Name:    "Borderless",
+	Box:     table.StyleBoxDefault,
+	Color:   table.ColorOptionsDefault,
+	Format:  table.FormatOptionsDefault,
+	HTML:    table.DefaultHTMLOptions,
+	Options: table.OptionsNoBordersAndSeparators,
+	Title:   table.TitleOptionsDefault,
+}
 
 // numericColumnPattern matches a column of plain numbers or fmtDuration's
 // output ("8h", "15min", "8h 20min", "0min") — the shapes worth right-aligning.
@@ -54,17 +68,30 @@ func Rows[T any](items []T, t Table[T]) [][]any {
 	return rows
 }
 
-// WriteTable renders header and rows to w: numeric and duration-shaped columns
-// are right-aligned automatically, known status keywords (yes/no,
-// draft/published/approved, pushed/stale/failed) are colorized when color output
-// is active, and an optional sort reorders rows by one column.
+// WriteTable renders header and rows to w with the default boxed style:
+// numeric and duration-shaped columns are right-aligned automatically, known
+// status keywords (yes/no, draft/published/approved, pushed/stale/failed) are
+// colorized when color output is active, and an optional sort reorders rows by
+// one column.
 func WriteTable(w io.Writer, header []string, rows [][]any, color bool, sort *Sort) {
+	WriteTableStyled(w, header, rows, color, sort, false)
+}
+
+// WriteTableStyled is WriteTable with an explicit borderless flag: borderless
+// renders aligned columns without a box or header separators.
+func WriteTableStyled(w io.Writer, header []string, rows [][]any, color bool, sort *Sort, borderless bool) {
 	t := table.NewWriter()
 	t.SetOutputMirror(w)
 
-	if color {
+	switch {
+	case borderless && color:
+		t.SetStyle(borderlessStyle)
+		t.Style().Color.Header = text.Colors{}
+	case borderless:
+		t.SetStyle(borderlessStyle)
+	case color:
 		t.SetStyle(table.StyleColoredBright)
-	} else {
+	default:
 		t.SetStyle(table.StyleLight)
 	}
 

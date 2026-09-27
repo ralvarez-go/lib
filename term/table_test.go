@@ -107,3 +107,21 @@ func TestRowsProjectsItems(t *testing.T) {
 		t.Fatalf("Rows() = %v, want [[1 a] [2 b]]", got)
 	}
 }
+
+// TestWriteTableStyledBorderless pins that the borderless style drops the box
+// while still emitting headers and cells.
+func TestWriteTableStyledBorderless(t *testing.T) {
+	t.Parallel()
+
+	var buf bytes.Buffer
+	WriteTableStyled(&buf, []string{"ID", "Name"}, [][]any{{7, "seven"}}, false, nil, true)
+	out := buf.String()
+	for _, want := range []string{"ID", "NAME", "seven"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("borderless output %q missing %q", out, want)
+		}
+	}
+	if strings.ContainsAny(out, "│├┼┌┐└┘─") {
+		t.Fatalf("borderless output still has box drawing: %q", out)
+	}
+}
