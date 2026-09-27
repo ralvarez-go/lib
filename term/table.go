@@ -22,12 +22,14 @@ type (
 
 	// Table describes a list view: its column headers and how to project one
 	// item into a row. Borderless drops the surrounding box and header
-	// separators, leaving only aligned columns.
+	// separators, leaving only aligned columns. Headerless additionally drops
+	// the header row itself, for a bare aligned list with no column titles.
 	Table[T any] struct {
 		Headers    []string
 		Row        func(T) []any
 		Sort       *Sort
 		Borderless bool
+		Headerless bool
 	}
 )
 
@@ -83,12 +85,16 @@ func Rows[T any](items []T, t Table[T]) [][]any {
 // colorized when color output is active, and an optional sort reorders rows by
 // one column.
 func WriteTable(w io.Writer, header []string, rows [][]any, color bool, sort *Sort) {
-	WriteTableStyled(w, header, rows, color, sort, false)
+	WriteTableStyled(w, header, rows, color, sort, false, false)
 }
 
-// WriteTableStyled is WriteTable with an explicit borderless flag: borderless
-// renders aligned columns without a box or header separators.
-func WriteTableStyled(w io.Writer, header []string, rows [][]any, color bool, sort *Sort, borderless bool) {
+// WriteTableStyled is WriteTable with explicit borderless/headerless flags:
+// borderless renders aligned columns without a box or header separators;
+// headerless additionally drops the header row itself, for a bare aligned
+// list with no column titles (e.g. a name + description menu). header is
+// still required with headerless — its length fixes the column count — but
+// its text is never rendered.
+func WriteTableStyled(w io.Writer, header []string, rows [][]any, color bool, sort *Sort, borderless, headerless bool) {
 	t := table.NewWriter()
 	t.SetOutputMirror(w)
 
@@ -107,16 +113,18 @@ func WriteTableStyled(w io.Writer, header []string, rows [][]any, color bool, so
 	t.Style().Color.Header = text.Colors{}
 	t.Style().Format.Header = text.FormatDefault
 
-	hdr := make(table.Row, len(header))
-	for i, h := range header {
-		upper := strings.ToUpper(h)
-		if color {
-			hdr[i] = TitleStyle.Render(upper)
-			continue
+	if !headerless {
+		hdr := make(table.Row, len(header))
+		for i, h := range header {
+			upper := strings.ToUpper(h)
+			if color {
+				hdr[i] = TitleStyle.Render(upper)
+				continue
+			}
+			hdr[i] = upper
 		}
-		hdr[i] = upper
+		t.AppendHeader(hdr)
 	}
-	t.AppendHeader(hdr)
 	t.SetColumnConfigs(numericColumnConfigs(header, rows))
 
 	for _, row := range rows {

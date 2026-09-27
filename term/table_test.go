@@ -128,7 +128,7 @@ func TestWriteTableStyledBorderless(t *testing.T) {
 	t.Parallel()
 
 	var buf bytes.Buffer
-	WriteTableStyled(&buf, []string{"ID", "Name"}, [][]any{{7, "seven"}}, false, nil, true)
+	WriteTableStyled(&buf, []string{"ID", "Name"}, [][]any{{7, "seven"}}, false, nil, true, false)
 	out := buf.String()
 	for _, want := range []string{"ID", "NAME", "seven"} {
 		if !strings.Contains(out, want) {
@@ -137,5 +137,22 @@ func TestWriteTableStyledBorderless(t *testing.T) {
 	}
 	if strings.ContainsAny(out, "│├┼┌┐└┘─") {
 		t.Fatalf("borderless output still has box drawing: %q", out)
+	}
+}
+
+// TestWriteTableStyledHeaderless pins that headerless drops the header row
+// (its text never appears) while cells still render, for a bare name+
+// description list with no column titles.
+func TestWriteTableStyledHeaderless(t *testing.T) {
+	t.Parallel()
+
+	var buf bytes.Buffer
+	WriteTableStyled(&buf, []string{"ID", "Name"}, [][]any{{7, "seven"}}, false, nil, true, true)
+	out := buf.String()
+	if strings.Contains(out, "ID") || strings.Contains(out, "NAME") {
+		t.Fatalf("headerless output %q should not contain header text", out)
+	}
+	if !strings.Contains(out, "7") || !strings.Contains(out, "seven") {
+		t.Fatalf("headerless output %q missing cells", out)
 	}
 }
