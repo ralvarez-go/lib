@@ -12,38 +12,43 @@ import (
 
 type (
 	// Result is what a captured command run produced: a breadcrumb, any plain
-	// messages, and either a table or a raw payload (e.g. JSON/YAML) to
-	// render. Table and Raw are mutually exclusive content modes — when Table
-	// is nil, a non-empty Raw is shown in a scrollable viewport instead.
+	// messages, and either one or more tables or a raw payload (e.g.
+	// JSON/YAML) to render. Tables and Raw are mutually exclusive content
+	// modes — when Tables is empty, a non-empty Raw is shown in a scrollable
+	// viewport instead.
 	Result struct {
 		Breadcrumb string
 		Messages   []string
-		Table      *Data
+		Tables     []Data
 		Raw        string
 	}
 
 	// ResultView is a scrollable bubbletea model for one captured Result: the
-	// breadcrumb and plain messages above either a scrollable table or a
-	// scrollable raw-text viewport.
+	// breadcrumb and plain messages above either a scrollable table (Tab
+	// switches between tables when there is more than one) or a scrollable
+	// raw-text viewport.
 	ResultView struct {
-		breadcrumb string
-		messages   []string
-		table      table.Model
-		hasTable   bool
-		raw        viewport.Model
-		hasRaw     bool
-		width      int
-		height     int
-		closed     bool
+		breadcrumb  string
+		messages    []string
+		tables      []table.Model
+		tableTitles []string
+		activeTable int
+		hasTable    bool
+		raw         viewport.Model
+		hasRaw      bool
+		width       int
+		height      int
+		closed      bool
 	}
 )
 
 const (
 	// resultChromeRows is the non-content vertical space in a result view:
-	// the breadcrumb line and the help line, with message lines counted
-	// separately.
+	// the breadcrumb line and the help line, with message lines (and, with
+	// more than one table, the tab line) counted separately.
 	resultChromeRows = 2
 	resultHelp       = "(↑/↓ scroll · esc back to the menu)"
+	resultHelpTabs   = "(↑/↓ scroll · tab next table · esc back to the menu)"
 	resultEmpty      = "(no output)"
 	// tableCellPadding is the horizontal padding bubbles/table adds around
 	// each cell, kept here so column widths total the viewport width.
@@ -52,8 +57,9 @@ const (
 	minColumnWidth = 3
 )
 
-// NewResultView builds the result screen for a captured run. A non-nil
-// result.Table becomes the scrollable table; otherwise a non-empty
+// NewResultView builds the result screen for a captured run. Non-empty
+// result.Tables become one or more scrollable tables, switched between with
+// Tab/Shift+Tab when there is more than one; otherwise a non-empty
 // result.Raw is shown in a scrollable viewport; messages are shown above
 // either, and "(no output)" stands in when there is nothing at all.
 func NewResultView(result Result, width, height int) *ResultView {
@@ -65,17 +71,22 @@ func NewResultView(result Result, width, height int) *ResultView {
 	}
 
 	switch {
-	case result.Table != nil:
-		data := *result.Table
-		v.table = table.New(
-			table.WithColumns(buildColumns(data, width)),
-			table.WithRows(buildRows(data.Rows)),
-			table.WithFocused(true),
-			table.WithHeight(v.contentHeight(height)),
-		)
+	case len(result.Tables) > 0:
+		v.tables = make([]table.Model, len(result.Tables))
+		v.tableTitles = make([]string, len(result.Tables))
+		multi := len(result.Tables) > 1
+		for i, data := range result.Tables {
+			v.tables[i] = table.New(
+				table.WithColumns(buildColumns(data, width)),
+				table.WithRows(buildRows(data.Rows)),
+				table.WithFocused(true),
+				table.WithHeight(v.contentHeight(height, multi)),
+			)
+			v.tableTitles[i] = data.Title
+		}
 		v.hasTable = true
 	case result.Raw != "":
-		v.raw = viewport.New(width, v.contentHeight(height))
+		v.raw = viewport.New(width, v.contentHeight(height, false))
 		v.raw.SetContent(result.Raw)
 		v.hasRaw = true
 	}
@@ -156,8 +167,9 @@ func (v *ResultView) Init() tea.Cmd {
 	return nil
 }
 
-// Update implements tea.Model: esc/q close the result, and every other key is
-// handed to the table or raw viewport so it can scroll.
+// Update implements tea.Model: esc/q close the result, tab/shift+tab switch
+// the active table when there is more than one, and every other key is
+// handed to the active table or the raw viewport so it can scroll.
 //
 //nolint:ireturn // required by the tea.Model interface this method implements
 func (v *ResultView) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -171,13 +183,23 @@ func (v *ResultView) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "esc", "q":
 			v.closed = true
 			return v, nil
+		case "tab":
+			if len(v.tables) > 1 {
+				v.activeTable = (v.activeTable + 1) % len(v.tables)
+			}
+			return v, nil
+		case "shift+tab":
+			if len(v.tables) > 1 {
+				v.activeTable = (v.activeTable - 1 + len(v.tables)) % len(v.tables)
+			}
+			return v, nil
 		}
 	}
 
 	switch {
 	case v.hasTable:
 		var cmd tea.Cmd
-		v.table, cmd = v.table.Update(msg)
+		v.tables[v.activeTable], cmd = v.tables[v.activeTable].Update(msg)
 		return v, cmd
 	case v.hasRaw:
 		var cmd tea.Cmd
@@ -200,7 +222,11 @@ func (v *ResultView) View() string {
 
 	switch {
 	case v.hasTable:
-		b.WriteString(v.table.View())
+		if len(v.tables) > 1 {
+			b.WriteString(v.tabLine())
+			b.WriteByte('\n')
+		}
+		b.WriteString(v.tables[v.activeTable].View())
 		b.WriteByte('\n')
 	case v.hasRaw:
 		b.WriteString(v.raw.View())
@@ -210,8 +236,27 @@ func (v *ResultView) View() string {
 		b.WriteByte('\n')
 	}
 
-	b.WriteString(MutedStyle.Render(resultHelp))
+	b.WriteString(MutedStyle.Render(v.help()))
 	return b.String()
+}
+
+// tabLine renders the active table's position ("Title (2/3)", or "Table 2/3"
+// when the table has no Title) so it's clear more than one table is present.
+func (v *ResultView) tabLine() string {
+	label := fmt.Sprintf("Table %d/%d", v.activeTable+1, len(v.tables))
+	if title := v.tableTitles[v.activeTable]; title != "" {
+		label = fmt.Sprintf("%s (%d/%d)", title, v.activeTable+1, len(v.tables))
+	}
+	return AccentStyle.Render(label)
+}
+
+// help returns the key-hint line, mentioning Tab only when there is more
+// than one table to switch between.
+func (v *ResultView) help() string {
+	if len(v.tables) > 1 {
+		return resultHelpTabs
+	}
+	return resultHelp
 }
 
 // Closed reports whether esc/q has closed the result view.
@@ -219,21 +264,30 @@ func (v *ResultView) Closed() bool {
 	return v.closed
 }
 
-// contentHeight is the total height the table or raw viewport may occupy.
-func (v *ResultView) contentHeight(height int) int {
-	return max(1, height-resultChromeRows-len(v.messages))
+// contentHeight is the total height a table or the raw viewport may occupy.
+// tabLine takes an extra row when there is more than one table.
+func (v *ResultView) contentHeight(height int, tabLine bool) int {
+	rows := resultChromeRows + len(v.messages)
+	if tabLine {
+		rows++
+	}
+	return max(1, height-rows)
 }
 
-// resize stores the new terminal size and updates the table's or raw
-// viewport's size.
+// resize stores the new terminal size and updates every table's (or the raw
+// viewport's) size, so switching tables after a resize doesn't show a stale
+// size.
 func (v *ResultView) resize(width, height int) {
 	v.width, v.height = width, height
 	switch {
 	case v.hasTable:
-		v.table.SetWidth(width)
-		v.table.SetHeight(v.contentHeight(height))
+		h := v.contentHeight(height, len(v.tables) > 1)
+		for i := range v.tables {
+			v.tables[i].SetWidth(width)
+			v.tables[i].SetHeight(h)
+		}
 	case v.hasRaw:
 		v.raw.Width = width
-		v.raw.Height = v.contentHeight(height)
+		v.raw.Height = v.contentHeight(height, false)
 	}
 }

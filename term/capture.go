@@ -2,8 +2,11 @@ package termkit
 
 // Data is one table a command would have rendered: its column headers and the
 // rows, captured instead of written so a caller can render them with its own
-// table widget.
+// table widget. Title is optional — a label for this table when a captured
+// run produces more than one (e.g. one per scanned section), shown by
+// ResultView when switching between them; empty when there's only ever one.
 type Data struct {
+	Title   string
 	Headers []string
 	Rows    [][]any
 }

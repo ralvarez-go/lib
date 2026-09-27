@@ -17,7 +17,7 @@ func TestResultViewRendersTable(t *testing.T) {
 	v := NewResultView(Result{
 		Breadcrumb: "devtrack › me",
 		Messages:   []string{"Week total: 8h"},
-		Table:      &table,
+		Tables:     []Data{table},
 	}, 80, 20)
 
 	view := v.View()
@@ -30,13 +30,16 @@ func TestResultViewRendersTable(t *testing.T) {
 	if !strings.Contains(view, "NAME") || !strings.Contains(view, "alpha") {
 		t.Fatalf("view missing header/cell:\n%s", view)
 	}
+	if strings.Contains(view, "Table 1/1") {
+		t.Fatalf("single table should not show a tab line:\n%s", view)
+	}
 }
 
 func TestResultViewEscCloses(t *testing.T) {
 	t.Parallel()
 
 	table := Data{Headers: []string{"Day"}, Rows: [][]any{{"Mon"}}}
-	v := NewResultView(Result{Breadcrumb: "devtrack › week", Table: &table}, 80, 20)
+	v := NewResultView(Result{Breadcrumb: "devtrack › week", Tables: []Data{table}}, 80, 20)
 
 	v.Update(tea.KeyMsg{Type: tea.KeyEsc})
 	if !v.Closed() {
@@ -88,5 +91,57 @@ func TestResultViewRendersRaw(t *testing.T) {
 	v.Update(tea.KeyMsg{Type: tea.KeyEsc})
 	if !v.Closed() {
 		t.Fatal("esc should close the raw result view")
+	}
+}
+
+// TestResultViewSwitchesTables pins Tab/Shift+Tab cycling between multiple
+// tables, the tab line's title/count, and that esc still closes regardless
+// of which table is active.
+func TestResultViewSwitchesTables(t *testing.T) {
+	t.Parallel()
+
+	v := NewResultView(Result{
+		Breadcrumb: "rsk › status",
+		Tables: []Data{
+			{Title: "Project", Headers: []string{"Name"}, Rows: [][]any{{"go-grpc"}}},
+			{Title: "Global", Headers: []string{"Name"}, Rows: [][]any{{"fastapi"}}},
+			{Headers: []string{"Name"}, Rows: [][]any{{"untitled"}}},
+		},
+	}, 80, 20)
+
+	view := v.View()
+	if !strings.Contains(view, "Project (1/3)") {
+		t.Fatalf("view missing first table's tab line:\n%s", view)
+	}
+	if !strings.Contains(view, "go-grpc") || strings.Contains(view, "fastapi") {
+		t.Fatalf("view should show only the active table's rows:\n%s", view)
+	}
+	if !strings.Contains(view, resultHelpTabs) {
+		t.Fatalf("view should mention tab-switching in the help line:\n%s", view)
+	}
+
+	v.Update(tea.KeyMsg{Type: tea.KeyTab})
+	if !strings.Contains(v.View(), "Global (2/3)") {
+		t.Fatalf("tab should switch to the second table:\n%s", v.View())
+	}
+
+	v.Update(tea.KeyMsg{Type: tea.KeyTab})
+	if !strings.Contains(v.View(), "Table 3/3") {
+		t.Fatalf("third table has no title, should fall back to Table 3/3:\n%s", v.View())
+	}
+
+	v.Update(tea.KeyMsg{Type: tea.KeyTab})
+	if !strings.Contains(v.View(), "Project (1/3)") {
+		t.Fatalf("tab should wrap back to the first table:\n%s", v.View())
+	}
+
+	v.Update(tea.KeyMsg{Type: tea.KeyShiftTab})
+	if !strings.Contains(v.View(), "Table 3/3") {
+		t.Fatalf("shift+tab should wrap back to the last table:\n%s", v.View())
+	}
+
+	v.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	if !v.Closed() {
+		t.Fatal("esc should close the result view regardless of the active table")
 	}
 }
