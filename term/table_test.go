@@ -47,6 +47,20 @@ func TestWriteTableColorizesKnownStatus(t *testing.T) {
 	}
 }
 
+// TestWriteTableHeaderUsesAccentColor pins that the header is styled from the
+// active Palette (TitleStyle/ColorAccent), not a fixed go-pretty style, and
+// survives go-pretty's upper-casing without corrupting the ANSI codes.
+func TestWriteTableHeaderUsesAccentColor(t *testing.T) {
+	t.Parallel()
+
+	var buf bytes.Buffer
+	WriteTable(&buf, []string{"status"}, [][]any{{"ok"}}, true, nil)
+	out := buf.String()
+	if !strings.Contains(out, TitleStyle.Render("STATUS")) {
+		t.Fatalf("WriteTable() header not styled with TitleStyle: %q", out)
+	}
+}
+
 // TestSortRows pins ascending, descending, and case-insensitive ordering.
 func TestSortRows(t *testing.T) {
 	t.Parallel()

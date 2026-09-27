@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/charmbracelet/lipgloss"
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/jedib0t/go-pretty/v6/text"
 )
@@ -46,17 +47,25 @@ var borderlessStyle = table.Style{
 // output ("8h", "15min", "8h 20min", "0min") — the shapes worth right-aligning.
 var numericColumnPattern = regexp.MustCompile(`^-?\d+(\.\d+)?$|^\d+h( \d+min)?$|^\d+min$`)
 
-// statusCellColors maps known status/verification keywords (case-insensitive)
-// to the color their cell is rendered in when color output is active.
-var statusCellColors = map[string]text.Colors{
-	"yes":       {text.FgGreen},
-	"no":        {text.FgHiBlack},
-	"draft":     {text.FgYellow},
-	"published": {text.FgCyan},
-	"approved":  {text.FgGreen},
-	"pushed":    {text.FgGreen},
-	"stale":     {text.FgYellow},
-	"failed":    {text.FgRed},
+// statusColor maps a known status/verification keyword (case-insensitive) to
+// the active Palette color its cell is rendered in when color output is
+// active. It reads the package's current ColorXxx vars, not a snapshot, so a
+// SetPalette call is reflected in the next render.
+func statusColor(cellText string) (lipgloss.AdaptiveColor, bool) {
+	switch strings.ToLower(cellText) {
+	case "yes", "approved", "pushed":
+		return ColorSuccess, true
+	case "no":
+		return ColorMuted, true
+	case "draft", "stale":
+		return ColorWarning, true
+	case "published":
+		return ColorInfo, true
+	case "failed":
+		return ColorDanger, true
+	default:
+		return lipgloss.AdaptiveColor{}, false
+	}
 }
 
 // Rows projects items into table rows via t.Row.
@@ -83,25 +92,29 @@ func WriteTableStyled(w io.Writer, header []string, rows [][]any, color bool, so
 	t := table.NewWriter()
 	t.SetOutputMirror(w)
 
-	switch {
-	case borderless && color:
+	if borderless {
 		t.SetStyle(borderlessStyle)
-		t.Style().Color.Header = text.Colors{}
-	case borderless:
-		t.SetStyle(borderlessStyle)
-	case color:
-		t.SetStyle(table.StyleColoredBright)
-	default:
+	} else {
 		t.SetStyle(table.StyleLight)
 	}
 	// Columns size to their content; don't stretch a column to fill the
-	// terminal, which would push trailing columns off-screen.
+	// terminal, which would push trailing columns off-screen. Header text is
+	// colored by us below (Palette-driven), so go-pretty's own header color
+	// and its upper-casing (which would otherwise mangle our ANSI codes) are
+	// both turned off.
 	t.SetAllowedRowLength(0)
 	t.Style().Options.DoNotColorBordersAndSeparators = true
+	t.Style().Color.Header = text.Colors{}
+	t.Style().Format.Header = text.FormatDefault
 
 	hdr := make(table.Row, len(header))
 	for i, h := range header {
-		hdr[i] = h
+		upper := strings.ToUpper(h)
+		if color {
+			hdr[i] = TitleStyle.Render(upper)
+			continue
+		}
+		hdr[i] = upper
 	}
 	t.AppendHeader(hdr)
 	t.SetColumnConfigs(numericColumnConfigs(header, rows))
@@ -172,7 +185,8 @@ func allCellsNumeric(rows [][]any, col int) bool {
 }
 
 // colorizeRow wraps any cell whose string form is a known status keyword
-// (case-insensitive) in that keyword's color, leaving other cells untouched.
+// (case-insensitive) in that keyword's Palette color, leaving other cells
+// untouched.
 func colorizeRow(row []any, colorOn bool) []any {
 	if !colorOn {
 		return row
@@ -180,8 +194,8 @@ func colorizeRow(row []any, colorOn bool) []any {
 	out := make([]any, len(row))
 	for i, cell := range row {
 		cellText := fmt.Sprint(cell)
-		if colors, ok := statusCellColors[strings.ToLower(cellText)]; ok {
-			out[i] = colors.Sprint(cellText)
+		if c, ok := statusColor(cellText); ok {
+			out[i] = lipgloss.NewStyle().Foreground(c).Render(cellText)
 			continue
 		}
 		out[i] = cell
