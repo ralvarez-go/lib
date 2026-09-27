@@ -1,0 +1,37 @@
+package termkit
+
+import "github.com/charmbracelet/lipgloss"
+
+// Adaptive palette. Each color picks between a light-background and a
+// dark-background value so output stays legible either way.
+var (
+	// ColorAccent is the brand accent: titles and selection.
+	ColorAccent = lipgloss.AdaptiveColor{Light: "#0F766E", Dark: "#2DD4BF"}
+
+	// ColorDanger marks errors.
+	ColorDanger = lipgloss.AdaptiveColor{Light: "#DC2626", Dark: "#F87171"}
+
+	// ColorWarning marks warnings.
+	ColorWarning = lipgloss.AdaptiveColor{Light: "#B45309", Dark: "#FBBF24"}
+
+	// ColorMuted is for secondary text: hints, descriptions, key help.
+	ColorMuted = lipgloss.AdaptiveColor{Light: "#52525B", Dark: "#A1A1AA"}
+)
+
+// Styles built from the adaptive palette.
+var (
+	// TitleStyle is the style for a view's title line.
+	TitleStyle = lipgloss.NewStyle().Bold(true).Foreground(ColorAccent)
+
+	// AccentStyle highlights titles, cursors, and the command line about to run.
+	AccentStyle = lipgloss.NewStyle().Bold(true).Foreground(ColorAccent)
+
+	// ErrorStyle is the style for error lines.
+	ErrorStyle = lipgloss.NewStyle().Foreground(ColorDanger)
+
+	// WarningStyle is the style for warning lines.
+	WarningStyle = lipgloss.NewStyle().Foreground(ColorWarning)
+
+	// MutedStyle is the style for secondary text, such as a successful status line.
+	MutedStyle = lipgloss.NewStyle().Foreground(ColorMuted)
+)
