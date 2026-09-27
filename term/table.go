@@ -94,6 +94,10 @@ func WriteTableStyled(w io.Writer, header []string, rows [][]any, color bool, so
 	default:
 		t.SetStyle(table.StyleLight)
 	}
+	// Columns size to their content; don't stretch a column to fill the
+	// terminal, which would push trailing columns off-screen.
+	t.SetAllowedRowLength(0)
+	t.Style().Options.DoNotColorBordersAndSeparators = true
 
 	hdr := make(table.Row, len(header))
 	for i, h := range header {
