@@ -96,6 +96,73 @@ func TestSortRows(t *testing.T) {
 	})
 }
 
+// TestSortRowsDurationNumeric pins that a duration-shaped column sorts by
+// actual elapsed time, not alphabetically: "45min", "1h 30min", "2h" sort in
+// that order numerically (45, 90, 120 minutes), but alphabetically "1h
+// 30min" would sort before "2h" before "45min" — a real, different order,
+// not just a coincidental match.
+func TestSortRowsDurationNumeric(t *testing.T) {
+	t.Parallel()
+
+	header := []string{"Task", "Duration"}
+	rows := [][]any{
+		{"a", "2h"},
+		{"b", "45min"},
+		{"c", "1h 30min"},
+	}
+
+	got := SortRows(header, rows, &Sort{Column: "Duration"})
+	want := []string{"45min", "1h 30min", "2h"}
+	for i, w := range want {
+		if got[i][1] != w {
+			t.Fatalf("SortRows(duration asc) = %v, want order %v", got, want)
+		}
+	}
+
+	gotDesc := SortRows(header, rows, &Sort{Column: "Duration", Desc: true})
+	wantDesc := []string{"2h", "1h 30min", "45min"}
+	for i, w := range wantDesc {
+		if gotDesc[i][1] != w {
+			t.Fatalf("SortRows(duration desc) = %v, want order %v", gotDesc, wantDesc)
+		}
+	}
+}
+
+// TestSortRowsPlainNumeric pins that a column of plain numeric strings sorts
+// by value, not lexically: "2" before "10" before "33", not "10" before "2".
+func TestSortRowsPlainNumeric(t *testing.T) {
+	t.Parallel()
+
+	header := []string{"Count"}
+	rows := [][]any{{"33"}, {"2"}, {"10"}}
+
+	got := SortRows(header, rows, &Sort{Column: "Count"})
+	want := []string{"2", "10", "33"}
+	for i, w := range want {
+		if got[i][0] != w {
+			t.Fatalf("SortRows(numeric asc) = %v, want order %v", got, want)
+		}
+	}
+}
+
+// TestWriteTableSortsDurationNumerically pins the same numeric-duration
+// ordering through WriteTable's own render path (go-pretty's CustomLess),
+// not just SortRows.
+func TestWriteTableSortsDurationNumerically(t *testing.T) {
+	t.Parallel()
+
+	var buf bytes.Buffer
+	WriteTable(&buf, []string{"Task", "Duration"},
+		[][]any{{"a", "2h"}, {"b", "45min"}, {"c", "1h 30min"}},
+		false, &Sort{Column: "Duration"})
+
+	out := buf.String()
+	posA, posB, posC := strings.Index(out, "a"), strings.Index(out, "b"), strings.Index(out, "c")
+	if !(posB < posC && posC < posA) {
+		t.Fatalf("WriteTable sorted-by-duration output out of order (want b, c, a):\n%s", out)
+	}
+}
+
 // TestSortRowsDoesNotMutateInput pins the clone-before-sort behavior.
 func TestSortRowsDoesNotMutateInput(t *testing.T) {
 	t.Parallel()

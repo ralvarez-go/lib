@@ -5,6 +5,7 @@ import (
 	"io"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
@@ -133,8 +134,14 @@ func WriteTableStyled(w io.Writer, header []string, rows [][]any, color bool, so
 
 	if sort != nil {
 		if col, ok := matchHeader(header, sort.Column); ok {
+			// go-pretty resolves SortBy.Name by an exact, case-sensitive match
+			// against the header text as actually appended — which is always
+			// upper-cased above, unlike header/sort.Column here — so Number
+			// (the column's 1-based index) is used instead, sidestepping that
+			// entirely; it also still works in Headerless mode, where no
+			// header row exists for Name to match against at all.
 			t.SortBy([]table.SortBy{
-				{Name: col, Mode: sortMode(sort.Desc), IgnoreCase: true},
+				{Number: slices.Index(header, col) + 1, CustomLess: sortLess(sort.Desc)},
 			})
 		}
 	}
@@ -142,8 +149,24 @@ func WriteTableStyled(w io.Writer, header []string, rows [][]any, color bool, so
 	t.Render()
 }
 
+// sortLess builds a go-pretty CustomLess comparator: numeric for a column of
+// plain numbers or duration-shaped values ("8h 20min", "8h", "45min" — see
+// numericColumnPattern), case-insensitive string comparison otherwise. Cell
+// values may carry ANSI styling (colorizeRow's status-keyword coloring), so
+// they're stripped before comparing either way.
+func sortLess(desc bool) func(iStr, jStr string) int {
+	return func(iStr, jStr string) int {
+		c := compareCells(iStr, jStr)
+		if desc {
+			return -c
+		}
+		return c
+	}
+}
+
 // SortRows applies sort to rows (for non-text consumers); it mirrors
-// go-pretty's case-insensitive string ordering.
+// WriteTableStyled's own sorting — numeric for a column of plain numbers or
+// duration-shaped values, case-insensitive string comparison otherwise.
 func SortRows(header []string, rows [][]any, sort *Sort) [][]any {
 	if sort == nil {
 		return rows
@@ -158,13 +181,77 @@ func SortRows(header []string, rows [][]any, sort *Sort) [][]any {
 	}
 	out := slices.Clone(rows)
 	slices.SortStableFunc(out, func(a, b []any) int {
-		c := strings.Compare(cellKey(a, idx), cellKey(b, idx))
+		c := compareCells(cellKey(a, idx), cellKey(b, idx))
 		if sort.Desc {
 			return -c
 		}
 		return c
 	})
 	return out
+}
+
+// compareCells compares two cell strings for sorting: numerically when both
+// are plain numbers or duration-shaped ("8h 20min", "8h", "45min" — the same
+// shapes numericColumnPattern matches for right-alignment), falling back to
+// case-insensitive string comparison when either side isn't. ANSI styling
+// (colorizeRow's status-keyword coloring) is stripped first either way.
+func compareCells(a, b string) int {
+	a, b = stripANSI(a), stripANSI(b)
+	an, aok := sortableNumber(a)
+	bn, bok := sortableNumber(b)
+	if aok && bok {
+		switch {
+		case an < bn:
+			return -1
+		case an > bn:
+			return 1
+		default:
+			return 0
+		}
+	}
+	return strings.Compare(strings.ToLower(a), strings.ToLower(b))
+}
+
+// sortableNumber returns a numeric sort key for s: its own value when s is a
+// plain number, or its total minutes when s is duration-shaped. ok is false
+// for anything else, so the caller falls back to string comparison.
+func sortableNumber(s string) (float64, bool) {
+	if n, err := strconv.ParseFloat(s, 64); err == nil {
+		return n, true
+	}
+	if m, ok := durationMinutes(s); ok {
+		return float64(m), true
+	}
+	return 0, false
+}
+
+// durationMinutes parses a duration-shaped string ("8h 20min", "8h", "45min")
+// into its total minutes. ok is false for anything else, including an empty
+// string (strings.Fields("") yields no tokens).
+func durationMinutes(s string) (minutes int, ok bool) {
+	fields := strings.Fields(s)
+	if len(fields) == 0 {
+		return 0, false
+	}
+	for _, tok := range fields {
+		switch {
+		case strings.HasSuffix(tok, "min"):
+			n, err := strconv.Atoi(strings.TrimSuffix(tok, "min"))
+			if err != nil {
+				return 0, false
+			}
+			minutes += n
+		case strings.HasSuffix(tok, "h"):
+			n, err := strconv.Atoi(strings.TrimSuffix(tok, "h"))
+			if err != nil {
+				return 0, false
+			}
+			minutes += n * 60
+		default:
+			return 0, false
+		}
+	}
+	return minutes, true
 }
 
 // numericColumnConfigs right-aligns every column whose values all look like
@@ -221,13 +308,6 @@ func matchHeader(header []string, name string) (string, bool) {
 		}
 	}
 	return "", false
-}
-
-func sortMode(desc bool) table.SortMode {
-	if desc {
-		return table.Dsc
-	}
-	return table.Asc
 }
 
 func cellKey(row []any, idx int) string {
