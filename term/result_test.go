@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 )
 
 func TestResultViewRendersTable(t *testing.T) {
@@ -91,6 +92,31 @@ func TestResultViewRendersRaw(t *testing.T) {
 	v.Update(tea.KeyMsg{Type: tea.KeyEsc})
 	if !v.Closed() {
 		t.Fatal("esc should close the raw result view")
+	}
+}
+
+// TestResultViewStripsANSIFromCells pins that a pre-styled cell (as every
+// existing Row-builder across termkit's consumers produces, e.g. a colored
+// source badge) renders its plain text intact rather than corrupted —
+// bubbles/table truncates/pads with runewidth.Truncate, which is not
+// ANSI-aware and would otherwise cut a color escape sequence in half.
+func TestResultViewStripsANSIFromCells(t *testing.T) {
+	t.Parallel()
+
+	styled := lipgloss.NewStyle().Foreground(lipgloss.Color("#38BDF8")).Bold(true).Render("official")
+	table := Data{
+		Headers: []string{lipgloss.NewStyle().Bold(true).Render("Source"), "Name", "Version"},
+		Rows: [][]any{
+			{styled, lipgloss.NewStyle().Bold(true).Render("go-grpc"), lipgloss.NewStyle().Faint(true).Render("1.2.0")},
+		},
+	}
+	v := NewResultView(Result{Breadcrumb: "rsk › catalog", Tables: []Data{table}}, 40, 20)
+
+	view := v.View()
+	for _, want := range []string{"Source", "official", "go-grpc", "1.2.0"} {
+		if !strings.Contains(view, want) {
+			t.Fatalf("view missing %q (ANSI stripping likely corrupted it):\n%q", want, view)
+		}
 	}
 }
 

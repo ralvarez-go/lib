@@ -2,6 +2,7 @@ package termkit
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 
 	"github.com/charmbracelet/bubbles/table"
@@ -9,6 +10,20 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 )
+
+// ansiEscapePattern matches an SGR ANSI escape sequence (color, bold, …).
+var ansiEscapePattern = regexp.MustCompile("\x1b\\[[0-9;]*m")
+
+// stripANSI removes any ANSI escape sequences from s. bubbles/table
+// truncates and pads cell/header text with runewidth.Truncate, which counts
+// raw bytes rather than visual width — a pre-styled cell (as every existing
+// Row-builder across termkit's consumers produces, e.g. a colored source
+// badge) gets truncated mid-escape-sequence and renders as corrupted
+// garbage. There is no per-cell style hook in bubbles/table v1.0.0 to color
+// safely after its own truncation, so table/header content is shown plain.
+func stripANSI(s string) string {
+	return ansiEscapePattern.ReplaceAllString(s, "")
+}
 
 type (
 	// Result is what a captured command run produced: a breadcrumb, any plain
@@ -118,7 +133,7 @@ func buildColumns(data Data, width int) []table.Column {
 
 	cols := make([]table.Column, len(data.Headers))
 	for i, header := range data.Headers {
-		cols[i] = table.Column{Title: header, Width: max(minColumnWidth, widths[i])}
+		cols[i] = table.Column{Title: stripANSI(header), Width: max(minColumnWidth, widths[i])}
 	}
 	return cols
 }
@@ -149,13 +164,14 @@ func distributeWidths(naturals []int, budget int) []int {
 	return out
 }
 
-// buildRows stringifies every captured cell for the table widget.
+// buildRows stringifies every captured cell for the table widget, stripping
+// any ANSI styling a Row-builder applied (see stripANSI).
 func buildRows(rows [][]any) []table.Row {
 	out := make([]table.Row, len(rows))
 	for i, row := range rows {
 		cells := make([]string, len(row))
 		for j, cell := range row {
-			cells[j] = fmt.Sprint(cell)
+			cells[j] = stripANSI(fmt.Sprint(cell))
 		}
 		out[i] = table.Row(cells)
 	}
