@@ -23,6 +23,7 @@ Single package `termkit`.
 | `IsTTY`, `ColorEnabled(mode, noColor, forceColor)` | terminal/color capability |
 | `Table[T]`, `Sort`, `Rows`, `WriteTable`, `SortRows` | generic table descriptor + renderer |
 | `Data`, `Capture` | capturing tables/messages for a TUI consumer |
+| `chart.Chart`, `chart.Series`, `chart.Bar`, `chart.Bars`, `chart.Sparkline` | chart descriptors + renderers (`chart` subpackage) |
 
 ## Usage
 
@@ -44,6 +45,36 @@ keywords when color is on, and honors an optional `Sort`. `SortRows` applies
 the same ordering for non-text consumers (e.g. a TUI table widget).
 `Capture` records tables and messages instead of writing them, so a caller
 can render command results natively.
+
+## Charts
+
+Charts live in the `termkit/chart` subpackage so CLIs that don't chart never
+compile the charting libraries. Renderers read the active palette, so
+`SetPalette` recolors charts too, and the same descriptor serves both paths:
+ntcharts for an art-capable terminal, asciigraph for pipes/CI.
+
+```go
+cap := termkit.NewCapability(termkit.ColorEnabled("auto", noColor, forceColor))
+
+c := chart.Chart{
+    Title: "Net worth",
+    Series: []chart.Series{
+        {Name: "assets", Values: []float64{10, 12, 11, 15, 18}},
+        {Name: "liabilities", Values: []float64{4, 5, 5, 6, 6}},
+    },
+}
+
+if line := c.Line(cap.Width, 12, cap); line != "" {
+    fmt.Println(line)
+} else {
+    fmt.Println(c.Plain(cap.Width, cap)) // non-art fallback
+}
+
+fmt.Println(chart.Bars([]chart.Bar{{Label: "Jan", Value: 10}}, 40, 10, cap))
+fmt.Println(chart.Sparkline([]float64{1, 3, 2, 5, 4}, 30, cap))
+```
+
+See `docs/charts-scope.md` for the design and out-of-scope items.
 
 ## Versioning
 
