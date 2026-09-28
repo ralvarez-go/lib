@@ -213,6 +213,7 @@ func isRequired(flag *pflag.Flag) bool {
 // keep one so focus never hits a zero textinput, even though it isn't shown).
 func (f *Field) newInput(initial string) {
 	input := textinput.New()
+	input.Prompt = "" // the field row supplies its own cursor/label column
 	input.CharLimit = formCharLimit
 	input.Width = defaultInputWidth
 	input.SetValue(initial)
