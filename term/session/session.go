@@ -1,0 +1,437 @@
+// Package session is the shared interactive shell for termkit CLIs: it lists a
+// cobra command tree, collects a selected command's flags with termkit/form +
+// huh, runs it in-process under a termkit.Capture, and pages the captured
+// tables and charts with termkit.ResultView.
+//
+// It exists so devtrack, rsk, and the finance CLI stop rebuilding the same
+// picker → form → result screens (and the chrome around them) per repo; a
+// consumer supplies only its command tree and how to run a command captured.
+package session
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/charmbracelet/bubbles/list"
+	"github.com/charmbracelet/bubbles/spinner"
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/spf13/cobra"
+
+	"github.com/ralvarezdev/termkit"
+	"github.com/ralvarezdev/termkit/form"
+	"github.com/ralvarezdev/termkit/huhform"
+)
+
+type (
+	// RunFunc runs one command in-process under the consumer's capture wiring
+	// and returns what it captured. Consumers adapt their own output layer to a
+	// termkit.Capture (see the finance CLI's reporter, or devtrack's
+	// output.WithCapture).
+	RunFunc func(ctx context.Context, target *cobra.Command, argv []string) (*termkit.Capture, error)
+
+	// Config configures a session.
+	Config struct {
+		// Root is the cobra root whose subtree is listed.
+		Root *cobra.Command
+		// Run executes a selected command and returns its capture. Required.
+		Run RunFunc
+		// Runnable decides which commands the picker offers. Nil means
+		// termkit.IsTableView (read-only commands marked with MarkTableView).
+		Runnable func(*cobra.Command) bool
+		// Title is the picker's title (usually the binary name).
+		Title string
+		// Accessible renders huh forms in accessible mode and skips the
+		// alternate screen.
+		Accessible bool
+	}
+
+	// item is one runnable command in the picker.
+	item struct {
+		cmd  *cobra.Command
+		path string
+	}
+
+	// screen is which of the session's screens is showing.
+	screen int
+
+	// runMsg reports a finished captured run back to the session.
+	runMsg struct {
+		capture *termkit.Capture
+		err     error
+	}
+
+	// Model is the whole interactive session.
+	Model struct {
+		list    list.Model
+		run     RunFunc
+		root    *cobra.Command
+		target  *cobra.Command
+		form    *huhform.Form
+		result  *termkit.ResultView
+		title   string
+		crumb   string
+		status  string
+		err     string
+		spin    spinner.Model
+		width   int
+		height  int
+		screen  screen
+		running bool
+		help    bool
+	}
+)
+
+const (
+	screenPicker screen = iota
+	screenForm
+	screenRunning
+	screenResult
+)
+
+const (
+	listWidth     = 60
+	listHeight    = 16
+	minListHeight = 6
+	defaultWidth  = 80
+	defaultHeight = 24
+	// chromeRows is the non-list vertical space (title + status).
+	chromeRows = 2
+)
+
+// New builds a session for cfg.
+func New(cfg Config) *Model {
+	runnable := cfg.Runnable
+	if runnable == nil {
+		runnable = termkit.IsTableView
+	}
+
+	commands := commands(cfg.Root, runnable)
+	items := make([]list.Item, 0, len(commands))
+	for _, cmd := range commands {
+		items = append(items, item{cmd: cmd, path: pathBelow(cfg.Root, cmd)})
+	}
+
+	delegate := list.NewDefaultDelegate()
+	delegate.Styles.SelectedTitle = delegate.Styles.SelectedTitle.Foreground(termkit.ColorAccent)
+	delegate.Styles.SelectedDesc = delegate.Styles.SelectedDesc.Foreground(termkit.ColorAccent)
+
+	l := list.New(items, delegate, listWidth, listHeight)
+	l.Title = cfg.Title + " — pick a command"
+	l.SetFilteringEnabled(true)
+	l.SetShowHelp(true)
+
+	return &Model{
+		run:    cfg.Run,
+		list:   l,
+		spin:   spinner.New(spinner.WithSpinner(spinner.Dot)),
+		root:   cfg.Root,
+		title:  cfg.Title,
+		width:  defaultWidth,
+		height: defaultHeight,
+		screen: screenPicker,
+	}
+}
+
+// Run runs the session as a bubbletea program.
+func (m *Model) Run(accessible bool) error {
+	opts := []tea.ProgramOption{tea.WithMouseCellMotion()}
+	if !accessible {
+		opts = append(opts, tea.WithAltScreen())
+	}
+	if _, err := tea.NewProgram(m, opts...).Run(); err != nil {
+		return fmt.Errorf("run session: %w", err)
+	}
+
+	return nil
+}
+
+// commands collects the runnable commands in root's subtree, in order,
+// recursing through groups (which aren't runnable themselves).
+func commands(root *cobra.Command, runnable func(*cobra.Command) bool) []*cobra.Command {
+	var found []*cobra.Command
+	var walk func(cmd *cobra.Command)
+	walk = func(cmd *cobra.Command) {
+		for _, child := range cmd.Commands() {
+			if child.Hidden || child.Deprecated != "" {
+				continue
+			}
+			if child.RunE == nil && child.Run == nil {
+				walk(child)
+
+				continue
+			}
+			if runnable(child) {
+				found = append(found, child)
+			}
+		}
+	}
+	walk(root)
+
+	return found
+}
+
+// pathBelow is cmd's path after root ("report cashflow").
+func pathBelow(root, cmd *cobra.Command) string {
+	var parts []string
+	for c := cmd; c != nil && c != root && c.Parent() != nil; c = c.Parent() {
+		parts = append([]string{c.Name()}, parts...)
+	}
+
+	return strings.Join(parts, " ")
+}
+
+// argvPath is the full path including the root name.
+func argvPath(root, cmd *cobra.Command) []string {
+	return append([]string{root.Name()}, strings.Fields(pathBelow(root, cmd))...)
+}
+
+// Title implements list.Item.
+func (i item) Title() string { return i.path }
+
+// Description implements list.Item.
+func (i item) Description() string { return i.cmd.Short }
+
+// FilterValue implements list.Item.
+func (i item) FilterValue() string { return i.path }
+
+// Init implements tea.Model.
+func (m *Model) Init() tea.Cmd { return nil }
+
+// Update implements tea.Model.
+//
+//nolint:ireturn // required by the tea.Model interface this method implements
+func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch typed := msg.(type) {
+	case tea.WindowSizeMsg:
+		m.width, m.height = typed.Width, typed.Height
+		m.list.SetSize(typed.Width, max(minListHeight, typed.Height-chromeRows))
+		m.forward(msg)
+
+		return m, nil
+	case spinner.TickMsg:
+		if !m.running {
+			return m, nil
+		}
+		var cmd tea.Cmd
+		m.spin, cmd = m.spin.Update(msg)
+
+		return m, cmd
+	case runMsg:
+		return m.finish(typed)
+	case tea.KeyMsg:
+		return m.handleKey(typed)
+	default:
+		m.forward(msg)
+
+		return m, nil
+	}
+}
+
+// forward passes a message to the active embedded model (huh form or result).
+func (m *Model) forward(msg tea.Msg) {
+	if m.screen == screenForm && m.form != nil {
+		m.form.Form.Update(msg)
+	}
+	if m.screen == screenResult && m.result != nil {
+		m.result.Update(msg)
+	}
+}
+
+//nolint:ireturn // required by the tea.Model interface this method implements
+func (m *Model) handleKey(key tea.KeyMsg) (tea.Model, tea.Cmd) {
+	if key.String() == "ctrl+c" {
+		return m, tea.Quit
+	}
+	if key.String() == "?" && m.screen == screenPicker {
+		m.help = !m.help
+
+		return m, nil
+	}
+	if m.help {
+		m.help = false
+
+		return m, nil
+	}
+
+	switch m.screen {
+	case screenPicker:
+		return m.updatePicker(key)
+	case screenForm:
+		return m.updateForm(key)
+	case screenResult:
+		return m.updateResult(key)
+	default:
+		return m, nil
+	}
+}
+
+//nolint:ireturn // required by the tea.Model interface this method implements
+func (m *Model) updatePicker(key tea.KeyMsg) (tea.Model, tea.Cmd) {
+	if key.String() == "q" && m.list.FilterState() != list.Filtering {
+		return m, tea.Quit
+	}
+	if key.String() == "enter" && m.list.FilterState() != list.Filtering {
+		if selected, ok := m.list.SelectedItem().(item); ok {
+			return m.start(selected.cmd)
+		}
+
+		return m, nil
+	}
+
+	var cmd tea.Cmd
+	m.list, cmd = m.list.Update(key)
+
+	return m, cmd
+}
+
+// start opens the form for target, or runs it straight away when it has no
+// flags to collect.
+//
+//nolint:ireturn // required by the tea.Model interface this method implements
+func (m *Model) start(target *cobra.Command) (tea.Model, tea.Cmd) {
+	m.target = target
+	m.err = ""
+	m.status = ""
+
+	fields := form.FieldsFromCommand(target)
+	if len(fields) == 0 {
+		m.form = nil
+		cmd := m.execute()
+
+		return m, cmd
+	}
+
+	m.form = huhform.New(fields, time.Now())
+	m.screen = screenForm
+
+	return m, m.form.Form.Init()
+}
+
+//nolint:ireturn // required by the tea.Model interface this method implements
+func (m *Model) updateForm(key tea.KeyMsg) (tea.Model, tea.Cmd) {
+	_, cmd := m.form.Form.Update(key)
+	if m.form.Completed() {
+		runCmd := m.execute()
+
+		return m, runCmd
+	}
+	if m.form.Aborted() {
+		m.screen = screenPicker
+
+		return m, nil
+	}
+
+	return m, cmd
+}
+
+//nolint:ireturn // required by the tea.Model interface this method implements
+func (m *Model) updateResult(key tea.KeyMsg) (tea.Model, tea.Cmd) {
+	_, cmd := m.result.Update(key)
+	if m.result.Closed() {
+		m.screen = screenPicker
+	}
+
+	return m, cmd
+}
+
+// run executes the selected command captured, showing the spinner meanwhile.
+func (m *Model) execute() tea.Cmd {
+	target := m.target
+	argv := argvPath(m.root, target)
+	if m.form != nil {
+		argv = m.form.Argv(argv)
+	}
+	m.crumb = strings.Join(argv, " ")
+	m.running = true
+	m.screen = screenRunning
+
+	run := m.run
+
+	return tea.Batch(m.spin.Tick, func() tea.Msg {
+		capture, err := run(context.Background(), target, argv)
+
+		return runMsg{capture: capture, err: err}
+	})
+}
+
+// finish turns a completed run into the result screen, or an error back on the
+// picker.
+//
+//nolint:ireturn // required by the tea.Model interface this method implements
+func (m *Model) finish(msg runMsg) (tea.Model, tea.Cmd) {
+	m.running = false
+	if msg.err != nil {
+		m.err = msg.err.Error()
+		m.status = "✗ " + m.crumb
+		m.screen = screenPicker
+
+		return m, nil
+	}
+
+	m.result = termkit.NewResultView(termkit.Result{
+		Breadcrumb: m.crumb,
+		Messages:   msg.capture.Messages(),
+		Tables:     msg.capture.Tables(),
+	}, m.width, m.height)
+	m.status = "✓ " + m.crumb
+	m.screen = screenResult
+
+	return m, nil
+}
+
+// View implements tea.Model.
+func (m *Model) View() string {
+	if m.help {
+		return m.helpView()
+	}
+
+	switch m.screen {
+	case screenForm:
+		return m.form.Form.View()
+	case screenRunning:
+		return "\n  " + m.spin.View() + "  " + termkit.MutedStyle.Render(m.crumb)
+	case screenResult:
+		return m.result.View()
+	default:
+		return m.pickerView()
+	}
+}
+
+// pickerView is the command list plus a status line.
+func (m *Model) pickerView() string {
+	var b strings.Builder
+	b.WriteString(m.list.View())
+
+	switch {
+	case m.err != "":
+		b.WriteString("\n" + termkit.ErrorStyle.Render(m.err))
+	case m.status != "":
+		b.WriteString("\n" + termkit.MutedStyle.Render("last: "+m.status))
+	default:
+		b.WriteString("\n" + termkit.MutedStyle.Render("? for keys"))
+	}
+
+	return b.String()
+}
+
+// helpView lists the session's keys.
+func (m *Model) helpView() string {
+	lines := []string{
+		termkit.TitleStyle.Render("keys"),
+		"",
+		"  ↑/↓, j/k     navigate",
+		"  /            filter",
+		"  enter        open / run",
+		"  tab          next field",
+		"  space        toggle / cycle a field",
+		"  esc          back",
+		"  ?            this help",
+		"  q, ctrl+c    quit",
+		"",
+		termkit.MutedStyle.Render("press any key to close"),
+	}
+
+	return strings.Join(lines, "\n")
+}
