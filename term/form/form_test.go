@@ -199,3 +199,36 @@ func TestValidateScalar(t *testing.T) {
 		}
 	}
 }
+
+func TestFieldsFromArgsParsesUse(t *testing.T) {
+	t.Parallel()
+
+	cmd := &cobra.Command{Use: "show <id> [name] [paths...] [flags]"}
+	fields := FieldsFromArgs(cmd)
+
+	if len(fields) != 3 {
+		t.Fatalf("got %d fields, want 3 (flags is not an argument)", len(fields))
+	}
+	if !fields[0].Required || fields[1].Required {
+		t.Errorf("required = %v/%v, want true/false", fields[0].Required, fields[1].Required)
+	}
+	if !fields[2].Variadic || fields[0].Variadic {
+		t.Errorf("variadic = %v/%v, want only the last", fields[0].Variadic, fields[2].Variadic)
+	}
+	if got := FieldsFromArgs(&cobra.Command{Use: "plain"}); got != nil {
+		t.Errorf("no-arg command yielded %v", got)
+	}
+}
+
+func TestAppendPositionalsGuardsDashedWords(t *testing.T) {
+	t.Parallel()
+
+	got := strings.Join(AppendPositionals([]string{"show", "--x=1"}, []string{"a", "-b"}), " ")
+	if got != "show --x=1 -- a -b" {
+		t.Fatalf("argv = %q", got)
+	}
+	got = strings.Join(AppendPositionals([]string{"show"}, []string{"a", "b"}), " ")
+	if got != "show a b" {
+		t.Fatalf("argv = %q", got)
+	}
+}

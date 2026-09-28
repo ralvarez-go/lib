@@ -360,3 +360,15 @@ func TestSecretFlagIsRedactedInTheBreadcrumb(t *testing.T) {
 		t.Fatalf("crumb = %q, want the token masked", m.crumb)
 	}
 }
+
+func TestPositionalOnlyCommandOpensAForm(t *testing.T) {
+	t.Parallel()
+
+	cmd := leaf("show <id>")
+	m := testSession(t, cmd)
+
+	m.start(cmd)
+	if m.screen != screenForm {
+		t.Fatalf("screen = %v, want form for a command that takes an argument", m.screen)
+	}
+}

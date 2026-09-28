@@ -108,3 +108,20 @@ func TestThemeFollowsThePalette(t *testing.T) {
 		t.Fatal("Theme returned nil")
 	}
 }
+
+func TestPositionalArgsComeAfterFlags(t *testing.T) {
+	t.Parallel()
+
+	cmd := &cobra.Command{Use: "show <id> [rest...]"}
+	cmd.Flags().StringVar(new(string), "profile", "", "profile id")
+	fields := append(form.FieldsFromArgs(cmd), form.FieldsFromCommand(cmd)...)
+
+	f := New(fields, time.Now())
+	f.SetValue("arg:id", "42")
+	f.SetValue("arg:rest", "a  b")
+	f.SetValue("profile", "p1")
+
+	if got := strings.Join(f.Argv([]string{"show"}), " "); got != "show --profile=p1 42 a b" {
+		t.Fatalf("argv = %q", got)
+	}
+}

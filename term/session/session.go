@@ -451,7 +451,7 @@ func (m *Model) start(target *cobra.Command) (tea.Model, tea.Cmd) {
 	m.err = ""
 	m.status = ""
 
-	fields := form.FieldsFromCommand(target)
+	fields := append(form.FieldsFromArgs(target), form.FieldsFromCommand(target)...)
 	if len(fields) == 0 {
 		m.form = nil
 

@@ -42,8 +42,12 @@ type (
 		input    textinput.Model
 		Kind     Kind
 		Required bool
-		boolDef  bool
-		boolVal  bool
+		// Positional marks a field that resolves to a positional argument, not
+		// a flag; Variadic lets it take several whitespace-separated values.
+		Positional bool
+		Variadic   bool
+		boolDef    bool
+		boolVal    bool
 	}
 
 	// Model is the bubbletea form: nav, typed widgets, validation, and argv.
@@ -105,6 +109,9 @@ var (
 	// secretNameParts are name fragments that mark a string flag as a secret.
 	secretNameParts = []string{"token", "password", "passwd", "passphrase", "secret", "api-key", "apikey"}
 
+	// argsNonArgs are Use-string tokens that name cobra machinery, not arguments.
+	argsNonArgs = map[string]bool{"flags": true, "options": true, "command": true}
+
 	// dateFlagNames are flag names whose value is a date even without a format
 	// hint in the usage.
 	dateFlagNames = map[string]bool{
@@ -163,6 +170,75 @@ func FieldsFromCommand(cmd *cobra.Command) []*Field {
 	})
 
 	return fields
+}
+
+// FieldsFromArgs builds a field for each positional argument named in cmd's Use
+// string, following cobra's convention: "<name>" is required, "[name]" is
+// optional, and a trailing "..." makes the argument variadic.
+func FieldsFromArgs(cmd *cobra.Command) []*Field {
+	tokens := strings.Fields(cmd.Use)
+	if len(tokens) == 0 {
+		return nil
+	}
+
+	var fields []*Field
+	for _, token := range tokens[1:] {
+		required := strings.HasPrefix(token, "<")
+		if !required && !strings.HasPrefix(token, "[") {
+			continue
+		}
+		variadic := strings.Contains(token, "...")
+		name := strings.TrimSuffix(strings.Trim(token, "<>[]"), "...")
+		if name == "" || argsNonArgs[strings.ToLower(name)] {
+			continue
+		}
+
+		field := &Field{
+			Name:       "arg:" + name,
+			Label:      token,
+			Help:       "argument",
+			Kind:       KindText,
+			Required:   required,
+			Positional: true,
+			Variadic:   variadic,
+		}
+		field.newInput("")
+		if IsSecretName(name) {
+			field.Kind = KindSecret
+			field.input.EchoMode = textinput.EchoPassword
+		}
+		fields = append(fields, field)
+	}
+
+	return fields
+}
+
+// PositionalValues expands a positional field's entered text into argv words:
+// one word, or several when the field is variadic.
+func (f *Field) PositionalValues(value string) []string {
+	value = strings.TrimSpace(value)
+	switch {
+	case value == "":
+		return nil
+	case f.Variadic:
+		return strings.Fields(value)
+	default:
+		return []string{value}
+	}
+}
+
+// AppendPositionals appends positional argument words to argv, after a "--"
+// when any of them starts with "-" so cobra doesn't parse it as a flag.
+func AppendPositionals(argv, words []string) []string {
+	for _, word := range words {
+		if strings.HasPrefix(word, "-") {
+			argv = append(argv, "--")
+
+			break
+		}
+	}
+
+	return append(argv, words...)
 }
 
 // FromFlag builds one field from a pflag, inferring its kind.
@@ -525,11 +601,17 @@ func ValidateScalar(kind Kind, value string) error {
 // value differs from their default, with dates normalized to YYYY-MM-DD.
 func (m *Model) Argv(prefix []string) []string {
 	argv := append([]string{}, prefix...)
+	var positional []string
 	for _, field := range m.fields {
+		if field.Positional {
+			positional = append(positional, field.PositionalValues(field.Value())...)
+
+			continue
+		}
 		argv = field.appendArgv(argv, m.now)
 	}
 
-	return argv
+	return AppendPositionals(argv, positional)
 }
 
 // appendArgv adds field to argv when it differs from its default.

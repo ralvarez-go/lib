@@ -163,11 +163,21 @@ func (f *Form) DisplayArgv(prefix []string) []string { return f.argv(prefix, tru
 
 func (f *Form) argv(prefix []string, redact bool) []string {
 	argv := append([]string{}, prefix...)
+	var positional []string
 	for _, field := range f.fields {
+		if field.Positional {
+			words := field.PositionalValues(*f.texts[field.Name])
+			if redact && field.Kind == form.KindSecret && len(words) > 0 {
+				words = []string{redacted}
+			}
+			positional = append(positional, words...)
+
+			continue
+		}
 		argv = f.appendField(argv, field, redact)
 	}
 
-	return argv
+	return form.AppendPositionals(argv, positional)
 }
 
 // appendField adds one field to argv when it differs from its default.
