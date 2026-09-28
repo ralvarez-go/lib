@@ -18,3 +18,18 @@ func TestCaptureRecordsTablesAndMessages(t *testing.T) {
 		t.Fatalf("Messages() = %v, want [first second]", got)
 	}
 }
+
+// TestCaptureRecordsRaw pins the Raw accessor, including the unset default.
+func TestCaptureRecordsRaw(t *testing.T) {
+	t.Parallel()
+
+	capture := &Capture{}
+	if got := capture.Raw(); got != "" {
+		t.Fatalf("Raw() = %q before SetRaw, want empty", got)
+	}
+
+	capture.SetRaw(`{"a":1}`)
+	if got := capture.Raw(); got != `{"a":1}` {
+		t.Fatalf(`Raw() = %q, want {"a":1}`, got)
+	}
+}

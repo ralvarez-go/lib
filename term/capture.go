@@ -11,11 +11,14 @@ type Data struct {
 	Rows    [][]any
 }
 
-// Capture collects the tables and plain messages a command emits instead of
-// writing them to a writer, so a caller can render them natively.
+// Capture collects the tables, plain messages, and raw payload a command
+// emits instead of writing them to a writer, so a caller can render them
+// natively. Raw is for non-tabular output (e.g. -o json) — see Result and
+// ResultView, which show it in a scrollable viewport instead of a table.
 type Capture struct {
 	tables   []Data
 	messages []string
+	raw      string
 }
 
 // AddTable records one table in render order.
@@ -36,4 +39,16 @@ func (c *Capture) Tables() []Data {
 // Messages returns the plain messages captured so far, in render order.
 func (c *Capture) Messages() []string {
 	return c.messages
+}
+
+// SetRaw records a raw (non-tabular) payload, e.g. a JSON/YAML dump. It's
+// mutually exclusive with tables in how ResultView renders them — a caller
+// populating Raw should not also add tables for the same run.
+func (c *Capture) SetRaw(raw string) {
+	c.raw = raw
+}
+
+// Raw returns the raw payload set via SetRaw, or "" if none was set.
+func (c *Capture) Raw() string {
+	return c.raw
 }
