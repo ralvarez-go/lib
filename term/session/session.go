@@ -37,6 +37,9 @@ type (
 
 	// Config configures a session.
 	Config struct {
+		// History, when set, orders the picker recently-used-first and is told
+		// about every command the session runs. Nil keeps tree order.
+		History History
 		// Root is the cobra root whose subtree is listed.
 		Root *cobra.Command
 		// Run executes a selected command and returns its capture. Required.
@@ -50,6 +53,16 @@ type (
 		// alternate screen. It is a default: Run's accessible argument may
 		// also enable it.
 		Accessible bool
+	}
+
+	// History remembers which commands a user ran, so the picker can float
+	// them up. The session does no file I/O itself; a consumer persists it.
+	History interface {
+		// Recent returns command paths (as shown in the picker), most recent
+		// first.
+		Recent() []string
+		// Record notes that the command at path was just run.
+		Record(path string)
 	}
 
 	// item is one runnable command in the picker.
@@ -71,6 +84,7 @@ type (
 	// Model is the whole interactive session.
 	Model struct {
 		list       list.Model
+		history    History
 		run        RunFunc
 		root       *cobra.Command
 		target     *cobra.Command
@@ -133,7 +147,14 @@ func New(cfg Config) *Model {
 		runnable = termkit.IsTableView
 	}
 
-	items := buildItems(cfg.Root, runnable)
+	built := buildItems(cfg.Root, runnable)
+	if cfg.History != nil {
+		built = floatRecent(built, cfg.History.Recent())
+	}
+	items := make([]list.Item, len(built))
+	for i, it := range built {
+		items[i] = it
+	}
 
 	delegate := list.NewDefaultDelegate()
 	delegate.Styles.SelectedTitle = delegate.Styles.SelectedTitle.Foreground(termkit.ColorAccent)
@@ -146,6 +167,7 @@ func New(cfg Config) *Model {
 
 	return &Model{
 		run:        cfg.Run,
+		history:    cfg.History,
 		list:       l,
 		spin:       spinner.New(spinner.WithSpinner(spinner.Dot)),
 		root:       cfg.Root,
@@ -215,7 +237,7 @@ func commands(root *cobra.Command, runnable func(*cobra.Command) bool) []*cobra.
 // buildItems lists the runnable commands as picker items, ordered by root's
 // cobra groups (ungrouped last, otherwise tree order). A group holding a single
 // runnable command is collapsed to the group's own path.
-func buildItems(root *cobra.Command, runnable func(*cobra.Command) bool) []list.Item {
+func buildItems(root *cobra.Command, runnable func(*cobra.Command) bool) []item {
 	cmds := commands(root, runnable)
 	rank := make(map[*cobra.Command]int, len(cmds))
 	items := make([]item, 0, len(cmds))
@@ -231,9 +253,29 @@ func buildItems(root *cobra.Command, runnable func(*cobra.Command) bool) []list.
 	}
 	sort.SliceStable(items, func(i, j int) bool { return rank[items[i].cmd] < rank[items[j].cmd] })
 
-	out := make([]list.Item, 0, len(items))
+	return items
+}
+
+// floatRecent moves the items whose path is in recent to the front, in recent's
+// order, keeping the rest in their existing order.
+func floatRecent(items []item, recent []string) []item {
+	byPath := make(map[string]item, len(items))
 	for _, it := range items {
-		out = append(out, it)
+		byPath[it.path] = it
+	}
+
+	out := make([]item, 0, len(items))
+	seen := make(map[string]bool, len(recent))
+	for _, path := range recent {
+		if it, ok := byPath[path]; ok && !seen[path] {
+			seen[path] = true
+			out = append(out, it)
+		}
+	}
+	for _, it := range items {
+		if !seen[it.path] {
+			out = append(out, it)
+		}
 	}
 
 	return out
@@ -529,6 +571,9 @@ func (m *Model) finish(msg runMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 
+	if m.history != nil {
+		m.recordRun()
+	}
 	m.result = termkit.NewResultView(termkit.Result{
 		Breadcrumb: m.crumb,
 		Messages:   msg.capture.Messages(),
@@ -538,6 +583,18 @@ func (m *Model) finish(msg runMsg) (tea.Model, tea.Cmd) {
 	m.screen = screenResult
 
 	return m, nil
+}
+
+// recordRun tells the history about the finished command, under the path the
+// picker shows for it.
+func (m *Model) recordRun() {
+	for _, it := range m.list.Items() {
+		if picked, ok := it.(item); ok && picked.cmd == m.target {
+			m.history.Record(picked.path)
+
+			return
+		}
+	}
 }
 
 // View implements tea.Model.

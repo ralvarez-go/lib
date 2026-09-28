@@ -12,6 +12,11 @@ import (
 	"github.com/ralvarezdev/termkit"
 )
 
+type fakeHistory struct {
+	recent   []string
+	recorded []string
+}
+
 func leaf(use string) *cobra.Command {
 	return &cobra.Command{Use: use, Short: use + " report", RunE: func(*cobra.Command, []string) error { return nil }}
 }
@@ -77,8 +82,8 @@ func TestBuildItemsGroupsAndCollapses(t *testing.T) {
 	paths := make([]string, 0, len(items))
 	descs := make([]string, 0, len(items))
 	for _, it := range items {
-		paths = append(paths, it.(item).Title())
-		descs = append(descs, it.(item).Description())
+		paths = append(paths, it.Title())
+		descs = append(descs, it.Description())
 	}
 	wantPaths := []string{"multi one", "multi two", "solo", "plain"}
 	for i, want := range wantPaths {
@@ -300,5 +305,40 @@ func TestPlainCommandSkipsConfirm(t *testing.T) {
 	m.start(cmd)
 	if m.screen != screenRunning {
 		t.Fatalf("screen = %v, want running", m.screen)
+	}
+}
+
+func (f *fakeHistory) Recent() []string   { return f.recent }
+func (f *fakeHistory) Record(path string) { f.recorded = append(f.recorded, path) }
+
+func TestHistoryFloatsRecentAndRecords(t *testing.T) {
+	t.Parallel()
+
+	root := &cobra.Command{Use: "app"}
+	a, b, c := leaf("a"), leaf("b"), leaf("c")
+	root.AddCommand(a, b, c)
+	hist := &fakeHistory{recent: []string{"c", "gone", "a"}}
+
+	m := New(Config{
+		Root:     root,
+		Runnable: func(*cobra.Command) bool { return true },
+		History:  hist,
+		Run: func(context.Context, *cobra.Command, []string) (*termkit.Capture, error) {
+			return &termkit.Capture{}, nil
+		},
+	})
+
+	got := make([]string, 0, len(m.list.Items()))
+	for _, it := range m.list.Items() {
+		got = append(got, it.(item).path)
+	}
+	if strings.Join(got, ",") != "c,a,b" {
+		t.Fatalf("order = %v, want c,a,b", got)
+	}
+
+	m.target = b
+	m.finish(runMsg{capture: &termkit.Capture{}})
+	if len(hist.recorded) != 1 || hist.recorded[0] != "b" {
+		t.Fatalf("recorded = %v, want [b]", hist.recorded)
 	}
 }
