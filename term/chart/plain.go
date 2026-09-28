@@ -8,11 +8,11 @@ import (
 
 // Plain renders c as a line chart width columns wide using asciigraph, for
 // non-art output such as pipes, CI logs, or a --format text path. It ignores
-// cap.Art — it is the fallback for terminals where Line returns "" — and only
-// emits color when cap.Color is true: series legends carry ANSI resets, so
+// capa.Art — it is the fallback for terminals where Line returns "" — and only
+// emits color when capa.Color is true: series legends carry ANSI resets, so
 // they are omitted when color is off to keep piped output escape-free. It
 // returns "" when there is no data or width is too small.
-func (c Chart) Plain(width int, cap termkit.Capability) string {
+func (c Chart) Plain(width int, capa termkit.Capability) string {
 	series := nonEmptySeries(c.Series)
 	if len(series) == 0 || width < minChartDim {
 		return ""
@@ -30,7 +30,7 @@ func (c Chart) Plain(width int, cap termkit.Capability) string {
 	}
 
 	opts := []asciigraph.Option{asciigraph.Width(width)}
-	if named && cap.Color {
+	if named && capa.Color {
 		opts = append(opts, asciigraph.SeriesLegends(legends...))
 	}
 	if c.Title != "" {

@@ -7,8 +7,8 @@ import (
 )
 
 type projectItem struct {
-	ID   int
 	Name string
+	ID   int
 }
 
 // TestWriteTableWritesHeadersAndCells pins the plain write path.
@@ -158,7 +158,7 @@ func TestWriteTableSortsDurationNumerically(t *testing.T) {
 
 	out := buf.String()
 	posA, posB, posC := strings.Index(out, "a"), strings.Index(out, "b"), strings.Index(out, "c")
-	if !(posB < posC && posC < posA) {
+	if posB >= posC || posC >= posA {
 		t.Fatalf("WriteTable sorted-by-duration output out of order (want b, c, a):\n%s", out)
 	}
 }

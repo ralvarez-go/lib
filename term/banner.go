@@ -14,12 +14,6 @@ import (
 type BannerSpec struct {
 	// Wordmark is the multi-row ASCII art rendered down WordmarkGradient.
 	Wordmark string
-	// WordmarkWidth is the column width each Wordmark row is padded to
-	// before centering, so rows keep a shared left edge.
-	WordmarkWidth int
-	// WordmarkGradient shades the wordmark row by row, cycling if there are
-	// more rows than colors.
-	WordmarkGradient []lipgloss.AdaptiveColor
 	// BrandGlyph is the short glyph shown beside the tagline in the full
 	// banner and before CompactHeadline in the compact tier.
 	BrandGlyph string
@@ -30,6 +24,12 @@ type BannerSpec struct {
 	CompactHeadline string
 	// PlainHeadline is shown with no styling at all when Art is unavailable.
 	PlainHeadline string
+	// WordmarkGradient shades the wordmark row by row, cycling if there are
+	// more rows than colors.
+	WordmarkGradient []lipgloss.AdaptiveColor
+	// WordmarkWidth is the column width each Wordmark row is padded to
+	// before centering, so rows keep a shared left edge.
+	WordmarkWidth int
 	// MinArtWidth and MinArtHeight are the thresholds under which Header
 	// drops to the compact tier.
 	MinArtWidth  int

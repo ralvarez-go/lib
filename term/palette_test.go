@@ -10,6 +10,7 @@ func TestDefaultPaletteIsTokyoNight(t *testing.T) {
 	}
 }
 
+//nolint:paralleltest // mutates package-global palette state, so it must not run in parallel
 func TestSetPaletteSwitchesColorsAndStyles(t *testing.T) {
 	defer SetPalette(TokyoNight) // restore the default for other tests
 

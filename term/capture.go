@@ -35,10 +35,10 @@ type RowAction struct {
 // Data.IDs entry (empty if the table set no IDs or the selection is out of
 // range), and Table/Row are the table and row index it fired on.
 type RowActionMsg struct {
-	Table int
-	Row   int
 	ID    string
 	Key   string
+	Table int
+	Row   int
 }
 
 // Capture collects the tables, plain messages, and raw payload a command
@@ -46,9 +46,9 @@ type RowActionMsg struct {
 // natively. Raw is for non-tabular output (e.g. -o json) — see Result and
 // ResultView, which show it in a scrollable viewport instead of a table.
 type Capture struct {
+	raw      string
 	tables   []Data
 	messages []string
-	raw      string
 }
 
 // AddTable records one table in render order.

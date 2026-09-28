@@ -26,9 +26,9 @@ type (
 	// separators, leaving only aligned columns. Headerless additionally drops
 	// the header row itself, for a bare aligned list with no column titles.
 	Table[T any] struct {
-		Headers    []string
 		Row        func(T) []any
 		Sort       *Sort
+		Headers    []string
 		Borderless bool
 		Headerless bool
 	}
@@ -225,6 +225,9 @@ func sortableNumber(s string) (float64, bool) {
 	return 0, false
 }
 
+// minutesPerHour converts the "h" token of a duration string ("8h") to minutes.
+const minutesPerHour = 60
+
 // durationMinutes parses a duration-shaped string ("8h 20min", "8h", "45min")
 // into its total minutes. ok is false for anything else, including an empty
 // string (strings.Fields("") yields no tokens).
@@ -246,7 +249,7 @@ func durationMinutes(s string) (minutes int, ok bool) {
 			if err != nil {
 				return 0, false
 			}
-			minutes += n * 60
+			minutes += n * minutesPerHour
 		default:
 			return 0, false
 		}

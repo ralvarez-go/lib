@@ -33,9 +33,9 @@ type (
 	// viewport instead.
 	Result struct {
 		Breadcrumb string
+		Raw        string
 		Messages   []string
 		Tables     []Data
-		Raw        string
 	}
 
 	// ResultView is a scrollable bubbletea model for one captured Result: the
@@ -49,12 +49,12 @@ type (
 		tableTitles []string
 		actions     [][]RowAction
 		ids         [][]string
-		activeTable int
-		hasTable    bool
 		raw         viewport.Model
-		hasRaw      bool
+		activeTable int
 		width       int
 		height      int
+		hasTable    bool
+		hasRaw      bool
 		closed      bool
 	}
 )
@@ -201,26 +201,8 @@ func (v *ResultView) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 
 	if key, ok := msg.(tea.KeyMsg); ok {
-		switch key.String() {
-		case "esc", "q":
-			v.closed = true
-			return v, nil
-		case "tab":
-			if len(v.tables) > 1 {
-				v.activeTable = (v.activeTable + 1) % len(v.tables)
-			}
-			return v, nil
-		case "shift+tab":
-			if len(v.tables) > 1 {
-				v.activeTable = (v.activeTable - 1 + len(v.tables)) % len(v.tables)
-			}
-			return v, nil
-		}
-
-		if v.hasTable {
-			if action, ok := v.matchAction(key.String()); ok {
-				return v, func() tea.Msg { return action }
-			}
+		if cmd, handled := v.handleKey(key.String()); handled {
+			return v, cmd
 		}
 	}
 
@@ -235,6 +217,34 @@ func (v *ResultView) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return v, cmd
 	}
 	return v, nil
+}
+
+// handleKey applies ResultView's own keybindings: close, table switch, and the
+// active table's RowActions. handled is false when the key is none of those,
+// so Update forwards it to the active table or viewport instead.
+func (v *ResultView) handleKey(key string) (cmd tea.Cmd, handled bool) {
+	switch key {
+	case "esc", "q":
+		v.closed = true
+		return nil, true
+	case "tab":
+		if len(v.tables) > 1 {
+			v.activeTable = (v.activeTable + 1) % len(v.tables)
+		}
+		return nil, true
+	case "shift+tab":
+		if len(v.tables) > 1 {
+			v.activeTable = (v.activeTable - 1 + len(v.tables)) % len(v.tables)
+		}
+		return nil, true
+	}
+
+	if v.hasTable {
+		if action, ok := v.matchAction(key); ok {
+			return func() tea.Msg { return action }, true
+		}
+	}
+	return nil, false
 }
 
 // View implements tea.Model.

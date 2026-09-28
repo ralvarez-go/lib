@@ -48,7 +48,7 @@ func TestWriteSectionHeader(t *testing.T) {
 
 	var noSubtitle bytes.Buffer
 	WriteSectionHeader(&noSubtitle, "Title", "")
-	firstLine := strings.Split(noSubtitle.String(), "\n")[0]
+	firstLine, _, _ := strings.Cut(noSubtitle.String(), "\n")
 	if strings.Contains(firstLine, "  ") {
 		t.Fatalf("WriteSectionHeader with no subtitle = %q, want no subtitle padding", firstLine)
 	}

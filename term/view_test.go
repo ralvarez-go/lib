@@ -27,6 +27,7 @@ func TestMarkTableViewAndIsTableView(t *testing.T) {
 func TestWithCaptureAndCaptureFromContext(t *testing.T) {
 	t.Parallel()
 
+	//nolint:staticcheck // deliberately exercising the documented nil-context path
 	if got := CaptureFromContext(nil); got != nil {
 		t.Fatalf("CaptureFromContext(nil) = %v, want nil", got)
 	}

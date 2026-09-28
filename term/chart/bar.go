@@ -10,8 +10,8 @@ import (
 // tall, using ntcharts and the active palette. Each bar takes the next color in
 // the palette cycle, left to right. It returns "" when there are no bars, when
 // the size is too small, or when cap.Art is false.
-func Bars(bars []Bar, width, height int, cap termkit.Capability) string {
-	if len(bars) == 0 || width < minChartDim || height < minChartDim || !cap.Art {
+func Bars(bars []Bar, width, height int, capa termkit.Capability) string {
+	if len(bars) == 0 || width < minChartDim || height < minChartDim || !capa.Art {
 		return ""
 	}
 
@@ -22,12 +22,12 @@ func Bars(bars []Bar, width, height int, cap termkit.Capability) string {
 			Values: []barchart.BarValue{{
 				Name:  b.Label,
 				Value: b.Value,
-				Style: SeriesStyle(i, cap.Color),
+				Style: SeriesStyle(i, capa.Color),
 			}},
 		}
 	}
 
-	m := barchart.New(width, height, barchart.WithStyles(AxisStyle(cap.Color), LabelStyle(cap.Color)))
+	m := barchart.New(width, height, barchart.WithStyles(AxisStyle(capa.Color), LabelStyle(capa.Color)))
 	m.PushAll(data)
 	m.Draw()
 	return m.View()

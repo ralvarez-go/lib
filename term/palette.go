@@ -97,6 +97,11 @@ var (
 	MutedStyle lipgloss.Style
 )
 
+// init applies the default palette once at start-up; SetPalette swaps it later.
+func init() {
+	SetPalette(TokyoNight)
+}
+
 // SetPalette switches every ColorXxx var and every derived StyleXxx var to p,
 // so a caller can opt into an alternate preset (e.g. Catppuccin) before any
 // styling happens. Call it once at process start-up, not mid-render.
@@ -117,8 +122,4 @@ func SetPalette(p Palette) {
 	WarningStyle = lipgloss.NewStyle().Foreground(ColorWarning)
 	HintStyle = lipgloss.NewStyle().Foreground(ColorInfo)
 	MutedStyle = lipgloss.NewStyle().Foreground(ColorMuted)
-}
-
-func init() {
-	SetPalette(TokyoNight)
 }
