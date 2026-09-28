@@ -11,6 +11,7 @@ package session
 import (
 	"context"
 	"fmt"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -94,6 +95,7 @@ const (
 	screenForm
 	screenRunning
 	screenResult
+	screenConfirm
 )
 
 const (
@@ -117,6 +119,8 @@ func (s screen) String() string {
 		return "running"
 	case screenResult:
 		return "result"
+	case screenConfirm:
+		return "confirm"
 	default:
 		return "screen(" + strconv.Itoa(int(s)) + ")"
 	}
@@ -370,6 +374,8 @@ func (m *Model) handleKey(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.updateForm(key)
 	case screenResult:
 		return m.updateResult(key)
+	case screenConfirm:
+		return m.updateConfirm(key)
 	default:
 		return m, nil
 	}
@@ -406,9 +412,8 @@ func (m *Model) start(target *cobra.Command) (tea.Model, tea.Cmd) {
 	fields := form.FieldsFromCommand(target)
 	if len(fields) == 0 {
 		m.form = nil
-		cmd := m.execute()
 
-		return m, cmd
+		return m.confirmOrRun()
 	}
 
 	m.form = huhform.New(fields, time.Now())
@@ -424,9 +429,7 @@ func (m *Model) start(target *cobra.Command) (tea.Model, tea.Cmd) {
 func (m *Model) updateForm(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 	_, cmd := m.form.Form.Update(key)
 	if m.form.Completed() {
-		runCmd := m.execute()
-
-		return m, runCmd
+		return m.confirmOrRun()
 	}
 	if m.form.Aborted() {
 		m.screen = screenPicker
@@ -447,13 +450,56 @@ func (m *Model) updateResult(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m, cmd
 }
 
-// run executes the selected command captured, showing the spinner meanwhile.
-func (m *Model) execute() tea.Cmd {
-	target := m.target
-	argv := argvPath(m.root, target)
+// argv is the selected command's full argument vector, with the form's flags.
+func (m *Model) argv() []string {
+	argv := argvPath(m.root, m.target)
 	if m.form != nil {
 		argv = m.form.Argv(argv)
 	}
+
+	return argv
+}
+
+// confirmOrRun asks for confirmation before a destructive command, unless its
+// argv already carries --yes; anything else runs straight away.
+//
+//nolint:ireturn // required by the tea.Model interface this method implements
+func (m *Model) confirmOrRun() (tea.Model, tea.Cmd) {
+	if termkit.IsDestructive(m.target) && !slices.ContainsFunc(m.argv(), isYesFlag) {
+		m.crumb = strings.Join(m.argv(), " ")
+		m.screen = screenConfirm
+
+		return m, nil
+	}
+
+	cmd := m.execute()
+
+	return m, cmd
+}
+
+// isYesFlag reports whether arg is an explicit --yes / -y (true) flag.
+func isYesFlag(arg string) bool {
+	return arg == "--yes" || arg == "--yes=true" || arg == "-y"
+}
+
+//nolint:ireturn // required by the tea.Model interface this method implements
+func (m *Model) updateConfirm(key tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch key.String() {
+	case "y", "Y", "enter":
+		cmd := m.execute()
+
+		return m, cmd
+	case "n", "N", "esc", "q":
+		m.screen = screenPicker
+	}
+
+	return m, nil
+}
+
+// run executes the selected command captured, showing the spinner meanwhile.
+func (m *Model) execute() tea.Cmd {
+	target := m.target
+	argv := m.argv()
 	m.crumb = strings.Join(argv, " ")
 	m.running = true
 	m.screen = screenRunning
@@ -503,6 +549,9 @@ func (m *Model) View() string {
 	switch m.screen {
 	case screenForm:
 		return m.form.Form.View()
+	case screenConfirm:
+		return "\n  " + termkit.WarningStyle.Render("Run "+m.crumb+"?") +
+			"\n\n  " + termkit.MutedStyle.Render("y/enter confirm · n/esc cancel")
 	case screenRunning:
 		return "\n  " + m.spin.View() + "  " + termkit.MutedStyle.Render(m.crumb)
 	case screenResult:

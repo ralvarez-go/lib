@@ -14,6 +14,9 @@ type captureKey struct{}
 // viewAnnotation marks a command as safe to render inside a TUI.
 const viewAnnotation = "termkit:view"
 
+// destructiveAnnotation marks a command as changing state.
+const destructiveAnnotation = "termkit:destructive"
+
 // MarkTableView flags cmd as safe to render inside a TUI: read-only and
 // non-interactive, so a session can run it in-process and render its
 // captured table(s)/messages natively instead of handing it the terminal.
@@ -27,6 +30,20 @@ func MarkTableView(cmd *cobra.Command) {
 // IsTableView reports whether cmd was marked with MarkTableView.
 func IsTableView(cmd *cobra.Command) bool {
 	return cmd != nil && cmd.Annotations[viewAnnotation] == "table"
+}
+
+// MarkDestructive flags cmd as changing or deleting data, so a session asks
+// for confirmation before running it (unless the flags already carry --yes).
+func MarkDestructive(cmd *cobra.Command) {
+	if cmd.Annotations == nil {
+		cmd.Annotations = map[string]string{}
+	}
+	cmd.Annotations[destructiveAnnotation] = "true"
+}
+
+// IsDestructive reports whether cmd was marked with MarkDestructive.
+func IsDestructive(cmd *cobra.Command) bool {
+	return cmd != nil && cmd.Annotations[destructiveAnnotation] == "true"
 }
 
 // WithCapture returns a context carrying c, so a command's own print helpers

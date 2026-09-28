@@ -267,3 +267,38 @@ func TestBindContext(t *testing.T) {
 		t.Fatal("runner did not receive the bound context")
 	}
 }
+
+func TestDestructiveCommandAsksBeforeRunning(t *testing.T) {
+	t.Parallel()
+
+	cmd := leaf("wipe")
+	termkit.MarkDestructive(cmd)
+	m := testSession(t, cmd)
+
+	m.start(cmd)
+	if m.screen != screenConfirm {
+		t.Fatalf("screen = %v, want confirm", m.screen)
+	}
+	m.updateConfirm(tea.KeyMsg{Type: tea.KeyEsc})
+	if m.screen != screenPicker || m.running {
+		t.Fatalf("after cancel: screen = %v running = %v", m.screen, m.running)
+	}
+
+	m.start(cmd)
+	m.updateConfirm(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'y'}})
+	if m.screen != screenRunning || !m.running {
+		t.Fatalf("after confirm: screen = %v running = %v", m.screen, m.running)
+	}
+}
+
+func TestPlainCommandSkipsConfirm(t *testing.T) {
+	t.Parallel()
+
+	cmd := leaf("list")
+	m := testSession(t, cmd)
+
+	m.start(cmd)
+	if m.screen != screenRunning {
+		t.Fatalf("screen = %v, want running", m.screen)
+	}
+}
