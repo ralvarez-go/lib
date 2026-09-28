@@ -47,6 +47,8 @@ type (
 		messages    []string
 		tables      []table.Model
 		tableTitles []string
+		actions     [][]RowAction
+		ids         [][]string
 		activeTable int
 		hasTable    bool
 		raw         viewport.Model
@@ -89,6 +91,8 @@ func NewResultView(result Result, width, height int) *ResultView {
 	case len(result.Tables) > 0:
 		v.tables = make([]table.Model, len(result.Tables))
 		v.tableTitles = make([]string, len(result.Tables))
+		v.actions = make([][]RowAction, len(result.Tables))
+		v.ids = make([][]string, len(result.Tables))
 		multi := len(result.Tables) > 1
 		for i, data := range result.Tables {
 			v.tables[i] = table.New(
@@ -98,6 +102,8 @@ func NewResultView(result Result, width, height int) *ResultView {
 				table.WithHeight(v.contentHeight(height, multi)),
 			)
 			v.tableTitles[i] = data.Title
+			v.actions[i] = data.Actions
+			v.ids[i] = data.IDs
 		}
 		v.hasTable = true
 	case result.Raw != "":
@@ -210,6 +216,12 @@ func (v *ResultView) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return v, nil
 		}
+
+		if v.hasTable {
+			if action, ok := v.matchAction(key.String()); ok {
+				return v, func() tea.Msg { return action }
+			}
+		}
 	}
 
 	switch {
@@ -267,12 +279,46 @@ func (v *ResultView) tabLine() string {
 }
 
 // help returns the key-hint line, mentioning Tab only when there is more
-// than one table to switch between.
+// than one table to switch between, and any RowActions the active table
+// offers.
 func (v *ResultView) help() string {
+	if v.hasTable && v.activeTable < len(v.actions) && len(v.actions[v.activeTable]) > 0 {
+		parts := []string{"↑/↓ scroll"}
+		if len(v.tables) > 1 {
+			parts = append(parts, "tab next table")
+		}
+		for _, a := range v.actions[v.activeTable] {
+			parts = append(parts, a.Key+" "+a.Label)
+		}
+		parts = append(parts, "esc back to the menu")
+		return "(" + strings.Join(parts, " · ") + ")"
+	}
 	if len(v.tables) > 1 {
 		return resultHelpTabs
 	}
 	return resultHelp
+}
+
+// matchAction reports the RowActionMsg for key on the active table, when key
+// matches one of its RowActions; ID is taken from the row currently under
+// the cursor, or left empty when the table set no IDs or the cursor is out
+// of range.
+func (v *ResultView) matchAction(key string) (RowActionMsg, bool) {
+	if v.activeTable >= len(v.actions) {
+		return RowActionMsg{}, false
+	}
+	for _, a := range v.actions[v.activeTable] {
+		if a.Key != key {
+			continue
+		}
+		row := v.tables[v.activeTable].Cursor()
+		var id string
+		if ids := v.ids[v.activeTable]; row < len(ids) {
+			id = ids[row]
+		}
+		return RowActionMsg{Table: v.activeTable, Row: row, ID: id, Key: a.Key}, true
+	}
+	return RowActionMsg{}, false
 }
 
 // Closed reports whether esc/q has closed the result view.

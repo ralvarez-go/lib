@@ -171,3 +171,40 @@ func TestResultViewSwitchesTables(t *testing.T) {
 		t.Fatal("esc should close the result view regardless of the active table")
 	}
 }
+
+// TestResultViewRowAction pins that pressing a RowAction's Key reports a
+// RowActionMsg for the row under the cursor (identified by Data.IDs, not
+// the displayed cell), and that the action is mentioned in the help line.
+func TestResultViewRowAction(t *testing.T) {
+	t.Parallel()
+
+	v := NewResultView(Result{
+		Breadcrumb: "rsk › catalog",
+		Tables: []Data{{
+			Headers: []string{"Name"},
+			Rows:    [][]any{{"go-grpc"}, {"go-architect"}},
+			IDs:     []string{"go-grpc", "go-architect"},
+			Actions: []RowAction{{Key: "i", Label: "install"}},
+		}},
+	}, 80, 20)
+
+	if !strings.Contains(v.View(), "i install") {
+		t.Fatalf("help line should mention the row action:\n%s", v.View())
+	}
+
+	v.Update(tea.KeyMsg{Type: tea.KeyDown})
+	_, cmd := v.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("i")})
+	if cmd == nil {
+		t.Fatal("pressing the action key should return a command")
+	}
+	msg, ok := cmd().(RowActionMsg)
+	if !ok {
+		t.Fatalf("command should produce a RowActionMsg, got %T", cmd())
+	}
+	if msg.ID != "go-architect" || msg.Key != "i" || msg.Row != 1 {
+		t.Fatalf("RowActionMsg = %+v, want {Row:1 ID:go-architect Key:i}", msg)
+	}
+	if v.Closed() {
+		t.Fatal("a row action should not close the result view")
+	}
+}
