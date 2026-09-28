@@ -63,6 +63,21 @@ func TestHeaderFullTierAtThresholds(t *testing.T) {
 	}
 }
 
+// TestHeaderEmptyGradientDoesNotPanic guards the gradient-cycle divisor: a full
+// wordmark with no gradient colors must render plain, not divide by zero.
+func TestHeaderEmptyGradientDoesNotPanic(t *testing.T) {
+	t.Parallel()
+
+	spec := testBannerSpec()
+	spec.WordmarkGradient = nil
+	c := Capability{Color: false, Art: true}
+
+	got := c.Header(spec, spec.MinArtWidth, spec.MinArtHeight)
+	if !strings.Contains(got, spec.Tagline) {
+		t.Fatalf("Header with no gradient = %q, want it to contain the tagline", got)
+	}
+}
+
 func TestBannerPlainFallbackWhenNoArt(t *testing.T) {
 	t.Parallel()
 

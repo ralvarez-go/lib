@@ -62,14 +62,26 @@ type (
 	}
 )
 
-// Field kinds.
 const (
+	// KindText is free text.
 	KindText Kind = iota
+
+	// KindBool is a boolean toggle.
 	KindBool
+
+	// KindEnum is a fixed set of options.
 	KindEnum
+
+	// KindDate is a date input.
 	KindDate
+
+	// KindInt is an integer.
 	KindInt
+
+	// KindFloat is a decimal number.
 	KindFloat
+
+	// KindDuration is a Go duration string ("1h30m").
 	KindDuration
 )
 
@@ -81,15 +93,39 @@ const (
 	formHintWidth     = 48
 )
 
-// enumPattern finds an "a|b|c" option list inside a flag's usage string —
-// the convention these CLIs already use ("granularity: daily|weekly|monthly").
-var enumPattern = regexp.MustCompile(`\b([A-Za-z0-9_.:-]+(?:\|[A-Za-z0-9_.:-]+)+)\b`)
+var (
+	// enumPattern finds an "a|b|c" option list inside a flag's usage string —
+	// the convention these CLIs already use ("granularity: daily|weekly|monthly").
+	enumPattern = regexp.MustCompile(`\b([A-Za-z0-9_.:-]+(?:\|[A-Za-z0-9_.:-]+)+)\b`)
 
-// dateFlagNames are flag names whose value is a date even without a format hint
-// in the usage.
-var dateFlagNames = map[string]bool{
-	"from": true, "to": true, "date": true, "start": true, "end": true,
-	"since": true, "until": true, "after": true, "before": true, "week": true,
+	// dateFlagNames are flag names whose value is a date even without a format
+	// hint in the usage.
+	dateFlagNames = map[string]bool{
+		"from": true, "to": true, "date": true, "start": true, "end": true,
+		"since": true, "until": true, "after": true, "before": true, "week": true,
+	}
+)
+
+// String returns the kind's name, for debugging and error output.
+func (k Kind) String() string {
+	switch k {
+	case KindText:
+		return "text"
+	case KindBool:
+		return "bool"
+	case KindEnum:
+		return "enum"
+	case KindDate:
+		return "date"
+	case KindInt:
+		return "int"
+	case KindFloat:
+		return "float"
+	case KindDuration:
+		return "duration"
+	default:
+		return "kind(" + strconv.Itoa(int(k)) + ")"
+	}
 }
 
 // New builds a form over fields, resolving relative dates against now.
@@ -361,9 +397,13 @@ func (m *Model) enter() {
 	}
 }
 
-// focusTo moves focus to index (wrapping) and blurs the rest.
+// focusTo moves focus to index (wrapping) and blurs the rest. It is a no-op
+// when there are no fields, so navigation cannot divide by zero.
 func (m *Model) focusTo(index int) {
 	count := len(m.fields)
+	if count == 0 {
+		return
+	}
 	m.index = (index%count + count) % count
 	m.confirm = false
 	m.focus()
@@ -415,24 +455,40 @@ func (f *Field) validate(now time.Time) error {
 		if _, err := dates.ParseAny(value, now); err != nil {
 			return fmt.Errorf("%s: %w", f.Label, err)
 		}
-	case KindInt:
-		if _, err := strconv.ParseInt(value, 10, 64); err != nil {
-			return fmt.Errorf("%s: %q is not a whole number", f.Label, value)
-		}
-	case KindFloat:
-		if _, err := strconv.ParseFloat(value, 64); err != nil {
-			return fmt.Errorf("%s: %q is not a number", f.Label, value)
-		}
-	case KindDuration:
-		if _, err := time.ParseDuration(value); err != nil {
-			return fmt.Errorf("%s: %q is not a duration (e.g. 1h30m)", f.Label, value)
-		}
 	case KindEnum:
 		if !slices.Contains(f.Options, value) {
 			return fmt.Errorf("%s: %q is not one of %s", f.Label, value, strings.Join(f.Options, "|"))
 		}
 	default:
-		return nil // KindText and KindBool have nothing to check
+		if err := ValidateScalar(f.Kind, value); err != nil {
+			return fmt.Errorf("%s: %w", f.Label, err)
+		}
+	}
+
+	return nil
+}
+
+// ValidateScalar parses value according to kind, returning a label-free error
+// when it doesn't fit: KindInt, KindFloat, and KindDuration are parsed, while
+// every other kind (text, bool, enum, date) returns nil. Both Field's own
+// validation and renderers such as huhform call it, so the parsing rules live
+// in one place.
+func ValidateScalar(kind Kind, value string) error {
+	switch kind {
+	case KindInt:
+		if _, err := strconv.ParseInt(value, 10, 64); err != nil {
+			return fmt.Errorf("%q is not a whole number", value)
+		}
+	case KindFloat:
+		if _, err := strconv.ParseFloat(value, 64); err != nil {
+			return fmt.Errorf("%q is not a number", value)
+		}
+	case KindDuration:
+		if _, err := time.ParseDuration(value); err != nil {
+			return fmt.Errorf("%q is not a duration (e.g. 1h30m)", value)
+		}
+	default:
+		return nil
 	}
 
 	return nil

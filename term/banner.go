@@ -84,11 +84,22 @@ func (c Capability) Header(spec BannerSpec, width, height int) string {
 func (c Capability) wordmarkBlock(spec BannerSpec) string {
 	rows := strings.Split(spec.Wordmark, "\n")
 	for i, row := range rows {
-		padded := fmt.Sprintf("%-*s", spec.WordmarkWidth, row)
-		rows[i] = c.Paint(padded, lipgloss.NewStyle().Foreground(spec.WordmarkGradient[i%len(spec.WordmarkGradient)]))
+		rows[i] = c.gradientRow(spec, row, i)
 	}
 
 	line := c.Accent(spec.BrandGlyph+" ", false) + c.Paint(spec.Tagline, lipgloss.NewStyle().Bold(true))
 
 	return lipgloss.JoinVertical(lipgloss.Center, strings.Join(rows, "\n"), line)
+}
+
+// gradientRow pads one wordmark row to the shared width and tints it with the
+// gradient color for its position, cycling when there are more rows than
+// colors. An empty gradient renders the row unstyled rather than dividing by
+// zero.
+func (c Capability) gradientRow(spec BannerSpec, row string, i int) string {
+	padded := fmt.Sprintf("%-*s", spec.WordmarkWidth, row)
+	if len(spec.WordmarkGradient) == 0 {
+		return padded
+	}
+	return c.Paint(padded, lipgloss.NewStyle().Foreground(spec.WordmarkGradient[i%len(spec.WordmarkGradient)]))
 }

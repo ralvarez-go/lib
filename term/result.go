@@ -11,20 +11,6 @@ import (
 	"github.com/charmbracelet/lipgloss"
 )
 
-// ansiEscapePattern matches an SGR ANSI escape sequence (color, bold, …).
-var ansiEscapePattern = regexp.MustCompile("\x1b\\[[0-9;]*m")
-
-// stripANSI removes any ANSI escape sequences from s. bubbles/table
-// truncates and pads cell/header text with runewidth.Truncate, which counts
-// raw bytes rather than visual width — a pre-styled cell (as every existing
-// Row-builder across termkit's consumers produces, e.g. a colored source
-// badge) gets truncated mid-escape-sequence and renders as corrupted
-// garbage. There is no per-cell style hook in bubbles/table v1.0.0 to color
-// safely after its own truncation, so table/header content is shown plain.
-func stripANSI(s string) string {
-	return ansiEscapePattern.ReplaceAllString(s, "")
-}
-
 type (
 	// Result is what a captured command run produced: a breadcrumb, any plain
 	// messages, and either one or more pages (tables, and/or panels such as a
@@ -80,6 +66,20 @@ const (
 	// minColumnWidth is the narrowest a column is allowed to shrink to.
 	minColumnWidth = 3
 )
+
+// ansiEscapePattern matches an SGR ANSI escape sequence (color, bold, …).
+var ansiEscapePattern = regexp.MustCompile("\x1b\\[[0-9;]*m")
+
+// stripANSI removes any ANSI escape sequences from s. bubbles/table
+// truncates and pads cell/header text with runewidth.Truncate, which counts
+// raw bytes rather than visual width — a pre-styled cell (as every existing
+// Row-builder across termkit's consumers produces, e.g. a colored source
+// badge) gets truncated mid-escape-sequence and renders as corrupted
+// garbage. There is no per-cell style hook in bubbles/table v1.0.0 to color
+// safely after its own truncation, so table/header content is shown plain.
+func stripANSI(s string) string {
+	return ansiEscapePattern.ReplaceAllString(s, "")
+}
 
 // NewResultView builds the result screen for a captured run. Non-empty
 // result.Tables become one page each — a bubbletea table, or a panel rendered

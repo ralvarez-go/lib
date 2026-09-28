@@ -1,9 +1,15 @@
 package session
 
 import (
+	"context"
+	"errors"
+	"strings"
 	"testing"
 
+	tea "github.com/charmbracelet/bubbletea"
 	"github.com/spf13/cobra"
+
+	"github.com/ralvarezdev/termkit"
 )
 
 func leaf(use string) *cobra.Command {
@@ -50,5 +56,151 @@ func TestPathBelow(t *testing.T) {
 	}
 	if got := argvPath(root, leaf); len(got) != 3 || got[0] != "app" || got[2] != "cashflow" {
 		t.Fatalf("argvPath = %v, want [app report cashflow]", got)
+	}
+}
+
+// testSession builds a session over one runnable leaf command, with a Run that
+// records nothing (callers drive finish/start directly).
+func testSession(t *testing.T, cmd *cobra.Command) *Model {
+	t.Helper()
+
+	root := &cobra.Command{Use: "app"}
+	root.AddCommand(cmd)
+
+	return New(Config{
+		Root:     root,
+		Title:    "app",
+		Runnable: func(*cobra.Command) bool { return true },
+		Run: func(context.Context, *cobra.Command, []string) (*termkit.Capture, error) {
+			return &termkit.Capture{}, nil
+		},
+	})
+}
+
+func TestScreenString(t *testing.T) {
+	t.Parallel()
+
+	cases := map[screen]string{
+		screenPicker:  "picker",
+		screenForm:    "form",
+		screenRunning: "running",
+		screenResult:  "result",
+	}
+	for value, want := range cases {
+		if got := value.String(); got != want {
+			t.Errorf("screen(%d).String() = %q, want %q", value, got, want)
+		}
+	}
+}
+
+func TestFinishSuccessShowsResult(t *testing.T) {
+	t.Parallel()
+
+	m := testSession(t, leaf("report"))
+	m.crumb = "app report"
+	capture := &termkit.Capture{}
+	capture.AddMessage("Week total: 8h")
+
+	m.finish(runMsg{capture: capture})
+
+	if m.screen != screenResult {
+		t.Fatalf("screen after a successful finish = %v, want result", m.screen)
+	}
+	if view := m.View(); !strings.Contains(view, "app report") {
+		t.Fatalf("result view missing the breadcrumb:\n%s", view)
+	}
+
+	// esc from the result returns to the picker.
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	if m.screen != screenPicker {
+		t.Fatalf("screen after esc = %v, want picker", m.screen)
+	}
+}
+
+func TestFinishErrorReturnsToPicker(t *testing.T) {
+	t.Parallel()
+
+	m := testSession(t, leaf("report"))
+	m.crumb = "app report"
+
+	m.finish(runMsg{err: errors.New("boom")})
+
+	if m.screen != screenPicker {
+		t.Fatalf("screen after a failed finish = %v, want picker", m.screen)
+	}
+	if !strings.Contains(m.err, "boom") || !strings.Contains(m.View(), "boom") {
+		t.Fatalf("error not surfaced on the picker (err=%q)", m.err)
+	}
+}
+
+func TestStartWithFlagsShowsForm(t *testing.T) {
+	t.Parallel()
+
+	cmd := leaf("report")
+	cmd.Flags().String("by", "monthly", "granularity: daily|weekly|monthly")
+
+	m := testSession(t, cmd)
+	m.start(cmd)
+
+	if m.screen != screenForm || m.form == nil {
+		t.Fatalf("start with flags: screen = %v, form = %v; want form", m.screen, m.form)
+	}
+}
+
+func TestStartWithoutFlagsRuns(t *testing.T) {
+	t.Parallel()
+
+	cmd := leaf("sync")
+	m := testSession(t, cmd)
+
+	m.start(cmd)
+
+	if m.screen != screenRunning {
+		t.Fatalf("start without flags: screen = %v, want running", m.screen)
+	}
+	if m.crumb != "app sync" {
+		t.Fatalf("crumb = %q, want %q", m.crumb, "app sync")
+	}
+}
+
+func TestHelpOverlayToggles(t *testing.T) {
+	t.Parallel()
+
+	m := testSession(t, leaf("report"))
+
+	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("?")})
+	if !m.help || !strings.Contains(m.View(), "keys") {
+		t.Fatal("? should open the help overlay")
+	}
+
+	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("x")})
+	if m.help {
+		t.Fatal("any key should close the help overlay")
+	}
+}
+
+// TestBindContext pins that bindContext makes the runner use the bound context,
+// ignoring the placeholder the caller passes.
+func TestBindContext(t *testing.T) {
+	t.Parallel()
+
+	type ctxKey struct{}
+	bound := context.WithValue(context.Background(), ctxKey{}, "bound")
+	got := make(chan context.Context, 1)
+
+	cmd := leaf("report")
+	m := testSession(t, cmd)
+	m.run = func(ctx context.Context, _ *cobra.Command, _ []string) (*termkit.Capture, error) {
+		got <- ctx
+		return &termkit.Capture{}, nil
+	}
+
+	m.bindContext(bound)
+	if _, err := m.run(context.Background(), cmd, []string{"app", "report"}); err != nil {
+		t.Fatalf("run: %v", err)
+	}
+
+	if ctx := <-got; ctx.Value(ctxKey{}) != "bound" {
+		t.Fatal("runner did not receive the bound context")
 	}
 }

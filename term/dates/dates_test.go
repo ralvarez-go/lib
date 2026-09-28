@@ -1,6 +1,7 @@
 package dates
 
 import (
+	"errors"
 	"testing"
 	"time"
 )
@@ -99,5 +100,18 @@ func TestParseAnyRejectsGarbage(t *testing.T) {
 		if got, err := ParseAny(in, base(t)); err == nil {
 			t.Errorf("ParseAny(%q) = %v, want an error", in, got)
 		}
+	}
+}
+
+// TestSentinels pins that callers can match the documented error kinds with
+// errors.Is rather than inspecting message text.
+func TestSentinels(t *testing.T) {
+	t.Parallel()
+
+	if _, err := ParseAny("", base(t)); !errors.Is(err, ErrEmptyDate) {
+		t.Fatalf("ParseAny(\"\") error = %v, want ErrEmptyDate", err)
+	}
+	if _, err := Parse("not-a-date"); !errors.Is(err, ErrInvalidDate) {
+		t.Fatalf("Parse(\"not-a-date\") error = %v, want ErrInvalidDate", err)
 	}
 }

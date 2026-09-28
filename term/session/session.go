@@ -11,6 +11,7 @@ package session
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -26,9 +27,10 @@ import (
 
 type (
 	// RunFunc runs one command in-process under the consumer's capture wiring
-	// and returns what it captured. Consumers adapt their own output layer to a
-	// termkit.Capture (see the finance CLI's reporter, or devtrack's
-	// output.WithCapture).
+	// and returns what it captured. ctx is the session's base context (set by
+	// Run), so canceling it cancels an in-flight command. Consumers adapt their
+	// own output layer to a termkit.Capture (see the finance CLI's reporter, or
+	// devtrack's output.WithCapture).
 	RunFunc func(ctx context.Context, target *cobra.Command, argv []string) (*termkit.Capture, error)
 
 	// Config configures a session.
@@ -100,6 +102,22 @@ const (
 	chromeRows = 2
 )
 
+// String returns the screen's name, for debugging.
+func (s screen) String() string {
+	switch s {
+	case screenPicker:
+		return "picker"
+	case screenForm:
+		return "form"
+	case screenRunning:
+		return "running"
+	case screenResult:
+		return "result"
+	default:
+		return "screen(" + strconv.Itoa(int(s)) + ")"
+	}
+}
+
 // New builds a session for cfg.
 func New(cfg Config) *Model {
 	runnable := cfg.Runnable
@@ -134,8 +152,11 @@ func New(cfg Config) *Model {
 	}
 }
 
-// Run runs the session as a bubbletea program.
-func (m *Model) Run(accessible bool) error {
+// Run runs the session as a bubbletea program. ctx is the base context for
+// every command the session runs, so canceling it cancels an in-flight run.
+func (m *Model) Run(ctx context.Context, accessible bool) error {
+	m.bindContext(ctx)
+
 	opts := []tea.ProgramOption{tea.WithMouseCellMotion()}
 	if !accessible {
 		opts = append(opts, tea.WithAltScreen())
@@ -145,6 +166,15 @@ func (m *Model) Run(accessible bool) error {
 	}
 
 	return nil
+}
+
+// bindContext makes every subsequent run use ctx, without storing a context on
+// the model (a context belongs in function arguments, not struct state).
+func (m *Model) bindContext(ctx context.Context) {
+	inner := m.run
+	m.run = func(_ context.Context, target *cobra.Command, argv []string) (*termkit.Capture, error) {
+		return inner(ctx, target, argv)
+	}
 }
 
 // commands collects the runnable commands in root's subtree, in order,
@@ -350,6 +380,8 @@ func (m *Model) execute() tea.Cmd {
 	run := m.run
 
 	return tea.Batch(m.spin.Tick, func() tea.Msg {
+		// run is context-bound by Run when the session starts; before that it
+		// is the raw Config.Run, for which Background is the sane default.
 		capture, err := run(context.Background(), target, argv)
 
 		return runMsg{capture: capture, err: err}

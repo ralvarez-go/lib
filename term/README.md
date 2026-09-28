@@ -18,16 +18,16 @@ Single package `termkit`.
 
 | API | Owns |
 |---|---|
-| `ColorAccent`, `ColorDanger`, `ColorWarning`, `ColorMuted` | adaptive palette (light/dark) |
-| `TitleStyle`, `AccentStyle`, `ErrorStyle`, `WarningStyle`, `MutedStyle` | shared lipgloss styles |
+| `Palette`, `TokyoNight`, `Catppuccin`, `SetPalette` | named adaptive palettes (light/dark) |
+| `ColorAccent`…`ColorMuted`, `TitleStyle`…`MutedStyle`, `SuccessMark`…`ArrowMark` | the active palette's colors, styles, and status marks |
 | `IsTTY`, `ColorEnabled(mode, noColor, forceColor)` | terminal/color capability |
 | `Table[T]`, `Sort`, `Rows`, `WriteTable`, `SortRows` | generic table descriptor + renderer |
 | `Data`, `Capture`, `Panel` | capturing tables/panels/messages for a TUI consumer |
 | `chart.Chart`, `chart.Series`, `chart.Bar`, `chart.Bars`, `chart.Sparkline` | chart descriptors + renderers (`chart` subpackage) |
-| `form.FieldsFromCommand`, `form.Model` | typed parameter forms (bool/enum/date/numeric) built from a cobra command (`form` subpackage) |
+| `form.FieldsFromCommand`, `form.Model`, `form.Kind`, `form.ValidateScalar` | typed parameter forms (bool/enum/date/numeric) built from a cobra command (`form` subpackage) |
 | `huhform.New` | renders termkit fields with charmbracelet/huh (`huhform` subpackage) |
-| `session.New`, `session.RunFunc` | the shared picker → form → result shell over a cobra tree (`session` subpackage) |
-| `dates.Parse`, `dates.ParseAny` | absolute + relative date parsing (`dates` subpackage) |
+| `session.New`, `session.RunFunc`, `session.Model.Run(ctx, accessible)` | the shared picker → form → result shell over a cobra tree (`session` subpackage) |
+| `dates.Parse`, `dates.ParseAny`, `dates.ErrInvalidDate`, `dates.ErrEmptyDate` | absolute + relative date parsing (`dates` subpackage) |
 
 ## Usage
 

@@ -8,8 +8,43 @@ import (
 	"github.com/charmbracelet/lipgloss"
 )
 
-// DividerWidth is the number of characters in Divider's line.
-const DividerWidth = 48
+const (
+	// DividerWidth is the number of characters in Divider's line.
+	DividerWidth = 48
+
+	// Status glyphs, kept as constants so the marks and rebuildMarks share one
+	// source.
+	glyphSuccess = "✓"
+	glyphWarn    = "⚠"
+	glyphError   = "✗"
+	glyphArrow   = "→"
+)
+
+// Marks for status lines: a green check, an amber warning, a red cross, and
+// a muted transition arrow.
+var (
+	// SuccessMark is a green ✓.
+	SuccessMark = SuccessStyle.Render(glyphSuccess)
+
+	// WarnMark is an amber ⚠.
+	WarnMark = WarningStyle.Render(glyphWarn)
+
+	// ErrorMark is a red ✗.
+	ErrorMark = ErrorStyle.Render(glyphError)
+
+	// ArrowMark is a muted →.
+	ArrowMark = MutedStyle.Render(glyphArrow)
+)
+
+// rebuildMarks re-renders every mark from the current styles. SetPalette calls
+// it so the marks follow a palette switch instead of keeping the previous
+// palette's escape codes.
+func rebuildMarks() {
+	SuccessMark = SuccessStyle.Render(glyphSuccess)
+	WarnMark = WarningStyle.Render(glyphWarn)
+	ErrorMark = ErrorStyle.Render(glyphError)
+	ArrowMark = MutedStyle.Render(glyphArrow)
+}
 
 // Divider returns a muted horizontal rule DividerWidth characters wide.
 func Divider() string {
@@ -32,22 +67,6 @@ func WriteSectionHeader(w io.Writer, title, subtitle string) {
 	_, _ = fmt.Fprintln(w, line)
 	_, _ = fmt.Fprintln(w, Divider())
 }
-
-// Marks for status lines: a green check, an amber warning, a red cross, and
-// a muted transition arrow.
-var (
-	// SuccessMark is a green ✓.
-	SuccessMark = SuccessStyle.Render("✓")
-
-	// WarnMark is an amber ⚠.
-	WarnMark = WarningStyle.Render("⚠")
-
-	// ErrorMark is a red ✗.
-	ErrorMark = ErrorStyle.Render("✗")
-
-	// ArrowMark is a muted →.
-	ArrowMark = MutedStyle.Render("→")
-)
 
 // LastRunLine formats a picker's "last run" status footer: name is the
 // command that ran, err is its outcome. A non-nil err renders in

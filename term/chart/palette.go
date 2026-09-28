@@ -9,9 +9,10 @@ import (
 // seriesColors returns the ordered palette colors a chart's data series cycle
 // through. It reads termkit's live ColorXxx vars on every call (the same way
 // termkit's own table status coloring does), so a termkit.SetPalette call is
-// reflected in the next chart without any chart-side bookkeeping.
-func seriesColors() []lipgloss.AdaptiveColor {
-	return []lipgloss.AdaptiveColor{
+// reflected in the next chart without any chart-side bookkeeping. An array
+// (rather than a slice) keeps SeriesStyle allocation-free.
+func seriesColors() [7]lipgloss.AdaptiveColor {
+	return [7]lipgloss.AdaptiveColor{
 		termkit.ColorAccent,
 		termkit.ColorBrand,
 		termkit.ColorInfo,

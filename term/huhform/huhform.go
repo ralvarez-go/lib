@@ -124,23 +124,11 @@ func (f *Form) validator(field *form.Field) func(string) error {
 	}
 }
 
-// validateScalar checks a numeric or duration field's value.
+// validateScalar checks a numeric or duration field's value via form's shared
+// scalar validation, prefixing the field label.
 func validateScalar(field *form.Field, value string) error {
-	switch field.Kind {
-	case form.KindInt:
-		if _, err := strconv.ParseInt(value, 10, 64); err != nil {
-			return fmt.Errorf("%s: %q is not a whole number", field.Label, value)
-		}
-	case form.KindFloat:
-		if _, err := strconv.ParseFloat(value, 64); err != nil {
-			return fmt.Errorf("%s: %q is not a number", field.Label, value)
-		}
-	case form.KindDuration:
-		if _, err := time.ParseDuration(value); err != nil {
-			return fmt.Errorf("%s: %q is not a duration", field.Label, value)
-		}
-	default:
-		return nil
+	if err := form.ValidateScalar(field.Kind, value); err != nil {
+		return fmt.Errorf("%s: %w", field.Label, err)
 	}
 
 	return nil

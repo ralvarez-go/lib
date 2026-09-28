@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	tea "github.com/charmbracelet/bubbletea"
 	"github.com/spf13/cobra"
 )
 
@@ -138,6 +139,18 @@ func TestFocusEveryFieldDoesNotPanic(t *testing.T) {
 	}
 }
 
+// TestEmptyFormNavigationDoesNotPanic guards the empty field set: New with no
+// fields must tolerate every navigation key rather than divide by zero in
+// focusTo.
+func TestEmptyFormNavigationDoesNotPanic(t *testing.T) {
+	t.Parallel()
+
+	m := New("t", "", nil)
+	for _, key := range []tea.KeyType{tea.KeyTab, tea.KeyDown, tea.KeyShiftTab, tea.KeyUp, tea.KeyEnter} {
+		m.Update(tea.KeyMsg{Type: key})
+	}
+}
+
 func TestViewRendersWidgets(t *testing.T) {
 	t.Parallel()
 
@@ -154,6 +167,35 @@ func TestViewRendersWidgets(t *testing.T) {
 	for _, want := range []string{"‹ monthly ›", "→ 2026-08-28"} {
 		if !strings.Contains(view, want) {
 			t.Errorf("view missing %q:\n%s", want, view)
+		}
+	}
+}
+
+// TestValidateScalar pins the shared scalar validation used by both form and
+// huhform.
+func TestValidateScalar(t *testing.T) {
+	t.Parallel()
+
+	valid := map[Kind]string{
+		KindText:     "anything",
+		KindInt:      "42",
+		KindFloat:    "1.5",
+		KindDuration: "1h30m",
+	}
+	for kind, value := range valid {
+		if err := ValidateScalar(kind, value); err != nil {
+			t.Errorf("ValidateScalar(%v, %q) = %v, want nil", kind, value, err)
+		}
+	}
+
+	invalid := map[Kind]string{
+		KindInt:      "x",
+		KindFloat:    "x",
+		KindDuration: "x",
+	}
+	for kind, value := range invalid {
+		if err := ValidateScalar(kind, value); err == nil {
+			t.Errorf("ValidateScalar(%v, %q) = nil, want an error", kind, value)
 		}
 	}
 }

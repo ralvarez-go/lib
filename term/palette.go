@@ -29,11 +29,10 @@ type Palette struct {
 	Muted lipgloss.AdaptiveColor
 }
 
-// Named palette presets. Both ship an official light+dark pair, matching
-// termkit's AdaptiveColor pattern; TokyoNight is the package default.
 var (
-	// TokyoNight is sourced from tokyonight.nvim's own Storm (dark) and Day
-	// (light) variants: https://github.com/folke/tokyonight.nvim.
+	// TokyoNight is the package default, sourced from tokyonight.nvim's own
+	// Storm (dark) and Day (light) variants:
+	// https://github.com/folke/tokyonight.nvim.
 	TokyoNight = Palette{
 		Accent:  lipgloss.AdaptiveColor{Light: "#2E7DE9", Dark: "#7AA2F7"}, // blue
 		Danger:  lipgloss.AdaptiveColor{Light: "#F52A65", Dark: "#F7768E"}, // red
@@ -55,56 +54,57 @@ var (
 		Brand:   lipgloss.AdaptiveColor{Light: "#EA76CB", Dark: "#F5C2E7"}, // pink
 		Muted:   lipgloss.AdaptiveColor{Light: "#6C6F85", Dark: "#A6ADC8"}, // subtext0
 	}
-)
 
-// Adaptive palette, set by SetPalette (TokyoNight by default). Callers read
-// these directly; use SetPalette to switch the whole package to another
-// preset before any styling happens.
-var (
-	ColorAccent  lipgloss.AdaptiveColor
-	ColorDanger  lipgloss.AdaptiveColor
-	ColorWarning lipgloss.AdaptiveColor
-	ColorSuccess lipgloss.AdaptiveColor
-	ColorInfo    lipgloss.AdaptiveColor
-	ColorBrand   lipgloss.AdaptiveColor
-	ColorMuted   lipgloss.AdaptiveColor
-)
+	// ColorAccent is the adaptive accent color: titles and selection.
+	ColorAccent = TokyoNight.Accent
 
-// Styles built from the adaptive palette, rebuilt by SetPalette.
-var (
+	// ColorDanger is the adaptive danger color: errors.
+	ColorDanger = TokyoNight.Danger
+
+	// ColorWarning is the adaptive warning color.
+	ColorWarning = TokyoNight.Warning
+
+	// ColorSuccess is the adaptive success color: check marks.
+	ColorSuccess = TokyoNight.Success
+
+	// ColorInfo is the adaptive informational color: links, source badges.
+	ColorInfo = TokyoNight.Info
+
+	// ColorBrand is the adaptive secondary brand color.
+	ColorBrand = TokyoNight.Brand
+
+	// ColorMuted is the adaptive muted color: secondary text.
+	ColorMuted = TokyoNight.Muted
+
 	// TitleStyle is the style for a view's title line.
-	TitleStyle lipgloss.Style
+	TitleStyle = lipgloss.NewStyle().Bold(true).Foreground(ColorAccent)
 
 	// AccentStyle highlights titles, cursors, and the command line about to run.
-	AccentStyle lipgloss.Style
+	AccentStyle = lipgloss.NewStyle().Bold(true).Foreground(ColorAccent)
 
 	// BrandStyle marks a product name and its version.
-	BrandStyle lipgloss.Style
+	BrandStyle = lipgloss.NewStyle().Bold(true).Foreground(ColorAccent)
 
 	// SuccessStyle is the style for success lines and check marks.
-	SuccessStyle lipgloss.Style
+	SuccessStyle = lipgloss.NewStyle().Bold(true).Foreground(ColorSuccess)
 
 	// ErrorStyle is the style for error lines.
-	ErrorStyle lipgloss.Style
+	ErrorStyle = lipgloss.NewStyle().Foreground(ColorDanger)
 
 	// WarningStyle is the style for warning lines.
-	WarningStyle lipgloss.Style
+	WarningStyle = lipgloss.NewStyle().Foreground(ColorWarning)
 
 	// HintStyle is the style for informational accents (links, source badges).
-	HintStyle lipgloss.Style
+	HintStyle = lipgloss.NewStyle().Foreground(ColorInfo)
 
 	// MutedStyle is the style for secondary text, such as a successful status line.
-	MutedStyle lipgloss.Style
+	MutedStyle = lipgloss.NewStyle().Foreground(ColorMuted)
 )
-
-// init applies the default palette once at start-up; SetPalette swaps it later.
-func init() {
-	SetPalette(TokyoNight)
-}
 
 // SetPalette switches every ColorXxx var and every derived StyleXxx var to p,
 // so a caller can opt into an alternate preset (e.g. Catppuccin) before any
-// styling happens. Call it once at process start-up, not mid-render.
+// styling happens. It also rebuilds the status marks so they follow the new
+// palette. Call it once at process start-up, not mid-render.
 func SetPalette(p Palette) {
 	ColorAccent = p.Accent
 	ColorDanger = p.Danger
@@ -122,4 +122,6 @@ func SetPalette(p Palette) {
 	WarningStyle = lipgloss.NewStyle().Foreground(ColorWarning)
 	HintStyle = lipgloss.NewStyle().Foreground(ColorInfo)
 	MutedStyle = lipgloss.NewStyle().Foreground(ColorMuted)
+
+	rebuildMarks()
 }

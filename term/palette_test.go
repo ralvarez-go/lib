@@ -29,3 +29,21 @@ func TestSetPaletteSwitchesColorsAndStyles(t *testing.T) {
 		t.Fatalf("ErrorStyle foreground after SetPalette(Catppuccin) = %v, want %v", got, Catppuccin.Danger)
 	}
 }
+
+// TestSetPaletteRebuildsMarks pins that the status marks are re-rendered from
+// the new styles, not left carrying the previous palette's escape codes.
+//
+//nolint:paralleltest // mutates package-global palette state, so it must not run in parallel
+func TestSetPaletteRebuildsMarks(t *testing.T) {
+	defer SetPalette(TokyoNight) // restore the default for other tests
+
+	before := SuccessMark
+	SetPalette(Catppuccin)
+
+	if SuccessMark == before {
+		t.Fatal("SuccessMark did not change after SetPalette(Catppuccin)")
+	}
+	if got, want := SuccessMark, SuccessStyle.Render("✓"); got != want {
+		t.Fatalf("SuccessMark = %q, want SuccessStyle.Render(\"✓\") = %q", got, want)
+	}
+}

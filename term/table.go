@@ -1,6 +1,7 @@
 package termkit
 
 import (
+	"cmp"
 	"fmt"
 	"io"
 	"regexp"
@@ -34,21 +35,26 @@ type (
 	}
 )
 
-// borderlessStyle is go-pretty's border-free style: no box, no header
-// separator, columns separated by two spaces — the "aligned rows" look.
-var borderlessStyle = table.Style{
-	Name:    "Borderless",
-	Box:     table.StyleBoxDefault,
-	Color:   table.ColorOptionsDefault,
-	Format:  table.FormatOptionsDefault,
-	HTML:    table.DefaultHTMLOptions,
-	Options: table.OptionsNoBordersAndSeparators,
-	Title:   table.TitleOptionsDefault,
-}
+// minutesPerHour converts the "h" token of a duration string ("8h") to minutes.
+const minutesPerHour = 60
 
-// numericColumnPattern matches a column of plain numbers or fmtDuration's
-// output ("8h", "15min", "8h 20min", "0min") — the shapes worth right-aligning.
-var numericColumnPattern = regexp.MustCompile(`^-?\d+(\.\d+)?$|^\d+h( \d+min)?$|^\d+min$`)
+var (
+	// borderlessStyle is go-pretty's border-free style: no box, no header
+	// separator, columns separated by two spaces — the "aligned rows" look.
+	borderlessStyle = table.Style{
+		Name:    "Borderless",
+		Box:     table.StyleBoxDefault,
+		Color:   table.ColorOptionsDefault,
+		Format:  table.FormatOptionsDefault,
+		HTML:    table.DefaultHTMLOptions,
+		Options: table.OptionsNoBordersAndSeparators,
+		Title:   table.TitleOptionsDefault,
+	}
+
+	// numericColumnPattern matches a column of plain numbers or fmtDuration's
+	// output ("8h", "15min", "8h 20min", "0min") — the shapes worth right-aligning.
+	numericColumnPattern = regexp.MustCompile(`^-?\d+(\.\d+)?$|^\d+h( \d+min)?$|^\d+min$`)
+)
 
 // statusColor maps a known status/verification keyword (case-insensitive) to
 // the active Palette color its cell is rendered in when color output is
@@ -200,14 +206,7 @@ func compareCells(a, b string) int {
 	an, aok := sortableNumber(a)
 	bn, bok := sortableNumber(b)
 	if aok && bok {
-		switch {
-		case an < bn:
-			return -1
-		case an > bn:
-			return 1
-		default:
-			return 0
-		}
+		return cmp.Compare(an, bn)
 	}
 	return strings.Compare(strings.ToLower(a), strings.ToLower(b))
 }
@@ -224,9 +223,6 @@ func sortableNumber(s string) (float64, bool) {
 	}
 	return 0, false
 }
-
-// minutesPerHour converts the "h" token of a duration string ("8h") to minutes.
-const minutesPerHour = 60
 
 // durationMinutes parses a duration-shaped string ("8h 20min", "8h", "45min")
 // into its total minutes. ok is false for anything else, including an empty

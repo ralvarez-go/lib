@@ -25,21 +25,40 @@ const (
 	unitYear    = "y"
 )
 
-// absoluteFormats are tried in order by Parse.
-var absoluteFormats = []string{
-	"2006-01-02",
-	"2006/01/02",
-	"02/01/2006",
-	"02-01-2006",
-	"20060102",
-	"2006-01", // first of the month
-	"2 Jan 2006",
-	"Jan 2 2006",
-	"January 2 2006",
-}
+var (
+	// ErrInvalidDate reports a string that isn't a recognized date.
+	ErrInvalidDate = errors.New("invalid date")
 
-// offsetPattern matches a signed offset expression, e.g. "-1m", "+2w", "30d".
-var offsetPattern = regexp.MustCompile(`^([+-]?)(\d+)\s*([dwqmy])$`)
+	// ErrEmptyDate reports an empty date string.
+	ErrEmptyDate = errors.New("empty date")
+
+	// absoluteFormats are tried in order by Parse.
+	absoluteFormats = []string{
+		"2006-01-02",
+		"2006/01/02",
+		"02/01/2006",
+		"02-01-2006",
+		"20060102",
+		"2006-01", // first of the month
+		"2 Jan 2006",
+		"Jan 2 2006",
+		"January 2 2006",
+	}
+
+	// offsetPattern matches a signed offset expression, e.g. "-1m", "+2w", "30d".
+	offsetPattern = regexp.MustCompile(`^([+-]?)(\d+)\s*([dwqmy])$`)
+
+	// weekdays maps a name to time.Weekday.
+	weekdays = map[string]time.Weekday{
+		"sunday":    time.Sunday,
+		"monday":    time.Monday,
+		"tuesday":   time.Tuesday,
+		"wednesday": time.Wednesday,
+		"thursday":  time.Thursday,
+		"friday":    time.Friday,
+		"saturday":  time.Saturday,
+	}
+)
 
 // Parse parses an absolute date in any accepted format, at local midnight. A
 // bare "2006-01" resolves to the first of that month.
@@ -51,7 +70,8 @@ func Parse(s string) (time.Time, error) {
 		}
 	}
 
-	return time.Time{}, fmt.Errorf("invalid date %q (try 2026-09-28, 28/09/2026, or a relative like -1m)", s)
+	return time.Time{}, fmt.Errorf(
+		"%w %q (try 2026-09-28, 28/09/2026, or a relative like -1m)", ErrInvalidDate, s)
 }
 
 // ParseAny parses s against base: a keyword ("today", "yesterday",
@@ -62,7 +82,7 @@ func Parse(s string) (time.Time, error) {
 func ParseAny(s string, base time.Time) (time.Time, error) {
 	s = strings.TrimSpace(s)
 	if s == "" {
-		return time.Time{}, errors.New("empty date")
+		return time.Time{}, ErrEmptyDate
 	}
 
 	now := midnight(base)
@@ -143,17 +163,6 @@ func normalizeUnit(word string) (string, bool) {
 	default:
 		return "", false
 	}
-}
-
-// weekdays maps a name to time.Weekday.
-var weekdays = map[string]time.Weekday{
-	"sunday":    time.Sunday,
-	"monday":    time.Monday,
-	"tuesday":   time.Tuesday,
-	"wednesday": time.Wednesday,
-	"thursday":  time.Thursday,
-	"friday":    time.Friday,
-	"saturday":  time.Saturday,
 }
 
 // parseWeekday resolves "monday" (most recent on or before), "last monday", or
