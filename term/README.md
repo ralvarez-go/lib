@@ -23,11 +23,11 @@ Single package `termkit`.
 | `IsTTY`, `ColorEnabled(mode, noColor, forceColor)` | terminal/color capability |
 | `Table[T]`, `Sort`, `Rows`, `WriteTable`, `SortRows` | generic table descriptor + renderer |
 | `Data`, `Capture`, `Panel` | capturing tables/panels/messages for a TUI consumer |
-| `chart.Chart`, `chart.Series`, `chart.Bar`, `chart.Bars`, `chart.Sparkline` | chart descriptors + renderers (`chart` subpackage) |
+| `chart.Chart`, `chart.Series`, `chart.Bar`, `chart.Bars`, `chart.Sparkline`, `chart.Plain` | chart descriptors + renderers (`chart` subpackage) |
 | `form.FieldsFromCommand`, `form.Model`, `form.Kind`, `form.ValidateScalar` | typed parameter forms (bool/enum/date/numeric) built from a cobra command (`form` subpackage) |
 | `huhform.New` | renders termkit fields with charmbracelet/huh (`huhform` subpackage) |
 | `session.New`, `session.RunFunc`, `session.Model.Run(ctx, accessible)` | the shared picker → form → result shell over a cobra tree (`session` subpackage) |
-| `dates.Parse`, `dates.ParseAny`, `dates.ErrInvalidDate`, `dates.ErrEmptyDate` | absolute + relative date parsing (`dates` subpackage) |
+| `dates.Parse`, `dates.ParseAny`, `dates.Layout`, `dates.ErrInvalidDate`, `dates.ErrEmptyDate` | absolute + relative date parsing (`dates` subpackage) |
 
 ## Usage
 
@@ -91,6 +91,15 @@ which parses many absolute formats plus relative expressions (`-1m`, `+2w`,
 `start of month`, `last friday`) and resolves them to `YYYY-MM-DD` when the
 form runs the command. See `docs/form-scope.md`; it also lists the per-CLI
 copies of this code that still need migrating.
+
+## Session
+
+`termkit/session` is the shared interactive shell over a cobra tree: a
+`bubbles/list` picker (filter with `/`), a `huh` form built from the selected
+command's flags, a captured in-process run, and `ResultView` paging for the
+tables and charts it produces. Consumers supply the root command, a runnable
+predicate, and a `RunFunc`. See `docs/session-scope.md` for the API and the
+work still open.
 
 ## Versioning
 

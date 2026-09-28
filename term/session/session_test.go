@@ -59,6 +59,38 @@ func TestPathBelow(t *testing.T) {
 	}
 }
 
+func TestBuildItemsGroupsAndCollapses(t *testing.T) {
+	t.Parallel()
+
+	root := &cobra.Command{Use: "app"}
+	root.AddGroup(&cobra.Group{ID: "a", Title: "Alpha"}, &cobra.Group{ID: "b", Title: "Beta"})
+
+	solo := &cobra.Command{Use: "solo", GroupID: "b"}
+	solo.AddCommand(leaf("only"))
+	multi := &cobra.Command{Use: "multi", GroupID: "a"}
+	multi.AddCommand(leaf("one"), leaf("two"))
+	plain := leaf("plain")
+	root.AddCommand(solo, plain, multi)
+
+	items := buildItems(root, func(*cobra.Command) bool { return true })
+
+	paths := make([]string, 0, len(items))
+	descs := make([]string, 0, len(items))
+	for _, it := range items {
+		paths = append(paths, it.(item).Title())
+		descs = append(descs, it.(item).Description())
+	}
+	wantPaths := []string{"multi one", "multi two", "solo", "plain"}
+	for i, want := range wantPaths {
+		if paths[i] != want {
+			t.Fatalf("paths = %v, want %v", paths, wantPaths)
+		}
+	}
+	if descs[0] != "Alpha · one report" || descs[3] != "plain report" {
+		t.Fatalf("descs = %v", descs)
+	}
+}
+
 // testSession builds a session over one runnable leaf command, with a Run that
 // records nothing (callers drive finish/start directly).
 func testSession(t *testing.T, cmd *cobra.Command) *Model {
@@ -160,6 +192,37 @@ func TestStartWithoutFlagsRuns(t *testing.T) {
 	}
 	if m.crumb != "app sync" {
 		t.Fatalf("crumb = %q, want %q", m.crumb, "app sync")
+	}
+}
+
+// TestConfigAccessibleSeedsModel pins that Config.Accessible is honored rather
+// than silently ignored. A test process cannot start a real tea program, so
+// only the seeding (and that an accessible form still builds) is asserted.
+func TestConfigAccessibleSeedsModel(t *testing.T) {
+	t.Parallel()
+
+	cmd := leaf("report")
+	cmd.Flags().String("by", "", "granularity: daily|weekly|monthly")
+
+	root := &cobra.Command{Use: "app"}
+	root.AddCommand(cmd)
+
+	m := New(Config{
+		Root:       root,
+		Title:      "app",
+		Runnable:   func(*cobra.Command) bool { return true },
+		Accessible: true,
+		Run: func(context.Context, *cobra.Command, []string) (*termkit.Capture, error) {
+			return &termkit.Capture{}, nil
+		},
+	})
+
+	if !m.accessible {
+		t.Fatal("Config.Accessible did not seed the model")
+	}
+	m.start(cmd)
+	if m.screen != screenForm || m.form == nil {
+		t.Fatalf("start with flags: screen = %v, form = %v; want form", m.screen, m.form)
 	}
 }
 

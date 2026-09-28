@@ -11,6 +11,7 @@ package session
 import (
 	"context"
 	"fmt"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -45,14 +46,16 @@ type (
 		// Title is the picker's title (usually the binary name).
 		Title string
 		// Accessible renders huh forms in accessible mode and skips the
-		// alternate screen.
+		// alternate screen. It is a default: Run's accessible argument may
+		// also enable it.
 		Accessible bool
 	}
 
 	// item is one runnable command in the picker.
 	item struct {
-		cmd  *cobra.Command
-		path string
+		cmd   *cobra.Command
+		path  string
+		group string
 	}
 
 	// screen is which of the session's screens is showing.
@@ -66,22 +69,23 @@ type (
 
 	// Model is the whole interactive session.
 	Model struct {
-		list    list.Model
-		run     RunFunc
-		root    *cobra.Command
-		target  *cobra.Command
-		form    *huhform.Form
-		result  *termkit.ResultView
-		title   string
-		crumb   string
-		status  string
-		err     string
-		spin    spinner.Model
-		width   int
-		height  int
-		screen  screen
-		running bool
-		help    bool
+		list       list.Model
+		run        RunFunc
+		root       *cobra.Command
+		target     *cobra.Command
+		form       *huhform.Form
+		result     *termkit.ResultView
+		title      string
+		crumb      string
+		status     string
+		err        string
+		spin       spinner.Model
+		width      int
+		height     int
+		screen     screen
+		accessible bool
+		running    bool
+		help       bool
 	}
 )
 
@@ -125,11 +129,7 @@ func New(cfg Config) *Model {
 		runnable = termkit.IsTableView
 	}
 
-	commands := commands(cfg.Root, runnable)
-	items := make([]list.Item, 0, len(commands))
-	for _, cmd := range commands {
-		items = append(items, item{cmd: cmd, path: pathBelow(cfg.Root, cmd)})
-	}
+	items := buildItems(cfg.Root, runnable)
 
 	delegate := list.NewDefaultDelegate()
 	delegate.Styles.SelectedTitle = delegate.Styles.SelectedTitle.Foreground(termkit.ColorAccent)
@@ -141,24 +141,30 @@ func New(cfg Config) *Model {
 	l.SetShowHelp(true)
 
 	return &Model{
-		run:    cfg.Run,
-		list:   l,
-		spin:   spinner.New(spinner.WithSpinner(spinner.Dot)),
-		root:   cfg.Root,
-		title:  cfg.Title,
-		width:  defaultWidth,
-		height: defaultHeight,
-		screen: screenPicker,
+		run:        cfg.Run,
+		list:       l,
+		spin:       spinner.New(spinner.WithSpinner(spinner.Dot)),
+		root:       cfg.Root,
+		title:      cfg.Title,
+		width:      defaultWidth,
+		height:     defaultHeight,
+		screen:     screenPicker,
+		accessible: cfg.Accessible,
 	}
 }
 
 // Run runs the session as a bubbletea program. ctx is the base context for
 // every command the session runs, so canceling it cancels an in-flight run.
+// accessible enables huh's accessible mode and skips the alternate screen; it
+// is OR-ed with Config.Accessible.
 func (m *Model) Run(ctx context.Context, accessible bool) error {
 	m.bindContext(ctx)
+	if accessible {
+		m.accessible = true
+	}
 
 	opts := []tea.ProgramOption{tea.WithMouseCellMotion()}
-	if !accessible {
+	if !m.accessible {
 		opts = append(opts, tea.WithAltScreen())
 	}
 	if _, err := tea.NewProgram(m, opts...).Run(); err != nil {
@@ -202,6 +208,72 @@ func commands(root *cobra.Command, runnable func(*cobra.Command) bool) []*cobra.
 	return found
 }
 
+// buildItems lists the runnable commands as picker items, ordered by root's
+// cobra groups (ungrouped last, otherwise tree order). A group holding a single
+// runnable command is collapsed to the group's own path.
+func buildItems(root *cobra.Command, runnable func(*cobra.Command) bool) []list.Item {
+	cmds := commands(root, runnable)
+	rank := make(map[*cobra.Command]int, len(cmds))
+	items := make([]item, 0, len(cmds))
+	for _, cmd := range cmds {
+		top := topLevel(root, cmd)
+		title, idx := groupOf(root, top)
+		rank[cmd] = idx
+		items = append(items, item{
+			cmd:   cmd,
+			path:  collapsedPath(root, cmd, runnable),
+			group: title,
+		})
+	}
+	sort.SliceStable(items, func(i, j int) bool { return rank[items[i].cmd] < rank[items[j].cmd] })
+
+	out := make([]list.Item, 0, len(items))
+	for _, it := range items {
+		out = append(out, it)
+	}
+
+	return out
+}
+
+// topLevel is the ancestor of cmd (or cmd itself) directly below root.
+func topLevel(root, cmd *cobra.Command) *cobra.Command {
+	top := cmd
+	for top.Parent() != nil && top.Parent() != root {
+		top = top.Parent()
+	}
+
+	return top
+}
+
+// groupOf is the title and position of top's cobra group on root; ungrouped
+// commands get an empty title and sort after every group.
+func groupOf(root, top *cobra.Command) (title string, rank int) {
+	groups := root.Groups()
+	for i, g := range groups {
+		if g.ID == top.GroupID {
+			return g.Title, i
+		}
+	}
+
+	return "", len(groups)
+}
+
+// collapsedPath is cmd's path, cut at the first ancestor group that holds only
+// this one runnable command ("report" instead of "report cashflow").
+func collapsedPath(root, cmd *cobra.Command, runnable func(*cobra.Command) bool) string {
+	var chain []*cobra.Command
+	for c := cmd; c != nil && c != root && c.Parent() != nil; c = c.Parent() {
+		chain = append([]*cobra.Command{c}, chain...)
+	}
+	for _, c := range chain[:max(0, len(chain)-1)] {
+		if len(commands(c, runnable)) == 1 {
+			return pathBelow(root, c)
+		}
+	}
+
+	return pathBelow(root, cmd)
+}
+
 // pathBelow is cmd's path after root ("report cashflow").
 func pathBelow(root, cmd *cobra.Command) string {
 	var parts []string
@@ -221,7 +293,13 @@ func argvPath(root, cmd *cobra.Command) []string {
 func (i item) Title() string { return i.path }
 
 // Description implements list.Item.
-func (i item) Description() string { return i.cmd.Short }
+func (i item) Description() string {
+	if i.group == "" {
+		return i.cmd.Short
+	}
+
+	return i.group + " · " + i.cmd.Short
+}
 
 // FilterValue implements list.Item.
 func (i item) FilterValue() string { return i.path }
@@ -334,6 +412,9 @@ func (m *Model) start(target *cobra.Command) (tea.Model, tea.Cmd) {
 	}
 
 	m.form = huhform.New(fields, time.Now())
+	if m.accessible {
+		m.form.Form = m.form.Form.WithAccessible(true)
+	}
 	m.screen = screenForm
 
 	return m, m.form.Form.Init()
