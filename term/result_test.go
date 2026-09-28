@@ -59,7 +59,7 @@ func TestResultViewMessagesOnly(t *testing.T) {
 	if !strings.Contains(view, "2026-09-27: draft — 0min") {
 		t.Fatalf("messages-only view missing message:\n%s", view)
 	}
-	if v.hasTable {
+	if v.hasPages() {
 		t.Fatal("no table data should leave hasTable false")
 	}
 
@@ -77,7 +77,7 @@ func TestResultViewRendersRaw(t *testing.T) {
 		Raw:        `{"id":1,"name":"alpha"}`,
 	}, 80, 20)
 
-	if v.hasTable {
+	if v.hasPages() {
 		t.Fatal("raw-only result should leave hasTable false")
 	}
 	if !v.hasRaw {

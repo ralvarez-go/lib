@@ -1,5 +1,22 @@
 package termkit
 
+// Panel is a page of non-tabular content in a captured result: a rendered
+// chart, a diff, or any block that isn't a table. ResultView shows it as its
+// own page (alongside any tables, in capture order) and calls View with the
+// current content size, so a panel can reflow when the terminal resizes —
+// unlike a pre-rendered string, which would be stuck at one width.
+//
+// It lives in the root package so ResultView can page through panels without
+// importing a content library (e.g. termkit/chart, which imports this package
+// and would otherwise cycle).
+type Panel interface {
+	// Title is the page label, shown like a table's title while paging; it
+	// may be empty.
+	Title() string
+	// View renders the panel at the given content width and height.
+	View(width, height int) string
+}
+
 // Data is one table a command would have rendered: its column headers and the
 // rows, captured instead of written so a caller can render them with its own
 // table widget. Title is optional — a label for this table when a captured
@@ -11,7 +28,13 @@ package termkit
 // and Actions lists the keybindings offered for the row currently selected
 // in this table. ResultView reports the selected row's ID when an Action
 // fires — see RowAction and RowActionMsg.
+//
+// Panel, when non-nil, makes this entry a panel page instead of a table:
+// Headers/Rows/IDs/Actions are ignored and ResultView renders Panel.View at
+// the current content size. Use Capture.AddPanel rather than setting this by
+// hand.
 type Data struct {
+	Panel   Panel
 	Title   string
 	Headers []string
 	Rows    [][]any
@@ -41,10 +64,10 @@ type RowActionMsg struct {
 	Row   int
 }
 
-// Capture collects the tables, plain messages, and raw payload a command
-// emits instead of writing them to a writer, so a caller can render them
-// natively. Raw is for non-tabular output (e.g. -o json) — see Result and
-// ResultView, which show it in a scrollable viewport instead of a table.
+// Capture collects the tables, panels, plain messages, and raw payload a
+// command emits instead of writing them to a writer, so a caller can render
+// them natively. Raw is for non-tabular output (e.g. -o json) — see Result and
+// ResultView, which show it in a scrollable viewport instead of a page.
 type Capture struct {
 	raw      string
 	tables   []Data
@@ -56,14 +79,36 @@ func (c *Capture) AddTable(d Data) {
 	c.tables = append(c.tables, d)
 }
 
+// AddPanel records one panel (non-tabular) page in render order, interleaved
+// with tables so ResultView's page order matches the order a command emits
+// them in. A nil panel is ignored.
+func (c *Capture) AddPanel(p Panel) {
+	if p == nil {
+		return
+	}
+	c.tables = append(c.tables, Data{Title: p.Title(), Panel: p})
+}
+
 // AddMessage records one plain message in render order.
 func (c *Capture) AddMessage(msg string) {
 	c.messages = append(c.messages, msg)
 }
 
-// Tables returns the tables captured so far, in render order.
+// Tables returns the captured table and panel pages, in render order. A
+// returned Data with a non-nil Panel is a panel page, not a table.
 func (c *Capture) Tables() []Data {
 	return c.tables
+}
+
+// Panels returns just the captured panel pages, in render order.
+func (c *Capture) Panels() []Panel {
+	panels := make([]Panel, 0, len(c.tables))
+	for _, d := range c.tables {
+		if d.Panel != nil {
+			panels = append(panels, d.Panel)
+		}
+	}
+	return panels
 }
 
 // Messages returns the plain messages captured so far, in render order.
@@ -72,8 +117,8 @@ func (c *Capture) Messages() []string {
 }
 
 // SetRaw records a raw (non-tabular) payload, e.g. a JSON/YAML dump. It's
-// mutually exclusive with tables in how ResultView renders them — a caller
-// populating Raw should not also add tables for the same run.
+// mutually exclusive with pages in how ResultView renders them — a caller
+// populating Raw should not also add tables or panels for the same run.
 func (c *Capture) SetRaw(raw string) {
 	c.raw = raw
 }

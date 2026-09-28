@@ -22,7 +22,7 @@ Single package `termkit`.
 | `TitleStyle`, `AccentStyle`, `ErrorStyle`, `WarningStyle`, `MutedStyle` | shared lipgloss styles |
 | `IsTTY`, `ColorEnabled(mode, noColor, forceColor)` | terminal/color capability |
 | `Table[T]`, `Sort`, `Rows`, `WriteTable`, `SortRows` | generic table descriptor + renderer |
-| `Data`, `Capture` | capturing tables/messages for a TUI consumer |
+| `Data`, `Capture`, `Panel` | capturing tables/panels/messages for a TUI consumer |
 | `chart.Chart`, `chart.Series`, `chart.Bar`, `chart.Bars`, `chart.Sparkline` | chart descriptors + renderers (`chart` subpackage) |
 
 ## Usage
@@ -43,8 +43,10 @@ termkit.WriteTable(os.Stdout, projectTable.Headers, rows, color, projectTable.So
 `WriteTable` right-aligns numeric/duration columns, colorizes known status
 keywords when color is on, and honors an optional `Sort`. `SortRows` applies
 the same ordering for non-text consumers (e.g. a TUI table widget).
-`Capture` records tables and messages instead of writing them, so a caller
-can render command results natively.
+`Capture` records tables, panels, and messages instead of writing them, so a
+caller can render command results natively. `ResultView` pages through them:
+`Tab` switches between tables and `Panel`s (e.g. a chart) when a run captures
+more than one.
 
 ## Charts
 

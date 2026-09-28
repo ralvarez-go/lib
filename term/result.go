@@ -27,10 +27,10 @@ func stripANSI(s string) string {
 
 type (
 	// Result is what a captured command run produced: a breadcrumb, any plain
-	// messages, and either one or more tables or a raw payload (e.g.
-	// JSON/YAML) to render. Tables and Raw are mutually exclusive content
-	// modes — when Tables is empty, a non-empty Raw is shown in a scrollable
-	// viewport instead.
+	// messages, and either one or more pages (tables, and/or panels such as a
+	// chart) or a raw payload (e.g. JSON/YAML) to render. Pages and Raw are
+	// mutually exclusive content modes — when Tables is empty, a non-empty Raw
+	// is shown in a scrollable viewport instead.
 	Result struct {
 		Breadcrumb string
 		Raw        string
@@ -38,34 +38,41 @@ type (
 		Tables     []Data
 	}
 
+	// resultPage is one rendered page of a ResultView: either a table (panel
+	// nil) or a panel (panel non-nil), plus the title and row-action metadata
+	// that apply to it.
+	resultPage struct {
+		panel   Panel
+		title   string
+		actions []RowAction
+		ids     []string
+		table   table.Model
+	}
+
 	// ResultView is a scrollable bubbletea model for one captured Result: the
-	// breadcrumb and plain messages above either a scrollable table (Tab
-	// switches between tables when there is more than one) or a scrollable
-	// raw-text viewport.
+	// breadcrumb and plain messages above one scrollable page. Tab switches
+	// the active page when there is more than one table/panel; a raw-text
+	// result is shown in a scrollable viewport instead.
 	ResultView struct {
-		breadcrumb  string
-		messages    []string
-		tables      []table.Model
-		tableTitles []string
-		actions     [][]RowAction
-		ids         [][]string
-		raw         viewport.Model
-		activeTable int
-		width       int
-		height      int
-		hasTable    bool
-		hasRaw      bool
-		closed      bool
+		breadcrumb string
+		messages   []string
+		pages      []resultPage
+		raw        viewport.Model
+		active     int
+		width      int
+		height     int
+		hasRaw     bool
+		closed     bool
 	}
 )
 
 const (
 	// resultChromeRows is the non-content vertical space in a result view:
 	// the breadcrumb line and the help line, with message lines (and, with
-	// more than one table, the tab line) counted separately.
+	// more than one page, the tab line) counted separately.
 	resultChromeRows = 2
 	resultHelp       = "(↑/↓ scroll · esc back to the menu)"
-	resultHelpTabs   = "(↑/↓ scroll · tab next table · esc back to the menu)"
+	resultHelpTabs   = "(↑/↓ scroll · tab next page · esc back to the menu)"
 	resultEmpty      = "(no output)"
 	// tableCellPadding is the horizontal padding bubbles/table adds around
 	// each cell, kept here so column widths total the viewport width.
@@ -75,10 +82,11 @@ const (
 )
 
 // NewResultView builds the result screen for a captured run. Non-empty
-// result.Tables become one or more scrollable tables, switched between with
-// Tab/Shift+Tab when there is more than one; otherwise a non-empty
-// result.Raw is shown in a scrollable viewport; messages are shown above
-// either, and "(no output)" stands in when there is nothing at all.
+// result.Tables become one page each — a bubbletea table, or a panel rendered
+// by its own View when Data.Panel is set — switched between with Tab/Shift+Tab
+// when there is more than one; otherwise a non-empty result.Raw is shown in a
+// scrollable viewport; messages are shown above either, and "(no output)"
+// stands in when there is nothing at all.
 func NewResultView(result Result, width, height int) *ResultView {
 	v := &ResultView{
 		breadcrumb: result.Breadcrumb,
@@ -87,26 +95,35 @@ func NewResultView(result Result, width, height int) *ResultView {
 		height:     height,
 	}
 
-	switch {
-	case len(result.Tables) > 0:
-		v.tables = make([]table.Model, len(result.Tables))
-		v.tableTitles = make([]string, len(result.Tables))
-		v.actions = make([][]RowAction, len(result.Tables))
-		v.ids = make([][]string, len(result.Tables))
+	if len(result.Tables) > 0 {
 		multi := len(result.Tables) > 1
+		contentHeight := v.contentHeight(height, multi)
+		v.pages = make([]resultPage, len(result.Tables))
 		for i, data := range result.Tables {
-			v.tables[i] = table.New(
-				table.WithColumns(buildColumns(data, width)),
-				table.WithRows(buildRows(data.Rows)),
-				table.WithFocused(true),
-				table.WithHeight(v.contentHeight(height, multi)),
-			)
-			v.tableTitles[i] = data.Title
-			v.actions[i] = data.Actions
-			v.ids[i] = data.IDs
+			if data.Panel != nil {
+				title := data.Title
+				if title == "" {
+					title = data.Panel.Title()
+				}
+				v.pages[i] = resultPage{title: title, panel: data.Panel}
+				continue
+			}
+			v.pages[i] = resultPage{
+				title: data.Title,
+				table: table.New(
+					table.WithColumns(buildColumns(data, width)),
+					table.WithRows(buildRows(data.Rows)),
+					table.WithFocused(true),
+					table.WithHeight(contentHeight),
+				),
+				actions: data.Actions,
+				ids:     data.IDs,
+			}
 		}
-		v.hasTable = true
-	case result.Raw != "":
+		return v
+	}
+
+	if result.Raw != "" {
 		v.raw = viewport.New(width, v.contentHeight(height, false))
 		v.raw.SetContent(result.Raw)
 		v.hasRaw = true
@@ -184,14 +201,36 @@ func buildRows(rows [][]any) []table.Row {
 	return out
 }
 
+// isTable reports whether the page renders as a bubbletea table; false means
+// it is a panel.
+func (p resultPage) isTable() bool {
+	return p.panel == nil
+}
+
+// hasPages reports whether the result has any table/panel pages (as opposed
+// to a raw payload or messages only).
+func (v *ResultView) hasPages() bool {
+	return len(v.pages) > 0
+}
+
+// activePage returns the page currently shown, or the zero value when there
+// are none.
+func (v *ResultView) activePage() resultPage {
+	if v.active < 0 || v.active >= len(v.pages) {
+		return resultPage{}
+	}
+	return v.pages[v.active]
+}
+
 // Init implements tea.Model.
 func (v *ResultView) Init() tea.Cmd {
 	return nil
 }
 
 // Update implements tea.Model: esc/q close the result, tab/shift+tab switch
-// the active table when there is more than one, and every other key is
-// handed to the active table or the raw viewport so it can scroll.
+// the active page when there is more than one, and every other key is handed
+// to the active table (panels are static) or the raw viewport so it can
+// scroll.
 //
 //nolint:ireturn // required by the tea.Model interface this method implements
 func (v *ResultView) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -207,10 +246,12 @@ func (v *ResultView) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 
 	switch {
-	case v.hasTable:
-		var cmd tea.Cmd
-		v.tables[v.activeTable], cmd = v.tables[v.activeTable].Update(msg)
-		return v, cmd
+	case v.hasPages():
+		if page := v.activePage(); page.isTable() {
+			var cmd tea.Cmd
+			v.pages[v.active].table, cmd = page.table.Update(msg)
+			return v, cmd
+		}
 	case v.hasRaw:
 		var cmd tea.Cmd
 		v.raw, cmd = v.raw.Update(msg)
@@ -219,27 +260,28 @@ func (v *ResultView) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return v, nil
 }
 
-// handleKey applies ResultView's own keybindings: close, table switch, and the
-// active table's RowActions. handled is false when the key is none of those,
-// so Update forwards it to the active table or viewport instead.
+// handleKey applies ResultView's own keybindings: close, page switch, and the
+// active page's RowActions (tables only). handled is false when the key is
+// none of those, so Update forwards it to the active table or viewport
+// instead.
 func (v *ResultView) handleKey(key string) (cmd tea.Cmd, handled bool) {
 	switch key {
 	case "esc", "q":
 		v.closed = true
 		return nil, true
 	case "tab":
-		if len(v.tables) > 1 {
-			v.activeTable = (v.activeTable + 1) % len(v.tables)
+		if len(v.pages) > 1 {
+			v.active = (v.active + 1) % len(v.pages)
 		}
 		return nil, true
 	case "shift+tab":
-		if len(v.tables) > 1 {
-			v.activeTable = (v.activeTable - 1 + len(v.tables)) % len(v.tables)
+		if len(v.pages) > 1 {
+			v.active = (v.active - 1 + len(v.pages)) % len(v.pages)
 		}
 		return nil, true
 	}
 
-	if v.hasTable {
+	if v.hasPages() {
 		if action, ok := v.matchAction(key); ok {
 			return func() tea.Msg { return action }, true
 		}
@@ -259,12 +301,12 @@ func (v *ResultView) View() string {
 	}
 
 	switch {
-	case v.hasTable:
-		if len(v.tables) > 1 {
+	case v.hasPages():
+		if len(v.pages) > 1 {
 			b.WriteString(v.tabLine())
 			b.WriteByte('\n')
 		}
-		b.WriteString(v.tables[v.activeTable].View())
+		b.WriteString(v.pageView())
 		b.WriteByte('\n')
 	case v.hasRaw:
 		b.WriteString(v.raw.View())
@@ -278,55 +320,69 @@ func (v *ResultView) View() string {
 	return b.String()
 }
 
-// tabLine renders the active table's position ("Title (2/3)", or "Table 2/3"
-// when the table has no Title) so it's clear more than one table is present.
+// pageView renders the active page: a table's own View, or a panel rendered
+// at the current content size.
+func (v *ResultView) pageView() string {
+	page := v.activePage()
+	if page.isTable() {
+		return page.table.View()
+	}
+	return page.panel.View(v.width, v.contentHeight(v.height, len(v.pages) > 1))
+}
+
+// tabLine renders the active page's position — "Title (2/3)" when it has a
+// title, "Table 2/3" for an untitled table, "Panel 2/3" for an untitled panel
+// — so it's clear more than one page is present.
 func (v *ResultView) tabLine() string {
-	label := fmt.Sprintf("Table %d/%d", v.activeTable+1, len(v.tables))
-	if title := v.tableTitles[v.activeTable]; title != "" {
-		label = fmt.Sprintf("%s (%d/%d)", title, v.activeTable+1, len(v.tables))
+	page := v.activePage()
+	i, n := v.active+1, len(v.pages)
+
+	label := fmt.Sprintf("Table %d/%d", i, n)
+	switch {
+	case page.title != "":
+		label = fmt.Sprintf("%s (%d/%d)", page.title, i, n)
+	case !page.isTable():
+		label = fmt.Sprintf("Panel %d/%d", i, n)
 	}
 	return AccentStyle.Render(label)
 }
 
-// help returns the key-hint line, mentioning Tab only when there is more
-// than one table to switch between, and any RowActions the active table
-// offers.
+// help returns the key-hint line: the scroll hint, a Tab hint when there is
+// more than one page, the active table's RowActions, and the escape hint.
 func (v *ResultView) help() string {
-	if v.hasTable && v.activeTable < len(v.actions) && len(v.actions[v.activeTable]) > 0 {
-		parts := []string{"↑/↓ scroll"}
-		if len(v.tables) > 1 {
-			parts = append(parts, "tab next table")
-		}
-		for _, a := range v.actions[v.activeTable] {
+	page := v.activePage()
+	parts := []string{"↑/↓ scroll"}
+	if len(v.pages) > 1 {
+		parts = append(parts, "tab next page")
+	}
+	if v.hasPages() && page.isTable() {
+		for _, a := range page.actions {
 			parts = append(parts, a.Key+" "+a.Label)
 		}
-		parts = append(parts, "esc back to the menu")
-		return "(" + strings.Join(parts, " · ") + ")"
 	}
-	if len(v.tables) > 1 {
-		return resultHelpTabs
-	}
-	return resultHelp
+	parts = append(parts, "esc back to the menu")
+	return "(" + strings.Join(parts, " · ") + ")"
 }
 
-// matchAction reports the RowActionMsg for key on the active table, when key
-// matches one of its RowActions; ID is taken from the row currently under
-// the cursor, or left empty when the table set no IDs or the cursor is out
-// of range.
+// matchAction reports the RowActionMsg for key on the active page, when key
+// matches one of its RowActions (tables only); ID is taken from the row
+// currently under the cursor, or left empty when the table set no IDs or the
+// cursor is out of range.
 func (v *ResultView) matchAction(key string) (RowActionMsg, bool) {
-	if v.activeTable >= len(v.actions) {
+	page := v.activePage()
+	if !page.isTable() {
 		return RowActionMsg{}, false
 	}
-	for _, a := range v.actions[v.activeTable] {
+	for _, a := range page.actions {
 		if a.Key != key {
 			continue
 		}
-		row := v.tables[v.activeTable].Cursor()
+		row := page.table.Cursor()
 		var id string
-		if ids := v.ids[v.activeTable]; row < len(ids) {
-			id = ids[row]
+		if row < len(page.ids) {
+			id = page.ids[row]
 		}
-		return RowActionMsg{Table: v.activeTable, Row: row, ID: id, Key: a.Key}, true
+		return RowActionMsg{Table: v.active, Row: row, ID: id, Key: a.Key}, true
 	}
 	return RowActionMsg{}, false
 }
@@ -336,8 +392,8 @@ func (v *ResultView) Closed() bool {
 	return v.closed
 }
 
-// contentHeight is the total height a table or the raw viewport may occupy.
-// tabLine takes an extra row when there is more than one table.
+// contentHeight is the total height a table or panel may occupy. tabLine
+// takes an extra row when there is more than one page.
 func (v *ResultView) contentHeight(height int, tabLine bool) int {
 	rows := resultChromeRows + len(v.messages)
 	if tabLine {
@@ -347,16 +403,20 @@ func (v *ResultView) contentHeight(height int, tabLine bool) int {
 }
 
 // resize stores the new terminal size and updates every table's (or the raw
-// viewport's) size, so switching tables after a resize doesn't show a stale
-// size.
+// viewport's) size, so switching pages after a resize doesn't show a stale
+// size. Panels get the new size when they render, so they need no stored
+// state.
 func (v *ResultView) resize(width, height int) {
 	v.width, v.height = width, height
+	multi := len(v.pages) > 1
 	switch {
-	case v.hasTable:
-		h := v.contentHeight(height, len(v.tables) > 1)
-		for i := range v.tables {
-			v.tables[i].SetWidth(width)
-			v.tables[i].SetHeight(h)
+	case v.hasPages():
+		h := v.contentHeight(height, multi)
+		for i := range v.pages {
+			if v.pages[i].isTable() {
+				v.pages[i].table.SetWidth(width)
+				v.pages[i].table.SetHeight(h)
+			}
 		}
 	case v.hasRaw:
 		v.raw.Width = width
