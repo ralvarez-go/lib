@@ -372,3 +372,30 @@ func TestPositionalOnlyCommandOpensAForm(t *testing.T) {
 		t.Fatalf("screen = %v, want form for a command that takes an argument", m.screen)
 	}
 }
+
+func TestRerunKeyReopensTheLastCommand(t *testing.T) {
+	t.Parallel()
+
+	root := &cobra.Command{Use: "app"}
+	a, b := leaf("a <id>"), leaf("b")
+	root.AddCommand(a, b)
+	m := New(Config{
+		Root:     root,
+		Runnable: func(*cobra.Command) bool { return true },
+		History:  &fakeHistory{recent: []string{"a"}},
+		Run: func(context.Context, *cobra.Command, []string) (*termkit.Capture, error) {
+			return &termkit.Capture{}, nil
+		},
+	})
+
+	m.updatePicker(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'r'}})
+	if m.target != a || m.screen != screenForm {
+		t.Fatalf("target = %v screen = %v, want a's form", m.target, m.screen)
+	}
+
+	bare := testSession(t, leaf("x"))
+	_, cmd := bare.updatePicker(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'r'}})
+	if cmd != nil || bare.screen != screenPicker {
+		t.Fatal("r without history should do nothing")
+	}
+}

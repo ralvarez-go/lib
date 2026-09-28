@@ -428,6 +428,13 @@ func (m *Model) updatePicker(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if key.String() == "q" && m.list.FilterState() != list.Filtering {
 		return m, tea.Quit
 	}
+	if key.String() == "r" && m.list.FilterState() != list.Filtering {
+		if last, ok := m.lastRun(); ok {
+			return m.start(last.cmd)
+		}
+
+		return m, nil
+	}
 	if key.String() == "enter" && m.list.FilterState() != list.Filtering {
 		if selected, ok := m.list.SelectedItem().(item); ok {
 			return m.start(selected.cmd)
@@ -595,6 +602,26 @@ func (m *Model) finish(msg runMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+// lastRun is the most recently run command still in the picker. Only the path
+// is remembered (never flag values, which may be secrets), so rerunning reopens
+// the command's form rather than replaying its arguments.
+func (m *Model) lastRun() (item, bool) {
+	if m.history == nil {
+		return item{}, false
+	}
+	recent := m.history.Recent()
+	if len(recent) == 0 {
+		return item{}, false
+	}
+	for _, it := range m.list.Items() {
+		if picked, ok := it.(item); ok && picked.path == recent[0] {
+			return picked, true
+		}
+	}
+
+	return item{}, false
+}
+
 // recordRun tells the history about the finished command, under the path the
 // picker shows for it.
 func (m *Model) recordRun() {
@@ -653,6 +680,7 @@ func (m *Model) helpView() string {
 		"  ↑/↓, j/k     navigate",
 		"  /            filter",
 		"  enter        open / run",
+		"  r            reopen the last command",
 		"  tab          next field",
 		"  space        toggle / cycle a field",
 		"  esc          back",
