@@ -249,7 +249,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if key, ok := msg.(tea.KeyMsg); ok && m.handleKey(key) {
 		return m, nil
 	}
-	if m.confirm {
+	if m.confirm || len(m.fields) == 0 {
 		return m, nil
 	}
 
@@ -281,10 +281,10 @@ func (m *Model) handleKey(key tea.KeyMsg) bool {
 		return true
 	}
 
-	field := m.fields[m.index]
-	if m.confirm {
+	if len(m.fields) == 0 || m.confirm {
 		return true
 	}
+	field := m.fields[m.index]
 
 	if field.Kind == KindBool && (key.String() == " " || key.String() == "left" || key.String() == "right") {
 		field.boolVal = !field.boolVal
@@ -327,6 +327,12 @@ func cycle(options []string, value string, delta int) string {
 // enter advances, validates on the last field, and submits from the
 // confirmation.
 func (m *Model) enter() {
+	if len(m.fields) == 0 {
+		m.submitted = true
+
+		return
+	}
+
 	switch {
 	case m.confirm:
 		m.submitted = true
@@ -352,6 +358,10 @@ func (m *Model) focusTo(index int) {
 }
 
 func (m *Model) focus() {
+	if len(m.fields) == 0 {
+		return
+	}
+
 	for i, field := range m.fields {
 		if i == m.index {
 			field.input.Focus()
