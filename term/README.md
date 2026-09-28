@@ -101,6 +101,9 @@ tables and charts it produces. Consumers supply the root command, a runnable
 predicate, and a `RunFunc`. See `docs/session-scope.md` for the API and the
 work still open.
 
+Keys (`termkit.KeyMap`) and session/form behavior are plain-struct
+configuration; `termkit/config` optionally loads them from a viper instance.
+
 ## Versioning
 
 Pre-1.0 (`v0.x`): the API may change between minor versions.
