@@ -60,7 +60,7 @@ func WriteHeader(w io.Writer, title string) {
 // WriteSectionHeader writes a bold title, an optional muted subtitle, and a
 // Divider. subtitle may be "" to omit it.
 func WriteSectionHeader(w io.Writer, title, subtitle string) {
-	line := lipgloss.NewStyle().Bold(true).Render(title)
+	line := SectionHeaderStyle.Render(title)
 	if subtitle != "" {
 		line += "  " + MutedStyle.Render(subtitle)
 	}

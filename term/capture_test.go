@@ -1,13 +1,17 @@
-package termkit
+package termkit_test
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/ralvarezdev/termkit"
+)
 
 // TestCaptureRecordsTablesAndMessages pins order and accessors.
 func TestCaptureRecordsTablesAndMessages(t *testing.T) {
 	t.Parallel()
 
-	capture := &Capture{}
-	capture.AddTable(Data{Headers: []string{"ID"}, Rows: [][]any{{1}}})
+	capture := &termkit.Capture{}
+	capture.AddTable(termkit.Data{Headers: []string{"ID"}, Rows: [][]any{{1}}})
 	capture.AddMessage("first")
 	capture.AddMessage("second")
 
@@ -23,7 +27,7 @@ func TestCaptureRecordsTablesAndMessages(t *testing.T) {
 func TestCaptureRecordsRaw(t *testing.T) {
 	t.Parallel()
 
-	capture := &Capture{}
+	capture := &termkit.Capture{}
 	if got := capture.Raw(); got != "" {
 		t.Fatalf("Raw() = %q before SetRaw, want empty", got)
 	}

@@ -1,17 +1,19 @@
-package termkit
+package termkit_test
 
 import (
 	"bytes"
 	"errors"
 	"strings"
 	"testing"
+
+	"github.com/ralvarezdev/termkit"
 )
 
 func TestDividerWidth(t *testing.T) {
 	t.Parallel()
 
-	if got := Width(Divider()); got != DividerWidth {
-		t.Fatalf("Width(Divider()) = %d, want %d", got, DividerWidth)
+	if got := termkit.Width(termkit.Divider()); got != termkit.DividerWidth {
+		t.Fatalf("Width(Divider()) = %d, want %d", got, termkit.DividerWidth)
 	}
 }
 
@@ -19,7 +21,7 @@ func TestWriteHeader(t *testing.T) {
 	t.Parallel()
 
 	var buf bytes.Buffer
-	WriteHeader(&buf, "Title")
+	termkit.WriteHeader(&buf, "Title")
 
 	lines := strings.Split(strings.TrimRight(buf.String(), "\n"), "\n")
 	if len(lines) != 2 {
@@ -28,8 +30,8 @@ func TestWriteHeader(t *testing.T) {
 	if !strings.Contains(lines[0], "Title") {
 		t.Fatalf("WriteHeader title line = %q, want it to contain %q", lines[0], "Title")
 	}
-	if Width(lines[1]) != DividerWidth {
-		t.Fatalf("WriteHeader divider line width = %d, want %d", Width(lines[1]), DividerWidth)
+	if termkit.Width(lines[1]) != termkit.DividerWidth {
+		t.Fatalf("WriteHeader divider line width = %d, want %d", termkit.Width(lines[1]), termkit.DividerWidth)
 	}
 }
 
@@ -37,7 +39,7 @@ func TestWriteSectionHeader(t *testing.T) {
 	t.Parallel()
 
 	var withSubtitle bytes.Buffer
-	WriteSectionHeader(&withSubtitle, "Title", "subtitle")
+	termkit.WriteSectionHeader(&withSubtitle, "Title", "subtitle")
 	lines := strings.Split(strings.TrimRight(withSubtitle.String(), "\n"), "\n")
 	if len(lines) != 2 {
 		t.Fatalf("WriteSectionHeader produced %d lines, want 2", len(lines))
@@ -47,7 +49,7 @@ func TestWriteSectionHeader(t *testing.T) {
 	}
 
 	var noSubtitle bytes.Buffer
-	WriteSectionHeader(&noSubtitle, "Title", "")
+	termkit.WriteSectionHeader(&noSubtitle, "Title", "")
 	firstLine, _, _ := strings.Cut(noSubtitle.String(), "\n")
 	if strings.Contains(firstLine, "  ") {
 		t.Fatalf("WriteSectionHeader with no subtitle = %q, want no subtitle padding", firstLine)
@@ -57,7 +59,7 @@ func TestWriteSectionHeader(t *testing.T) {
 func TestLastRunLine(t *testing.T) {
 	t.Parallel()
 
-	c := Capability{Color: false}
+	c := termkit.Capability{Color: false}
 
 	ok := c.LastRunLine("install", nil)
 	if !strings.Contains(ok, "install") || !strings.Contains(ok, "ok") {
@@ -74,10 +76,10 @@ func TestMarksAreNonEmpty(t *testing.T) {
 	t.Parallel()
 
 	for name, mark := range map[string]string{
-		"SuccessMark": SuccessMark,
-		"WarnMark":    WarnMark,
-		"ErrorMark":   ErrorMark,
-		"ArrowMark":   ArrowMark,
+		"SuccessMark": termkit.SuccessMark,
+		"WarnMark":    termkit.WarnMark,
+		"ErrorMark":   termkit.ErrorMark,
+		"ArrowMark":   termkit.ArrowMark,
 	} {
 		if mark == "" {
 			t.Fatalf("%s is empty", name)

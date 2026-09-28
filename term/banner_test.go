@@ -1,14 +1,16 @@
-package termkit
+package termkit_test
 
 import (
 	"strings"
 	"testing"
 
 	"github.com/charmbracelet/lipgloss"
+
+	"github.com/ralvarezdev/termkit"
 )
 
-func testBannerSpec() BannerSpec {
-	return BannerSpec{
+func testBannerSpec() termkit.BannerSpec {
+	return termkit.BannerSpec{
 		Wordmark:      "AB\nCD",
 		WordmarkWidth: 2,
 		WordmarkGradient: []lipgloss.AdaptiveColor{
@@ -30,7 +32,7 @@ func TestHeaderCompactTierBelowThresholds(t *testing.T) {
 	t.Parallel()
 
 	spec := testBannerSpec()
-	c := Capability{Color: false, Art: true}
+	c := termkit.Capability{Color: false, Art: true}
 
 	// Width below MinArtWidth falls back to the compact one-liner.
 	got := c.Header(spec, spec.MinArtWidth-1, spec.MinArtHeight)
@@ -52,7 +54,7 @@ func TestHeaderFullTierAtThresholds(t *testing.T) {
 	t.Parallel()
 
 	spec := testBannerSpec()
-	c := Capability{Color: false, Art: true}
+	c := termkit.Capability{Color: false, Art: true}
 
 	got := c.Header(spec, spec.MinArtWidth, spec.MinArtHeight)
 	if !strings.Contains(got, spec.Tagline) {
@@ -70,7 +72,7 @@ func TestHeaderEmptyGradientDoesNotPanic(t *testing.T) {
 
 	spec := testBannerSpec()
 	spec.WordmarkGradient = nil
-	c := Capability{Color: false, Art: true}
+	c := termkit.Capability{Color: false, Art: true}
 
 	got := c.Header(spec, spec.MinArtWidth, spec.MinArtHeight)
 	if !strings.Contains(got, spec.Tagline) {
@@ -82,7 +84,7 @@ func TestBannerPlainFallbackWhenNoArt(t *testing.T) {
 	t.Parallel()
 
 	spec := testBannerSpec()
-	c := Capability{Color: true, Art: false, Width: 100}
+	c := termkit.Capability{Color: true, Art: false, Width: 100}
 
 	got := c.Banner(spec)
 	if got != spec.PlainHeadline {
@@ -94,7 +96,7 @@ func TestBannerFallsBackToSpecWidth(t *testing.T) {
 	t.Parallel()
 
 	spec := testBannerSpec()
-	c := Capability{Color: false, Art: true, Width: 0}
+	c := termkit.Capability{Color: false, Art: true, Width: 0}
 
 	got := c.Banner(spec)
 	if got == "" {

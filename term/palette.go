@@ -99,6 +99,11 @@ var (
 
 	// MutedStyle is the style for secondary text, such as a successful status line.
 	MutedStyle = lipgloss.NewStyle().Foreground(ColorMuted)
+
+	// SectionHeaderStyle is the style for a section title inside a larger view.
+	// It is bold only, with no palette color, so it reads as a sub-heading above
+	// a Divider rather than competing with TitleStyle.
+	SectionHeaderStyle = lipgloss.NewStyle().Bold(true)
 )
 
 // SetPalette switches every ColorXxx var and every derived StyleXxx var to p,
@@ -122,6 +127,7 @@ func SetPalette(p Palette) {
 	WarningStyle = lipgloss.NewStyle().Foreground(ColorWarning)
 	HintStyle = lipgloss.NewStyle().Foreground(ColorInfo)
 	MutedStyle = lipgloss.NewStyle().Foreground(ColorMuted)
+	SectionHeaderStyle = lipgloss.NewStyle().Bold(true)
 
 	rebuildMarks()
 }

@@ -1,32 +1,44 @@
-package termkit
+package termkit_test
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/ralvarezdev/termkit"
+)
 
 func TestDefaultPaletteIsTokyoNight(t *testing.T) {
 	t.Parallel()
 
-	if ColorAccent != TokyoNight.Accent {
-		t.Fatalf("ColorAccent = %v, want TokyoNight.Accent %v", ColorAccent, TokyoNight.Accent)
+	if termkit.ColorAccent != termkit.TokyoNight.Accent {
+		t.Fatalf("ColorAccent = %v, want TokyoNight.Accent %v", termkit.ColorAccent, termkit.TokyoNight.Accent)
 	}
 }
 
 //nolint:paralleltest // mutates package-global palette state, so it must not run in parallel
 func TestSetPaletteSwitchesColorsAndStyles(t *testing.T) {
-	defer SetPalette(TokyoNight) // restore the default for other tests
+	defer termkit.SetPalette(termkit.TokyoNight) // restore the default for other tests
 
-	SetPalette(Catppuccin)
+	termkit.SetPalette(termkit.Catppuccin)
 
-	if ColorAccent != Catppuccin.Accent {
-		t.Fatalf("ColorAccent after SetPalette(Catppuccin) = %v, want %v", ColorAccent, Catppuccin.Accent)
+	if termkit.ColorAccent != termkit.Catppuccin.Accent {
+		t.Fatalf(
+			"ColorAccent after SetPalette(Catppuccin) = %v, want %v",
+			termkit.ColorAccent,
+			termkit.Catppuccin.Accent,
+		)
 	}
-	if ColorDanger != Catppuccin.Danger {
-		t.Fatalf("ColorDanger after SetPalette(Catppuccin) = %v, want %v", ColorDanger, Catppuccin.Danger)
+	if termkit.ColorDanger != termkit.Catppuccin.Danger {
+		t.Fatalf(
+			"ColorDanger after SetPalette(Catppuccin) = %v, want %v",
+			termkit.ColorDanger,
+			termkit.Catppuccin.Danger,
+		)
 	}
-	if got := TitleStyle.GetForeground(); got != Catppuccin.Accent {
-		t.Fatalf("TitleStyle foreground after SetPalette(Catppuccin) = %v, want %v", got, Catppuccin.Accent)
+	if got := termkit.TitleStyle.GetForeground(); got != termkit.Catppuccin.Accent {
+		t.Fatalf("TitleStyle foreground after SetPalette(Catppuccin) = %v, want %v", got, termkit.Catppuccin.Accent)
 	}
-	if got := ErrorStyle.GetForeground(); got != Catppuccin.Danger {
-		t.Fatalf("ErrorStyle foreground after SetPalette(Catppuccin) = %v, want %v", got, Catppuccin.Danger)
+	if got := termkit.ErrorStyle.GetForeground(); got != termkit.Catppuccin.Danger {
+		t.Fatalf("ErrorStyle foreground after SetPalette(Catppuccin) = %v, want %v", got, termkit.Catppuccin.Danger)
 	}
 }
 
@@ -35,15 +47,15 @@ func TestSetPaletteSwitchesColorsAndStyles(t *testing.T) {
 //
 //nolint:paralleltest // mutates package-global palette state, so it must not run in parallel
 func TestSetPaletteRebuildsMarks(t *testing.T) {
-	defer SetPalette(TokyoNight) // restore the default for other tests
+	defer termkit.SetPalette(termkit.TokyoNight) // restore the default for other tests
 
-	before := SuccessMark
-	SetPalette(Catppuccin)
+	before := termkit.SuccessMark
+	termkit.SetPalette(termkit.Catppuccin)
 
-	if SuccessMark == before {
+	if termkit.SuccessMark == before {
 		t.Fatal("SuccessMark did not change after SetPalette(Catppuccin)")
 	}
-	if got, want := SuccessMark, SuccessStyle.Render("✓"); got != want {
+	if got, want := termkit.SuccessMark, termkit.SuccessStyle.Render("✓"); got != want {
 		t.Fatalf("SuccessMark = %q, want SuccessStyle.Render(\"✓\") = %q", got, want)
 	}
 }

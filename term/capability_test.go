@@ -1,4 +1,4 @@
-package termkit
+package termkit_test
 
 import (
 	"os"
@@ -7,6 +7,8 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/muesli/termenv"
+
+	"github.com/ralvarezdev/termkit"
 )
 
 // TestMain forces a true-color profile so lipgloss.Style.Render emits ANSI
@@ -20,10 +22,10 @@ func TestMain(m *testing.M) {
 func TestNewCapabilityColor(t *testing.T) {
 	t.Parallel()
 
-	if got := NewCapability(true).Color; !got {
+	if got := termkit.NewCapability(true).Color; !got {
 		t.Fatalf("NewCapability(true).Color = %v, want true", got)
 	}
-	if got := NewCapability(false).Color; got {
+	if got := termkit.NewCapability(false).Color; got {
 		t.Fatalf("NewCapability(false).Color = %v, want false", got)
 	}
 }
@@ -33,12 +35,12 @@ func TestCapabilityPaint(t *testing.T) {
 
 	style := lipgloss.NewStyle().Bold(true)
 
-	off := Capability{Color: false}
+	off := termkit.Capability{Color: false}
 	if got := off.Paint("hi", style); got != "hi" {
 		t.Fatalf("Paint with Color=false = %q, want unstyled %q", got, "hi")
 	}
 
-	on := Capability{Color: true}
+	on := termkit.Capability{Color: true}
 	if got := on.Paint("hi", style); got == "hi" {
 		t.Fatalf("Paint with Color=true = %q, want styled output", got)
 	}
@@ -47,7 +49,7 @@ func TestCapabilityPaint(t *testing.T) {
 func TestCapabilityAccentAndMuted(t *testing.T) {
 	t.Parallel()
 
-	on := Capability{Color: true}
+	on := termkit.Capability{Color: true}
 	if got := on.Accent("x", true); got == "x" {
 		t.Fatalf("Accent with Color=true = %q, want styled output", got)
 	}
@@ -55,7 +57,7 @@ func TestCapabilityAccentAndMuted(t *testing.T) {
 		t.Fatalf("Muted with Color=true = %q, want styled output", got)
 	}
 
-	off := Capability{Color: false}
+	off := termkit.Capability{Color: false}
 	if got := off.Accent("x", true); got != "x" {
 		t.Fatalf("Accent with Color=false = %q, want unstyled %q", got, "x")
 	}
@@ -67,7 +69,7 @@ func TestCapabilityAccentAndMuted(t *testing.T) {
 func TestCapabilityCenter(t *testing.T) {
 	t.Parallel()
 
-	c := Capability{}
+	c := termkit.Capability{}
 	got := c.Center("ab", 6)
 	if lipgloss.Width(got) != 6 {
 		t.Fatalf("Center width = %d, want 6", lipgloss.Width(got))
