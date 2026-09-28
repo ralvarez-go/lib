@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/huh"
 	"github.com/spf13/cobra"
 
 	"github.com/ralvarezdev/termkit"
@@ -340,5 +341,22 @@ func TestHistoryFloatsRecentAndRecords(t *testing.T) {
 	m.finish(runMsg{capture: &termkit.Capture{}})
 	if len(hist.recorded) != 1 || hist.recorded[0] != "b" {
 		t.Fatalf("recorded = %v, want [b]", hist.recorded)
+	}
+}
+
+func TestSecretFlagIsRedactedInTheBreadcrumb(t *testing.T) {
+	t.Parallel()
+
+	cmd := leaf("login")
+	cmd.Flags().String("api-token", "", "api token")
+	m := testSession(t, cmd)
+
+	m.start(cmd)
+	m.form.SetValue("api-token", "hunter2")
+	m.form.Form.State = huh.StateCompleted
+	m.updateForm(tea.KeyMsg{})
+
+	if strings.Contains(m.crumb, "hunter2") || !strings.Contains(m.crumb, "--api-token=***") {
+		t.Fatalf("crumb = %q, want the token masked", m.crumb)
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	tea "github.com/charmbracelet/bubbletea"
 	"github.com/spf13/cobra"
 
 	"github.com/ralvarezdev/termkit/form"
@@ -44,5 +45,66 @@ func TestArgvResolvesDatesAndOmitsDefaults(t *testing.T) {
 	}
 	if strings.Contains(got, "--by") {
 		t.Errorf("argv %q should omit the unchanged --by", got)
+	}
+}
+
+func TestSecretFlagIsMaskedAndRedactedInDisplay(t *testing.T) {
+	t.Parallel()
+
+	cmd := &cobra.Command{Use: "x"}
+	cmd.Flags().StringVar(new(string), "api-token", "", "api token")
+	fields := form.FieldsFromCommand(cmd)
+	if fields[0].Kind != form.KindSecret {
+		t.Fatalf("kind = %v, want secret", fields[0].Kind)
+	}
+
+	f := New(fields, time.Now())
+	*f.texts["api-token"] = "hunter2"
+
+	if got := strings.Join(f.Argv(nil), " "); got != "--api-token=hunter2" {
+		t.Fatalf("argv = %q, want the real value", got)
+	}
+	if got := strings.Join(f.DisplayArgv(nil), " "); got != "--api-token=***" {
+		t.Fatalf("display argv = %q, want the value redacted", got)
+	}
+}
+
+func TestLongEnumsFilterAndShortOnesDoNot(t *testing.T) {
+	t.Parallel()
+
+	// stillListsAlpha types "j" and reports whether the non-matching option
+	// "alpha" is still listed (a filtering select starts in filter mode).
+	stillListsAlpha := func(usage string) bool {
+		cmd := &cobra.Command{Use: "x"}
+		cmd.Flags().StringVar(new(string), "pick", "", usage)
+		f := New(form.FieldsFromCommand(cmd), time.Now())
+		f.Form.Init()
+		f.Form.Update(tea.WindowSizeMsg{Width: 80, Height: 30})
+		f.Form.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'j'}})
+
+		// The description repeats every option, so match the option rows only.
+		for line := range strings.SplitSeq(f.Form.View(), "\n") {
+			row := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(line), "┃"))
+			if row == "alpha" || row == "> alpha" {
+				return true
+			}
+		}
+
+		return false
+	}
+
+	if stillListsAlpha("one: alpha|b|c|d|e|f|g|h|i|jay") {
+		t.Error("a 10-option enum should filter down on typing")
+	}
+	if !stillListsAlpha("one: alpha|jay") {
+		t.Error("a 2-option enum should ignore filter keys")
+	}
+}
+
+func TestThemeFollowsThePalette(t *testing.T) {
+	t.Parallel()
+
+	if Theme() == nil {
+		t.Fatal("Theme returned nil")
 	}
 }

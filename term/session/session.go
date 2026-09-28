@@ -502,13 +502,23 @@ func (m *Model) argv() []string {
 	return argv
 }
 
+// displayArgv is argv with secret values masked, for the breadcrumb and prompts.
+func (m *Model) displayArgv() []string {
+	argv := argvPath(m.root, m.target)
+	if m.form != nil {
+		argv = m.form.DisplayArgv(argv)
+	}
+
+	return argv
+}
+
 // confirmOrRun asks for confirmation before a destructive command, unless its
 // argv already carries --yes; anything else runs straight away.
 //
 //nolint:ireturn // required by the tea.Model interface this method implements
 func (m *Model) confirmOrRun() (tea.Model, tea.Cmd) {
 	if termkit.IsDestructive(m.target) && !slices.ContainsFunc(m.argv(), isYesFlag) {
-		m.crumb = strings.Join(m.argv(), " ")
+		m.crumb = strings.Join(m.displayArgv(), " ")
 		m.screen = screenConfirm
 
 		return m, nil
@@ -542,7 +552,7 @@ func (m *Model) updateConfirm(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 func (m *Model) execute() tea.Cmd {
 	target := m.target
 	argv := m.argv()
-	m.crumb = strings.Join(argv, " ")
+	m.crumb = strings.Join(m.displayArgv(), " ")
 	m.running = true
 	m.screen = screenRunning
 

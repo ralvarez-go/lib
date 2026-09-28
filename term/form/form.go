@@ -83,6 +83,10 @@ const (
 
 	// KindDuration is a Go duration string ("1h30m").
 	KindDuration
+
+	// KindSecret is free text that is masked while typed and redacted when the
+	// command line is displayed (tokens, passwords).
+	KindSecret
 )
 
 const (
@@ -97,6 +101,9 @@ var (
 	// enumPattern finds an "a|b|c" option list inside a flag's usage string —
 	// the convention these CLIs already use ("granularity: daily|weekly|monthly").
 	enumPattern = regexp.MustCompile(`\b([A-Za-z0-9_.:-]+(?:\|[A-Za-z0-9_.:-]+)+)\b`)
+
+	// secretNameParts are name fragments that mark a string flag as a secret.
+	secretNameParts = []string{"token", "password", "passwd", "passphrase", "secret", "api-key", "apikey"}
 
 	// dateFlagNames are flag names whose value is a date even without a format
 	// hint in the usage.
@@ -123,6 +130,8 @@ func (k Kind) String() string {
 		return "float"
 	case KindDuration:
 		return "duration"
+	case KindSecret:
+		return "secret"
 	default:
 		return "kind(" + strconv.Itoa(int(k)) + ")"
 	}
@@ -175,6 +184,9 @@ func FromFlag(flag *pflag.Flag, required bool) *Field {
 	case KindEnum:
 		field.Options = enumOptions(flag.Usage)
 		field.newInput(flag.DefValue)
+	case KindSecret:
+		field.newInput(field.def)
+		field.input.EchoMode = textinput.EchoPassword
 	default:
 		field.newInput(field.def)
 	}
@@ -196,6 +208,9 @@ func kindFor(flag *pflag.Flag) Kind {
 		return KindFloat
 	}
 
+	if flag.Value.Type() == "string" && IsSecretName(flag.Name) {
+		return KindSecret
+	}
 	if len(enumOptions(flag.Usage)) > 0 {
 		return KindEnum
 	}
@@ -204,6 +219,18 @@ func kindFor(flag *pflag.Flag) Kind {
 	}
 
 	return KindText
+}
+
+// IsSecretName reports whether a flag name looks like a credential.
+func IsSecretName(name string) bool {
+	lower := strings.ToLower(name)
+	for _, part := range secretNameParts {
+		if strings.Contains(lower, part) {
+			return true
+		}
+	}
+
+	return false
 }
 
 // isDateFlag reports whether a string flag holds a date: its name is date-ish,

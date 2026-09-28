@@ -28,6 +28,15 @@ type Form struct {
 	fields []*form.Field
 }
 
+const (
+	// filterThreshold is how many options an enum needs before its select
+	// becomes type-to-filter.
+	filterThreshold = 8
+
+	// redacted replaces a secret's value wherever argv is displayed.
+	redacted = "***"
+)
+
 // New builds a huh form for fields, resolving relative dates against now.
 func New(fields []*form.Field, now time.Time) *Form {
 	f := &Form{
@@ -41,7 +50,7 @@ func New(fields []*form.Field, now time.Time) *Form {
 	for _, field := range fields {
 		huhFields = append(huhFields, f.build(field))
 	}
-	f.Form = huh.NewForm(huh.NewGroup(huhFields...))
+	f.Form = huh.NewForm(huh.NewGroup(huhFields...)).WithTheme(Theme())
 
 	return f
 }
@@ -71,7 +80,18 @@ func (f *Form) build(field *form.Field) huh.Field {
 			Title(f.title(field)).
 			Description(field.Help).
 			Options(options...).
+			Filtering(len(options) > filterThreshold).
 			Value(&value)
+	case form.KindSecret:
+		value := field.DefaultValue()
+		f.texts[field.Name] = &value
+
+		return huh.NewInput().
+			Title(f.title(field)).
+			Description(field.Help).
+			EchoMode(huh.EchoModePassword).
+			Value(&value).
+			Validate(f.validator(field))
 	default:
 		value := field.DefaultValue()
 		f.texts[field.Name] = &value
@@ -136,17 +156,22 @@ func validateScalar(field *form.Field, value string) error {
 
 // Argv resolves the form to an argument list below prefix, emitting only fields
 // whose value differs from the default and normalizing dates to YYYY-MM-DD.
-func (f *Form) Argv(prefix []string) []string {
+func (f *Form) Argv(prefix []string) []string { return f.argv(prefix, false) }
+
+// DisplayArgv is Argv with secret values masked, safe to show on screen.
+func (f *Form) DisplayArgv(prefix []string) []string { return f.argv(prefix, true) }
+
+func (f *Form) argv(prefix []string, redact bool) []string {
 	argv := append([]string{}, prefix...)
 	for _, field := range f.fields {
-		argv = f.appendField(argv, field)
+		argv = f.appendField(argv, field, redact)
 	}
 
 	return argv
 }
 
 // appendField adds one field to argv when it differs from its default.
-func (f *Form) appendField(argv []string, field *form.Field) []string {
+func (f *Form) appendField(argv []string, field *form.Field, redact bool) []string {
 	if field.Kind == form.KindBool {
 		if value := *f.bools[field.Name]; value != field.DefaultBool() {
 			return append(argv, "--"+field.Name+"="+strconv.FormatBool(value))
@@ -164,8 +189,19 @@ func (f *Form) appendField(argv []string, field *form.Field) []string {
 			value = t.Format(dates.Layout)
 		}
 	}
+	if redact && field.Kind == form.KindSecret {
+		value = redacted
+	}
 
 	return append(argv, "--"+field.Name+"="+value)
+}
+
+// SetValue presets a text-like field's value (a no-op for unknown names), for
+// consumers that prefill a form from saved state.
+func (f *Form) SetValue(name, value string) {
+	if target, ok := f.texts[name]; ok {
+		*target = value
+	}
 }
 
 // Completed reports whether the form was submitted.
