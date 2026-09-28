@@ -14,6 +14,7 @@ import (
 
 	"github.com/charmbracelet/huh"
 
+	"github.com/ralvarezdev/termkit"
 	"github.com/ralvarezdev/termkit/dates"
 	"github.com/ralvarezdev/termkit/form"
 )
@@ -21,6 +22,7 @@ import (
 // Form is a huh form built from termkit fields, plus the values and the
 // resolution back to argv.
 type Form struct {
+	opts   Options
 	now    time.Time
 	Form   *huh.Form
 	texts  map[string]*string
@@ -28,21 +30,61 @@ type Form struct {
 	fields []*form.Field
 }
 
+// Options tunes a form. Its zero value is the package default: every field left
+// empty falls back to the default noted on it.
+type Options struct {
+	// Keys rebinds the form's navigation keys (default termkit.DefaultKeyMap).
+	Keys *termkit.KeyMap
+	// Theme replaces the palette-derived theme.
+	Theme *huh.Theme
+	// NoneLabel is the "leave unset" choice of an optional enum ("(none)").
+	NoneLabel string
+	// Redacted replaces a secret's value where argv is displayed ("***").
+	Redacted string
+	// DateHint follows a date field's help text ("(e.g. -1m, 2026-09-01)").
+	DateHint string
+	// FilterThreshold is how many options an enum needs before its select
+	// becomes type-to-filter (8).
+	FilterThreshold int
+}
+
 const (
-	// filterThreshold is how many options an enum needs before its select
-	// becomes type-to-filter.
-	filterThreshold = 8
-
-	// noneLabel is the "leave unset" choice of an optional enum.
-	noneLabel = "(none)"
-
-	// redacted replaces a secret's value wherever argv is displayed.
-	redacted = "***"
+	defaultFilterThreshold = 8
+	defaultNoneLabel       = "(none)"
+	defaultRedacted        = "***"
+	defaultDateHint        = "(e.g. -1m, 2026-09-01)"
 )
 
-// New builds a huh form for fields, resolving relative dates against now.
-func New(fields []*form.Field, now time.Time) *Form {
+// withDefaults fills o's unset fields.
+func (o Options) withDefaults() Options {
+	if o.FilterThreshold <= 0 {
+		o.FilterThreshold = defaultFilterThreshold
+	}
+	if o.NoneLabel == "" {
+		o.NoneLabel = defaultNoneLabel
+	}
+	if o.Redacted == "" {
+		o.Redacted = defaultRedacted
+	}
+	if o.DateHint == "" {
+		o.DateHint = defaultDateHint
+	}
+	if o.Theme == nil {
+		o.Theme = Theme()
+	}
+
+	return o
+}
+
+// New builds a huh form for fields with default options, resolving relative
+// dates against now.
+func New(fields []*form.Field, now time.Time) *Form { return NewWith(fields, now, Options{}) }
+
+// NewWith is New with explicit options.
+func NewWith(fields []*form.Field, now time.Time, opts Options) *Form {
+	opts = opts.withDefaults()
 	f := &Form{
+		opts:   opts,
 		fields: fields,
 		texts:  make(map[string]*string, len(fields)),
 		bools:  make(map[string]*bool, len(fields)),
@@ -53,7 +95,10 @@ func New(fields []*form.Field, now time.Time) *Form {
 	for _, field := range fields {
 		huhFields = append(huhFields, f.build(field))
 	}
-	f.Form = huh.NewForm(huh.NewGroup(huhFields...)).WithTheme(Theme())
+	f.Form = huh.NewForm(huh.NewGroup(huhFields...)).WithTheme(opts.Theme)
+	if opts.Keys != nil {
+		f.Form = f.Form.WithKeyMap(KeyMap(*opts.Keys))
+	}
 
 	return f
 }
@@ -78,7 +123,7 @@ func (f *Form) build(field *form.Field) huh.Field {
 		if value == "" && !field.Required {
 			// An optional enum with no default must be able to stay unset,
 			// otherwise huh binds the first option and it is emitted.
-			options = append(options, huh.NewOption(noneLabel, ""))
+			options = append(options, huh.NewOption(f.opts.NoneLabel, ""))
 		}
 		for _, option := range field.Options {
 			options = append(options, huh.NewOption(option, option))
@@ -88,7 +133,7 @@ func (f *Form) build(field *form.Field) huh.Field {
 			Title(f.title(field)).
 			Description(field.Help).
 			Options(options...).
-			Filtering(len(options) > filterThreshold).
+			Filtering(len(options) > f.opts.FilterThreshold).
 			Value(&value)
 	case form.KindSecret:
 		value := field.DefaultValue()
@@ -124,7 +169,7 @@ func (f *Form) title(field *form.Field) string {
 // description adds the date hint to a date field's usage.
 func (f *Form) description(field *form.Field) string {
 	if field.Kind == form.KindDate {
-		return field.Help + " (e.g. -1m, 2026-09-01)"
+		return field.Help + " " + f.opts.DateHint
 	}
 
 	return field.Help
@@ -176,7 +221,7 @@ func (f *Form) argv(prefix []string, redact bool) []string {
 		if field.Positional {
 			words := field.PositionalValues(*f.texts[field.Name])
 			if redact && field.Kind == form.KindSecret && len(words) > 0 {
-				words = []string{redacted}
+				words = []string{f.opts.Redacted}
 			}
 			positional = append(positional, words...)
 
@@ -208,7 +253,7 @@ func (f *Form) appendField(argv []string, field *form.Field, redact bool) []stri
 		}
 	}
 	if redact && field.Kind == form.KindSecret {
-		value = redacted
+		value = f.opts.Redacted
 	}
 
 	return append(argv, "--"+field.Name+"="+value)

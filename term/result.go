@@ -40,6 +40,7 @@ type (
 	// the active page when there is more than one table/panel; a raw-text
 	// result is shown in a scrollable viewport instead.
 	ResultView struct {
+		keys       KeyMap
 		breadcrumb string
 		messages   []string
 		pages      []resultPage
@@ -90,6 +91,7 @@ func stripANSI(s string) string {
 func NewResultView(result Result, width, height int) *ResultView {
 	v := &ResultView{
 		breadcrumb: result.Breadcrumb,
+		keys:       DefaultKeyMap(),
 		messages:   result.Messages,
 		width:      width,
 		height:     height,
@@ -265,16 +267,16 @@ func (v *ResultView) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 // none of those, so Update forwards it to the active table or viewport
 // instead.
 func (v *ResultView) handleKey(key string) (cmd tea.Cmd, handled bool) {
-	switch key {
-	case "esc", "q":
+	switch {
+	case Matches(v.keys.Close, key):
 		v.closed = true
 		return nil, true
-	case "tab":
+	case Matches(v.keys.NextPage, key):
 		if len(v.pages) > 1 {
 			v.active = (v.active + 1) % len(v.pages)
 		}
 		return nil, true
-	case "shift+tab":
+	case Matches(v.keys.PrevPage, key):
 		if len(v.pages) > 1 {
 			v.active = (v.active - 1 + len(v.pages)) % len(v.pages)
 		}
@@ -288,6 +290,9 @@ func (v *ResultView) handleKey(key string) (cmd tea.Cmd, handled bool) {
 	}
 	return nil, false
 }
+
+// SetKeys replaces the view's key bindings (the default is DefaultKeyMap).
+func (v *ResultView) SetKeys(keys KeyMap) { v.keys = keys }
 
 // View implements tea.Model.
 func (v *ResultView) View() string {
@@ -353,14 +358,14 @@ func (v *ResultView) help() string {
 	page := v.activePage()
 	parts := []string{"↑/↓ scroll"}
 	if len(v.pages) > 1 {
-		parts = append(parts, "tab next page")
+		parts = append(parts, Label(v.keys.NextPage)+" next page")
 	}
 	if v.hasPages() && page.isTable() {
 		for _, a := range page.actions {
 			parts = append(parts, a.Key+" "+a.Label)
 		}
 	}
-	parts = append(parts, "esc back to the menu")
+	parts = append(parts, Label(v.keys.Close)+" back to the menu")
 	return "(" + strings.Join(parts, " · ") + ")"
 }
 

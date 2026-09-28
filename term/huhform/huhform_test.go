@@ -8,6 +8,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/spf13/cobra"
 
+	"github.com/ralvarezdev/termkit"
 	"github.com/ralvarezdev/termkit/form"
 )
 
@@ -136,5 +137,38 @@ func TestOptionalEnumStaysUnsetByDefault(t *testing.T) {
 
 	if got := strings.Join(f.Argv(nil), " "); got != "" {
 		t.Fatalf("argv = %q, want nothing emitted for an untouched optional enum", got)
+	}
+}
+
+func TestOptionsOverrideLabelsAndRedaction(t *testing.T) {
+	t.Parallel()
+
+	cmd := &cobra.Command{Use: "x"}
+	cmd.Flags().StringVar(new(string), "api-token", "", "api token")
+	f := NewWith(form.FieldsFromCommand(cmd), time.Now(), Options{Redacted: "<hidden>"})
+	f.SetValue("api-token", "s3cret")
+
+	if got := strings.Join(f.DisplayArgv(nil), " "); got != "--api-token=<hidden>" {
+		t.Fatalf("display argv = %q", got)
+	}
+}
+
+func TestKeyMapFollowsTermkitKeys(t *testing.T) {
+	t.Parallel()
+
+	keys := termkit.DefaultKeyMap()
+	if err := keys.Rebind("quit", "ctrl+q"); err != nil {
+		t.Fatal(err)
+	}
+	if err := keys.Rebind("prev_field", "ctrl+p"); err != nil {
+		t.Fatal(err)
+	}
+
+	m := KeyMap(keys)
+	if got := m.Quit.Keys(); len(got) != 1 || got[0] != "ctrl+q" {
+		t.Fatalf("quit keys = %v", got)
+	}
+	if got := m.Input.Prev.Keys(); len(got) != 1 || got[0] != "ctrl+p" {
+		t.Fatalf("prev keys = %v", got)
 	}
 }

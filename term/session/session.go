@@ -17,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/charmbracelet/bubbles/key"
 	"github.com/charmbracelet/bubbles/list"
 	"github.com/charmbracelet/bubbles/spinner"
 	tea "github.com/charmbracelet/bubbletea"
@@ -49,6 +50,29 @@ type (
 		Runnable func(*cobra.Command) bool
 		// Title is the picker's title (usually the binary name).
 		Title string
+		// Keys rebinds the session's keys, the result view's, and the forms'
+		// (nil means termkit.DefaultKeyMap).
+		Keys *termkit.KeyMap
+		// PickerTitle replaces the picker's heading (default "<Title> — pick a
+		// command").
+		PickerTitle string
+		// ConfirmPrompt is the destructive-command question, with one %s for
+		// the command line (default "Run %s?").
+		ConfirmPrompt string
+		// Fields extends flag→field inference (extra secret and date names).
+		Fields form.Options
+		// Form tunes the huh forms (theme, labels, filter threshold). Its Keys
+		// default to the session's Keys.
+		Form huhform.Options
+		// ListWidth and ListHeight size the picker before the terminal reports
+		// its size (defaults 60 × 16).
+		ListWidth  int
+		ListHeight int
+		// MaxRecent caps how many recently used commands float to the top
+		// (zero means all of them).
+		MaxRecent int
+		// DisableMouse turns off mouse support.
+		DisableMouse bool
 		// Accessible renders huh forms in accessible mode and skips the
 		// alternate screen. It is a default: Run's accessible argument may
 		// also enable it.
@@ -84,6 +108,10 @@ type (
 	// Model is the whole interactive session.
 	Model struct {
 		list       list.Model
+		keys       termkit.KeyMap
+		formOpts   huhform.Options
+		fieldOpts  form.Options
+		prompt     string
 		history    History
 		run        RunFunc
 		root       *cobra.Command
@@ -99,6 +127,7 @@ type (
 		height     int
 		screen     screen
 		accessible bool
+		mouse      bool
 		running    bool
 		help       bool
 	}
@@ -147,9 +176,22 @@ func New(cfg Config) *Model {
 		runnable = termkit.IsTableView
 	}
 
+	keys := termkit.DefaultKeyMap()
+	if cfg.Keys != nil {
+		keys = *cfg.Keys
+	}
+	formOpts := cfg.Form
+	if formOpts.Keys == nil {
+		formOpts.Keys = &keys
+	}
+
 	built := buildItems(cfg.Root, runnable)
 	if cfg.History != nil {
-		built = floatRecent(built, cfg.History.Recent())
+		recent := cfg.History.Recent()
+		if cfg.MaxRecent > 0 && len(recent) > cfg.MaxRecent {
+			recent = recent[:cfg.MaxRecent]
+		}
+		built = floatRecent(built, recent)
 	}
 	items := make([]list.Item, len(built))
 	for i, it := range built {
@@ -160,12 +202,30 @@ func New(cfg Config) *Model {
 	delegate.Styles.SelectedTitle = delegate.Styles.SelectedTitle.Foreground(termkit.ColorAccent)
 	delegate.Styles.SelectedDesc = delegate.Styles.SelectedDesc.Foreground(termkit.ColorAccent)
 
-	l := list.New(items, delegate, listWidth, listHeight)
-	l.Title = cfg.Title + " — pick a command"
+	l := list.New(items, delegate, orDefault(cfg.ListWidth, listWidth), orDefault(cfg.ListHeight, listHeight))
+	l.Title = cfg.PickerTitle
+	if l.Title == "" {
+		l.Title = cfg.Title + " — pick a command"
+	}
+	// The session owns quitting (Keys.PickerQuit / Keys.Quit); the list's own
+	// q/esc/ctrl+c bindings would bypass a rebinding.
+	// (Key-less bindings: the list re-enables SetEnabled(false) ones itself.)
+	l.KeyMap.Quit = key.NewBinding()
+	l.KeyMap.ForceQuit = key.NewBinding()
 	l.SetFilteringEnabled(true)
 	l.SetShowHelp(true)
 
+	prompt := cfg.ConfirmPrompt
+	if prompt == "" {
+		prompt = "Run %s?"
+	}
+
 	return &Model{
+		keys:       keys,
+		formOpts:   formOpts,
+		fieldOpts:  cfg.Fields,
+		prompt:     prompt,
+		mouse:      !cfg.DisableMouse,
 		run:        cfg.Run,
 		history:    cfg.History,
 		list:       l,
@@ -179,6 +239,15 @@ func New(cfg Config) *Model {
 	}
 }
 
+// orDefault is n, or fallback when n is not positive.
+func orDefault(n, fallback int) int {
+	if n > 0 {
+		return n
+	}
+
+	return fallback
+}
+
 // Run runs the session as a bubbletea program. ctx is the base context for
 // every command the session runs, so canceling it cancels an in-flight run.
 // accessible enables huh's accessible mode and skips the alternate screen; it
@@ -189,7 +258,10 @@ func (m *Model) Run(ctx context.Context, accessible bool) error {
 		m.accessible = true
 	}
 
-	opts := []tea.ProgramOption{tea.WithMouseCellMotion()}
+	var opts []tea.ProgramOption
+	if m.mouse {
+		opts = append(opts, tea.WithMouseCellMotion())
+	}
 	if !m.accessible {
 		opts = append(opts, tea.WithAltScreen())
 	}
@@ -394,11 +466,11 @@ func (m *Model) forward(msg tea.Msg) {
 }
 
 //nolint:ireturn // required by the tea.Model interface this method implements
-func (m *Model) handleKey(key tea.KeyMsg) (tea.Model, tea.Cmd) {
-	if key.String() == "ctrl+c" {
+func (m *Model) handleKey(press tea.KeyMsg) (tea.Model, tea.Cmd) {
+	if termkit.Matches(m.keys.Quit, press.String()) {
 		return m, tea.Quit
 	}
-	if key.String() == "?" && m.screen == screenPicker {
+	if termkit.Matches(m.keys.Help, press.String()) && m.screen == screenPicker {
 		m.help = !m.help
 
 		return m, nil
@@ -411,31 +483,31 @@ func (m *Model) handleKey(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 	switch m.screen {
 	case screenPicker:
-		return m.updatePicker(key)
+		return m.updatePicker(press)
 	case screenForm:
-		return m.updateForm(key)
+		return m.updateForm(press)
 	case screenResult:
-		return m.updateResult(key)
+		return m.updateResult(press)
 	case screenConfirm:
-		return m.updateConfirm(key)
+		return m.updateConfirm(press)
 	default:
 		return m, nil
 	}
 }
 
 //nolint:ireturn // required by the tea.Model interface this method implements
-func (m *Model) updatePicker(key tea.KeyMsg) (tea.Model, tea.Cmd) {
-	if key.String() == "q" && m.list.FilterState() != list.Filtering {
+func (m *Model) updatePicker(press tea.KeyMsg) (tea.Model, tea.Cmd) {
+	if termkit.Matches(m.keys.PickerQuit, press.String()) && m.list.FilterState() != list.Filtering {
 		return m, tea.Quit
 	}
-	if key.String() == "r" && m.list.FilterState() != list.Filtering {
+	if termkit.Matches(m.keys.Rerun, press.String()) && m.list.FilterState() != list.Filtering {
 		if last, ok := m.lastRun(); ok {
 			return m.start(last.cmd)
 		}
 
 		return m, nil
 	}
-	if key.String() == "enter" && m.list.FilterState() != list.Filtering {
+	if termkit.Matches(m.keys.Open, press.String()) && m.list.FilterState() != list.Filtering {
 		if selected, ok := m.list.SelectedItem().(item); ok {
 			return m.start(selected.cmd)
 		}
@@ -444,7 +516,7 @@ func (m *Model) updatePicker(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 	}
 
 	var cmd tea.Cmd
-	m.list, cmd = m.list.Update(key)
+	m.list, cmd = m.list.Update(press)
 
 	return m, cmd
 }
@@ -458,14 +530,14 @@ func (m *Model) start(target *cobra.Command) (tea.Model, tea.Cmd) {
 	m.err = ""
 	m.status = ""
 
-	fields := append(form.FieldsFromArgs(target), form.FieldsFromCommand(target)...)
+	fields := append(m.fieldOpts.FieldsFromArgs(target), m.fieldOpts.FieldsFromCommand(target)...)
 	if len(fields) == 0 {
 		m.form = nil
 
 		return m.confirmOrRun()
 	}
 
-	m.form = huhform.New(fields, time.Now())
+	m.form = huhform.NewWith(fields, time.Now(), m.formOpts)
 	if m.accessible {
 		m.form.Form = m.form.Form.WithAccessible(true)
 	}
@@ -475,8 +547,8 @@ func (m *Model) start(target *cobra.Command) (tea.Model, tea.Cmd) {
 }
 
 //nolint:ireturn // required by the tea.Model interface this method implements
-func (m *Model) updateForm(key tea.KeyMsg) (tea.Model, tea.Cmd) {
-	_, cmd := m.form.Form.Update(key)
+func (m *Model) updateForm(press tea.KeyMsg) (tea.Model, tea.Cmd) {
+	_, cmd := m.form.Form.Update(press)
 	if m.form.Completed() {
 		return m.confirmOrRun()
 	}
@@ -490,8 +562,8 @@ func (m *Model) updateForm(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 }
 
 //nolint:ireturn // required by the tea.Model interface this method implements
-func (m *Model) updateResult(key tea.KeyMsg) (tea.Model, tea.Cmd) {
-	_, cmd := m.result.Update(key)
+func (m *Model) updateResult(press tea.KeyMsg) (tea.Model, tea.Cmd) {
+	_, cmd := m.result.Update(press)
 	if m.result.Closed() {
 		m.screen = screenPicker
 	}
@@ -542,13 +614,14 @@ func isYesFlag(arg string) bool {
 }
 
 //nolint:ireturn // required by the tea.Model interface this method implements
-func (m *Model) updateConfirm(key tea.KeyMsg) (tea.Model, tea.Cmd) {
-	switch key.String() {
-	case "y", "Y", "enter":
+func (m *Model) updateConfirm(press tea.KeyMsg) (tea.Model, tea.Cmd) {
+	pressed := press.String()
+	switch {
+	case termkit.Matches(m.keys.Yes, pressed):
 		cmd := m.execute()
 
 		return m, cmd
-	case "n", "N", "esc", "q":
+	case termkit.Matches(m.keys.No, pressed):
 		m.screen = screenPicker
 	}
 
@@ -596,6 +669,7 @@ func (m *Model) finish(msg runMsg) (tea.Model, tea.Cmd) {
 		Messages:   msg.capture.Messages(),
 		Tables:     msg.capture.Tables(),
 	}, m.width, m.height)
+	m.result.SetKeys(m.keys)
 	m.status = "✓ " + m.crumb
 	m.screen = screenResult
 
@@ -644,8 +718,9 @@ func (m *Model) View() string {
 	case screenForm:
 		return m.form.Form.View()
 	case screenConfirm:
-		return "\n  " + termkit.WarningStyle.Render("Run "+m.crumb+"?") +
-			"\n\n  " + termkit.MutedStyle.Render("y/enter confirm · n/esc cancel")
+		return "\n  " + termkit.WarningStyle.Render(fmt.Sprintf(m.prompt, m.crumb)) +
+			"\n\n  " + termkit.MutedStyle.Render(
+			termkit.Label(m.keys.Yes)+" confirm · "+termkit.Label(m.keys.No)+" cancel")
 	case screenRunning:
 		return "\n  " + m.spin.View() + "  " + termkit.MutedStyle.Render(m.crumb)
 	case screenResult:
@@ -666,29 +741,44 @@ func (m *Model) pickerView() string {
 	case m.status != "":
 		b.WriteString("\n" + termkit.MutedStyle.Render("last: "+m.status))
 	default:
-		b.WriteString("\n" + termkit.MutedStyle.Render("? for keys"))
+		b.WriteString("\n" + termkit.MutedStyle.Render(keyLabel(m.keys.Help)+" for keys"))
 	}
 
 	return b.String()
 }
 
-// helpView lists the session's keys.
+// helpView lists the session's keys, read from the key map so a rebinding
+// shows up here.
 func (m *Model) helpView() string {
+	entry := func(b key.Binding) string {
+		return fmt.Sprintf("  %-12s %s", strings.ReplaceAll(strings.Join(b.Keys(), ", "), " ", "space"), b.Help().Desc)
+	}
+
 	lines := []string{
 		termkit.TitleStyle.Render("keys"),
 		"",
 		"  ↑/↓, j/k     navigate",
 		"  /            filter",
-		"  enter        open / run",
-		"  r            reopen the last command",
-		"  tab          next field",
-		"  space        toggle / cycle a field",
-		"  esc          back",
-		"  ?            this help",
-		"  q, ctrl+c    quit",
+		entry(m.keys.Open),
+		entry(m.keys.Rerun),
+		entry(m.keys.NextField),
+		entry(m.keys.Toggle),
+		entry(m.keys.Cancel),
+		entry(m.keys.Help),
+		entry(m.keys.PickerQuit),
+		entry(m.keys.Quit),
 		"",
 		termkit.MutedStyle.Render("press any key to close"),
 	}
 
 	return strings.Join(lines, "\n")
+}
+
+// keyLabel is a binding's primary key for hints, spelling out space.
+func keyLabel(b key.Binding) string {
+	if label := termkit.Label(b); label != " " {
+		return label
+	}
+
+	return "space"
 }

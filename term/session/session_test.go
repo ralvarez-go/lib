@@ -399,3 +399,60 @@ func TestRerunKeyReopensTheLastCommand(t *testing.T) {
 		t.Fatal("r without history should do nothing")
 	}
 }
+
+func TestSessionConfigKnobs(t *testing.T) {
+	t.Parallel()
+
+	keys := termkit.DefaultKeyMap()
+	if err := keys.Rebind("picker_quit", "x"); err != nil {
+		t.Fatal(err)
+	}
+
+	root := &cobra.Command{Use: "app"}
+	root.AddCommand(leaf("a"), leaf("b"), leaf("c"))
+	m := New(Config{
+		Root:          root,
+		Keys:          &keys,
+		PickerTitle:   "Pick one",
+		ConfirmPrompt: "Really %s?",
+		MaxRecent:     1,
+		DisableMouse:  true,
+		Runnable:      func(*cobra.Command) bool { return true },
+		History:       &fakeHistory{recent: []string{"c", "b"}},
+		Run: func(context.Context, *cobra.Command, []string) (*termkit.Capture, error) {
+			return &termkit.Capture{}, nil
+		},
+	})
+
+	if m.list.Title != "Pick one" || m.mouse {
+		t.Fatalf("title = %q mouse = %v", m.list.Title, m.mouse)
+	}
+	if first := m.list.Items()[0].(item).path; first != "c" {
+		t.Fatalf("first = %q, want c", first)
+	}
+	if second := m.list.Items()[1].(item).path; second != "a" {
+		t.Fatalf("second = %q, want a (MaxRecent=1 keeps b in tree order)", second)
+	}
+
+	quits := func(r rune) bool {
+		_, cmd := m.updatePicker(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{r}})
+		if cmd == nil {
+			return false
+		}
+		_, quit := cmd().(tea.QuitMsg)
+
+		return quit
+	}
+	if quits('q') {
+		t.Fatal("q is unbound and should not quit")
+	}
+	if !quits('x') {
+		t.Fatal("x should quit")
+	}
+
+	m.crumb = "app wipe"
+	m.screen = screenConfirm
+	if !strings.Contains(m.View(), "Really app wipe?") {
+		t.Fatalf("confirm view = %q", m.View())
+	}
+}

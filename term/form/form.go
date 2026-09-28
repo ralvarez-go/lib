@@ -50,8 +50,20 @@ type (
 		boolVal    bool
 	}
 
+	// Options extends how flags are inferred into fields. Its zero value is the
+	// package default; the lists add to the built-in hints, they don't replace
+	// them.
+	Options struct {
+		// SecretNames are extra name fragments that mark a string flag as a
+		// secret (matched case-insensitively, as substrings): "pin", "otp".
+		SecretNames []string
+		// DateNames are extra flag names (lowercase, exact) that hold a date.
+		DateNames []string
+	}
+
 	// Model is the bubbletea form: nav, typed widgets, validation, and argv.
 	Model struct {
+		keys      termkit.KeyMap
 		now       time.Time
 		title     string
 		subtitle  string
@@ -152,7 +164,7 @@ func New(title, subtitle string, fields []*Field) *Model {
 // NewAt is New with an explicit "now", so date resolution is deterministic in
 // tests.
 func NewAt(title, subtitle string, fields []*Field, now time.Time) *Model {
-	m := &Model{title: title, subtitle: subtitle, fields: fields, now: now}
+	m := &Model{title: title, subtitle: subtitle, fields: fields, now: now, keys: termkit.DefaultKeyMap()}
 	m.focus()
 
 	return m
@@ -160,13 +172,16 @@ func NewAt(title, subtitle string, fields []*Field, now time.Time) *Model {
 
 // FieldsFromCommand builds a form field for each of cmd's own flags, inferring
 // the kind from the flag's type, name, and usage.
-func FieldsFromCommand(cmd *cobra.Command) []*Field {
+func FieldsFromCommand(cmd *cobra.Command) []*Field { return Options{}.FieldsFromCommand(cmd) }
+
+// FieldsFromCommand is the package function with o's extra name hints.
+func (o Options) FieldsFromCommand(cmd *cobra.Command) []*Field {
 	var fields []*Field
 	cmd.NonInheritedFlags().VisitAll(func(flag *pflag.Flag) {
 		if flag.Name == "help" || flag.Hidden || flag.Deprecated != "" {
 			return
 		}
-		fields = append(fields, FromFlag(flag, isRequired(flag)))
+		fields = append(fields, o.FromFlag(flag, isRequired(flag)))
 	})
 
 	return fields
@@ -175,7 +190,10 @@ func FieldsFromCommand(cmd *cobra.Command) []*Field {
 // FieldsFromArgs builds a field for each positional argument named in cmd's Use
 // string, following cobra's convention: "<name>" is required, "[name]" is
 // optional, and a trailing "..." makes the argument variadic.
-func FieldsFromArgs(cmd *cobra.Command) []*Field {
+func FieldsFromArgs(cmd *cobra.Command) []*Field { return Options{}.FieldsFromArgs(cmd) }
+
+// FieldsFromArgs is the package function with o's extra name hints.
+func (o Options) FieldsFromArgs(cmd *cobra.Command) []*Field {
 	tokens := strings.Fields(cmd.Use)
 	if len(tokens) == 0 {
 		return nil
@@ -203,7 +221,7 @@ func FieldsFromArgs(cmd *cobra.Command) []*Field {
 			Variadic:   variadic,
 		}
 		field.newInput("")
-		if IsSecretName(name) {
+		if o.isSecretName(name) {
 			field.Kind = KindSecret
 			field.input.EchoMode = textinput.EchoPassword
 		}
@@ -242,12 +260,15 @@ func AppendPositionals(argv, words []string) []string {
 }
 
 // FromFlag builds one field from a pflag, inferring its kind.
-func FromFlag(flag *pflag.Flag, required bool) *Field {
+func FromFlag(flag *pflag.Flag, required bool) *Field { return Options{}.FromFlag(flag, required) }
+
+// FromFlag is the package function with o's extra name hints.
+func (o Options) FromFlag(flag *pflag.Flag, required bool) *Field {
 	field := &Field{
 		Name:     flag.Name,
 		Label:    "--" + flag.Name,
 		Help:     flag.Usage,
-		Kind:     kindFor(flag),
+		Kind:     o.kindFor(flag),
 		Required: required,
 		def:      defaultString(flag),
 	}
@@ -272,7 +293,7 @@ func FromFlag(flag *pflag.Flag, required bool) *Field {
 
 // kindFor infers the field kind from a flag's declared type, then its name and
 // usage.
-func kindFor(flag *pflag.Flag) Kind {
+func (o Options) kindFor(flag *pflag.Flag) Kind {
 	switch flagType := flag.Value.Type(); {
 	case flagType == "bool":
 		return KindBool
@@ -284,13 +305,13 @@ func kindFor(flag *pflag.Flag) Kind {
 		return KindFloat
 	}
 
-	if flag.Value.Type() == "string" && IsSecretName(flag.Name) {
+	if flag.Value.Type() == "string" && o.isSecretName(flag.Name) {
 		return KindSecret
 	}
 	if len(enumOptions(flag.Usage)) > 0 {
 		return KindEnum
 	}
-	if isDateFlag(flag.Name, flag.Usage) {
+	if o.isDateFlag(flag.Name, flag.Usage) {
 		return KindDate
 	}
 
@@ -298,9 +319,11 @@ func kindFor(flag *pflag.Flag) Kind {
 }
 
 // IsSecretName reports whether a flag name looks like a credential.
-func IsSecretName(name string) bool {
+func IsSecretName(name string) bool { return Options{}.isSecretName(name) }
+
+func (o Options) isSecretName(name string) bool {
 	lower := strings.ToLower(name)
-	for _, part := range secretNameParts {
+	for _, part := range slices.Concat(secretNameParts, o.SecretNames) {
 		if strings.Contains(lower, part) {
 			return true
 		}
@@ -311,8 +334,8 @@ func IsSecretName(name string) bool {
 
 // isDateFlag reports whether a string flag holds a date: its name is date-ish,
 // or its usage mentions a date / the YYYY-MM-DD hint.
-func isDateFlag(name, usage string) bool {
-	if dateFlagNames[strings.ToLower(name)] {
+func (o Options) isDateFlag(name, usage string) bool {
+	if dateFlagNames[strings.ToLower(name)] || slices.Contains(o.DateNames, strings.ToLower(name)) {
 		return true
 	}
 	lower := strings.ToLower(usage)
@@ -409,23 +432,28 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, cmd
 }
 
+// SetKeys replaces the form's key bindings (the default is
+// termkit.DefaultKeyMap).
+func (m *Model) SetKeys(keys termkit.KeyMap) { m.keys = keys }
+
 // handleKey processes navigation, toggles, and submission, reporting whether it
 // consumed the key.
 func (m *Model) handleKey(key tea.KeyMsg) bool {
-	switch key.String() {
-	case "ctrl+c", "esc":
+	pressed := key.String()
+	switch {
+	case termkit.Matches(m.keys.Cancel, pressed):
 		m.canceled = true
 
 		return true
-	case "tab", "down":
+	case termkit.Matches(m.keys.NextField, pressed):
 		m.focusTo(m.index + 1)
 
 		return true
-	case "shift+tab", "up":
+	case termkit.Matches(m.keys.PrevField, pressed):
 		m.focusTo(m.index - 1)
 
 		return true
-	case "enter":
+	case termkit.Matches(m.keys.Submit, pressed):
 		m.enter()
 
 		return true
@@ -435,20 +463,23 @@ func (m *Model) handleKey(key tea.KeyMsg) bool {
 		return true
 	}
 	field := m.fields[m.index]
+	toggle := termkit.Matches(m.keys.Toggle, pressed)
+	prev := termkit.Matches(m.keys.PrevOption, pressed)
+	next := termkit.Matches(m.keys.NextOption, pressed)
 
-	if field.Kind == KindBool && (key.String() == " " || key.String() == "left" || key.String() == "right") {
+	if field.Kind == KindBool && (toggle || prev || next) {
 		field.boolVal = !field.boolVal
 
 		return true
 	}
 
 	if field.Kind == KindEnum {
-		switch key.String() {
-		case " ", "left":
+		switch {
+		case toggle || prev:
 			field.input.SetValue(cycle(field.Options, field.Value(), -1))
 
 			return true
-		case "right":
+		case next:
 			field.input.SetValue(cycle(field.Options, field.Value(), 1))
 
 			return true

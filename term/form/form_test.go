@@ -7,6 +7,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/spf13/cobra"
+
+	"github.com/ralvarezdev/termkit"
 )
 
 func command(t *testing.T) *cobra.Command {
@@ -230,5 +232,43 @@ func TestAppendPositionalsGuardsDashedWords(t *testing.T) {
 	got = strings.Join(AppendPositionals([]string{"show"}, []string{"a", "b"}), " ")
 	if got != "show a b" {
 		t.Fatalf("argv = %q", got)
+	}
+}
+
+func TestOptionsExtendSecretAndDateNames(t *testing.T) {
+	t.Parallel()
+
+	cmd := &cobra.Command{Use: "x"}
+	cmd.Flags().String("pin", "", "the pin")
+	cmd.Flags().String("cutoff", "", "the cutoff")
+
+	plain := FieldsFromCommand(cmd)
+	if plain[1].Kind == KindSecret || plain[0].Kind == KindDate {
+		t.Fatalf("default kinds = %v/%v, want text for both", plain[1].Kind, plain[0].Kind)
+	}
+
+	fields := Options{SecretNames: []string{"pin"}, DateNames: []string{"cutoff"}}.FieldsFromCommand(cmd)
+	if fields[0].Kind != KindDate || fields[1].Kind != KindSecret {
+		t.Fatalf("kinds = %v/%v, want date/secret", fields[0].Kind, fields[1].Kind)
+	}
+}
+
+func TestModelHonorsRebindingCancel(t *testing.T) {
+	t.Parallel()
+
+	m := NewAt("demo", "", FieldsFromCommand(command(t)), time.Now())
+	keys := termkit.DefaultKeyMap()
+	if err := keys.Rebind("cancel", "x"); err != nil {
+		t.Fatal(err)
+	}
+	m.SetKeys(keys)
+
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	if m.Canceled() {
+		t.Fatal("esc should no longer cancel")
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'x'}})
+	if !m.Canceled() {
+		t.Fatal("x should cancel")
 	}
 }
