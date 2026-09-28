@@ -125,3 +125,16 @@ func TestPositionalArgsComeAfterFlags(t *testing.T) {
 		t.Fatalf("argv = %q", got)
 	}
 }
+
+func TestOptionalEnumStaysUnsetByDefault(t *testing.T) {
+	t.Parallel()
+
+	cmd := &cobra.Command{Use: "x"}
+	cmd.Flags().StringVar(new(string), "kind", "", "kind: alpha|beta")
+	f := New(form.FieldsFromCommand(cmd), time.Now())
+	f.Form.Init()
+
+	if got := strings.Join(f.Argv(nil), " "); got != "" {
+		t.Fatalf("argv = %q, want nothing emitted for an untouched optional enum", got)
+	}
+}

@@ -33,6 +33,9 @@ const (
 	// becomes type-to-filter.
 	filterThreshold = 8
 
+	// noneLabel is the "leave unset" choice of an optional enum.
+	noneLabel = "(none)"
+
 	// redacted replaces a secret's value wherever argv is displayed.
 	redacted = "***"
 )
@@ -71,7 +74,12 @@ func (f *Form) build(field *form.Field) huh.Field {
 	case form.KindEnum:
 		value := field.DefaultValue()
 		f.texts[field.Name] = &value
-		options := make([]huh.Option[string], 0, len(field.Options))
+		options := make([]huh.Option[string], 0, len(field.Options)+1)
+		if value == "" && !field.Required {
+			// An optional enum with no default must be able to stay unset,
+			// otherwise huh binds the first option and it is emitted.
+			options = append(options, huh.NewOption(noneLabel, ""))
+		}
 		for _, option := range field.Options {
 			options = append(options, huh.NewOption(option, option))
 		}
