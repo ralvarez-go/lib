@@ -25,6 +25,8 @@ Single package `termkit`.
 | `Data`, `Capture`, `Panel` | capturing tables/panels/messages for a TUI consumer |
 | `chart.Chart`, `chart.Series`, `chart.Bar`, `chart.Bars`, `chart.Sparkline` | chart descriptors + renderers (`chart` subpackage) |
 | `form.FieldsFromCommand`, `form.Model` | typed parameter forms (bool/enum/date/numeric) built from a cobra command (`form` subpackage) |
+| `huhform.New` | renders termkit fields with charmbracelet/huh (`huhform` subpackage) |
+| `session.New`, `session.RunFunc` | the shared picker → form → result shell over a cobra tree (`session` subpackage) |
 | `dates.Parse`, `dates.ParseAny` | absolute + relative date parsing (`dates` subpackage) |
 
 ## Usage
