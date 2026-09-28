@@ -220,6 +220,14 @@ func (f *Field) newInput(initial string) {
 	f.input = input
 }
 
+// DefaultValue is the flag's default text value ("" when the default means
+// "unset"). Adapters that render fields elsewhere use it to decide whether a
+// value is worth emitting.
+func (f *Field) DefaultValue() string { return f.def }
+
+// DefaultBool is a bool field's default.
+func (f *Field) DefaultBool() bool { return f.boolDef }
+
 // Value is the field's current text value.
 func (f *Field) Value() string {
 	return strings.TrimSpace(f.input.Value())
