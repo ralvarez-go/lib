@@ -24,6 +24,8 @@ Single package `termkit`.
 | `Table[T]`, `Sort`, `Rows`, `WriteTable`, `SortRows` | generic table descriptor + renderer |
 | `Data`, `Capture`, `Panel` | capturing tables/panels/messages for a TUI consumer |
 | `chart.Chart`, `chart.Series`, `chart.Bar`, `chart.Bars`, `chart.Sparkline` | chart descriptors + renderers (`chart` subpackage) |
+| `form.FieldsFromCommand`, `form.Model` | typed parameter forms (bool/enum/date/numeric) built from a cobra command (`form` subpackage) |
+| `dates.Parse`, `dates.ParseAny` | absolute + relative date parsing (`dates` subpackage) |
 
 ## Usage
 
@@ -77,6 +79,16 @@ fmt.Println(chart.Sparkline([]float64{1, 3, 2, 5, 4}, 30, cap))
 ```
 
 See `docs/charts-scope.md` for the design and out-of-scope items.
+
+## Forms and dates
+
+`termkit/form` builds an interactive parameter form from a cobra command,
+inferring a kind per flag — bool toggle, enum select, date, numeric, or text —
+instead of treating every flag as free text. Date fields use `termkit/dates`,
+which parses many absolute formats plus relative expressions (`-1m`, `+2w`,
+`start of month`, `last friday`) and resolves them to `YYYY-MM-DD` when the
+form runs the command. See `docs/form-scope.md`; it also lists the per-CLI
+copies of this code that still need migrating.
 
 ## Versioning
 

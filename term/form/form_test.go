@@ -1,0 +1,119 @@
+package form
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/spf13/cobra"
+)
+
+func command(t *testing.T) *cobra.Command {
+	t.Helper()
+
+	cmd := &cobra.Command{Use: "demo"}
+	cmd.Flags().StringVar(new(string), "profile", "", "profile id (from 'report profiles')")
+	cmd.Flags().StringVar(new(string), "by", "monthly", "granularity: daily|weekly|monthly")
+	cmd.Flags().StringVar(new(string), "from", "", "start date YYYY-MM-DD (optional)")
+	cmd.Flags().BoolVar(new(bool), "chart", false, "draw a chart")
+	cmd.Flags().IntVar(new(int), "year", 0, "year YYYY (optional)")
+	cmd.Flags().DurationVar(new(time.Duration), "timeout", 0, "how long to wait, e.g. 30s")
+	if err := cmd.MarkFlagRequired("profile"); err != nil {
+		t.Fatalf("mark required: %v", err)
+	}
+
+	return cmd
+}
+
+func TestFieldsFromCommandInfersKinds(t *testing.T) {
+	t.Parallel()
+
+	fields := FieldsFromCommand(command(t))
+	kinds := make(map[string]Kind, len(fields))
+	required := make(map[string]bool, len(fields))
+	for _, f := range fields {
+		kinds[f.Name] = f.Kind
+		required[f.Name] = f.Required
+	}
+
+	want := map[string]Kind{
+		"profile": KindText,
+		"by":      KindEnum,
+		"from":    KindDate,
+		"chart":   KindBool,
+		"year":    KindInt,
+		"timeout": KindDuration,
+	}
+	for name, kind := range want {
+		if kinds[name] != kind {
+			t.Errorf("--%s kind = %v, want %v", name, kinds[name], kind)
+		}
+	}
+	if !required["profile"] {
+		t.Error("--profile should be required")
+	}
+}
+
+func TestArgvOmitsDefaultsAndResolvesDates(t *testing.T) {
+	t.Parallel()
+
+	now := time.Date(2026, time.September, 28, 0, 0, 0, 0, time.Local)
+	m := NewAt("demo", "", FieldsFromCommand(command(t)), now)
+
+	// Set through the model's own fields: date relative, bool toggled, enum unchanged.
+	for _, f := range m.fields {
+		switch f.Name {
+		case "profile":
+			f.input.SetValue("abc")
+		case "from":
+			f.input.SetValue("-1m")
+		case "chart":
+			f.boolVal = true
+		}
+	}
+
+	argv := strings.Join(m.Argv([]string{"report", "cashflow"}), " ")
+	for _, want := range []string{"report cashflow", "--profile=abc", "--from=2026-08-28", "--chart=true"} {
+		if !strings.Contains(argv, want) {
+			t.Errorf("argv %q missing %q", argv, want)
+		}
+	}
+	// --by is at its default ("monthly"), so it must be omitted.
+	if strings.Contains(argv, "--by") {
+		t.Errorf("argv %q should omit the unchanged --by", argv)
+	}
+}
+
+func TestValidateReportsProblems(t *testing.T) {
+	t.Parallel()
+
+	now := time.Date(2026, time.September, 28, 0, 0, 0, 0, time.Local)
+	fields := FieldsFromCommand(command(t))
+	m := NewAt("demo", "", fields, now)
+
+	// --profile is required.
+	if err := m.Validate(); err == nil {
+		t.Fatal("expected a validation error for the missing required --profile")
+	}
+
+	for _, f := range fields {
+		if f.Name == "profile" {
+			f.input.SetValue("abc")
+		}
+		if f.Name == "from" {
+			f.input.SetValue("not-a-date")
+		}
+	}
+	if err := m.Validate(); err == nil {
+		t.Fatal("expected a validation error for the invalid date")
+	}
+
+	for _, f := range fields {
+		if f.Name == "from" {
+			f.input.SetValue("yesterday")
+		}
+	}
+	if err := m.Validate(); err != nil {
+		t.Fatalf("valid form rejected: %v", err)
+	}
+}
