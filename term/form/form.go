@@ -18,6 +18,7 @@ import (
 
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
@@ -77,6 +78,7 @@ const (
 	defaultInputWidth = 40
 	minInputWidth     = 20
 	widthMargin       = 8
+	formHintWidth     = 48
 )
 
 // enumPattern finds an "a|b|c" option list inside a flag's usage string —
@@ -133,6 +135,7 @@ func FromFlag(flag *pflag.Flag, required bool) *Field {
 	case KindBool:
 		field.boolDef = flag.DefValue == "true"
 		field.boolVal = field.boolDef
+		field.newInput(field.def)
 	case KindEnum:
 		field.Options = enumOptions(flag.Usage)
 		field.newInput(flag.DefValue)
@@ -210,7 +213,6 @@ func isRequired(flag *pflag.Flag) bool {
 // keep one so focus never hits a zero textinput, even though it isn't shown).
 func (f *Field) newInput(initial string) {
 	input := textinput.New()
-	input.Placeholder = f.Help
 	input.CharLimit = formCharLimit
 	input.Width = defaultInputWidth
 	input.SetValue(initial)
@@ -305,7 +307,8 @@ func (m *Model) handleKey(key tea.KeyMsg) bool {
 		}
 	}
 
-	return false
+	// bool/enum fields have no free-text input: swallow everything else.
+	return field.Kind == KindBool || field.Kind == KindEnum
 }
 
 // cycle moves value one step through options, wrapping.
@@ -460,7 +463,8 @@ func (f *Field) appendArgv(argv []string, now time.Time) []string {
 	return append(argv, "--"+f.Name+"="+value)
 }
 
-// View implements tea.Model.
+// View implements tea.Model: a title, then one aligned row per field
+// (cursor + label, a value widget, and a dim usage hint).
 func (m *Model) View() string {
 	var b strings.Builder
 	b.WriteString(termkit.TitleStyle.Render(m.title))
@@ -472,52 +476,108 @@ func (m *Model) View() string {
 	}
 	b.WriteByte('\n')
 
+	width := m.labelWidth()
 	for i, field := range m.fields {
-		b.WriteString(m.fieldView(i, field))
+		b.WriteString(m.fieldView(i, field, width))
 	}
 
 	if m.err != "" {
-		b.WriteString("\n" + termkit.ErrorStyle.Render(m.err))
+		b.WriteString("\n" + termkit.ErrorStyle.Render("✗ "+m.err))
 	}
 
+	b.WriteByte('\n')
 	if m.confirm {
-		b.WriteString("\n" + termkit.MutedStyle.Render("(enter: run · esc: back to the menu)"))
+		b.WriteString(termkit.MutedStyle.Render("will run: " + strings.Join(m.Argv(nil), " ")))
+		b.WriteByte('\n')
+		b.WriteString(termkit.MutedStyle.Render("enter: run · esc: back"))
 	} else {
-		b.WriteString("\n" + termkit.MutedStyle.Render(
-			"(tab: next · space: toggle/cycle · enter: next/confirm · esc: back)"))
+		b.WriteString(termkit.MutedStyle.Render("tab next · space toggle/cycle · enter confirm · esc back"))
 	}
 
 	return b.String()
 }
 
-// fieldView renders one field line (and the resolved date for date fields).
-func (m *Model) fieldView(i int, field *Field) string {
+// labelWidth is the widest label, so every value starts in the same column.
+func (m *Model) labelWidth() int {
+	width := 0
+	for _, field := range m.fields {
+		if w := lipgloss.Width(field.displayLabel()); w > width {
+			width = w
+		}
+	}
+
+	return width
+}
+
+// displayLabel is a field's label plus the required marker.
+func (f *Field) displayLabel() string {
+	if f.Required {
+		return f.Label + " *"
+	}
+
+	return f.Label
+}
+
+// fieldView renders one aligned row: cursor + label, the value widget, and the
+// usage hint.
+func (m *Model) fieldView(i int, field *Field, labelWidth int) string {
 	cursor := "  "
+	label := field.displayLabel()
 	if i == m.index && !m.confirm {
-		cursor = termkit.AccentStyle.Render("> ")
+		cursor = termkit.AccentStyle.Render("› ")
+		label = termkit.AccentStyle.Render(label)
+	} else {
+		label = termkit.MutedStyle.Render(label)
 	}
 
-	if field.Kind == KindBool {
-		mark := " "
+	pad := strings.Repeat(" ", max(0, labelWidth-lipgloss.Width(field.displayLabel())))
+
+	return fmt.Sprintf("%s%s%s   %s%s\n", cursor, label, pad, m.valueView(field), m.hint(field))
+}
+
+// valueView renders a field's widget: a checkbox, an option selector, a date
+// (with its resolved value), or the text input.
+func (m *Model) valueView(field *Field) string {
+	switch field.Kind {
+	case KindBool:
 		if field.boolVal {
-			mark = "x"
+			return termkit.SuccessStyle.Render("[x]")
 		}
 
-		return fmt.Sprintf("%s%s  [%s]\n", cursor, field.Label, mark)
-	}
-
-	var b strings.Builder
-	fmt.Fprintf(&b, "%s%s", cursor, field.Label)
-	if field.Kind == KindEnum && len(field.Options) > 0 {
-		fmt.Fprintf(&b, "  (%s)", strings.Join(field.Options, "/"))
-	} else if field.Kind == KindDate {
+		return termkit.MutedStyle.Render("[ ]")
+	case KindEnum:
+		return termkit.MutedStyle.Render("‹") + " " +
+			termkit.AccentStyle.Render(field.Value()) + " " +
+			termkit.MutedStyle.Render("›")
+	case KindDate:
+		out := field.input.View()
 		if resolved := m.resolvedDate(field.Value()); resolved != "" {
-			fmt.Fprintf(&b, "  → %s", resolved)
+			out += " " + termkit.MutedStyle.Render("→ "+resolved)
 		}
-	}
-	fmt.Fprintf(&b, "\n    %s\n", field.input.View())
 
-	return b.String()
+		return out
+	default:
+		return field.input.View()
+	}
+}
+
+// hint is the dim usage text shown after a field's value.
+func (m *Model) hint(field *Field) string {
+	if field.Help == "" || field.Help == field.Label {
+		return ""
+	}
+
+	return "   " + termkit.MutedStyle.Render(truncate(field.Help, formHintWidth))
+}
+
+// truncate shortens s to at most n runes, adding an ellipsis.
+func truncate(s string, n int) string {
+	runes := []rune(s)
+	if len(runes) <= n {
+		return s
+	}
+
+	return string(runes[:n-1]) + "…"
 }
 
 // resolvedDate formats a date field's current value, or "" when it can't be

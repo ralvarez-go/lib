@@ -117,3 +117,43 @@ func TestValidateReportsProblems(t *testing.T) {
 		t.Fatalf("valid form rejected: %v", err)
 	}
 }
+
+// TestFocusEveryFieldDoesNotPanic guards the bool-field crash: focusing a field
+// whose textinput was never built panics in bubbles' cursor.
+func TestFocusEveryFieldDoesNotPanic(t *testing.T) {
+	t.Parallel()
+
+	now := time.Date(2026, time.September, 28, 0, 0, 0, 0, time.Local)
+	m := NewAt("demo", "", FieldsFromCommand(command(t)), now)
+
+	for range m.fields {
+		m.focusTo(m.index + 1)
+		_ = m.View()
+	}
+	for i, field := range m.fields {
+		if field.Kind == KindBool {
+			m.focusTo(i)
+			_ = m.View()
+		}
+	}
+}
+
+func TestViewRendersWidgets(t *testing.T) {
+	t.Parallel()
+
+	now := time.Date(2026, time.September, 28, 0, 0, 0, 0, time.Local)
+	fields := FieldsFromCommand(command(t))
+	m := NewAt("demo", "", fields, now)
+	for _, f := range fields {
+		if f.Name == "from" {
+			f.input.SetValue("-1m")
+		}
+	}
+
+	view := m.View()
+	for _, want := range []string{"‹ monthly ›", "→ 2026-08-28"} {
+		if !strings.Contains(view, want) {
+			t.Errorf("view missing %q:\n%s", want, view)
+		}
+	}
+}
