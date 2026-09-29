@@ -11,6 +11,9 @@
 package etag
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -19,12 +22,34 @@ const (
 	weakPrefix = `W/`
 	quote      = `"`
 	anyTag     = `*`
+
+	// weakHashBytes is how many bytes of the SHA-256 digest Weak keeps: 128 bits,
+	// far beyond what telling cache variants apart needs, in 32 hex characters.
+	weakHashBytes = 16
 )
 
 // Encode returns the weak ETag for a resource last modified at t, for example
 // W/"2026-09-29T10:15:30.123456Z". The time is normalised to UTC.
 func Encode(t time.Time) string {
 	return weakPrefix + quote + t.UTC().Format(time.RFC3339Nano) + quote
+}
+
+// Weak returns a weak ETag derived from parts, for a response whose content is
+// determined by a few inputs rather than by one timestamp: a profile id, the
+// time its data last changed and the query string, say. The same parts always
+// give the same tag, and a change to any part gives a different one.
+//
+// Each part is hashed with its length, so ("ab", "c") and ("a", "bc") differ.
+// The tag is opaque and cannot be decoded; use Encode and Decode for a tag that
+// must turn back into a timestamp. Match compares either kind.
+func Weak(parts ...string) string {
+	h := sha256.New()
+	for _, p := range parts {
+		h.Write([]byte(strconv.Itoa(len(p)) + ":"))
+		h.Write([]byte(p))
+	}
+
+	return weakPrefix + quote + hex.EncodeToString(h.Sum(nil)[:weakHashBytes]) + quote
 }
 
 // Decode parses a tag produced by Encode, such as an If-Match value, back into

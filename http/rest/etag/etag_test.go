@@ -1,6 +1,7 @@
 package etag_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -82,5 +83,65 @@ func TestMatch_emptyTagNeverMatches(t *testing.T) {
 
 	if etag.Match("*", "") || etag.Match(`""`, "") {
 		t.Fatal("an empty tag must not match, even against *")
+	}
+}
+
+func TestWeak_isDeterministicAndWeak(t *testing.T) {
+	t.Parallel()
+
+	a, b := etag.Weak(
+		"profile-1",
+		"2026-09-29T10:00:00Z",
+		"from=2026-01-01",
+	), etag.Weak(
+		"profile-1",
+		"2026-09-29T10:00:00Z",
+		"from=2026-01-01",
+	)
+	if a != b {
+		t.Fatalf("same parts gave %q and %q", a, b)
+	}
+	if !strings.HasPrefix(a, `W/"`) || !strings.HasSuffix(a, `"`) {
+		t.Fatalf("Weak = %q, want a weak quoted tag", a)
+	}
+	if _, ok := etag.Decode(a); ok {
+		t.Errorf("Decode accepted %q, but a hash tag holds no timestamp", a)
+	}
+}
+
+func TestWeak_anyPartChangesTheTag(t *testing.T) {
+	t.Parallel()
+
+	base := etag.Weak("p1", "t1", "q1")
+	for name, other := range map[string]string{
+		"first part":  etag.Weak("p2", "t1", "q1"),
+		"middle part": etag.Weak("p1", "t2", "q1"),
+		"last part":   etag.Weak("p1", "t1", "q2"),
+		"fewer parts": etag.Weak("p1", "t1"),
+		"more parts":  etag.Weak("p1", "t1", "q1", ""),
+	} {
+		if other == base {
+			t.Errorf("changing the %s left the tag unchanged", name)
+		}
+	}
+}
+
+func TestWeak_partBoundariesMatter(t *testing.T) {
+	t.Parallel()
+
+	if etag.Weak("ab", "c") == etag.Weak("a", "bc") {
+		t.Fatal(`("ab","c") and ("a","bc") collide: parts are not delimited`)
+	}
+	if etag.Weak("a", "") == etag.Weak("", "a") {
+		t.Fatal(`("a","") and ("","a") collide`)
+	}
+}
+
+func TestWeak_matchesItselfUnderMatch(t *testing.T) {
+	t.Parallel()
+
+	tag := etag.Weak("p1", "t1")
+	if !etag.Match(tag, tag) || !etag.Match(strings.TrimPrefix(tag, "W/"), tag) {
+		t.Fatalf("Match does not accept %q or its strong form", tag)
 	}
 }
