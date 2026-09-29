@@ -9,9 +9,6 @@ import (
 	"errors"
 )
 
-// Status is the state of a stored idempotency record.
-type Status string
-
 // Record states.
 const (
 	// StatusPending means a request holds the key and has not finished.
@@ -23,6 +20,9 @@ const (
 // ErrLostClaim means a claim no longer owns its key: it completed or was
 // released already, or it timed out and another request took the key over.
 var ErrLostClaim = errors.New("idempotency: claim lost")
+
+// Status is the state of a stored idempotency record.
+type Status string
 
 // Record describes an earlier attempt that holds the key.
 type Record struct {
