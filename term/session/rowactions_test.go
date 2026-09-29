@@ -1,0 +1,85 @@
+package session
+
+import (
+	"reflect"
+	"testing"
+
+	"github.com/spf13/cobra"
+)
+
+// TestRowActionsResolveAndInherit pins a flag-valued action: the row's ID is
+// passed as the flag, and an inherited bool flag (--local) is carried over only
+// when the source run had it.
+func TestRowActionsResolveAndInherit(t *testing.T) {
+	t.Parallel()
+
+	source := &cobra.Command{Use: "projects-list"}
+	target := &cobra.Command{Use: "issues-list"}
+	source.Flags().Bool("local", false, "read from the local DB")
+	target.Flags().Bool("local", false, "read from the local DB")
+
+	r := NewRowActions()
+	r.MarkFlag(source, "i", "issues", target, "project")
+	r.Inherit(source, "i", "local")
+
+	gotTarget, args, ok := r.Resolve(RowActionEvent{
+		Source:     source,
+		SourceArgv: []string{"devtrack", "projects", "list", "--local"},
+		ID:         "42",
+		Key:        "i",
+	})
+	if !ok || gotTarget != target {
+		t.Fatalf("Resolve = %v, ok=%v; want the registered target", gotTarget, ok)
+	}
+	if want := []string{"--project=42", "--local"}; !reflect.DeepEqual(args, want) {
+		t.Fatalf("args = %v, want %v", args, want)
+	}
+
+	// Without --local on the source run, nothing is inherited.
+	_, args, _ = r.Resolve(RowActionEvent{
+		Source:     source,
+		SourceArgv: []string{"devtrack", "projects", "list"},
+		ID:         "42",
+		Key:        "i",
+	})
+	if want := []string{"--project=42"}; !reflect.DeepEqual(args, want) {
+		t.Fatalf("args = %v, want %v", args, want)
+	}
+}
+
+// TestRowActionsForAndInert pins the hint list and the inert cases: an
+// unregistered source, an unregistered key, and an empty row ID resolve nothing.
+func TestRowActionsForAndInert(t *testing.T) {
+	t.Parallel()
+
+	source := &cobra.Command{Use: "list"}
+	target := &cobra.Command{Use: "get"}
+	r := NewRowActions()
+	r.Mark(source, "v", "view", target)
+
+	hints := r.For(source)
+	if len(hints) != 1 || hints[0].Key != "v" || hints[0].Label != "view" {
+		t.Fatalf("For = %+v, want one hint key v label view", hints)
+	}
+	if got := r.For(&cobra.Command{Use: "other"}); got != nil {
+		t.Fatalf("For(unregistered) = %v, want nil", got)
+	}
+	if _, _, ok := r.Resolve(RowActionEvent{Source: source, Key: "v"}); ok {
+		t.Fatal("Resolve with an empty ID should be inert")
+	}
+	if _, _, ok := r.Resolve(RowActionEvent{Source: source, Key: "x", ID: "1"}); ok {
+		t.Fatal("Resolve with an unregistered key should be inert")
+	}
+}
+
+// TestRowActionsInheritUnknownKeyPanics pins the programmer-error guard.
+func TestRowActionsInheritUnknownKeyPanics(t *testing.T) {
+	t.Parallel()
+
+	defer func() {
+		if recover() == nil {
+			t.Fatal("Inherit on an unknown key should panic")
+		}
+	}()
+	NewRowActions().Inherit(&cobra.Command{Use: "x"}, "v", "local")
+}

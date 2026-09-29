@@ -113,6 +113,13 @@ func CaptureFromContext(ctx context.Context) *Capture {
 	return c
 }
 
+// InCapture reports whether ctx carries a capture — i.e. the command is running
+// inside an interactive session rather than on a normal terminal. It is the
+// predicate a command uses to skip prompts and route diagnostics to stderr.
+func InCapture(ctx context.Context) bool {
+	return CaptureFromContext(ctx) != nil
+}
+
 // ResetFlagsFor resets cmd's flags and points it at ctx, so an in-process run
 // starts from a clean slate with the caller's capture and progress context.
 // ResetFlags alone clears the command's context, so a caller that forgets to
