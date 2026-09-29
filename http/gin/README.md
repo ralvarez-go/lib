@@ -1,0 +1,63 @@
+# ginkit
+
+The [gin](https://github.com/gin-gonic/gin) glue for
+[`github.com/ralvarezdev/restkit`](https://github.com/ralvarezdev/restkit): the response helpers,
+validator registration and rate-limit middleware every gin service built on restkit would otherwise
+copy. It lives in its own module so restkit stays free of any HTTP framework.
+
+| | |
+|---|---|
+| `OK(c, data)` | 200 with `restkit.Response[T]`. |
+| `OKList(c, data, meta)` | 200 with `meta` (see `restkit.NewCursorMeta` / `NewOffsetMeta`). |
+| `OKMessage(c, data, message)` | 200 with a message. |
+| `Err(c, status, message)` | Error body `{"data":null,"message":...,"status":...}`; statuses >= 500 are logged with `slog.Error`. |
+| `Validation(c, err)` | 400 `validation failed` with the `errors` field map from `FormatValidationErrors`. |
+| `Problem(c, p)` | RFC 9457 body (`application/problem+json`) with status `p.Status`. |
+| `Abort(c, status, message)` | Same body as `Err`, via `AbortWithStatusJSON`, for middleware. Does not log. |
+| `RegisterValidators()` | Configures gin's validator once: JSON-tag field names, `iso_date`, `gte_date=Field`. Safe to call concurrently. |
+| `FormatValidationErrors(err)` | `map[field]message`; a non-validation error becomes `{"_": err.Error()}`. |
+| `RateLimit(limiter, key)` | Middleware gating requests by `key(c)`. |
+
+## Usage
+
+```go
+ginkit.RegisterValidators() // before routes are registered
+
+r.GET("/things/:id", func(c *gin.Context) {
+    t, err := store.Get(c.Request.Context(), c.Param("id"))
+    if err != nil {
+        ginkit.Err(c, http.StatusNotFound, "not found")
+        return
+    }
+    ginkit.OK(c, t)
+})
+
+api.Use(ginkit.RateLimit(limiter, func(c *gin.Context) (string, bool) {
+    claims, ok := identitygin.Claims(c)
+    if !ok {
+        ginkit.Abort(c, http.StatusUnauthorized, "unauthorized")
+        return "", false
+    }
+    return claims.UserID, true
+}))
+```
+
+## Rate limiting
+
+- When `key` returns `ok=false` it must already have responded (use `Abort`); the middleware then
+  just returns.
+- A denied request gets `429 {"data":null,"message":"too many requests","status":429}` and a
+  `Retry-After` header rounded **up** to whole seconds, so a client that honours it never retries early.
+- If the limiter itself errors, the request is let through and a warning is logged: a limiter outage
+  should not take the API down.
+
+## Out of scope
+
+CORS (use [`gin-contrib/cors`](https://github.com/gin-contrib/cors)) and ETag/cache middleware.
+
+## Development
+
+```bash
+go test -race ./...
+golangci-lint run ./...
+```
