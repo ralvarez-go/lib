@@ -6,7 +6,7 @@ require (
 	github.com/gin-gonic/gin v1.12.0
 	github.com/go-playground/validator/v10 v10.30.1
 	github.com/ralvarezdev/ratelimit v0.2.0
-	github.com/ralvarezdev/restkit v0.0.0
+	github.com/ralvarezdev/restkit v0.1.0
 )
 
 require (
@@ -39,5 +39,3 @@ require (
 	golang.org/x/text v0.37.0 // indirect
 	google.golang.org/protobuf v1.36.10 // indirect
 )
-
-replace github.com/ralvarezdev/restkit => ../restkit // DEV-ONLY: remove before tagging
