@@ -26,6 +26,8 @@ type KeyMap struct {
 	Open key.Binding
 	// Rerun reopens the last command.
 	Rerun key.Binding
+	// Theme opens the palette picker.
+	Theme key.Binding
 	// ListUp and ListDown move the picker's cursor.
 	ListUp   key.Binding
 	ListDown key.Binding
@@ -74,6 +76,7 @@ func DefaultKeyMap() KeyMap {
 		PickerQuit:   bind("quit", "q"),
 		Open:         bind("open / run", "enter"),
 		Rerun:        bind("reopen the last command", "r"),
+		Theme:        bind("choose a theme", "t"),
 		ListUp:       bind("move up", "up", "k"),
 		ListDown:     bind("move down", "down", "j"),
 		Filter:       bind("filter the list", "/"),
@@ -106,6 +109,7 @@ func (k *KeyMap) Bindings() map[string]*key.Binding {
 		"picker_quit":    &k.PickerQuit,
 		"open":           &k.Open,
 		"rerun":          &k.Rerun,
+		"theme":          &k.Theme,
 		"list_up":        &k.ListUp,
 		"list_down":      &k.ListDown,
 		"filter":         &k.Filter,

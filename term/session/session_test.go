@@ -365,6 +365,9 @@ func TestHelpMarkdownTablesTheKeys(t *testing.T) {
 	if !strings.Contains(md, "| `ctrl+d` | half a page down |") {
 		t.Fatalf("help Markdown should list the paging binding:\n%s", md)
 	}
+	if !strings.Contains(md, "| `t` | choose a theme |") {
+		t.Fatalf("help Markdown should list the theme binding:\n%s", md)
+	}
 }
 
 // TestBindContext pins that bindContext makes the runner use the bound context,
@@ -430,6 +433,34 @@ func TestPlainCommandSkipsConfirm(t *testing.T) {
 
 func (f *fakeHistory) Recent() []string   { return f.recent }
 func (f *fakeHistory) Record(path string) { f.recorded = append(f.recorded, path) }
+
+// fakePrefs is both a Prefill and a ThemeStore.
+type fakePrefs struct {
+	values map[string]map[string]string
+	theme  string
+}
+
+func (f *fakePrefs) Values(command string) map[string]string {
+	out := make(map[string]string)
+	for field, value := range f.values[command] {
+		out[field] = value
+	}
+
+	return out
+}
+
+func (f *fakePrefs) SetValue(command, field, value string) {
+	if f.values == nil {
+		f.values = make(map[string]map[string]string)
+	}
+	if f.values[command] == nil {
+		f.values[command] = make(map[string]string)
+	}
+	f.values[command][field] = value
+}
+
+func (f *fakePrefs) Theme() string        { return f.theme }
+func (f *fakePrefs) SetTheme(name string) { f.theme = name }
 
 func TestHistoryFloatsRecentAndRecords(t *testing.T) {
 	t.Parallel()
@@ -848,5 +879,95 @@ func TestFinishResetsProgress(t *testing.T) {
 	m.finish(runMsg{capture: &termkit.Capture{}})
 	if done, total, _ := m.progress.snapshot(); done != 0 || total != 0 {
 		t.Fatalf("finish should clear progress, got %d/%d", done, total)
+	}
+}
+
+func TestThemeNamesDefaultsToBuiltins(t *testing.T) {
+	t.Parallel()
+
+	names := themeNames(nil)
+	if len(names) != 2 || names[0] != "catppuccin" || names[1] != "tokyonight" {
+		t.Fatalf("themeNames(nil) = %v, want the built-ins sorted", names)
+	}
+	if got := themeNames([]string{"mine"}); len(got) != 1 || got[0] != "mine" {
+		t.Fatalf("themeNames(configured) = %v, want [mine]", got)
+	}
+}
+
+func TestPrefillSeedsAndRecords(t *testing.T) {
+	t.Parallel()
+
+	cmd := leaf("report")
+	cmd.Flags().String("profile", "", "which profile")
+	store := &fakePrefs{values: map[string]map[string]string{"report": {"profile": "work"}}}
+
+	root := &cobra.Command{Use: "app"}
+	root.AddCommand(cmd)
+	m := New(Config{
+		Root:     root,
+		Prefill:  store,
+		Runnable: func(*cobra.Command) bool { return true },
+		Run: func(context.Context, *cobra.Command, []string) (*termkit.Capture, error) {
+			return &termkit.Capture{}, nil
+		},
+	})
+
+	m.start(cmd)
+	if m.form == nil {
+		t.Fatal("a flag-bearing command should open a form")
+	}
+	if got := m.form.Values()["profile"]; got != "work" {
+		t.Fatalf("prefilled profile = %q, want work", got)
+	}
+
+	m.form.SetValue("profile", "home")
+	m.recordPrefill()
+	if got := store.values["report"]["profile"]; got != "home" {
+		t.Fatalf("recorded profile = %q, want home", got)
+	}
+}
+
+//nolint:paralleltest // switches the process-wide palette, so it must not run in parallel
+func TestThemeScreenAppliesAndPersists(t *testing.T) {
+	defer termkit.SetPalette(termkit.TokyoNight)
+
+	cmd := leaf("report")
+	store := &fakePrefs{theme: "catppuccin"}
+	root := &cobra.Command{Use: "app"}
+	root.AddCommand(cmd)
+	m := New(Config{
+		Root:     root,
+		Theme:    store,
+		Runnable: func(*cobra.Command) bool { return true },
+		Run: func(context.Context, *cobra.Command, []string) (*termkit.Capture, error) {
+			return &termkit.Capture{}, nil
+		},
+	})
+
+	if m.themeName != "catppuccin" || termkit.ColorAccent != termkit.Catppuccin.Accent {
+		t.Fatalf("the stored theme should be applied at build, name = %q", m.themeName)
+	}
+
+	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("t")})
+	if m.screen != screenTheme {
+		t.Fatalf("t should open the theme screen, screen = %v", m.screen)
+	}
+	if view := m.View(); !strings.Contains(view, "tokyonight") || !strings.Contains(view, "catppuccin") {
+		t.Fatalf("theme view should list the palettes:\n%s", view)
+	}
+
+	for m.themes[m.themeCursor] != "tokyonight" {
+		m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+
+	if store.theme != "tokyonight" {
+		t.Fatalf("SetTheme = %q, want tokyonight", store.theme)
+	}
+	if termkit.ColorAccent != termkit.TokyoNight.Accent {
+		t.Fatal("applying a theme should switch the palette")
+	}
+	if m.screen != screenPicker {
+		t.Fatalf("applying should return to the picker, screen = %v", m.screen)
 	}
 }

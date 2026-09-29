@@ -346,6 +346,23 @@ func (f *Form) SetValue(name, value string) {
 	}
 }
 
+// Values returns each text-like field's current value by name, omitting secret
+// fields so a caller can persist the result without leaking credentials. Bool
+// fields are omitted too (their default is the seed on the next build).
+func (f *Form) Values() map[string]string {
+	out := make(map[string]string, len(f.texts))
+	for _, field := range f.fields {
+		if field.Kind == form.KindBool || field.Kind == form.KindSecret {
+			continue
+		}
+		if value, ok := f.texts[field.Name]; ok {
+			out[field.Name] = *value
+		}
+	}
+
+	return out
+}
+
 // Completed reports whether the form was submitted.
 func (f *Form) Completed() bool { return f.Form.State == huh.StateCompleted }
 

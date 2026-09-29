@@ -84,6 +84,17 @@ type (
 		// alternate screen. It is a default: Run's accessible argument may
 		// also enable it.
 		Accessible bool
+		// Prefill, when set, remembers each command's field values between
+		// runs and seeds the form with them. Secrets are never stored. The
+		// session does no I/O; termkit/prefs is an optional file store.
+		Prefill Prefill
+		// Theme, when set, remembers the palette a user picks from the theme
+		// screen (Keys.Theme) and applies the stored one when the session is
+		// built, switching the process-wide palette.
+		Theme ThemeStore
+		// Themes names the palettes the theme screen offers (default: every
+		// built-in palette, sorted).
+		Themes []string
 	}
 
 	// History remembers which commands a user ran, so the picker can float
@@ -95,6 +106,26 @@ type (
 		Recent() []string
 		// Record notes that the command at path was just run.
 		Record(path string)
+	}
+
+	// Prefill remembers a command's field values between runs, so the form
+	// seeds from the last entry. The session does no I/O; a consumer persists
+	// it (termkit/prefs is an optional file store).
+	Prefill interface {
+		// Values returns the remembered values for command, keyed by field
+		// name (empty when none).
+		Values(command string) map[string]string
+		// SetValue remembers value for command's field (an empty value forgets
+		// it).
+		SetValue(command, field, value string)
+	}
+
+	// ThemeStore remembers the palette a user picks in the theme screen.
+	ThemeStore interface {
+		// Theme returns the remembered palette name, or "".
+		Theme() string
+		// SetTheme remembers name.
+		SetTheme(name string)
 	}
 
 	// item is one runnable command in the picker.
@@ -147,32 +178,37 @@ type (
 
 	// Model is the whole interactive session.
 	Model struct {
-		list       list.Model
-		keys       termkit.KeyMap
-		formOpts   huhform.Options
-		fieldOpts  form.Options
-		prompt     string
-		history    History
-		run        RunFunc
-		root       *cobra.Command
-		target     *cobra.Command
-		form       *huhform.Form
-		result     *termkit.ResultView
-		title      string
-		crumb      string
-		helpText   string
-		toast      toast
-		progress   runProgress
-		bar        progress.Model
-		spin       spinner.Model
-		width      int
-		height     int
-		toastSeq   int
-		screen     screen
-		accessible bool
-		mouse      bool
-		running    bool
-		help       bool
+		list        list.Model
+		keys        termkit.KeyMap
+		formOpts    huhform.Options
+		fieldOpts   form.Options
+		prompt      string
+		history     History
+		run         RunFunc
+		root        *cobra.Command
+		target      *cobra.Command
+		form        *huhform.Form
+		result      *termkit.ResultView
+		title       string
+		crumb       string
+		helpText    string
+		toast       toast
+		prefill     Prefill
+		theme       ThemeStore
+		themes      []string
+		themeName   string
+		themeCursor int
+		progress    runProgress
+		bar         progress.Model
+		spin        spinner.Model
+		width       int
+		height      int
+		toastSeq    int
+		screen      screen
+		accessible  bool
+		mouse       bool
+		running     bool
+		help        bool
 	}
 )
 
@@ -182,6 +218,7 @@ const (
 	screenRunning
 	screenResult
 	screenConfirm
+	screenTheme
 )
 
 const (
@@ -225,6 +262,8 @@ func (s screen) String() string {
 		return "result"
 	case screenConfirm:
 		return "confirm"
+	case screenTheme:
+		return "theme"
 	default:
 		return "screen(" + strconv.Itoa(int(s)) + ")"
 	}
@@ -259,11 +298,7 @@ func New(cfg Config) *Model {
 		items[i] = it
 	}
 
-	delegate := newGroupDelegate()
-	delegate.Styles.SelectedTitle = delegate.Styles.SelectedTitle.Foreground(termkit.ColorAccent)
-	delegate.Styles.SelectedDesc = delegate.Styles.SelectedDesc.Foreground(termkit.ColorAccent)
-
-	l := list.New(items, delegate, orDefault(cfg.ListWidth, listWidth), orDefault(cfg.ListHeight, listHeight))
+	l := list.New(items, newGroupDelegate(), orDefault(cfg.ListWidth, listWidth), orDefault(cfg.ListHeight, listHeight))
 	l.Title = cfg.PickerTitle
 	if l.Title == "" {
 		l.Title = cfg.Title + " — pick a command"
@@ -284,36 +319,39 @@ func New(cfg Config) *Model {
 	l.KeyMap.GoToEnd = asListBinding(keys.ListBottom)
 	l.SetFilteringEnabled(true)
 	l.SetShowHelp(true)
-	// The paginator bakes the dots in at construction, so recolor them here;
-	// the arabic fallback (used when the dots would overflow) is styled at
-	// render time.
-	l.Paginator.ActiveDot = l.Styles.ActivePaginationDot.Foreground(termkit.ColorAccent).String()
-	l.Paginator.InactiveDot = l.Styles.InactivePaginationDot.Foreground(termkit.ColorMuted).String()
-	l.Styles.ArabicPagination = l.Styles.ArabicPagination.Foreground(termkit.ColorMuted)
+	tintPaginator(&l)
 
 	prompt := cfg.ConfirmPrompt
 	if prompt == "" {
 		prompt = "Run %s?"
 	}
 
+	themes := themeNames(cfg.Themes)
+	themeName := applyStoredTheme(cfg.Theme, themes)
+
 	return &Model{
-		keys:       keys,
-		formOpts:   formOpts,
-		fieldOpts:  cfg.Fields,
-		prompt:     prompt,
-		mouse:      !cfg.DisableMouse,
-		run:        cfg.Run,
-		history:    cfg.History,
-		list:       l,
-		bar:        newProgressBar(),
-		spin:       spinner.New(spinner.WithSpinner(spinner.Dot)),
-		root:       cfg.Root,
-		title:      cfg.Title,
-		helpText:   cfg.Help,
-		width:      defaultWidth,
-		height:     defaultHeight,
-		screen:     screenPicker,
-		accessible: cfg.Accessible,
+		keys:        keys,
+		formOpts:    formOpts,
+		fieldOpts:   cfg.Fields,
+		prompt:      prompt,
+		mouse:       !cfg.DisableMouse,
+		run:         cfg.Run,
+		history:     cfg.History,
+		prefill:     cfg.Prefill,
+		theme:       cfg.Theme,
+		themes:      themes,
+		themeName:   themeName,
+		themeCursor: max(0, slices.Index(themes, themeName)),
+		list:        l,
+		bar:         newProgressBar(),
+		spin:        spinner.New(spinner.WithSpinner(spinner.Dot)),
+		root:        cfg.Root,
+		title:       cfg.Title,
+		helpText:    cfg.Help,
+		width:       defaultWidth,
+		height:      defaultHeight,
+		screen:      screenPicker,
+		accessible:  cfg.Accessible,
 	}
 }
 
@@ -510,8 +548,19 @@ func newGroupDelegate() groupDelegate {
 	delegate := list.NewDefaultDelegate()
 	delegate.SetHeight(groupItemHeight)
 	delegate.SetSpacing(0)
+	delegate.Styles.SelectedTitle = delegate.Styles.SelectedTitle.Foreground(termkit.ColorAccent)
+	delegate.Styles.SelectedDesc = delegate.Styles.SelectedDesc.Foreground(termkit.ColorAccent)
 
 	return groupDelegate{DefaultDelegate: delegate}
+}
+
+// tintPaginator bakes the palette into the list's page indicator: the dots are
+// rendered from strings the paginator captured at construction, so they are
+// recolored here, while the arabic fallback is styled at render time.
+func tintPaginator(l *list.Model) {
+	l.Paginator.ActiveDot = l.Styles.ActivePaginationDot.Foreground(termkit.ColorAccent).String()
+	l.Paginator.InactiveDot = l.Styles.InactivePaginationDot.Foreground(termkit.ColorMuted).String()
+	l.Styles.ArabicPagination = l.Styles.ArabicPagination.Foreground(termkit.ColorMuted)
 }
 
 // Render draws the group header (or a blank line) above the default title and
@@ -630,6 +679,8 @@ func (m *Model) handleKey(press tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.updateResult(press)
 	case screenConfirm:
 		return m.updateConfirm(press)
+	case screenTheme:
+		return m.updateTheme(press)
 	default:
 		return m, nil
 	}
@@ -651,6 +702,12 @@ func (m *Model) updatePicker(press tea.KeyMsg) (tea.Model, tea.Cmd) {
 		if selected, ok := m.list.SelectedItem().(item); ok {
 			return m.start(selected.cmd)
 		}
+
+		return m, nil
+	}
+	if termkit.Matches(m.keys.Theme, press.String()) && m.list.FilterState() != list.Filtering && len(m.themes) > 0 {
+		m.themeCursor = max(0, slices.Index(m.themes, m.themeName))
+		m.screen = screenTheme
 
 		return m, nil
 	}
@@ -677,6 +734,10 @@ func (m *Model) start(target *cobra.Command) (tea.Model, tea.Cmd) {
 	}
 
 	m.form = huhform.NewWith(fields, time.Now(), m.formOpts)
+	if m.prefill != nil {
+		m.prefillForm()
+		m.form.Reset() // rebuild the widgets seeded from the prefilled values
+	}
 	if m.accessible {
 		m.form.Form = m.form.Form.WithAccessible(true)
 	}
@@ -689,6 +750,8 @@ func (m *Model) start(target *cobra.Command) (tea.Model, tea.Cmd) {
 func (m *Model) updateForm(press tea.KeyMsg) (tea.Model, tea.Cmd) {
 	_, cmd := m.form.Form.Update(press)
 	if m.form.Completed() {
+		m.recordPrefill()
+
 		return m.confirmOrRun()
 	}
 	if m.form.Aborted() {
@@ -894,9 +957,131 @@ func (m *Model) View() string {
 		return m.runningView()
 	case screenResult:
 		return m.result.View()
+	case screenTheme:
+		return m.themeView()
 	default:
 		return m.pickerView()
 	}
+}
+
+// prefillForm seeds the open form with the values remembered for the target.
+func (m *Model) prefillForm() {
+	if m.prefill == nil || m.form == nil {
+		return
+	}
+	for field, value := range m.prefill.Values(pathBelow(m.root, m.target)) {
+		m.form.SetValue(field, value)
+	}
+}
+
+// recordPrefill remembers the open form's values for the target, so the next
+// open starts from them. Secret fields are omitted by Form.Values.
+func (m *Model) recordPrefill() {
+	if m.prefill == nil || m.form == nil {
+		return
+	}
+	command := pathBelow(m.root, m.target)
+	for field, value := range m.form.Values() {
+		m.prefill.SetValue(command, field, value)
+	}
+}
+
+// themeNames is configured, or every built-in palette name sorted.
+func themeNames(configured []string) []string {
+	if len(configured) > 0 {
+		return slices.Clone(configured)
+	}
+	names := make([]string, 0, len(termkit.Palettes()))
+	for name := range termkit.Palettes() {
+		names = append(names, name)
+	}
+	slices.Sort(names)
+
+	return names
+}
+
+// applyStoredTheme applies the palette store remembered, when it names an
+// offered palette, and returns the name so the theme screen can mark it.
+func applyStoredTheme(store ThemeStore, themes []string) string {
+	if store == nil {
+		return ""
+	}
+	name := store.Theme()
+	if !slices.Contains(themes, name) {
+		return ""
+	}
+	if palette, ok := termkit.PaletteFor(name); ok {
+		termkit.SetPalette(palette)
+
+		return name
+	}
+
+	return ""
+}
+
+// themeView lists the offered palettes, marking the active one and the cursor.
+func (m *Model) themeView() string {
+	var b strings.Builder
+	b.WriteString("\n  " + termkit.TitleStyle.Render("theme") + "\n\n")
+	for i, name := range m.themes {
+		cursor := "  "
+		if i == m.themeCursor {
+			cursor = termkit.AccentStyle.Render("› ")
+		}
+		mark := "  "
+		if name == m.themeName {
+			mark = termkit.SuccessMark + " "
+		}
+		b.WriteString("  " + cursor + mark + name + "\n")
+	}
+	b.WriteString("\n  " + termkit.MutedStyle.Render(
+		termkit.Label(m.keys.Open)+" apply · "+termkit.Label(m.keys.Close)+" back"))
+
+	return b.String()
+}
+
+//nolint:ireturn // required by the tea.Model interface this method implements
+func (m *Model) updateTheme(press tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch {
+	case termkit.Matches(m.keys.ListUp, press.String()):
+		m.themeCursor = (m.themeCursor - 1 + len(m.themes)) % len(m.themes)
+	case termkit.Matches(m.keys.ListDown, press.String()):
+		m.themeCursor = (m.themeCursor + 1) % len(m.themes)
+	case termkit.Matches(m.keys.Open, press.String()):
+		return m, m.applyTheme(m.themes[m.themeCursor])
+	case termkit.Matches(m.keys.Close, press.String()):
+		m.screen = screenPicker
+	}
+
+	return m, nil
+}
+
+// applyTheme switches the process palette to name, remembers it, refreshes the
+// chrome whose styles were baked from the old palette, and returns to the
+// picker with a toast.
+func (m *Model) applyTheme(name string) tea.Cmd {
+	palette, ok := termkit.PaletteFor(name)
+	if !ok {
+		m.screen = screenPicker
+
+		return nil
+	}
+	termkit.SetPalette(palette)
+	m.themeName = name
+	if m.theme != nil {
+		m.theme.SetTheme(name)
+	}
+	m.refreshChrome()
+
+	return m.showPicker(toast{kind: toastSuccess, text: "theme: " + name})
+}
+
+// refreshChrome re-bakes the styles a palette switch leaves stale: the picker's
+// delegate and page indicator, and the progress bar.
+func (m *Model) refreshChrome() {
+	m.list.SetDelegate(newGroupDelegate())
+	tintPaginator(&m.list)
+	m.bar = newProgressBar()
 }
 
 // runningView is the running screen: the spinner, the command line, and — when
@@ -1046,6 +1231,7 @@ func (m *Model) helpBindings() []key.Binding {
 		m.keys.Filter,
 		m.keys.Open,
 		m.keys.Rerun,
+		m.keys.Theme,
 		m.keys.NextField,
 		m.keys.Toggle,
 		m.keys.Cancel,

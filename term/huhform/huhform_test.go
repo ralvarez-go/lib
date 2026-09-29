@@ -254,3 +254,23 @@ func TestBuildFileFieldUsesAPicker(t *testing.T) {
 		t.Fatalf("Argv = %v, want [app --path=/tmp/report.csv]", argv)
 	}
 }
+
+func TestValuesOmitsSecrets(t *testing.T) {
+	t.Parallel()
+
+	fields := []*form.Field{
+		{Name: "note", Label: "--note", Kind: form.KindText},
+		{Name: "token", Label: "--token", Kind: form.KindSecret},
+	}
+	f := New(fields, time.Now())
+	f.SetValue("note", "hello")
+	f.SetValue("token", "s3cret")
+
+	values := f.Values()
+	if values["note"] != "hello" {
+		t.Fatalf("Values[note] = %q, want hello", values["note"])
+	}
+	if _, ok := values["token"]; ok {
+		t.Fatal("Values must omit secret fields")
+	}
+}

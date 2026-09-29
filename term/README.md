@@ -34,6 +34,7 @@ Single package `termkit`.
 | `markdown.Render` | renders Markdown to ANSI for help/about text, styled from the active palette (`markdown` subpackage) |
 | `dates.Parse`, `dates.ParseAny`, `dates.Format`, `dates.Unit`, `dates.Layout`, `dates.ErrInvalidDate`, `dates.ErrEmptyDate` | absolute + relative date parsing (`dates` subpackage) |
 | `history.Open`, `history.DefaultPath` | optional JSON store for `session.History` (`history` subpackage) |
+| `prefs.Open`, `prefs.DefaultPath` | optional file store for the session's theme and prefilled field values (`prefs` subpackage) |
 
 ## Usage
 
@@ -108,8 +109,10 @@ command's flags, a captured in-process run, and `ResultView` paging for the
 tables and charts it produces. Consumers supply the root command, a runnable
 predicate, and a `RunFunc`. A `RunFunc` may return a `termkit.FieldError` to put
 a validation failure back on the form field, with the entered values kept;
-`termkit/history` optionally persists the recent-command list between runs, and
-`Config.Help` adds Markdown above the `?` overlay's key table. See
+`termkit/history` optionally persists the recent-command list between runs,
+`Config.Prefill` and `Config.Theme` remember field values and the chosen palette
+(see `termkit/prefs`), and `Config.Help` adds Markdown above the `?` overlay's
+key table. See
 `docs/session-scope.md` for the API and the work still open.
 
 Keys (`termkit.KeyMap`) and session/form behavior are plain-struct
