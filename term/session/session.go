@@ -16,10 +16,12 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/charmbracelet/bubbles/key"
 	"github.com/charmbracelet/bubbles/list"
+	"github.com/charmbracelet/bubbles/progress"
 	"github.com/charmbracelet/bubbles/spinner"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/spf13/cobra"
@@ -109,6 +111,16 @@ type (
 		list.DefaultDelegate
 	}
 
+	// runProgress is the Progress the session hands a running command. The
+	// command may report from any goroutine, so every field is read and written
+	// under the mutex (the UI renders from the event loop).
+	runProgress struct {
+		mu    sync.Mutex
+		done  int
+		total int
+		label string
+	}
+
 	// screen is which of the session's screens is showing.
 	screen int
 
@@ -150,6 +162,8 @@ type (
 		crumb      string
 		helpText   string
 		toast      toast
+		progress   runProgress
+		bar        progress.Model
 		spin       spinner.Model
 		width      int
 		height     int
@@ -181,6 +195,9 @@ const (
 	// groupItemHeight is the rows each picker item occupies under
 	// groupDelegate: a header (or blank) line, the title, and the description.
 	groupItemHeight = 3
+	// minProgressWidth is the narrowest the running screen's progress bar is
+	// allowed to shrink to.
+	minProgressWidth = 10
 )
 
 const (
@@ -288,6 +305,7 @@ func New(cfg Config) *Model {
 		run:        cfg.Run,
 		history:    cfg.History,
 		list:       l,
+		bar:        newProgressBar(),
 		spin:       spinner.New(spinner.WithSpinner(spinner.Dot)),
 		root:       cfg.Root,
 		title:      cfg.Title,
@@ -346,7 +364,7 @@ func (m *Model) Run(ctx context.Context, accessible bool) error {
 func (m *Model) bindContext(ctx context.Context) {
 	inner := m.run
 	m.run = func(_ context.Context, target *cobra.Command, argv []string) (*termkit.Capture, error) {
-		return inner(ctx, target, argv)
+		return inner(termkit.WithProgress(ctx, &m.progress), target, argv)
 	}
 }
 
@@ -546,6 +564,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = typed.Width, typed.Height
 		m.list.SetSize(typed.Width, max(minListHeight, typed.Height-chromeRows))
+		m.bar.Width = max(minProgressWidth, typed.Width-2)
 		// A narrow terminal drops the list's own (verbose) help.
 		m.list.SetShowHelp(!termkit.IsNarrow(typed.Width))
 		m.forward(msg)
@@ -758,18 +777,22 @@ func (m *Model) execute() tea.Cmd {
 		m.form.ClearErrors()
 	}
 	m.crumb = strings.Join(m.displayArgv(), " ")
+	m.progress.reset()
 	m.running = true
 	m.screen = screenRunning
 
-	run := m.run
+	return tea.Batch(m.spin.Tick, func() tea.Msg { return m.runCaptured(target, argv) })
+}
 
-	return tea.Batch(m.spin.Tick, func() tea.Msg {
-		// run is context-bound by Run when the session starts; before that it
-		// is the raw Config.Run, for which Background is the sane default.
-		capture, err := run(context.Background(), target, argv)
+// runCaptured runs target captured, with the session's progress reporter in
+// the context so a long command can report how far it has gotten.
+func (m *Model) runCaptured(target *cobra.Command, argv []string) runMsg {
+	// run is context-bound by Run when the session starts; before that it is
+	// the raw Config.Run, for which Background is the sane default.
+	ctx := termkit.WithProgress(context.Background(), &m.progress)
+	capture, err := m.run(ctx, target, argv)
 
-		return runMsg{capture: capture, err: err}
-	})
+	return runMsg{capture: capture, err: err}
 }
 
 // finish turns a completed run into the result screen, or an error back on the
@@ -778,6 +801,7 @@ func (m *Model) execute() tea.Cmd {
 //nolint:ireturn // required by the tea.Model interface this method implements
 func (m *Model) finish(msg runMsg) (tea.Model, tea.Cmd) {
 	m.running = false
+	m.progress.reset()
 	if msg.err != nil {
 		if fieldErrs := termkit.FieldErrors(msg.err); len(fieldErrs) > 0 && m.form != nil {
 			return m.reopenForm(fieldErrs)
@@ -867,12 +891,49 @@ func (m *Model) View() string {
 		return "\n  " + termkit.WarningStyle.Render(fmt.Sprintf(m.prompt, m.crumb)) +
 			"\n\n  " + termkit.MutedStyle.Render(hint)
 	case screenRunning:
-		return "\n  " + m.spin.View() + "  " + termkit.MutedStyle.Render(m.crumb)
+		return m.runningView()
 	case screenResult:
 		return m.result.View()
 	default:
 		return m.pickerView()
 	}
+}
+
+// runningView is the running screen: the spinner, the command line, and — when
+// the command has reported progress — a progress bar with its label.
+func (m *Model) runningView() string {
+	line := "\n  " + m.spin.View() + "  " + termkit.MutedStyle.Render(m.crumb)
+	if bar := m.progressView(); bar != "" {
+		line += "\n\n  " + bar
+	}
+
+	return line
+}
+
+// progressView renders the running command's reported progress, or "" when it
+// has reported none (a non-positive total).
+func (m *Model) progressView() string {
+	done, total, label := m.progress.snapshot()
+	if total <= 0 {
+		return ""
+	}
+
+	percent := min(1, max(0, float64(done)/float64(total)))
+	bar := m.bar.ViewAs(percent)
+	if label != "" {
+		bar += "  " + termkit.MutedStyle.Render(label)
+	}
+
+	return bar
+}
+
+// newProgressBar builds the running screen's progress bar, filled with the
+// active palette's accent.
+func newProgressBar() progress.Model {
+	return progress.New(
+		progress.WithSolidFill(termkit.AdaptiveHex(termkit.ColorAccent, termkit.HasDarkBackground())),
+		progress.WithWidth(listWidth),
+	)
 }
 
 // pickerView is the command list plus a footer showing the current toast, or
@@ -901,6 +962,30 @@ func (m *Model) showPicker(t toast) tea.Cmd {
 	return tea.Tick(toastTimeout(t.kind), func(time.Time) tea.Msg {
 		return toastExpireMsg{id: t.id}
 	})
+}
+
+// Report implements termkit.Progress.
+func (p *runProgress) Report(done, total int, label string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	p.done, p.total, p.label = done, total, label
+}
+
+// snapshot reads the current progress.
+func (p *runProgress) snapshot() (done, total int, label string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	return p.done, p.total, p.label
+}
+
+// reset clears the progress before the next run.
+func (p *runProgress) reset() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	p.done, p.total, p.label = 0, 0, ""
 }
 
 // toastTimeout is how long a toast of kind stays visible.

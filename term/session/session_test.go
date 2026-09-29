@@ -763,3 +763,90 @@ func TestToastKindString(t *testing.T) {
 		}
 	}
 }
+
+func TestRunningScreenRendersProgress(t *testing.T) {
+	t.Parallel()
+
+	m := testSession(t, leaf("report"))
+	m.screen = screenRunning
+	m.crumb = "app report"
+	m.progress.Report(1, 4, "scanning")
+
+	view := m.View()
+	for _, want := range []string{"25%", "scanning", "app report"} {
+		if !strings.Contains(view, want) {
+			t.Fatalf("running view missing %q:\n%s", want, view)
+		}
+	}
+}
+
+func TestRunningScreenWithoutAReportShowsNoBar(t *testing.T) {
+	t.Parallel()
+
+	m := testSession(t, leaf("report"))
+	m.screen = screenRunning
+	m.crumb = "app report"
+
+	if strings.Contains(m.View(), "%") {
+		t.Fatalf("a run that reported nothing should show no bar:\n%s", m.View())
+	}
+}
+
+func TestRunCapturedInstallsTheProgressReporter(t *testing.T) {
+	t.Parallel()
+
+	cmd := leaf("report")
+	m := testSession(t, cmd)
+	m.run = func(ctx context.Context, _ *cobra.Command, _ []string) (*termkit.Capture, error) {
+		reporter := termkit.ProgressFromContext(ctx)
+		if reporter == nil {
+			t.Error("runCaptured should hand the command a progress reporter")
+
+			return &termkit.Capture{}, nil
+		}
+		reporter.Report(2, 5, "half")
+
+		return &termkit.Capture{}, nil
+	}
+
+	if msg := m.runCaptured(cmd, nil); msg.err != nil {
+		t.Fatalf("runCaptured: %v", msg.err)
+	}
+	if done, total, label := m.progress.snapshot(); done != 2 || total != 5 || label != "half" {
+		t.Fatalf("progress = %d/%d %q, want 2/5 \"half\"", done, total, label)
+	}
+}
+
+func TestBindContextInstallsProgress(t *testing.T) {
+	t.Parallel()
+
+	cmd := leaf("report")
+	m := testSession(t, cmd)
+	seen := false
+	m.run = func(ctx context.Context, _ *cobra.Command, _ []string) (*termkit.Capture, error) {
+		seen = termkit.ProgressFromContext(ctx) != nil
+
+		return &termkit.Capture{}, nil
+	}
+
+	m.bindContext(context.Background())
+	if _, err := m.run(context.Background(), cmd, nil); err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	if !seen {
+		t.Fatal("bindContext should install the progress reporter in the bound context")
+	}
+}
+
+func TestFinishResetsProgress(t *testing.T) {
+	t.Parallel()
+
+	m := testSession(t, leaf("report"))
+	m.screen = screenRunning
+	m.progress.Report(1, 2, "x")
+
+	m.finish(runMsg{capture: &termkit.Capture{}})
+	if done, total, _ := m.progress.snapshot(); done != 0 || total != 0 {
+		t.Fatalf("finish should clear progress, got %d/%d", done, total)
+	}
+}

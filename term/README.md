@@ -30,6 +30,7 @@ Single package `termkit`.
 | `form.FieldsFromCommand`, `form.FieldsFromArgs`, `form.Options`, `form.Kind`, `form.ValidateScalar` | typed parameter forms (bool/enum/date/numeric) built from a cobra command (`form` subpackage) |
 | `huhform.New` | renders termkit fields with charmbracelet/huh (`huhform` subpackage) |
 | `session.New`, `session.RunFunc`, `session.Model.Run(ctx, accessible)`, `termkit.FieldError`/`NewFieldError` | the shared picker → form → result shell over a cobra tree (`session` subpackage) |
+| `Progress`, `ProgressFunc`, `WithProgress`/`ProgressFromContext` | how a long-running command reports progress to a session |
 | `markdown.Render` | renders Markdown to ANSI for help/about text, styled from the active palette (`markdown` subpackage) |
 | `dates.Parse`, `dates.ParseAny`, `dates.Format`, `dates.Unit`, `dates.Layout`, `dates.ErrInvalidDate`, `dates.ErrEmptyDate` | absolute + relative date parsing (`dates` subpackage) |
 | `history.Open`, `history.DefaultPath` | optional JSON store for `session.History` (`history` subpackage) |
