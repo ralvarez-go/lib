@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -19,6 +20,9 @@ type LoggerConfig struct {
 	UserID func(*gin.Context) string
 	// SkipPaths lists request paths that are not logged, e.g. health checks.
 	SkipPaths []string
+	// SkipPrefixes lists path prefixes that are not logged, e.g. "/assets/"
+	// for an embedded frontend's static files. A prefix of "/" skips everything.
+	SkipPrefixes []string
 }
 
 // Logger writes one structured record per request after it completes: method,
@@ -39,7 +43,8 @@ func Logger(cfg LoggerConfig) gin.HandlerFunc {
 		c.Next()
 
 		path := c.Request.URL.Path
-		if slices.Contains(cfg.SkipPaths, path) {
+		if slices.Contains(cfg.SkipPaths, path) ||
+			slices.ContainsFunc(cfg.SkipPrefixes, func(prefix string) bool { return strings.HasPrefix(path, prefix) }) {
 			return
 		}
 
