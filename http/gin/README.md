@@ -20,6 +20,9 @@ copy. It lives in its own module so restkit stays free of any HTTP framework.
 | `Recovery(cfg)` | Panic to 500 problem with correlation id, stack in the log only. |
 | `MaxBodySize(n)` / `IsBodyTooLarge(err)` | Cap the request body. |
 | `Idempotency(cfg)` | `Idempotency-Key` handling over any `restkit/idempotency.Store` (for example `pgkit/idempotency`): replay with `Idempotency-Replayed: true`, 409 while in flight, 422 for a reused key with a different request, 5xx and panics release the key, store outage answers 503 without running the handler. Install after `RequestID` and auth. |
+| `CORS(cfg)` | Preflight and `Access-Control-*` headers on `gin-contrib/cors`, plus a startup check: no origins, a wildcard with credentials, a wildcard mixed with origins, or a malformed origin is an error, never "allow everyone". Always sets `Vary: Origin`; a foreign origin gets 403. Install it before middleware that sets `Vary`. |
+| `RequireOrigin(origins)` | Optional CSRF-style gate for cookie-authenticated browser APIs: 403 problem unless `Origin` is listed. Also rejects requests with no `Origin`. |
+| `testkit` (subpackage) | Test helpers: `NewRequest`, `WithBearer`, `WithHeader`, `Serve`, `DecodeJSON[T]`, `DecodeProblem`. |
 | `Abort(c, status, message)` | Same body as `Err`, via `AbortWithStatusJSON`, for middleware. Does not log. |
 | `RegisterValidators()` | Configures gin's validator once: JSON-tag field names, `iso_date`, `gte_date=Field`. Safe to call concurrently. |
 | `FormatValidationErrors(err)` | `map[field]message`; a non-validation error becomes `{"_": err.Error()}`. |
@@ -60,7 +63,7 @@ api.Use(ginkit.RateLimit(limiter, func(c *gin.Context) (string, bool) {
 
 ## Out of scope
 
-CORS (use [`gin-contrib/cors`](https://github.com/gin-contrib/cors)) and ETag/cache middleware.
+ETag and cache middleware. `restkit/etag` has the ETag encoding and comparison; the handler decides what to send.
 
 ## Development
 
