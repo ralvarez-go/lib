@@ -155,7 +155,7 @@ func TestFinishSuccessShowsResult(t *testing.T) {
 	}
 }
 
-func TestFinishErrorReturnsToPicker(t *testing.T) {
+func TestFinishErrorShowsAToast(t *testing.T) {
 	t.Parallel()
 
 	m := testSession(t, leaf("report"))
@@ -166,8 +166,53 @@ func TestFinishErrorReturnsToPicker(t *testing.T) {
 	if m.screen != screenPicker {
 		t.Fatalf("screen after a failed finish = %v, want picker", m.screen)
 	}
-	if !strings.Contains(m.err, "boom") || !strings.Contains(m.View(), "boom") {
-		t.Fatalf("error not surfaced on the picker (err=%q)", m.err)
+	if m.toast.kind != toastError || !strings.Contains(m.toast.text, "boom") {
+		t.Fatalf("toast = %+v, want an error toast with boom", m.toast)
+	}
+	if !strings.Contains(m.View(), "boom") {
+		t.Fatalf("error not surfaced on the picker:\n%s", m.View())
+	}
+
+	m.Update(toastExpireMsg{id: m.toast.id})
+	if m.toast.text != "" {
+		t.Fatalf("toast should clear on expiry, got %+v", m.toast)
+	}
+	if strings.Contains(m.View(), "boom") {
+		t.Fatalf("expired toast should be gone from the view:\n%s", m.View())
+	}
+}
+
+func TestResultCloseShowsASuccessToast(t *testing.T) {
+	t.Parallel()
+
+	m := testSession(t, leaf("report"))
+	m.crumb = "app report"
+	m.finish(runMsg{capture: &termkit.Capture{}})
+
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	if m.screen != screenPicker {
+		t.Fatalf("screen after closing the result = %v, want picker", m.screen)
+	}
+	if m.toast.kind != toastSuccess || !strings.Contains(m.toast.text, "app report") {
+		t.Fatalf("toast = %+v, want a success toast for the crumb", m.toast)
+	}
+}
+
+func TestStaleToastTickIsIgnored(t *testing.T) {
+	t.Parallel()
+
+	m := testSession(t, leaf("report"))
+	m.crumb = "app report"
+	m.finish(runMsg{err: errors.New("boom")})
+	stale := m.toast.id
+
+	m.crumb = "app sync"
+	m.finish(runMsg{err: errors.New("bang")})
+
+	m.Update(toastExpireMsg{id: stale})
+	if m.toast.text == "" {
+		t.Fatal("a stale toast tick should not clear the current toast")
 	}
 }
 

@@ -106,6 +106,21 @@ type (
 		err     error
 	}
 
+	// toast is a transient outcome shown over the picker's footer; it retires
+	// itself after a few seconds (toastErrorDuration for a failure).
+	toast struct {
+		text string
+		kind toastKind
+		id   int
+	}
+
+	// toastKind styles and times a toast.
+	toastKind int
+
+	// toastExpireMsg retires the toast with id, when it is still the current
+	// one: a later toast bumps the id, so a stale tick is ignored.
+	toastExpireMsg struct{ id int }
+
 	// Model is the whole interactive session.
 	Model struct {
 		list       list.Model
@@ -121,11 +136,11 @@ type (
 		result     *termkit.ResultView
 		title      string
 		crumb      string
-		status     string
-		err        string
+		toast      toast
 		spin       spinner.Model
 		width      int
 		height     int
+		toastSeq   int
 		screen     screen
 		accessible bool
 		mouse      bool
@@ -148,8 +163,20 @@ const (
 	minListHeight = 6
 	defaultWidth  = 80
 	defaultHeight = 24
-	// chromeRows is the non-list vertical space (title + status).
+	// chromeRows is the non-list vertical space (title + footer).
 	chromeRows = 2
+)
+
+const (
+	toastSuccess toastKind = iota
+	toastError
+)
+
+const (
+	// toastDuration is how long a success toast shows before the picker
+	// returns to its key hint; errors stay twice as long.
+	toastDuration      = 4 * time.Second
+	toastErrorDuration = 8 * time.Second
 )
 
 // String returns the screen's name, for debugging.
@@ -463,6 +490,12 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.spin, cmd = m.spin.Update(msg)
 
 		return m, cmd
+	case toastExpireMsg:
+		if typed.id == m.toast.id {
+			m.toast = toast{}
+		}
+
+		return m, nil
 	case runMsg:
 		return m.finish(typed)
 	case tea.KeyMsg:
@@ -546,8 +579,7 @@ func (m *Model) updatePicker(press tea.KeyMsg) (tea.Model, tea.Cmd) {
 //nolint:ireturn // required by the tea.Model interface this method implements
 func (m *Model) start(target *cobra.Command) (tea.Model, tea.Cmd) {
 	m.target = target
-	m.err = ""
-	m.status = ""
+	m.toast = toast{}
 
 	fields := append(m.fieldOpts.FieldsFromArgs(target), m.fieldOpts.FieldsFromCommand(target)...)
 	if len(fields) == 0 {
@@ -584,7 +616,7 @@ func (m *Model) updateForm(press tea.KeyMsg) (tea.Model, tea.Cmd) {
 func (m *Model) updateResult(press tea.KeyMsg) (tea.Model, tea.Cmd) {
 	_, cmd := m.result.Update(press)
 	if m.result.Closed() {
-		m.screen = screenPicker
+		cmd = m.showPicker(toast{kind: toastSuccess, text: m.crumb})
 	}
 
 	return m, cmd
@@ -681,11 +713,9 @@ func (m *Model) finish(msg runMsg) (tea.Model, tea.Cmd) {
 		if fieldErrs := termkit.FieldErrors(msg.err); len(fieldErrs) > 0 && m.form != nil {
 			return m.reopenForm(fieldErrs)
 		}
-		m.err = msg.err.Error()
-		m.status = "✗ " + m.crumb
-		m.screen = screenPicker
+		cmd := m.showPicker(toast{kind: toastError, text: msg.err.Error()})
 
-		return m, nil
+		return m, cmd
 	}
 
 	if m.history != nil {
@@ -697,7 +727,6 @@ func (m *Model) finish(msg runMsg) (tea.Model, tea.Cmd) {
 		Tables:     msg.capture.Tables(),
 	}, m.width, m.height)
 	m.result.SetKeys(m.keys)
-	m.status = "✓ " + m.crumb
 	m.screen = screenResult
 
 	return m, nil
@@ -713,8 +742,7 @@ func (m *Model) reopenForm(fieldErrs []termkit.FieldError) (tea.Model, tea.Cmd) 
 		m.form.SetError(fieldErr.Field, fieldErr.Err)
 	}
 	m.form.Reset()
-	m.err = ""
-	m.status = ""
+	m.toast = toast{}
 	m.screen = screenForm
 
 	return m, m.form.Form.Init()
@@ -778,21 +806,50 @@ func (m *Model) View() string {
 	}
 }
 
-// pickerView is the command list plus a status line.
+// pickerView is the command list plus a footer showing the current toast, or
+// the key hint when none is showing.
 func (m *Model) pickerView() string {
 	var b strings.Builder
 	b.WriteString(m.list.View())
 
-	switch {
-	case m.err != "":
-		b.WriteString("\n" + termkit.ErrorStyle.Render(m.err))
-	case m.status != "":
-		b.WriteString("\n" + termkit.MutedStyle.Render("last: "+m.status))
-	default:
+	if m.toast.text != "" {
+		b.WriteString("\n" + m.toastView())
+	} else {
 		b.WriteString("\n" + termkit.MutedStyle.Render(keyLabel(m.keys.Help)+" for keys"))
 	}
 
 	return b.String()
+}
+
+// showPicker returns to the picker showing t as a transient toast, arming its
+// expiry with a tick.
+func (m *Model) showPicker(t toast) tea.Cmd {
+	m.screen = screenPicker
+	m.toastSeq++
+	t.id = m.toastSeq
+	m.toast = t
+
+	return tea.Tick(toastTimeout(t.kind), func(time.Time) tea.Msg {
+		return toastExpireMsg{id: t.id}
+	})
+}
+
+// toastTimeout is how long a toast of kind stays visible.
+func toastTimeout(kind toastKind) time.Duration {
+	if kind == toastError {
+		return toastErrorDuration
+	}
+
+	return toastDuration
+}
+
+// toastView renders the current toast with its outcome mark.
+func (m *Model) toastView() string {
+	if m.toast.kind == toastError {
+		return termkit.ErrorMark + " " + termkit.ErrorStyle.Render(m.toast.text)
+	}
+
+	return termkit.SuccessMark + " " + termkit.MutedStyle.Render(m.toast.text)
 }
 
 // helpView lists the session's keys, read from the key map so a rebinding
