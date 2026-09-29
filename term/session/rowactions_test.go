@@ -108,3 +108,28 @@ func TestRowActionsInheritUnknownKeyPanics(t *testing.T) {
 	}()
 	NewRowActions().Inherit(&cobra.Command{Use: "x"}, "v", "local")
 }
+
+// TestRowActionsInheritSpaceForm pins that a value flag written as "--flag
+// value" is inherited (and re-emitted) as "--flag=value".
+func TestRowActionsInheritSpaceForm(t *testing.T) {
+	t.Parallel()
+
+	source := &cobra.Command{Use: "list"}
+	target := &cobra.Command{Use: "uninstall"}
+	target.Flags().Bool("global", false, "")
+	target.Flags().String("for", "", "")
+
+	r := NewRowActions()
+	r.Mark(source, "u", "uninstall", target)
+	r.Inherit(source, "u", "global", "for")
+
+	_, args, _ := r.Resolve(RowActionEvent{
+		Source:     source,
+		SourceArgv: []string{"rsk", "list", "--global", "--for", "claude-code"},
+		ID:         "x",
+		Key:        "u",
+	})
+	if want := []string{"--global", "--for=claude-code", "x"}; !reflect.DeepEqual(args, want) {
+		t.Fatalf("args = %v, want %v", args, want)
+	}
+}

@@ -154,7 +154,7 @@ func inheritedFlagArgs(target *cobra.Command, srcArgv, names []string) []string 
 		if tgtFlag == nil {
 			continue
 		}
-		value, ok := argvFlagValue(srcArgv, name)
+		value, ok := argvFlagValue(srcArgv, name, tgtFlag.Value.Type() == "bool")
 		if !ok {
 			continue
 		}
@@ -164,11 +164,18 @@ func inheritedFlagArgs(target *cobra.Command, srcArgv, names []string) []string 
 }
 
 // argvFlagValue returns the value argv sets for the flag name: "true" for a bare
-// --name, or the text after --name=.
-func argvFlagValue(argv []string, name string) (string, bool) {
-	for _, arg := range argv {
+// bool --name, the next argument for a bare value flag (--name value), or the
+// text after --name=.
+func argvFlagValue(argv []string, name string, isBool bool) (string, bool) {
+	for i, arg := range argv {
 		if arg == "--"+name {
-			return "true", true
+			if isBool {
+				return "true", true
+			}
+			if i+1 < len(argv) {
+				return argv[i+1], true
+			}
+			return "", false
 		}
 		if value, ok := strings.CutPrefix(arg, "--"+name+"="); ok {
 			return value, true
