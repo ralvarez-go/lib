@@ -51,6 +51,8 @@ type Options struct {
 	// HideStep, when set and true for a step's title, hides that step's group
 	// so irrelevant fields drop out as other values change.
 	HideStep func(step string) bool
+	// TextLines is how many lines a text-area field renders (5).
+	TextLines int
 }
 
 const (
@@ -58,6 +60,7 @@ const (
 	defaultNoneLabel       = "(none)"
 	defaultRedacted        = "***"
 	defaultDateHint        = "(e.g. -1m, 2026-09-01)"
+	defaultTextLines       = 5
 )
 
 // withDefaults fills o's unset fields.
@@ -73,6 +76,9 @@ func (o Options) withDefaults() Options {
 	}
 	if o.DateHint == "" {
 		o.DateHint = defaultDateHint
+	}
+	if o.TextLines <= 0 {
+		o.TextLines = defaultTextLines
 	}
 	if o.Theme == nil {
 		o.Theme = Theme()
@@ -264,6 +270,22 @@ func (f *Form) build(field *form.Field) huh.Field {
 			DirAllowed(true).
 			Value(&value).
 			Validate(f.validator(field))
+	case form.KindTextArea:
+		value := f.textSeed(field)
+		f.texts[field.Name] = &value
+
+		return huh.NewText().
+			Title(f.title(field)).
+			Description(field.Help).
+			Lines(f.opts.TextLines).
+			Value(&value).
+			Validate(f.validator(field))
+	case form.KindNote:
+		// A note carries no value, so it is not registered under f.texts and
+		// never reaches Argv or Values.
+		return huh.NewNote().
+			Title(field.Label).
+			Description(field.Help)
 	default:
 		value := f.textSeed(field)
 		f.texts[field.Name] = &value
@@ -388,6 +410,9 @@ func (f *Form) argv(prefix []string, redact bool) []string {
 
 // appendField adds one field to argv when it differs from its default.
 func (f *Form) appendField(argv []string, field *form.Field, redact bool) []string {
+	if field.Kind == form.KindNote {
+		return argv
+	}
 	if field.Kind == form.KindBool {
 		if value := *f.bools[field.Name]; value != field.DefaultBool() {
 			return append(argv, "--"+field.Name+"="+strconv.FormatBool(value))

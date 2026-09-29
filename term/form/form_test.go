@@ -378,3 +378,28 @@ func TestOptionsStepsAssignSteps(t *testing.T) {
 		}
 	}
 }
+
+func TestTextAreaFlagInfersTextAreaKind(t *testing.T) {
+	t.Parallel()
+
+	cmd := &cobra.Command{Use: "x"}
+	cmd.Flags().String("notes", "", "long notes")
+	cmd.Flags().String("profile", "", "which profile")
+
+	kinds := make(map[string]Kind)
+	for _, field := range FieldsFromCommand(cmd) {
+		kinds[field.Name] = field.Kind
+	}
+	if kinds["notes"] != KindTextArea {
+		t.Fatalf("--notes kind = %v, want KindTextArea", kinds["notes"])
+	}
+	if kinds["profile"] != KindText {
+		t.Fatalf("--profile kind = %v, want KindText", kinds["profile"])
+	}
+	if KindTextArea.String() != "textarea" || KindNote.String() != "note" {
+		t.Fatalf("kind strings = %q, %q", KindTextArea.String(), KindNote.String())
+	}
+	if !IsTextAreaName("Body") || IsTextAreaName("profile") {
+		t.Fatal("IsTextAreaName should match a default name case-insensitively")
+	}
+}

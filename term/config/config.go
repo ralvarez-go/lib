@@ -65,6 +65,7 @@ type (
 		SecretNames     []string `mapstructure:"secret_names"`
 		DateNames       []string `mapstructure:"date_names"`
 		FileNames       []string `mapstructure:"file_names"`
+		TextAreaNames   []string `mapstructure:"textarea_names"`
 		FilterThreshold int      `mapstructure:"filter_threshold"`
 	}
 )
@@ -138,7 +139,8 @@ func (f FormSettings) apply(cfg *session.Config) {
 	cfg.Fields = cfg.Fields.
 		WithSecretNames(f.SecretNames...).
 		WithDateNames(f.DateNames...).
-		WithFileNames(f.FileNames...)
+		WithFileNames(f.FileNames...).
+		WithTextAreaNames(f.TextAreaNames...)
 }
 
 // setIfSet writes value onto dst unless it equals zero, so an unset config

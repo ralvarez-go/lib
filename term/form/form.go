@@ -72,6 +72,9 @@ type (
 		DateNames []string
 		// FileNames are extra flag names (lowercase, exact) that hold a path.
 		FileNames []string
+		// TextAreaNames are extra flag names (lowercase, exact) that hold
+		// multi-line text.
+		TextAreaNames []string
 		// Suggest, when set, returns the autocomplete values for a flag name,
 		// assigned to each field's Suggestions.
 		Suggest func(flag string) []string
@@ -125,6 +128,13 @@ const (
 
 	// KindFile is a filesystem path, rendered with a file picker.
 	KindFile
+
+	// KindTextArea is free text over several lines.
+	KindTextArea
+
+	// KindNote is a read-only notice, not a value: it renders a block of text
+	// and contributes nothing to argv.
+	KindNote
 )
 
 const (
@@ -145,6 +155,12 @@ var (
 
 	// argsNonArgs are Use-string tokens that name cobra machinery, not arguments.
 	argsNonArgs = map[string]bool{"flags": true, "options": true, "command": true}
+
+	// textAreaFlagNames are flag names that hold multi-line text on their own.
+	textAreaFlagNames = map[string]bool{
+		"notes": true, "note": true, "body": true, "message": true,
+		"comment": true, "description": true,
+	}
 
 	// fileFlagNames are flag names that name a filesystem path on their own.
 	fileFlagNames = map[string]bool{
@@ -181,6 +197,10 @@ func (k Kind) String() string {
 		return "secret"
 	case KindFile:
 		return "file"
+	case KindTextArea:
+		return "textarea"
+	case KindNote:
+		return "note"
 	default:
 		return "kind(" + strconv.Itoa(int(k)) + ")"
 	}
@@ -217,6 +237,13 @@ func (o Options) WithDateNames(names ...string) Options {
 // WithFileNames returns o with names added to the file flag names.
 func (o Options) WithFileNames(names ...string) Options {
 	o.FileNames = append(o.FileNames, names...)
+
+	return o
+}
+
+// WithTextAreaNames returns o with names added to the multi-line flag names.
+func (o Options) WithTextAreaNames(names ...string) Options {
+	o.TextAreaNames = append(o.TextAreaNames, names...)
 
 	return o
 }
@@ -372,6 +399,9 @@ func (o Options) kindFor(flag *pflag.Flag) Kind {
 	if o.isDateFlag(flag.Name, flag.Usage) {
 		return KindDate
 	}
+	if o.isTextAreaName(flag.Name) {
+		return KindTextArea
+	}
 
 	return KindText
 }
@@ -388,6 +418,15 @@ func (o Options) isSecretName(name string) bool {
 	}
 
 	return false
+}
+
+// IsTextAreaName reports whether a flag name looks like multi-line text.
+func IsTextAreaName(name string) bool { return Options{}.isTextAreaName(name) }
+
+func (o Options) isTextAreaName(name string) bool {
+	lower := strings.ToLower(name)
+
+	return textAreaFlagNames[lower] || slices.Contains(o.TextAreaNames, lower)
 }
 
 // IsFileName reports whether a flag name looks like a filesystem path.

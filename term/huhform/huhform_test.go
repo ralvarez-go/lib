@@ -323,3 +323,25 @@ func TestHiddenFieldGetsItsOwnGroup(t *testing.T) {
 		t.Fatalf("a hidden field should split the group, got %d groups", got)
 	}
 }
+
+func TestTextAreaAndNoteFields(t *testing.T) {
+	t.Parallel()
+
+	area := &form.Field{Name: "notes", Label: "--notes", Kind: form.KindTextArea}
+	if _, ok := New([]*form.Field{area}, time.Now()).build(area).(*huh.Text); !ok {
+		t.Fatal("KindTextArea should build a *huh.Text")
+	}
+
+	note := &form.Field{Name: "notice", Label: "--notice", Help: "read me", Kind: form.KindNote}
+	f := New([]*form.Field{note, {Name: "x", Label: "--x", Kind: form.KindText}}, time.Now())
+	if _, ok := f.build(note).(*huh.Note); !ok {
+		t.Fatal("KindNote should build a *huh.Note")
+	}
+	f.SetValue("x", "v")
+	if argv := f.Argv([]string{"app"}); len(argv) != 2 || argv[1] != "--x=v" {
+		t.Fatalf("Argv = %v, want the note omitted", argv)
+	}
+	if _, ok := f.Values()["notice"]; ok {
+		t.Fatal("Values should omit notes")
+	}
+}

@@ -25,6 +25,7 @@ termkit:
     none_label: "-"
     secret_names: [pin]
     file_names: [input]
+    textarea_names: [body]
     filter_threshold: 3
 `
 
@@ -68,6 +69,9 @@ func TestApplyWritesSettingsOntoSessionConfig(t *testing.T) {
 	}
 	if len(cfg.Fields.FileNames) != 1 || cfg.Fields.FileNames[0] != "input" {
 		t.Errorf("file names = %v", cfg.Fields.FileNames)
+	}
+	if len(cfg.Fields.TextAreaNames) != 1 || cfg.Fields.TextAreaNames[0] != "body" {
+		t.Errorf("text area names = %v", cfg.Fields.TextAreaNames)
 	}
 	if cfg.Keys == nil || !termkit.Matches(cfg.Keys.PickerQuit, "x") || !termkit.Matches(cfg.Keys.Close, "ctrl+w") {
 		t.Errorf("keys not rebound: %+v", cfg.Keys)
