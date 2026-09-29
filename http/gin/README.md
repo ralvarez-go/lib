@@ -11,14 +11,14 @@ copy. It lives in its own module so restkit stays free of any HTTP framework.
 | `OKList(c, data, meta)` | 200 with `meta` (see `restkit.NewCursorMeta` / `NewOffsetMeta`). |
 | `OKMessage(c, data, message)` | 200 with a message. |
 | `Err(c, status, message)` | Error body `{"data":null,"message":...,"status":...}`; statuses >= 500 are logged with `slog.Error`. |
-| `Validation(c, err)` | 400 `validation failed` with the `errors` field map from `FormatValidationErrors`. |
+| `Validation(c, err)` | 400 `validation failed` with the `errors` field map from `FormatValidationErrors`; 413 `request body too large` when the bind failed on a `MaxBodySize` cap. |
 | `Problem(c, p)` | RFC 9457 body (`application/problem+json`) with status `p.Status`. |
 | `AbortProblem(c, p)` | Like `Problem`, but aborts and stamps `instance` and `correlation_id`. |
 | `ValidationProblem(err, status)` / `ValidationProblemList` | Problem for a failed bind: `errors` as a field map or a `{pointer,title}` list; 413 for an oversized body. |
 | `RequestID()` / `CorrelationID(c)` | `X-Request-Id` middleware (validates inbound ids), shared with `restkit/httpx`. |
-| `Logger(cfg)` | One slog record per request; never logs the query string; optional `UserID` extractor. |
+| `Logger(cfg)` | One slog record per request; never logs the query string; optional `UserID` extractor; `SkipPaths` and `SkipPrefixes` (for health checks and static assets). |
 | `Recovery(cfg)` | Panic to 500 problem with correlation id, stack in the log only. |
-| `MaxBodySize(n)` / `IsBodyTooLarge(err)` | Cap the request body. |
+| `MaxBodySize(n)` / `MaxBodySizeFunc(limit)` / `IsBodyTooLarge(err)` | Cap the request body; the `Func` form picks the cap per request (by `c.FullPath()`, say) because wrapping twice cannot raise a limit. |
 | `Idempotency(cfg)` | `Idempotency-Key` handling over any `restkit/idempotency.Store` (for example `pgkit/idempotency`): replay with `Idempotency-Replayed: true`, 409 while in flight, 422 for a reused key with a different request, 5xx and panics release the key, store outage answers 503 without running the handler. Install after `RequestID` and auth. |
 | `CORS(cfg)` | Preflight and `Access-Control-*` headers on `gin-contrib/cors`, plus a startup check: no origins, a wildcard with credentials, a wildcard mixed with origins, or a malformed origin is an error, never "allow everyone". Always sets `Vary: Origin`; a foreign origin gets 403. Install it before middleware that sets `Vary`. |
 | `RequireOrigin(origins)` | Optional CSRF-style gate for cookie-authenticated browser APIs: 403 problem unless `Origin` is listed. Also rejects requests with no `Origin`. |

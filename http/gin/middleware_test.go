@@ -294,3 +294,77 @@ func TestValidationProblemList_sortedPointers(t *testing.T) {
 		t.Fatal("list form must not expose a field map")
 	}
 }
+
+func TestLogger_skipPrefixes(t *testing.T) {
+	t.Parallel()
+	var buf bytes.Buffer
+	e := engine(ginkit.Logger(ginkit.LoggerConfig{
+		Logger:       slog.New(slog.NewJSONHandler(&buf, nil)),
+		SkipPrefixes: []string{"/assets/"},
+	}))
+	e.GET("/assets/app.js", func(*gin.Context) {})
+	e.GET("/assets", func(*gin.Context) {})
+	e.GET("/api/x", func(*gin.Context) {})
+
+	do(t, e, http.MethodGet, "/assets/app.js", nil)
+	if buf.Len() != 0 {
+		t.Fatalf("a path under a skipped prefix was logged: %s", buf.String())
+	}
+	do(t, e, http.MethodGet, "/assets", nil)
+	if !strings.Contains(buf.String(), `"path":"/assets"`) {
+		t.Fatalf("/assets is not under the prefix /assets/ and should be logged: %s", buf.String())
+	}
+	buf.Reset()
+	do(t, e, http.MethodGet, "/api/x", nil)
+	if !strings.Contains(buf.String(), `"path":"/api/x"`) {
+		t.Fatalf("an unrelated path was not logged: %s", buf.String())
+	}
+}
+
+func TestMaxBodySizeFunc_capIsChosenPerRequest(t *testing.T) {
+	t.Parallel()
+	e := engine(ginkit.MaxBodySizeFunc(func(c *gin.Context) int64 {
+		switch c.FullPath() {
+		case "/small":
+			return 4
+		case "/uncapped":
+			return 0
+		default:
+			return 16
+		}
+	}))
+	read := func(c *gin.Context) {
+		if _, err := io.Copy(io.Discard, c.Request.Body); err != nil {
+			c.Status(http.StatusRequestEntityTooLarge)
+
+			return
+		}
+		c.Status(http.StatusNoContent)
+	}
+	e.POST("/small", read)
+	e.POST("/big", read)
+	e.POST("/uncapped", read)
+	body := strings.Repeat("x", 10)
+
+	if got := do(
+		t,
+		e,
+		http.MethodPost,
+		"/small",
+		strings.NewReader(body),
+	).Code; got != http.StatusRequestEntityTooLarge {
+		t.Errorf("/small (cap 4) took %d bytes: status %d, want 413", len(body), got)
+	}
+	if got := do(t, e, http.MethodPost, "/big", strings.NewReader(body)).Code; got != http.StatusNoContent {
+		t.Errorf("/big (cap 16) took %d bytes: status %d, want 204", len(body), got)
+	}
+	if got := do(
+		t,
+		e,
+		http.MethodPost,
+		"/uncapped",
+		strings.NewReader(strings.Repeat("x", 1<<20)),
+	).Code; got != http.StatusNoContent {
+		t.Errorf("/uncapped: status %d, want 204", got)
+	}
+}
