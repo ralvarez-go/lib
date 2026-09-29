@@ -26,8 +26,9 @@ Single package `termkit`.
 | `chart.Chart`, `chart.Series`, `chart.Bar`, `chart.Bars`, `chart.Sparkline`, `chart.Plain` | chart descriptors + renderers (`chart` subpackage) |
 | `form.FieldsFromCommand`, `form.Model`, `form.Kind`, `form.ValidateScalar` | typed parameter forms (bool/enum/date/numeric) built from a cobra command (`form` subpackage) |
 | `huhform.New` | renders termkit fields with charmbracelet/huh (`huhform` subpackage) |
-| `session.New`, `session.RunFunc`, `session.Model.Run(ctx, accessible)` | the shared picker → form → result shell over a cobra tree (`session` subpackage) |
+| `session.New`, `session.RunFunc`, `session.Model.Run(ctx, accessible)`, `termkit.FieldError` | the shared picker → form → result shell over a cobra tree (`session` subpackage) |
 | `dates.Parse`, `dates.ParseAny`, `dates.Layout`, `dates.ErrInvalidDate`, `dates.ErrEmptyDate` | absolute + relative date parsing (`dates` subpackage) |
+| `history.Open`, `history.DefaultPath` | optional JSON store for `session.History` (`history` subpackage) |
 
 ## Usage
 
@@ -98,8 +99,10 @@ copies of this code that still need migrating.
 `bubbles/list` picker (filter with `/`), a `huh` form built from the selected
 command's flags, a captured in-process run, and `ResultView` paging for the
 tables and charts it produces. Consumers supply the root command, a runnable
-predicate, and a `RunFunc`. See `docs/session-scope.md` for the API and the
-work still open.
+predicate, and a `RunFunc`. A `RunFunc` may return a `termkit.FieldError` to put
+a validation failure back on the form field, with the entered values kept;
+`termkit/history` optionally persists the recent-command list between runs. See
+`docs/session-scope.md` for the API and the work still open.
 
 Keys (`termkit.KeyMap`) and session/form behavior are plain-struct
 configuration; `termkit/config` optionally loads them from a viper instance.

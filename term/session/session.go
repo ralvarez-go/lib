@@ -80,7 +80,8 @@ type (
 	}
 
 	// History remembers which commands a user ran, so the picker can float
-	// them up. The session does no file I/O itself; a consumer persists it.
+	// them up. The session does no file I/O itself; a consumer persists it
+	// (termkit/history is an optional JSON file store).
 	History interface {
 		// Recent returns command paths (as shown in the picker), most recent
 		// first.
