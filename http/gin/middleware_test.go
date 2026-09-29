@@ -368,3 +368,70 @@ func TestMaxBodySizeFunc_capIsChosenPerRequest(t *testing.T) {
 		t.Errorf("/uncapped: status %d, want 204", got)
 	}
 }
+
+func TestRecoveryWith_respondsInTheCallersShapeAndLogsThePanic(t *testing.T) {
+	t.Parallel()
+	var logged bytes.Buffer
+	e := engine(
+		ginkit.RequestID(),
+		ginkit.RecoveryWith(httpx.Config{Logger: slog.New(slog.NewTextHandler(&logged, nil))}, func(c *gin.Context) {
+			ginkit.Abort(c, http.StatusInternalServerError, "internal server error")
+		}),
+	)
+	e.GET("/boom", func(*gin.Context) { panic("kaboom secret") })
+
+	rec := do(t, e, http.MethodGet, "/boom", nil)
+
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("status = %d", rec.Code)
+	}
+	if body := rec.Body.String(); body != `{"data":null,"message":"internal server error","status":500}` {
+		t.Errorf("body = %s, want the envelope", body)
+	}
+	if ct := rec.Header().Get("Content-Type"); strings.Contains(ct, "problem") {
+		t.Errorf("Content-Type = %q, want the caller's JSON, not a problem", ct)
+	}
+	if strings.Contains(rec.Body.String(), "kaboom") {
+		t.Errorf("the panic value leaked: %s", rec.Body.String())
+	}
+	if rec.Header().Get("X-Request-Id") == "" {
+		t.Error("no X-Request-Id on the recovered response")
+	}
+	if !strings.Contains(logged.String(), "kaboom secret") || !strings.Contains(logged.String(), "stack") {
+		t.Errorf("the panic and its stack were not logged: %s", logged.String())
+	}
+}
+
+func TestRecoveryWith_correlationIDIsAvailableToRespond(t *testing.T) {
+	t.Parallel()
+	var seen string
+	e := engine(
+		ginkit.RequestID(),
+		ginkit.RecoveryWith(httpx.Config{Logger: slog.New(slog.DiscardHandler)}, func(c *gin.Context) {
+			seen = ginkit.CorrelationID(c)
+			ginkit.Abort(c, http.StatusInternalServerError, "internal server error")
+		}),
+	)
+	e.GET("/boom", func(*gin.Context) { panic("x") })
+
+	rec := do(t, e, http.MethodGet, "/boom", nil)
+
+	if seen == "" || seen != rec.Header().Get("X-Request-Id") {
+		t.Errorf("respond saw correlation id %q, response header %q", seen, rec.Header().Get("X-Request-Id"))
+	}
+}
+
+func TestRecoveryWith_passesThroughWhenNothingPanics(t *testing.T) {
+	t.Parallel()
+	called := false
+	e := engine(
+		ginkit.RecoveryWith(httpx.Config{Logger: slog.New(slog.DiscardHandler)}, func(*gin.Context) { called = true }),
+	)
+	e.GET("/ok", func(c *gin.Context) { c.String(http.StatusOK, "fine") })
+
+	rec := do(t, e, http.MethodGet, "/ok", nil)
+
+	if rec.Code != http.StatusOK || rec.Body.String() != "fine" || called {
+		t.Errorf("status=%d body=%q responderCalled=%v", rec.Code, rec.Body.String(), called)
+	}
+}

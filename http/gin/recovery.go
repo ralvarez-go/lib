@@ -24,3 +24,24 @@ func Recovery(cfg httpx.Config) gin.HandlerFunc {
 		c.Abort()
 	}
 }
+
+// RecoveryWith is Recovery for an API whose errors are not problem details: it
+// logs the panic and stack the same way, then calls respond to write the
+// response, in place of the 500 problem. respond runs with the request context
+// RequestID set, so CorrelationID works, and it must set a 5xx status, typically
+// through Abort or Err. The panic value is never passed to it, so it cannot leak
+// into the body.
+//
+// It replaces cfg.PanicWriter. http.ErrAbortHandler is still re-panicked
+// without calling respond.
+func RecoveryWith(cfg httpx.Config, respond func(c *gin.Context)) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		perRequest := cfg
+		perRequest.PanicWriter = func(http.ResponseWriter, *http.Request) { respond(c) }
+		perRequest.Recovery(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+			c.Request = r
+			c.Next()
+		})).ServeHTTP(c.Writer, c.Request)
+		c.Abort()
+	}
+}
