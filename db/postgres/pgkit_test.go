@@ -4,6 +4,7 @@ import (
 	"errors"
 	"strconv"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -116,5 +117,46 @@ func TestMapRows(t *testing.T) {
 	}
 	if got := pgkit.MapRows([]int(nil), strconv.Itoa); got == nil || len(got) != 0 {
 		t.Fatalf("nil input: got %#v, want empty non-nil", got)
+	}
+}
+
+func TestOptTextAndTextPtr(t *testing.T) {
+	t.Parallel()
+
+	if got := pgkit.OptText(nil); got.Valid {
+		t.Fatalf("OptText(nil) = %+v, want NULL", got)
+	}
+	s := "hi"
+	got := pgkit.OptText(&s)
+	if !got.Valid || got.String != "hi" {
+		t.Fatalf("OptText(&hi) = %+v", got)
+	}
+	if p := pgkit.TextPtr(got); p == nil || *p != "hi" {
+		t.Fatalf("TextPtr round trip = %v", p)
+	}
+	if p := pgkit.TextPtr(pgtype.Text{}); p != nil {
+		t.Fatalf("TextPtr(NULL) = %v, want nil", *p)
+	}
+}
+
+func TestTimestamptzHelpers(t *testing.T) {
+	t.Parallel()
+
+	now := time.Date(2026, 9, 29, 12, 0, 0, 0, time.UTC)
+	if got := pgkit.Timestamptz(now); !got.Valid || !got.Time.Equal(now) {
+		t.Fatalf("Timestamptz = %+v", got)
+	}
+	if got := pgkit.Timestamptz(time.Time{}); !got.Valid {
+		t.Fatal("a zero time must stay a valid value; NULL is spelled OptTimestamptz(nil)")
+	}
+	if got := pgkit.OptTimestamptz(nil); got.Valid {
+		t.Fatalf("OptTimestamptz(nil) = %+v, want NULL", got)
+	}
+	got := pgkit.OptTimestamptz(&now)
+	if p := pgkit.TimePtr(got); p == nil || !p.Equal(now) {
+		t.Fatalf("TimePtr round trip = %v", p)
+	}
+	if p := pgkit.TimePtr(pgtype.Timestamptz{}); p != nil {
+		t.Fatalf("TimePtr(NULL) = %v, want nil", *p)
 	}
 }

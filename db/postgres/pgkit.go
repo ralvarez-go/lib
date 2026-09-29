@@ -7,6 +7,7 @@ package pgkit
 import (
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -16,6 +17,52 @@ import (
 // Text converts a plain Go string to a nullable pgtype.Text for INSERT/UPDATE params.
 func Text(s string) pgtype.Text {
 	return pgtype.Text{String: s, Valid: true}
+}
+
+// OptText converts an optional string to a nullable pgtype.Text: nil is NULL.
+func OptText(s *string) pgtype.Text {
+	if s == nil {
+		return pgtype.Text{}
+	}
+
+	return Text(*s)
+}
+
+// TextPtr converts a nullable pgtype.Text back to an optional string: NULL is nil.
+func TextPtr(t pgtype.Text) *string {
+	if !t.Valid {
+		return nil
+	}
+	s := t.String
+
+	return &s
+}
+
+// Timestamptz converts t to a non-NULL pgtype.Timestamptz. A zero time is kept
+// as a valid value; use OptTimestamptz to express NULL.
+func Timestamptz(t time.Time) pgtype.Timestamptz {
+	return pgtype.Timestamptz{Time: t, Valid: true}
+}
+
+// OptTimestamptz converts an optional time to a nullable pgtype.Timestamptz:
+// nil is NULL.
+func OptTimestamptz(t *time.Time) pgtype.Timestamptz {
+	if t == nil {
+		return pgtype.Timestamptz{}
+	}
+
+	return Timestamptz(*t)
+}
+
+// TimePtr converts a nullable pgtype.Timestamptz back to an optional time:
+// NULL is nil.
+func TimePtr(t pgtype.Timestamptz) *time.Time {
+	if !t.Valid {
+		return nil
+	}
+	v := t.Time
+
+	return &v
 }
 
 // UUID parses s (a UUID string, or "" for no value) into a nullable pgtype.UUID

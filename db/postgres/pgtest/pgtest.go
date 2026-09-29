@@ -6,6 +6,8 @@ package pgtest
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -19,6 +21,9 @@ const (
 	defaultCredential     = "test"
 	defaultStartupTimeout = 30 * time.Second
 )
+
+// ErrImageRequired is returned by Start when Config.Image is empty.
+var ErrImageRequired = errors.New("pgtest: Config.Image is required")
 
 // Config configures a test Postgres container.
 type Config struct {
@@ -54,23 +59,17 @@ func (c Config) withDefaults() Config {
 	return c
 }
 
-// StartContainer starts a Postgres container from cfg.Image, runs cfg.Migrate
-// if set, and returns the connection DSN. The container is torn down
-// automatically via tb.Cleanup. It skips the test in -short mode or if Docker
-// is unavailable, and fails it if Image is empty or Migrate returns an error.
-// Accepts testing.TB so it can also be called from benchmarks.
-func StartContainer(tb testing.TB, cfg Config) string {
-	tb.Helper()
-
+// Start starts a Postgres container from cfg.Image, runs cfg.Migrate if set,
+// and returns the connection DSN with a stop function that terminates the
+// container. Unlike StartContainer it needs no *testing.T, so a package can
+// start one container in TestMain and share it across its tests. It never
+// skips: the caller decides what an error means (for example, exit 0 when
+// Docker is missing).
+func Start(ctx context.Context, cfg Config) (dsn string, stop func(context.Context) error, err error) {
 	if cfg.Image == "" {
-		tb.Fatal("pgtest: Config.Image is required")
-	}
-	if testing.Short() {
-		tb.Skip("skipping Postgres-container integration test in -short mode")
+		return "", nil, ErrImageRequired
 	}
 	cfg = cfg.withDefaults()
-
-	ctx := context.Background()
 
 	container, err := tcpostgres.Run(ctx, cfg.Image,
 		tcpostgres.WithDatabase(cfg.Database),
@@ -82,24 +81,62 @@ func StartContainer(tb testing.TB, cfg Config) string {
 				WithStartupTimeout(cfg.StartupTimeout),
 		),
 	)
-	if container != nil {
-		tb.Cleanup(func() {
-			if err := container.Terminate(context.Background()); err != nil {
-				tb.Logf("terminate postgres container: %v", err)
-			}
-		})
+	if err != nil {
+		if container != nil {
+			_ = container.Terminate(context.WithoutCancel(ctx))
+		}
+
+		return "", nil, fmt.Errorf("pgtest: start postgres container: %w", err)
 	}
+	stop = func(c context.Context) error { return container.Terminate(c) }
+
+	dsn, err = container.ConnectionString(ctx, "sslmode=disable")
+	if err != nil {
+		_ = stop(context.WithoutCancel(ctx))
+		return "", nil, fmt.Errorf("pgtest: connection string: %w", err)
+	}
+	if cfg.Migrate != nil {
+		if err := cfg.Migrate(ctx, dsn); err != nil {
+			_ = stop(context.WithoutCancel(ctx))
+
+			return "", nil, fmt.Errorf("pgtest: migrate: %w", err)
+		}
+	}
+
+	return dsn, stop, nil
+}
+
+// StartContainer is Start for a single test: the container is torn down via
+// tb.Cleanup. It skips the test in -short mode or if the container cannot
+// start (Docker unavailable), and fails it if Image is empty or Migrate
+// returns an error. Accepts testing.TB so it can also be called from
+// benchmarks.
+func StartContainer(tb testing.TB, cfg Config) string {
+	tb.Helper()
+
+	if cfg.Image == "" {
+		tb.Fatal("pgtest: Config.Image is required")
+	}
+	if testing.Short() {
+		tb.Skip("skipping Postgres-container integration test in -short mode")
+	}
+
+	ctx := context.Background()
+	migrate := cfg.Migrate
+	cfg.Migrate = nil // run below, so a migrate failure fails and does not skip
+
+	dsn, stop, err := Start(ctx, cfg)
 	if err != nil {
 		tb.Skipf("skipping: could not start postgres container (is Docker running?): %v", err)
 	}
+	tb.Cleanup(func() {
+		if err := stop(context.Background()); err != nil {
+			tb.Logf("terminate postgres container: %v", err)
+		}
+	})
 
-	dsn, err := container.ConnectionString(ctx, "sslmode=disable")
-	if err != nil {
-		tb.Fatalf("connection string: %v", err)
-	}
-
-	if cfg.Migrate != nil {
-		if err := cfg.Migrate(ctx, dsn); err != nil {
+	if migrate != nil {
+		if err := migrate(ctx, dsn); err != nil {
 			tb.Fatalf("migrate: %v", err)
 		}
 	}
