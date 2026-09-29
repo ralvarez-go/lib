@@ -31,12 +31,14 @@ type OutputFormat string
 // Println record their data instead of writing, so the interactive session can
 // render it inside the TUI.
 type Formatter struct {
-	out        io.Writer
-	capability *termkit.Capability
-	capture    *termkit.Capture
-	format     OutputFormat
-	quiet      bool
-	wrote      bool
+	out         io.Writer
+	capability  *termkit.Capability
+	capture     *termkit.Capture
+	format      OutputFormat
+	chartWidth  int
+	chartHeight int
+	quiet       bool
+	wrote       bool
 }
 
 // The supported output formats. FormatText is the legacy spelling of
@@ -118,13 +120,32 @@ func New(out io.Writer, format OutputFormat, colorMode string, noColor, forceCol
 	}
 	parsed, _ := termkit.ParseColorMode(colorMode)
 	capa := termkit.NewCapability(termkit.ColorEnabled(parsed, noColor, forceColor))
-	return &Formatter{out: out, format: format, capability: &capa}
+	return &Formatter{
+		out:         out,
+		format:      format,
+		capability:  &capa,
+		chartWidth:  minChartWidth,
+		chartHeight: chartHeight,
+	}
 }
 
 // SetCapture makes Table and Println record into c rather than writing, and
 // nil restores normal writing.
 func (f *Formatter) SetCapture(c *termkit.Capture) {
 	f.capture = c
+}
+
+// SetTheme sets the palette the formatter paints tables, marks, and charts
+// with. It overrides the default (TokyoNight), e.g. from a consumer's config.
+func (f *Formatter) SetTheme(theme termkit.Theme) {
+	f.capability.Theme = theme
+}
+
+// SetChartSize overrides the minimum width and fixed height a chart is drawn
+// at, replacing the defaults (40 and 10 rows).
+func (f *Formatter) SetChartSize(minWidth, height int) {
+	f.chartWidth = minWidth
+	f.chartHeight = height
 }
 
 // Format returns the configured output format.

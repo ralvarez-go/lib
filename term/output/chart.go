@@ -7,27 +7,20 @@ import (
 	"github.com/ralvarezdev/termkit/chart"
 )
 
-// ChartSeries is one named series in a line chart. It is an alias for
-// chart.Series.
-type ChartSeries = chart.Series
-
-// Bar is one labeled bar in a bar chart. It is an alias for chart.Bar.
-type Bar = chart.Bar
-
 // chartPanel adapts a line chart to termkit's Panel interface so a result view
 // can show it as a page. It renders at the size the view hands it, so the chart
 // reflows with the terminal; the title lives on the panel (shown in the tab
 // line), so the chart itself is drawn without a redundant title.
 type chartPanel struct {
 	title  string
-	series []ChartSeries
+	series []chart.Series
 	capa   termkit.Capability
 }
 
 // barPanel is chartPanel's bar-chart counterpart.
 type barPanel struct {
 	title string
-	bars  []Bar
+	bars  []chart.Bar
 	capa  termkit.Capability
 }
 
@@ -38,7 +31,7 @@ type barPanel struct {
 // output and non-art terminals, so callers can request a chart unconditionally
 // without corrupting machine-readable output. The bool reports whether a chart
 // was written to the writer (false under a capture, where it becomes a page).
-func (f *Formatter) Chart(title string, series []ChartSeries) bool {
+func (f *Formatter) Chart(title string, series []chart.Series) bool {
 	if len(series) == 0 || !f.TableMode() || !f.capability.Art {
 		return false
 	}
@@ -52,7 +45,7 @@ func (f *Formatter) Chart(title string, series []ChartSeries) bool {
 
 // Bars renders a titled bar chart, with the same table/capture/no-art rules as
 // Chart.
-func (f *Formatter) Bars(title string, bars []Bar) bool {
+func (f *Formatter) Bars(title string, bars []chart.Bar) bool {
 	if len(bars) == 0 || !f.TableMode() || !f.capability.Art {
 		return false
 	}
@@ -67,7 +60,7 @@ func (f *Formatter) Bars(title string, bars []Bar) bool {
 // writePanel draws a chart panel to the formatter's writer, titled and sized
 // for the terminal, and reports whether anything was written.
 func (f *Formatter) writePanel(title string, panel termkit.Panel) bool {
-	rendered := panel.View(max(minChartWidth, f.capability.Width), chartHeight)
+	rendered := panel.View(max(f.chartWidth, f.capability.Width), f.chartHeight)
 	if rendered == "" {
 		return false
 	}

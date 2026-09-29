@@ -6,29 +6,18 @@ import (
 	"github.com/ralvarezdev/termkit"
 )
 
-// TableSort names a column to sort a rendered table by, matched
-// case-insensitively against its header. Desc reverses the order. It is an
-// alias for termkit.Sort.
-type TableSort = termkit.Sort
-
-// Capture collects tables, messages, and chart panels a command emits instead
-// of writing them. It is an alias for termkit.Capture.
-type Capture = termkit.Capture
-
-// TableData is one table captured instead of written. It is an alias for
-// termkit.Data.
-type TableData = termkit.Data
-
 // Table describes a list view: its column headers and how to project one item
-// into a row.
+// into a row. Sort names a column matched case-insensitively against Headers;
+// ID names each item for row actions and Actions lists the keybindings offered
+// for the selected row (both only consulted under a capture).
 type Table[T any] struct {
-	Row        func(T) []any
-	Sort       *TableSort
-	ID         func(T) string
 	Headers    []string
 	Actions    []termkit.RowAction
+	Sort       *termkit.Sort
 	Borderless bool
 	Headerless bool
+	Row        func(T) []any
+	ID         func(T) string
 }
 
 // Render writes items via the formatter's format (JSON/YAML encode items;
@@ -59,7 +48,7 @@ func RenderOne[T any](f *Formatter, item T, t Table[T]) error {
 
 // RenderRows renders already-built rows. v is the JSON/YAML payload used for
 // non-table formats.
-func RenderRows(f *Formatter, v any, headers []string, rows [][]any, sortBy ...TableSort) error {
+func RenderRows(f *Formatter, v any, headers []string, rows [][]any, sortBy ...termkit.Sort) error {
 	if err := f.Auto(v, func(out *Formatter) {
 		out.Table(headers, rows, sortBy...)
 	}); err != nil {

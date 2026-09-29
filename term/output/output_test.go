@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/ralvarezdev/termkit"
+	"github.com/ralvarezdev/termkit/chart"
 	"github.com/ralvarezdev/termkit/output"
 )
 
@@ -138,7 +139,7 @@ func TestChartIsNoOpForMachineFormats(t *testing.T) {
 
 	var buf bytes.Buffer
 	f := output.New(&buf, output.FormatJSON, "never", true, false)
-	if f.Chart("t", []output.ChartSeries{{Name: "x", Values: []float64{1, 2}}}) {
+	if f.Chart("t", []chart.Series{{Name: "x", Values: []float64{1, 2}}}) {
 		t.Fatal("Chart under json should be a no-op")
 	}
 	if buf.Len() != 0 {
@@ -157,7 +158,7 @@ func TestRenderSortKeepsIDsAligned(t *testing.T) {
 		Headers: []string{"NAME", "N"},
 		Row:     func(r row) []any { return []any{r.Name, r.N} },
 		ID:      func(r row) string { return r.Name },
-		Sort:    &output.TableSort{Column: "N"},
+		Sort:    &termkit.Sort{Column: "N"},
 	}
 	if err := output.Render(f, []row{{Name: "b", N: 2}, {Name: "a", N: 1}}, tbl); err != nil {
 		t.Fatalf("Render: %v", err)
