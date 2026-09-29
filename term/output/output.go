@@ -41,6 +41,18 @@ type Formatter struct {
 	wrote       bool
 }
 
+// Options tunes a Formatter beyond its format: the color mode, an explicit
+// palette, and chart sizing. Zero values pick the defaults (auto color,
+// TokyoNight, and a 40x10 chart).
+type Options struct {
+	ColorMode   string
+	Theme       termkit.Theme
+	NoColor     bool
+	ForceColor  bool
+	ChartWidth  int
+	ChartHeight int
+}
+
 // The supported output formats. FormatText is the legacy spelling of
 // FormatTable; FormatCSV and FormatChart are opt-in per command.
 const (
@@ -127,6 +139,20 @@ func New(out io.Writer, format OutputFormat, colorMode string, noColor, forceCol
 		chartWidth:  minChartWidth,
 		chartHeight: chartHeight,
 	}
+}
+
+// NewWithOptions is New with explicit options: a palette and chart sizing on
+// top of the color settings. A zero Theme keeps the default, and zero chart
+// dimensions keep the defaults.
+func NewWithOptions(out io.Writer, format OutputFormat, opts Options) *Formatter {
+	f := New(out, format, opts.ColorMode, opts.NoColor, opts.ForceColor)
+	if opts.Theme != (termkit.Theme{}) {
+		f.SetTheme(opts.Theme)
+	}
+	if opts.ChartWidth > 0 || opts.ChartHeight > 0 {
+		f.SetChartSize(opts.ChartWidth, opts.ChartHeight)
+	}
+	return f
 }
 
 // SetCapture makes Table and Println record into c rather than writing, and
