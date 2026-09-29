@@ -172,3 +172,28 @@ func TestRenderSortKeepsIDsAligned(t *testing.T) {
 		t.Fatalf("IDs = %v, want [a b] aligned with the sort", got)
 	}
 }
+
+func TestRenderRowsWithRecordsIDsAndActions(t *testing.T) {
+	t.Parallel()
+
+	f := output.New(io.Discard, output.FormatTable, "never", true, false)
+	capture := &termkit.Capture{}
+	f.SetCapture(capture)
+
+	rows := [][]any{{"a", 1}, {"b", 2}}
+	actions := []termkit.RowAction{{Key: "x", Label: "do"}}
+	if err := output.RenderRowsWith(f, nil, []string{"NAME", "N"}, rows, []string{"a", "b"}, actions); err != nil {
+		t.Fatalf("RenderRowsWith: %v", err)
+	}
+
+	tables := capture.Tables()
+	if len(tables) != 1 {
+		t.Fatalf("captured tables = %d, want 1", len(tables))
+	}
+	if got := tables[0].IDs; len(got) != 2 || got[0] != "a" || got[1] != "b" {
+		t.Fatalf("IDs = %v, want [a b]", got)
+	}
+	if got := tables[0].Actions; len(got) != 1 || got[0].Key != "x" {
+		t.Fatalf("Actions = %+v, want one x", got)
+	}
+}

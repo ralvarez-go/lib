@@ -49,8 +49,19 @@ func RenderOne[T any](f *Formatter, item T, t Table[T]) error {
 // RenderRows renders already-built rows. v is the JSON/YAML payload used for
 // non-table formats.
 func RenderRows(f *Formatter, v any, headers []string, rows [][]any, sortBy ...termkit.Sort) error {
+	return RenderRowsWith(f, v, headers, rows, nil, nil, sortBy...)
+}
+
+// RenderRowsWith is RenderRows for a row set that offers row actions: ids names
+// each row and actions lists the keybindings shown for the selected row (both
+// only consulted under a capture, and ids must be parallel to rows or nil). v
+// is the JSON/YAML payload used for non-table formats.
+func RenderRowsWith(
+	f *Formatter, v any, headers []string, rows [][]any,
+	ids []string, actions []termkit.RowAction, sortBy ...termkit.Sort,
+) error {
 	if err := f.Auto(v, func(out *Formatter) {
-		out.Table(headers, rows, sortBy...)
+		out.table(headers, rows, ids, actions, sortBy...)
 	}); err != nil {
 		return fmt.Errorf("render output: %w", err)
 	}
