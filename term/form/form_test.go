@@ -272,3 +272,18 @@ func TestModelHonorsRebindingCancel(t *testing.T) {
 		t.Fatal("x should cancel")
 	}
 }
+
+func TestViewHintsCollapseWhenNarrow(t *testing.T) {
+	t.Parallel()
+
+	m := New("demo", "", FieldsFromCommand(command(t)))
+	m.Update(tea.WindowSizeMsg{Width: 40, Height: 24})
+
+	view := m.View()
+	if strings.Contains(view, "toggle/cycle") {
+		t.Fatalf("narrow form should collapse the footer hint:\n%s", view)
+	}
+	if !strings.Contains(view, "tab · space · enter · esc") {
+		t.Fatalf("narrow form footer missing the compact hint:\n%s", view)
+	}
+}

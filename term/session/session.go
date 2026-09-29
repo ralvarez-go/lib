@@ -450,6 +450,8 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = typed.Width, typed.Height
 		m.list.SetSize(typed.Width, max(minListHeight, typed.Height-chromeRows))
+		// A narrow terminal drops the list's own (verbose) help.
+		m.list.SetShowHelp(!termkit.IsNarrow(typed.Width))
 		m.forward(msg)
 
 		return m, nil
@@ -760,9 +762,13 @@ func (m *Model) View() string {
 	case screenForm:
 		return m.form.View()
 	case screenConfirm:
+		yes, no := termkit.Label(m.keys.Yes), termkit.Label(m.keys.No)
+		hint := yes + " confirm · " + no + " cancel"
+		if termkit.IsNarrow(m.width) {
+			hint = yes + " · " + no
+		}
 		return "\n  " + termkit.WarningStyle.Render(fmt.Sprintf(m.prompt, m.crumb)) +
-			"\n\n  " + termkit.MutedStyle.Render(
-			termkit.Label(m.keys.Yes)+" confirm · "+termkit.Label(m.keys.No)+" cancel")
+			"\n\n  " + termkit.MutedStyle.Render(hint)
 	case screenRunning:
 		return "\n  " + m.spin.View() + "  " + termkit.MutedStyle.Render(m.crumb)
 	case screenResult:

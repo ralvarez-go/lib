@@ -317,3 +317,22 @@ func TestResultViewHeaderStaysVisibleWhileScrolling(t *testing.T) {
 		t.Fatalf("scrolling should have moved the first row off-screen:\n%s", v.View())
 	}
 }
+
+func TestResultViewHelpCollapsesWhenNarrow(t *testing.T) {
+	t.Parallel()
+
+	data := []Data{{Headers: []string{"N"}, Rows: [][]any{{"x"}}}}
+	wide := NewResultView(Result{Breadcrumb: "b", Tables: data}, 80, 20)
+	if !strings.Contains(wide.View(), "back to the menu") {
+		t.Fatalf("wide help should keep the long hint:\n%s", wide.View())
+	}
+
+	narrow := NewResultView(Result{Breadcrumb: "b", Tables: data}, 40, 20)
+	view := narrow.View()
+	if strings.Contains(view, "back to the menu") || strings.Contains(view, "scroll") {
+		t.Fatalf("narrow help should drop the long hints:\n%s", view)
+	}
+	if !strings.Contains(view, "↑/↓") || !strings.Contains(view, "esc") {
+		t.Fatalf("narrow help should keep the key tokens:\n%s", view)
+	}
+}

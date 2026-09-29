@@ -692,11 +692,19 @@ func (m *Model) View() string {
 
 	b.WriteByte('\n')
 	if m.confirm {
+		hint := "enter: run · esc: back"
+		if termkit.IsNarrow(m.width) {
+			hint = "enter · esc"
+		}
 		b.WriteString(termkit.MutedStyle.Render("will run: " + strings.Join(m.Argv(nil), " ")))
 		b.WriteByte('\n')
-		b.WriteString(termkit.MutedStyle.Render("enter: run · esc: back"))
+		b.WriteString(termkit.MutedStyle.Render(hint))
 	} else {
-		b.WriteString(termkit.MutedStyle.Render("tab next · space toggle/cycle · enter confirm · esc back"))
+		hint := "tab next · space toggle/cycle · enter confirm · esc back"
+		if termkit.IsNarrow(m.width) {
+			hint = "tab · space · enter · esc"
+		}
+		b.WriteString(termkit.MutedStyle.Render(hint))
 	}
 
 	return b.String()
@@ -768,7 +776,7 @@ func (m *Model) valueView(field *Field) string {
 
 // hint is the dim usage text shown after a field's value.
 func (m *Model) hint(field *Field) string {
-	if field.Help == "" || field.Help == field.Label {
+	if field.Help == "" || field.Help == field.Label || termkit.IsNarrow(m.width) {
 		return ""
 	}
 

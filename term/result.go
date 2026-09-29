@@ -468,17 +468,32 @@ func (v *ResultView) tabLine() string {
 // more than one page, the active table's RowActions, and the escape hint.
 func (v *ResultView) help() string {
 	page := v.activePage()
+	narrow := IsNarrow(v.width)
 	parts := []string{"↑/↓ scroll"}
+	if narrow {
+		parts[0] = "↑/↓"
+	}
+
+	// add appends key + description, or the bare key on a narrow terminal.
+	add := func(key, desc string) {
+		if narrow {
+			parts = append(parts, key)
+			return
+		}
+		parts = append(parts, key+" "+desc)
+	}
+
 	if len(v.pages) > 1 {
-		parts = append(parts, Label(v.keys.NextPage)+" next page")
+		add(Label(v.keys.NextPage), "next page")
 	}
 	if v.hasPages() && page.isTable() {
-		parts = append(parts, Label(v.keys.Sort)+" "+page.sortLabel())
+		add(Label(v.keys.Sort), page.sortLabel())
 		for _, a := range page.actions {
-			parts = append(parts, a.Key+" "+a.Label)
+			add(a.Key, a.Label)
 		}
 	}
-	parts = append(parts, Label(v.keys.Close)+" back to the menu")
+	add(Label(v.keys.Close), "back to the menu")
+
 	return "(" + strings.Join(parts, " · ") + ")"
 }
 

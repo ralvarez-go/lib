@@ -6,6 +6,11 @@ import (
 	"github.com/charmbracelet/lipgloss"
 )
 
+// NarrowWidth is the terminal width (in columns) below which termkit's screens
+// show compact hints, so a footer or help line does not wrap on a small
+// terminal.
+const NarrowWidth = 60
+
 // PadRight pads s to visual width n, correctly handling ANSI escape codes: an
 // already-styled string keeps its escapes and only the visible width is
 // measured.
@@ -31,4 +36,10 @@ func MaxWidth(items []string) int {
 // Width returns the visual width of s, ANSI-aware.
 func Width(s string) int {
 	return lipgloss.Width(s)
+}
+
+// IsNarrow reports whether width is below NarrowWidth, so a screen can collapse
+// its longer hints.
+func IsNarrow(width int) bool {
+	return width < NarrowWidth
 }

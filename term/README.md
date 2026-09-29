@@ -20,7 +20,7 @@ Single package `termkit`.
 |---|---|
 | `Palette`, `TokyoNight`, `Catppuccin`, `SetPalette` | named adaptive palettes (light/dark) |
 | `ColorAccent`…`ColorMuted`, `TitleStyle`…`MutedStyle`, `SuccessMark`…`ArrowMark` | the active palette's colors, styles, and status marks |
-| `IsTTY`, `ColorEnabled(mode, noColor, forceColor)` | terminal/color capability |
+| `IsTTY`, `ColorEnabled(mode, noColor, forceColor)`, `IsNarrow`/`NarrowWidth` | terminal/color capability and the narrow-layout threshold |
 | `Table[T]`, `Sort`, `Rows`, `WriteTable`, `SortRows` | generic table descriptor + renderer |
 | `Data`, `Capture`, `Panel` | capturing tables/panels/messages for a TUI consumer |
 | `chart.Chart`, `chart.Series`, `chart.Bar`, `chart.Bars`, `chart.Sparkline`, `chart.Plain` | chart descriptors + renderers (`chart` subpackage) |

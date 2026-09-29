@@ -524,3 +524,40 @@ func TestPickerKeysFollowTheKeyMap(t *testing.T) {
 		t.Fatalf("help view should show the rebound filter key:\n%s", view)
 	}
 }
+
+func TestNarrowHidesTheListHelp(t *testing.T) {
+	t.Parallel()
+
+	m := testSession(t, leaf("report"))
+	if !m.list.ShowHelp() {
+		t.Fatal("the list help should start enabled")
+	}
+
+	m.Update(tea.WindowSizeMsg{Width: 40, Height: 20})
+	if m.list.ShowHelp() {
+		t.Fatal("a narrow terminal should hide the list help")
+	}
+
+	m.Update(tea.WindowSizeMsg{Width: 100, Height: 20})
+	if !m.list.ShowHelp() {
+		t.Fatal("a wide terminal should show the list help again")
+	}
+}
+
+func TestNarrowConfirmCollapsesThePrompt(t *testing.T) {
+	t.Parallel()
+
+	cmd := leaf("wipe")
+	termkit.MarkDestructive(cmd)
+	m := testSession(t, cmd)
+	m.start(cmd)
+
+	m.Update(tea.WindowSizeMsg{Width: 40, Height: 20})
+	view := m.View()
+	if strings.Contains(view, "confirm") || strings.Contains(view, "cancel") {
+		t.Fatalf("narrow confirm should collapse the words:\n%s", view)
+	}
+	if !strings.Contains(view, "y · n") {
+		t.Fatalf("narrow confirm should show the bare keys:\n%s", view)
+	}
+}
