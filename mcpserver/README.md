@@ -6,7 +6,7 @@ Extracted from finance-platform's MCP server.
 
 | | |
 |---|---|
-| `RecoverMiddleware(next)` | `mcp.Middleware` body that turns a handler panic into an error response instead of crashing the process. |
+| `RecoverMiddleware(next)` | `mcp.Middleware` (wraps an `mcp.MethodHandler`) that turns a handler panic into an error response instead of crashing the process. |
 | `TokenCheck` | `func(ctx, token) (userID, error)`: validates a token against your backend (e.g. `GET /auth/me`). |
 | `BackendVerifier(check, extraKey)` | `auth.TokenVerifier` that delegates to a `TokenCheck`, wraps failures with `auth.ErrInvalidToken`, and stores the verified token in `TokenInfo.Extra[extraKey]`. |
 | `CallerToken(ctx, extraKey, fallback)` | The verified caller's token from ctx if present, else `fallback` (e.g. a locally configured token). |
