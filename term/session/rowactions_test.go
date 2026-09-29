@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"github.com/spf13/cobra"
+
+	"github.com/ralvarezdev/termkit"
 )
 
 // TestRowActionsResolveAndInherit pins a flag-valued action: the row's ID is
@@ -31,7 +33,7 @@ func TestRowActionsResolveAndInherit(t *testing.T) {
 	if !ok || gotTarget != target {
 		t.Fatalf("Resolve = %v, ok=%v; want the registered target", gotTarget, ok)
 	}
-	if want := []string{"--project=42", "--local"}; !reflect.DeepEqual(args, want) {
+	if want := []string{"--local", "--project=42"}; !reflect.DeepEqual(args, want) {
 		t.Fatalf("args = %v, want %v", args, want)
 	}
 
@@ -43,6 +45,29 @@ func TestRowActionsResolveAndInherit(t *testing.T) {
 		Key:        "i",
 	})
 	if want := []string{"--project=42"}; !reflect.DeepEqual(args, want) {
+		t.Fatalf("args = %v, want %v", args, want)
+	}
+}
+
+// TestRowActionsScoped pins the scope resolver: the fired table supplies extra
+// flag values, and the row ID stays positional.
+func TestRowActionsScoped(t *testing.T) {
+	t.Parallel()
+
+	source := &cobra.Command{Use: "status"}
+	target := &cobra.Command{Use: "uninstall"}
+	target.Flags().Int("workspace", 0, "")
+
+	r := NewRowActions()
+	r.MarkScoped(source, "u", "uninstall", target, func(termkit.Data) map[string]string {
+		return map[string]string{"workspace": "7"}
+	})
+
+	_, args, ok := r.Resolve(RowActionEvent{Source: source, ID: "pkg", Key: "u"})
+	if !ok {
+		t.Fatal("Resolve of a scoped action should succeed")
+	}
+	if want := []string{"--workspace=7", "pkg"}; !reflect.DeepEqual(args, want) {
 		t.Fatalf("args = %v, want %v", args, want)
 	}
 }
