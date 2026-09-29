@@ -12,21 +12,21 @@ import (
 // confirmYes is the affirmative answer Confirm accepts (alongside "y").
 const confirmYes = "yes"
 
-// stdioIsTerminal reports whether both stdin and stdout are terminals. It is a
-// variable so tests can stand in for a terminal.
-var stdioIsTerminal = func() bool {
+// StdioIsTerminal reports whether both stdin and stdout are terminals, so a
+// prompt can be shown and answered without hanging a pipe.
+func StdioIsTerminal() bool {
 	return IsTTY() && isCharDevice(os.Stdin)
 }
 
 // Confirm asks a yes/no question before a destructive action and reports
 // whether to proceed. It proceeds without asking when yes is set, when running
 // inside an interactive session (whose own confirmation already happened), or
-// when stdin and stdout are not both terminals (scripts, pipes, CI) — so a
-// scripted run never hangs on a prompt it cannot answer. On a terminal it
-// writes prompt to stderr and reads the answer from stdin, treating anything
-// but y/yes as no.
-func Confirm(cmd *cobra.Command, yes bool, prompt string) bool {
-	if yes || InCapture(cmd.Context()) || !stdioIsTerminal() {
+// when interactive is false — so a scripted run never hangs on a prompt it
+// cannot answer. Callers pass termkit.StdioIsTerminal() (or a test double) for
+// interactive. On a terminal it writes prompt to stderr and reads the answer
+// from stdin, treating anything but y/yes as no.
+func Confirm(cmd *cobra.Command, yes, interactive bool, prompt string) bool {
+	if yes || InCapture(cmd.Context()) || !interactive {
 		return true
 	}
 	if _, err := fmt.Fprintf(cmd.ErrOrStderr(), "%s [y/N] ", prompt); err != nil {
