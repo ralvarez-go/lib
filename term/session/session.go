@@ -260,11 +260,19 @@ func New(cfg Config) *Model {
 	// reaches them like the rest of the keymap.
 	l.KeyMap.CursorUp = asListBinding(keys.ListUp)
 	l.KeyMap.CursorDown = asListBinding(keys.ListDown)
+	l.KeyMap.NextPage = asListBinding(keys.ListPageDown)
+	l.KeyMap.PrevPage = asListBinding(keys.ListPageUp)
 	l.KeyMap.Filter = asListBinding(keys.Filter)
 	l.KeyMap.GoToStart = asListBinding(keys.ListTop)
 	l.KeyMap.GoToEnd = asListBinding(keys.ListBottom)
 	l.SetFilteringEnabled(true)
 	l.SetShowHelp(true)
+	// The paginator bakes the dots in at construction, so recolor them here;
+	// the arabic fallback (used when the dots would overflow) is styled at
+	// render time.
+	l.Paginator.ActiveDot = l.Styles.ActivePaginationDot.Foreground(termkit.ColorAccent).String()
+	l.Paginator.InactiveDot = l.Styles.InactivePaginationDot.Foreground(termkit.ColorMuted).String()
+	l.Styles.ArabicPagination = l.Styles.ArabicPagination.Foreground(termkit.ColorMuted)
 
 	prompt := cfg.ConfirmPrompt
 	if prompt == "" {
@@ -934,6 +942,10 @@ func (m *Model) helpBindings() []key.Binding {
 	return []key.Binding{
 		m.keys.ListUp,
 		m.keys.ListDown,
+		m.keys.ListPageUp,
+		m.keys.ListPageDown,
+		m.keys.ListTop,
+		m.keys.ListBottom,
 		m.keys.Filter,
 		m.keys.Open,
 		m.keys.Rerun,

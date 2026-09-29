@@ -3,6 +3,7 @@ package session
 import (
 	"context"
 	"errors"
+	"fmt"
 	"regexp"
 	"strings"
 	"testing"
@@ -368,6 +369,9 @@ func TestHelpMarkdownTablesTheKeys(t *testing.T) {
 	if !strings.Contains(md, "| `space` | toggle / cycle a field |") {
 		t.Fatalf("help Markdown should spell out the space key:\n%s", md)
 	}
+	if !strings.Contains(md, "| `ctrl+d` | half a page down |") {
+		t.Fatalf("help Markdown should list the paging binding:\n%s", md)
+	}
 }
 
 // TestBindContext pins that bindContext makes the runner use the bound context,
@@ -687,5 +691,71 @@ func TestSessionRendersGroupHeaders(t *testing.T) {
 	}
 	if strings.Contains(view, "Alpha · ") {
 		t.Fatalf("the group title should not be in the description:\n%s", view)
+	}
+}
+
+// TestPickerPaginatesLongLists pins that a list longer than the window pages,
+// and that the termkit paging keys drive the paginator.
+func TestPickerPaginatesLongLists(t *testing.T) {
+	t.Parallel()
+
+	root := &cobra.Command{Use: "app"}
+	for i := range 40 {
+		root.AddCommand(leaf(fmt.Sprintf("cmd%02d", i)))
+	}
+	m := New(Config{
+		Root:     root,
+		Title:    "app",
+		Runnable: func(*cobra.Command) bool { return true },
+		Run: func(context.Context, *cobra.Command, []string) (*termkit.Capture, error) {
+			return &termkit.Capture{}, nil
+		},
+	})
+	m.Update(tea.WindowSizeMsg{Width: 80, Height: 12})
+
+	if m.list.Paginator.TotalPages < 2 {
+		t.Fatalf("40 items should paginate a short window, total pages = %d", m.list.Paginator.TotalPages)
+	}
+
+	first := m.list.Paginator.Page
+	m.Update(tea.KeyMsg{Type: tea.KeyCtrlD})
+	if got := m.list.Paginator.Page; got <= first {
+		t.Fatalf("ctrl+d should page down: %d -> %d", first, got)
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyCtrlU})
+	if got := m.list.Paginator.Page; got != first {
+		t.Fatalf("ctrl+u should page back to %d, got %d", first, got)
+	}
+}
+
+// TestPagingKeysAreRebindable pins that list_page_up/list_page_down reach the
+// picker's paginator, like the other picker keys.
+func TestPagingKeysAreRebindable(t *testing.T) {
+	t.Parallel()
+
+	keys := termkit.DefaultKeyMap()
+	if err := keys.Rebind("list_page_down", "ctrl+n"); err != nil {
+		t.Fatalf("rebind list_page_down: %v", err)
+	}
+	if err := keys.Rebind("list_page_up", "ctrl+p"); err != nil {
+		t.Fatalf("rebind list_page_up: %v", err)
+	}
+
+	root := &cobra.Command{Use: "app"}
+	root.AddCommand(leaf("report"))
+	m := New(Config{
+		Root:     root,
+		Keys:     &keys,
+		Runnable: func(*cobra.Command) bool { return true },
+		Run: func(context.Context, *cobra.Command, []string) (*termkit.Capture, error) {
+			return &termkit.Capture{}, nil
+		},
+	})
+
+	if got := m.list.KeyMap.NextPage.Keys(); len(got) != 1 || got[0] != "ctrl+n" {
+		t.Fatalf("next page keys = %v, want [ctrl+n]", got)
+	}
+	if got := m.list.KeyMap.PrevPage.Keys(); len(got) != 1 || got[0] != "ctrl+p" {
+		t.Fatalf("prev page keys = %v, want [ctrl+p]", got)
 	}
 }
