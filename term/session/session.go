@@ -208,43 +208,44 @@ type (
 
 	// Model is the whole interactive session.
 	Model struct {
-		colors      termkit.Theme
-		list        list.Model
-		keys        termkit.KeyMap
-		formOpts    huhform.Options
-		fieldOpts   form.Options
-		prompt      string
-		history     History
-		rowAction   RowAction
-		run         RunFunc
-		root        *cobra.Command
-		target      *cobra.Command
-		capture     *termkit.Capture
-		rowArgv     []string
-		lastArgv    []string
-		form        *huhform.Form
-		result      *termkit.ResultView
-		title       string
-		crumb       string
-		helpText    string
-		toast       toast
-		prefill     Prefill
-		theme       ThemeStore
-		themes      []string
-		themeName   string
-		themeCursor int
-		progress    runProgress
-		bar         progress.Model
-		spin        spinner.Model
-		width       int
-		height      int
-		toastSeq    int
-		screen      screen
-		returnTo    screen
-		accessible  bool
-		mouse       bool
-		running     bool
-		help        bool
+		colors       termkit.Theme
+		list         list.Model
+		keys         termkit.KeyMap
+		formOpts     huhform.Options
+		fieldOpts    form.Options
+		prompt       string
+		history      History
+		rowAction    RowAction
+		run          RunFunc
+		root         *cobra.Command
+		target       *cobra.Command
+		capture      *termkit.Capture
+		rowArgv      []string
+		lastArgv     []string
+		resultSource *cobra.Command
+		form         *huhform.Form
+		result       *termkit.ResultView
+		title        string
+		crumb        string
+		helpText     string
+		toast        toast
+		prefill      Prefill
+		theme        ThemeStore
+		themes       []string
+		themeName    string
+		themeCursor  int
+		progress     runProgress
+		bar          progress.Model
+		spin         spinner.Model
+		width        int
+		height       int
+		toastSeq     int
+		screen       screen
+		returnTo     screen
+		accessible   bool
+		mouse        bool
+		running      bool
+		help         bool
 	}
 )
 
@@ -862,8 +863,12 @@ func (m *Model) handleRowAction(msg termkit.RowActionMsg) (tea.Model, tea.Cmd) {
 	if msg.Table < 0 || msg.Table >= len(tables) {
 		return m, nil
 	}
+	source := m.resultSource
+	if source == nil {
+		source = m.target
+	}
 	ev := RowActionEvent{
-		Source:     m.target,
+		Source:     source,
 		SourceArgv: m.lastArgv,
 		Table:      tables[msg.Table],
 		ID:         msg.ID,
@@ -939,6 +944,11 @@ func (m *Model) updateConfirm(press tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 		return m, cmd
 	case termkit.Matches(m.keys.No, pressed):
+		// Canceling a destructive row action returns to the result it fired
+		// from, whose source command must not be left pointing at the target.
+		if m.returnTo == screenResult && m.resultSource != nil {
+			m.target = m.resultSource
+		}
 		m.screen = m.returnTo
 		m.returnTo = screenPicker
 	}
@@ -983,6 +993,7 @@ func (m *Model) finish(msg runMsg) (tea.Model, tea.Cmd) {
 	m.running = false
 	m.progress.reset()
 	m.capture = msg.capture
+	m.resultSource = m.target
 	if msg.err != nil {
 		if fieldErrs := termkit.FieldErrors(msg.err); len(fieldErrs) > 0 && m.form != nil {
 			return m.reopenForm(fieldErrs)

@@ -1211,3 +1211,73 @@ func TestPickerFilterNarrowsTheList(t *testing.T) {
 		t.Fatalf("visible items = %d, want 1: the picker dropped the list's async filter matches", got)
 	}
 }
+
+// TestCancelingADestructiveRowActionKeepsTheSource pins that canceling a
+// destructive row action returns to the result it fired from with its source
+// command intact, so a second action still resolves against that view.
+func TestCancelingADestructiveRowActionKeepsTheSource(t *testing.T) {
+	t.Parallel()
+
+	root := &cobra.Command{Use: "app"}
+	source := &cobra.Command{Use: "report", RunE: func(*cobra.Command, []string) error { return nil }}
+	target := &cobra.Command{Use: "destroy", RunE: func(*cobra.Command, []string) error { return nil }}
+	root.AddCommand(source, target)
+	termkit.MarkDestructive(target)
+
+	table := termkit.Data{
+		Title:   "rows",
+		Headers: []string{"id"},
+		Rows:    [][]any{{"7"}},
+		IDs:     []string{"7"},
+		Actions: []termkit.RowAction{{Key: "x", Label: "destroy"}},
+	}
+	m := New(Config{
+		Root:     root,
+		Title:    "app",
+		Runnable: func(*cobra.Command) bool { return true },
+		RowAction: func(ev RowActionEvent) (*cobra.Command, []string, bool) {
+			if ev.Source != source {
+				return nil, nil, false
+			}
+
+			return target, []string{ev.ID}, true
+		},
+		Run: func(_ context.Context, tgt *cobra.Command, _ []string) (*termkit.Capture, error) {
+			if tgt == source {
+				capture := &termkit.Capture{}
+				capture.AddTable(table)
+
+				return capture, nil
+			}
+
+			return &termkit.Capture{}, nil
+		},
+	})
+	m.width, m.height = 80, 24
+
+	_, cmd := m.start(source)
+	pump(t, m, cmd)
+
+	// Fire the destructive action: it asks first.
+	_, cmd = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("x")})
+	pump(t, m, cmd)
+	if m.screen != screenConfirm {
+		t.Fatalf("screen after a destructive row action = %v, want confirm", m.screen)
+	}
+
+	// Cancel: back to the result with the source command restored.
+	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("n")})
+	if m.screen != screenResult {
+		t.Fatalf("screen after cancel = %v, want result", m.screen)
+	}
+	if m.target != source {
+		t.Fatal("canceling a row action must leave the result's source command intact")
+	}
+
+	// A second action still resolves, rather than silently doing nothing.
+	_, cmd = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("x")})
+	pump(t, m, cmd)
+	if m.screen != screenConfirm {
+		t.Fatalf("second action = %v, want confirm; the source was lost", m.screen)
+	}
+}
