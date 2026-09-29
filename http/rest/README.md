@@ -1,0 +1,60 @@
+# restkit
+
+The framework-free half of the house REST conventions. It imports only the standard library, so any
+HTTP framework adapter (see `ginkit`) and any client can share one wire contract.
+
+| Package | What it gives you |
+|---|---|
+| `restkit` | `Response[T]` envelope, `Meta` (offset and cursor variants), `NewCursorMeta`, `NewOffsetMeta`, `EncodeCursor` / `DecodeCursor` |
+| `restkit/problem` | RFC 9457 problem details (`application/problem+json`, obsoletes RFC 7807): `Problem`, `FromStatus`, `WithErrors`, extension members |
+| `restkit/client` | HTTP client core: bearer auth, `Do[T]`, `Pages[T]` (cursor iterator), one `*APIError` for both envelope and problem-details errors |
+
+## Wire format
+
+```json
+{"data": {...}, "meta": {"nextCursor": "...", "hasMore": true}, "status": 200}
+{"data": null, "errors": {"email": "required"}, "message": "validation failed", "status": 400}
+```
+
+`Meta` field names are **camelCase** on purpose, unlike the snake_case bodies: existing clients depend
+on it. `response_test.go` pins the exact bytes.
+
+## Usage
+
+```go
+// Server side (framework adapter writes these):
+resp := restkit.Response[[]Loan]{Status: 200, Data: loans, Meta: restkit.NewCursorMeta(next)}
+
+// Client side: endpoint methods stay hand-written on top of Do / Pages.
+c, _ := client.New(client.Config{
+    BaseURL:  "https://api.example.com",
+    BasePath: "/api",
+    Token:    func(ctx context.Context) string { return tokenFor(ctx) },
+})
+
+loan, _, err := client.Do[Loan](ctx, c, http.MethodGet, "/loans/"+id, nil, nil)
+
+for page, err := range client.Pages[Loan](ctx, c, "/loans", url.Values{"limit": {"50"}}) {
+    if err != nil { return err }
+    // page is []Loan; iteration follows meta.nextCursor until it is empty
+}
+```
+
+Every non-2xx response becomes an `*client.APIError` (`Status`, `Message`, `Fields`, and `Problem` when
+the server answered with problem details), so callers handle one error type.
+
+## Problem details
+
+```go
+p := problem.FromStatus(http.StatusBadRequest, "validation failed").
+    WithErrors(map[string]string{"email": "required"})
+// {"type":"about:blank","title":"Bad Request","detail":"validation failed","status":400,"errors":{...}}
+```
+
+Extension members are flattened into the object on the wire, and unknown members are kept when decoding
+(RFC 9457 requires consumers to ignore extensions they do not recognise). The shape of `errors` is
+application-defined; this package uses a field map.
+
+## Stability
+
+Pre-1.0: the API may change until a second project has adopted it.
