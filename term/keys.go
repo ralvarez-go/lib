@@ -46,6 +46,8 @@ type KeyMap struct {
 	// NextPage and PrevPage switch result pages.
 	NextPage key.Binding
 	PrevPage key.Binding
+	// Sort cycles the active result table's sort column and direction.
+	Sort key.Binding
 	// NextField and PrevField move between form fields.
 	NextField key.Binding
 	PrevField key.Binding
@@ -84,6 +86,7 @@ func DefaultKeyMap() KeyMap {
 		Close:        bind("back to the menu", "esc", "q"),
 		NextPage:     bind("next page", "tab"),
 		PrevPage:     bind("previous page", "shift+tab"),
+		Sort:         bind("sort the table", "s"),
 		NextField:    bind("next field", "tab", "down"),
 		PrevField:    bind("previous field", "shift+tab", "up"),
 		Submit:       bind("next / submit", "enter"),
@@ -115,6 +118,7 @@ func (k *KeyMap) Bindings() map[string]*key.Binding {
 		"close":          &k.Close,
 		"next_page":      &k.NextPage,
 		"prev_page":      &k.PrevPage,
+		"sort":           &k.Sort,
 		"next_field":     &k.NextField,
 		"prev_field":     &k.PrevField,
 		"submit":         &k.Submit,

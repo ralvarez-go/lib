@@ -51,7 +51,8 @@ the same ordering for non-text consumers (e.g. a TUI table widget).
 `Capture` records tables, panels, and messages instead of writing them, so a
 caller can render command results natively. `ResultView` pages through them:
 `Tab` switches between tables and `Panel`s (e.g. a chart) when a run captures
-more than one.
+more than one, and `s` sorts a table by cycling its columns (ascending, then
+descending).
 
 ## Charts
 

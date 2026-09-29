@@ -1,6 +1,7 @@
 package termkit
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -142,7 +143,7 @@ func TestResultViewSwitchesTables(t *testing.T) {
 	if !strings.Contains(view, "go-grpc") || strings.Contains(view, "fastapi") {
 		t.Fatalf("view should show only the active table's rows:\n%s", view)
 	}
-	if !strings.Contains(view, resultHelpTabs) {
+	if !strings.Contains(view, "tab next page") {
 		t.Fatalf("view should mention tab-switching in the help line:\n%s", view)
 	}
 
@@ -206,5 +207,113 @@ func TestResultViewRowAction(t *testing.T) {
 	}
 	if v.Closed() {
 		t.Fatal("a row action should not close the result view")
+	}
+}
+
+// TestResultViewSortsColumns pins the `s` cycle: none -> column 0 ascending ->
+// column 0 descending -> column 1 ascending -> column 1 descending -> none.
+func TestResultViewSortsColumns(t *testing.T) {
+	t.Parallel()
+
+	v := NewResultView(Result{
+		Breadcrumb: "devtrack \u203a week",
+		Tables: []Data{{
+			Headers: []string{"NAME", "ID"},
+			Rows:    [][]any{{"beta", 2}, {"alpha", 1}},
+		}},
+	}, 80, 20)
+	press := func() { v.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("s")}) }
+	order := func(first, second string) bool {
+		// Compare on plain text: ANSI escapes contain digits that would
+		// otherwise match a numeric cell's value.
+		view := stripANSI(v.View())
+		return strings.Index(view, first) < strings.Index(view, second)
+	}
+
+	if !order("beta", "alpha") {
+		t.Fatalf("initial order should be unsorted:\n%s", v.View())
+	}
+	if !strings.Contains(v.View(), "s sort") {
+		t.Fatalf("help should offer the sort key:\n%s", v.View())
+	}
+
+	press()
+	if !order("alpha", "beta") || !strings.Contains(v.View(), "sort NAME \u2191") {
+		t.Fatalf("first sort should be NAME ascending:\n%s", v.View())
+	}
+
+	press()
+	if !order("beta", "alpha") || !strings.Contains(v.View(), "sort NAME \u2193") {
+		t.Fatalf("second sort should be NAME descending:\n%s", v.View())
+	}
+
+	press()
+	if !order("1", "2") || !strings.Contains(v.View(), "sort ID \u2191") {
+		t.Fatalf("third sort should be ID ascending:\n%s", v.View())
+	}
+
+	press()
+	if !order("2", "1") || !strings.Contains(v.View(), "sort ID \u2193") {
+		t.Fatalf("fourth sort should be ID descending:\n%s", v.View())
+	}
+
+	press()
+	if !order("beta", "alpha") || !strings.Contains(v.View(), "s sort \u00b7") {
+		t.Fatalf("fifth press should clear the sort:\n%s", v.View())
+	}
+}
+
+// TestResultViewSortKeepsRowActionsAligned pins that sorting reorders Data.IDs
+// alongside the rows, so a RowAction still reports the row under the cursor.
+func TestResultViewSortKeepsRowActionsAligned(t *testing.T) {
+	t.Parallel()
+
+	v := NewResultView(Result{
+		Breadcrumb: "rsk \u203a catalog",
+		Tables: []Data{{
+			Headers: []string{"Name"},
+			Rows:    [][]any{{"beta"}, {"alpha"}},
+			IDs:     []string{"id-beta", "id-alpha"},
+			Actions: []RowAction{{Key: "i", Label: "install"}},
+		}},
+	}, 80, 20)
+
+	v.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("s")}) // Name ascending
+
+	_, cmd := v.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("i")})
+	if cmd == nil {
+		t.Fatal("pressing the action key should return a command")
+	}
+	msg, ok := cmd().(RowActionMsg)
+	if !ok {
+		t.Fatalf("command should produce a RowActionMsg, got %T", cmd())
+	}
+	if msg.ID != "id-alpha" || msg.Row != 0 {
+		t.Fatalf("RowActionMsg = %+v, want the alpha row at the cursor", msg)
+	}
+}
+
+// TestResultViewHeaderStaysVisibleWhileScrolling pins that the header is
+// rendered above the scroll viewport, so it survives scrolling.
+func TestResultViewHeaderStaysVisibleWhileScrolling(t *testing.T) {
+	t.Parallel()
+
+	rows := make([][]any, 40)
+	for i := range rows {
+		rows[i] = []any{fmt.Sprintf("row%02d", i)}
+	}
+	v := NewResultView(Result{
+		Breadcrumb: "devtrack \u203a week",
+		Tables:     []Data{{Headers: []string{"ITEM"}, Rows: rows}},
+	}, 80, 8)
+
+	for range 30 {
+		v.Update(tea.KeyMsg{Type: tea.KeyDown})
+	}
+	if !strings.Contains(v.View(), "ITEM") {
+		t.Fatalf("header should stay visible after scrolling:\n%s", v.View())
+	}
+	if strings.Contains(v.View(), "row00") {
+		t.Fatalf("scrolling should have moved the first row off-screen:\n%s", v.View())
 	}
 }

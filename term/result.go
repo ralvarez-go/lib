@@ -3,6 +3,7 @@ package termkit
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/charmbracelet/bubbles/table"
@@ -28,11 +29,15 @@ type (
 	// nil) or a panel (panel non-nil), plus the title and row-action metadata
 	// that apply to it.
 	resultPage struct {
-		panel   Panel
-		title   string
-		actions []RowAction
-		ids     []string
-		table   table.Model
+		panel    Panel
+		title    string
+		headers  []string
+		rows     [][]any
+		actions  []RowAction
+		ids      []string
+		table    table.Model
+		sortCol  int
+		sortDesc bool
 	}
 
 	// ResultView is a scrollable bubbletea model for one captured Result: the
@@ -58,8 +63,6 @@ const (
 	// the breadcrumb line and the help line, with message lines (and, with
 	// more than one page, the tab line) counted separately.
 	resultChromeRows = 2
-	resultHelp       = "(↑/↓ scroll · esc back to the menu)"
-	resultHelpTabs   = "(↑/↓ scroll · tab next page · esc back to the menu)"
 	resultEmpty      = "(no output)"
 	// tableCellPadding is the horizontal padding bubbles/table adds around
 	// each cell, kept here so column widths total the viewport width.
@@ -111,7 +114,9 @@ func NewResultView(result Result, width, height int) *ResultView {
 				continue
 			}
 			v.pages[i] = resultPage{
-				title: data.Title,
+				title:   data.Title,
+				headers: data.Headers,
+				rows:    data.Rows,
 				table: table.New(
 					table.WithColumns(buildColumns(data, width)),
 					table.WithRows(buildRows(data.Rows)),
@@ -120,6 +125,7 @@ func NewResultView(result Result, width, height int) *ResultView {
 				),
 				actions: data.Actions,
 				ids:     data.IDs,
+				sortCol: -1,
 			}
 		}
 		return v
@@ -281,6 +287,11 @@ func (v *ResultView) handleKey(key string) (cmd tea.Cmd, handled bool) {
 			v.active = (v.active - 1 + len(v.pages)) % len(v.pages)
 		}
 		return nil, true
+	case Matches(v.keys.Sort, key):
+		if page := v.activePage(); page.isTable() {
+			v.cycleSort()
+			return nil, true
+		}
 	}
 
 	if v.hasPages() {
@@ -293,6 +304,107 @@ func (v *ResultView) handleKey(key string) (cmd tea.Cmd, handled bool) {
 
 // SetKeys replaces the view's key bindings (the default is DefaultKeyMap).
 func (v *ResultView) SetKeys(keys KeyMap) { v.keys = keys }
+
+// cycleSort advances the active table's sort: none -> column 0 ascending ->
+// column 0 descending -> column 1 ascending -> ... -> none, rebuilding the
+// table each time. Panels and raw results are left alone.
+func (v *ResultView) cycleSort() {
+	page := &v.pages[v.active]
+	switch {
+	case page.sortCol < 0:
+		page.sortCol, page.sortDesc = 0, false
+	case !page.sortDesc:
+		page.sortDesc = true
+	default:
+		page.sortCol++
+		page.sortDesc = false
+		if page.sortCol >= len(page.headers) {
+			page.sortCol = -1
+		}
+	}
+	v.applySort(page)
+}
+
+// applySort rebuilds page's table from its stored rows under the current sort,
+// keeping row IDs aligned, and re-titles the sorted column with an arrow.
+func (v *ResultView) applySort(page *resultPage) {
+	rows, ids := page.rows, page.ids
+	if page.sortCol >= 0 && page.sortCol < len(page.headers) {
+		order := sortOrder(page.headers, rows, page.sortCol, page.sortDesc)
+		rows = permuteRows(rows, order)
+		if len(ids) == len(order) {
+			ids = permuteStrings(ids, order)
+		}
+	}
+	page.table.SetRows(buildRows(rows))
+	page.table.SetColumns(buildColumns(page.titledData(), v.width))
+	page.ids = ids
+}
+
+// titledData is the page's headers with a sort arrow on the sorted column, so
+// recomputing column widths accounts for it.
+func (p resultPage) titledData() Data {
+	headers := p.headers
+	if p.sortCol >= 0 && p.sortCol < len(headers) {
+		headers = slices.Clone(headers)
+		headers[p.sortCol] += " " + p.sortArrow()
+	}
+	return Data{Headers: headers, Rows: p.rows}
+}
+
+// sortArrow is the direction indicator for the page's current sort.
+func (p resultPage) sortArrow() string {
+	if p.sortDesc {
+		return "↓"
+	}
+	return "↑"
+}
+
+// sortLabel describes the page's current sort for the help line.
+func (p resultPage) sortLabel() string {
+	if p.sortCol < 0 || p.sortCol >= len(p.headers) {
+		return "sort"
+	}
+	return "sort " + p.headers[p.sortCol] + " " + p.sortArrow()
+}
+
+// sortOrder returns the row indices ordered under (column col, direction desc),
+// stably, so equal cells keep their original order.
+func sortOrder(headers []string, rows [][]any, col int, desc bool) []int {
+	order := make([]int, len(rows))
+	for i := range order {
+		order[i] = i
+	}
+	if col < 0 || col >= len(headers) {
+		return order
+	}
+	slices.SortStableFunc(order, func(a, b int) int {
+		c := compareCells(cellKey(rows[a], col), cellKey(rows[b], col))
+		if desc {
+			return -c
+		}
+		return c
+	})
+	return order
+}
+
+// permuteRows reorders rows by order.
+func permuteRows(rows [][]any, order []int) [][]any {
+	out := make([][]any, len(order))
+	for i, src := range order {
+		out[i] = rows[src]
+	}
+	return out
+}
+
+// permuteStrings reorders values by order.
+func permuteStrings(values []string, order []int) []string {
+	out := make([]string, len(order))
+	for i, src := range order {
+		out[i] = values[src]
+	}
+	return out
+}
 
 // View implements tea.Model.
 func (v *ResultView) View() string {
@@ -361,6 +473,7 @@ func (v *ResultView) help() string {
 		parts = append(parts, Label(v.keys.NextPage)+" next page")
 	}
 	if v.hasPages() && page.isTable() {
+		parts = append(parts, Label(v.keys.Sort)+" "+page.sortLabel())
 		for _, a := range page.actions {
 			parts = append(parts, a.Key+" "+a.Label)
 		}

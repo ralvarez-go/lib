@@ -47,8 +47,8 @@ type (
 	// Data's table (e.g. Key "i", Label "install"), shown in the result view's
 	// help line. Pressing Key reports a RowActionMsg instead of ResultView
 	// handling it itself, so the caller decides what the action does. Key must
-	// not collide with a reserved ResultView key ("esc", "q", "tab",
-	// "shift+tab") or the scrolling keys the active table/viewport consumes.
+	// not collide with the result view's own keys (Close, NextPage, PrevPage,
+	// Sort) or the scrolling keys the active table/viewport consumes.
 	RowAction struct {
 		Key   string
 		Label string
