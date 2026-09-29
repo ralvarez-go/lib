@@ -40,15 +40,26 @@ type (
 	// devtrack's output.WithCapture).
 	RunFunc func(ctx context.Context, target *cobra.Command, argv []string) (*termkit.Capture, error)
 
-	// RowAction resolves a row action fired in the result view into the command
-	// to run and the extra arguments to run it with. source is the command
-	// whose result is showing; table is the captured page the action fired on
-	// (its Title often carries the scope a resolver needs); id is the selected
-	// row's Data.IDs entry (empty when the table set none); key is the pressed
-	// termkit.RowAction.Key. The returned args are appended to target's command
-	// path, exactly as if typed after it on the shell. Returning ok=false
-	// ignores the key, and a nil RowAction leaves row actions inert.
-	RowAction func(source *cobra.Command, table termkit.Data, id, key string) (target *cobra.Command, args []string, ok bool)
+	// RowActionEvent is what a fired row action carries into a RowAction
+	// resolver: the source command whose result is showing, the full argv that
+	// run used (program name first, so a resolver can carry a scope flag such
+	// as --global over), the captured page the action fired on (its Title
+	// often carries the scope), the selected row's Data.IDs entry (empty when
+	// the table set none), and the pressed termkit.RowAction.Key.
+	RowActionEvent struct {
+		Source     *cobra.Command
+		Table      termkit.Data
+		ID         string
+		Key        string
+		SourceArgv []string
+	}
+
+	// RowAction resolves a fired row action into the command to run and the
+	// extra arguments to run it with. The returned args are appended to
+	// target's command path, exactly as if typed after it on the shell.
+	// Returning ok=false ignores the key, and a nil RowAction leaves row
+	// actions inert.
+	RowAction func(ev RowActionEvent) (target *cobra.Command, args []string, ok bool)
 
 	// Config configures a session.
 	Config struct {
@@ -210,6 +221,7 @@ type (
 		target      *cobra.Command
 		capture     *termkit.Capture
 		rowArgv     []string
+		lastArgv    []string
 		form        *huhform.Form
 		result      *termkit.ResultView
 		title       string
@@ -850,7 +862,14 @@ func (m *Model) handleRowAction(msg termkit.RowActionMsg) (tea.Model, tea.Cmd) {
 	if msg.Table < 0 || msg.Table >= len(tables) {
 		return m, nil
 	}
-	target, args, ok := m.rowAction(m.target, tables[msg.Table], msg.ID, msg.Key)
+	ev := RowActionEvent{
+		Source:     m.target,
+		SourceArgv: m.lastArgv,
+		Table:      tables[msg.Table],
+		ID:         msg.ID,
+		Key:        msg.Key,
+	}
+	target, args, ok := m.rowAction(ev)
 	if !ok || target == nil {
 		return m, nil
 	}
@@ -937,6 +956,7 @@ func (m *Model) execute() tea.Cmd {
 		m.form.ClearErrors()
 	}
 	m.crumb = strings.Join(m.displayArgv(), " ")
+	m.lastArgv = argv
 	m.progress.reset()
 	m.running = true
 	m.screen = screenRunning

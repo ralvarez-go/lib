@@ -1078,56 +1078,63 @@ func TestRowActionRunsTargetThroughTheSession(t *testing.T) {
 	target := &cobra.Command{Use: "get", RunE: func(*cobra.Command, []string) error { return nil }}
 	root.AddCommand(source, target)
 
+	table := termkit.Data{
+		Title:   "rows",
+		Headers: []string{"id"},
+		Rows:    [][]any{{"7"}},
+		IDs:     []string{"7"},
+		Actions: []termkit.RowAction{{Key: "v", Label: "view"}},
+	}
+
 	var (
 		ran     atomic.Int32
-		gotTgt  *cobra.Command
 		gotArgv []string
+		srcArgv []string
 	)
 	m := New(Config{
 		Root:     root,
 		Title:    "app",
 		Runnable: func(*cobra.Command) bool { return true },
-		RowAction: func(src *cobra.Command, table termkit.Data, id, key string) (*cobra.Command, []string, bool) {
-			if src != source || table.Title != "rows" || id != "7" || key != "v" {
+		RowAction: func(ev RowActionEvent) (*cobra.Command, []string, bool) {
+			srcArgv = ev.SourceArgv
+			if ev.Source != source || ev.Table.Title != "rows" || ev.ID != "7" || ev.Key != "v" {
 				return nil, nil, false
 			}
 
-			return target, []string{"--id", id}, true
+			return target, []string{"--id", ev.ID}, true
 		},
 		Run: func(_ context.Context, tgt *cobra.Command, argv []string) (*termkit.Capture, error) {
+			if tgt == source {
+				capture := &termkit.Capture{}
+				capture.AddTable(table)
+
+				return capture, nil
+			}
 			ran.Add(1)
-			gotTgt, gotArgv = tgt, argv
+			gotArgv = argv
 
 			return &termkit.Capture{}, nil
 		},
 	})
 	m.width, m.height = 80, 24
 
-	capture := &termkit.Capture{}
-	capture.AddTable(termkit.Data{
-		Title:   "rows",
-		Headers: []string{"id"},
-		Rows:    [][]any{{"7"}},
-		IDs:     []string{"7"},
-		Actions: []termkit.RowAction{{Key: "v", Label: "view"}},
-	})
-	m.target = source
-	m.crumb = "app report"
-	m.finish(runMsg{capture: capture})
+	// Run the source: its captured table carries the row actions.
+	_, cmd := m.start(source)
+	pump(t, m, cmd)
 	if m.screen != screenResult {
-		t.Fatalf("screen after finish = %v, want result", m.screen)
+		t.Fatalf("screen after the source run = %v, want result", m.screen)
 	}
 
 	// Press the action key: the result view answers with a command emitting the
 	// RowActionMsg; feeding that message back must start the target's run.
-	_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("v")})
+	_, cmd = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("v")})
 	pump(t, m, cmd)
 
 	if got := ran.Load(); got != 1 {
 		t.Fatalf("Run called %d times, want 1: the session dropped the row action", got)
 	}
-	if gotTgt != target {
-		t.Fatalf("Run target = %v, want the resolver's target", gotTgt)
+	if want := []string{"app", "report"}; !reflect.DeepEqual(srcArgv, want) {
+		t.Fatalf("SourceArgv = %v, want %v", srcArgv, want)
 	}
 	if want := []string{"app", "get", "--id", "7"}; !reflect.DeepEqual(gotArgv, want) {
 		t.Fatalf("Run argv = %v, want %v", gotArgv, want)
