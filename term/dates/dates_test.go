@@ -134,3 +134,44 @@ func TestParseUnitAndFormat(t *testing.T) {
 		t.Fatalf("Today = %v, want local midnight", got)
 	}
 }
+
+func TestWindowHelpers(t *testing.T) {
+	t.Parallel()
+
+	wed := time.Date(2026, 1, 7, 15, 30, 0, 0, time.Local) // a Wednesday
+	if got, want := MondayOf(wed), time.Date(2026, 1, 5, 15, 30, 0, 0, time.Local); !got.Equal(want) {
+		t.Errorf("MondayOf = %v, want %v", got, want)
+	}
+	if got := MondayOf(CurrentMonday()); got.Weekday() != time.Monday {
+		t.Errorf("CurrentMonday is not a Monday: %v", got)
+	}
+
+	days := DatesInRange(
+		time.Date(2026, 1, 5, 0, 0, 0, 0, time.Local),
+		time.Date(2026, 1, 7, 0, 0, 0, 0, time.Local),
+	)
+	if len(days) != 3 || days[0] != "2026-01-05" || days[2] != "2026-01-07" {
+		t.Errorf("DatesInRange = %v", days)
+	}
+
+	if start, end := WeekRange("", ""); start == "" || end == "" {
+		t.Errorf("WeekRange blanks = %q..%q", start, end)
+	}
+	if start, end := WeekRange("2026-01-05", "2026-01-06"); start != "2026-01-05" || end != "2026-01-06" {
+		t.Errorf("WeekRange explicit = %q..%q", start, end)
+	}
+
+	if _, err := WeekStart("nonsense"); err == nil {
+		t.Error("WeekStart should reject nonsense")
+	}
+	if got, err := WeekStart(""); err != nil || got.Weekday() != time.Monday {
+		t.Errorf("WeekStart blank = %v, %v", got, err)
+	}
+
+	if err := ValidateSelectors(true, true, false); err == nil {
+		t.Error("ValidateSelectors(all, date) should fail")
+	}
+	if err := ValidateSelectors(false, false, false); err != nil {
+		t.Errorf("ValidateSelectors(none) = %v", err)
+	}
+}

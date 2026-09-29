@@ -16,6 +16,9 @@ import (
 const (
 	// Layout is the canonical wire/display format.
 	Layout = "2006-01-02"
+
+	// DaysPerWeek is the number of days in an ISO week.
+	DaysPerWeek = 7
 )
 
 // Unit is a calendar unit a relative expression offsets or bounds by, as
@@ -263,3 +266,79 @@ func Format(t time.Time) string { return t.Format(Layout) }
 
 // Today returns the current date at local midnight.
 func Today() time.Time { return midnight(time.Now()) }
+
+// MondayOf returns the Monday of t's ISO week, preserving t's clock and
+// location. Sunday is treated as ISO weekday 7, so it rolls back to the Monday
+// that started that same week.
+func MondayOf(t time.Time) time.Time {
+	weekday := int(t.Weekday()) // 0=Sun, 1=Mon, ..., 6=Sat
+	if weekday == 0 {
+		weekday = DaysPerWeek // Sunday → ISO weekday 7
+	}
+
+	return t.AddDate(0, 0, -(weekday - 1))
+}
+
+// CurrentMonday returns the Monday of the current ISO week.
+func CurrentMonday() time.Time {
+	return MondayOf(time.Now())
+}
+
+// DatesInRange returns all YYYY-MM-DD strings from start to end, inclusive.
+func DatesInRange(start, end time.Time) []string {
+	var out []string
+	for d := start; !d.After(end); d = d.AddDate(0, 0, 1) {
+		out = append(out, d.Format(Layout))
+	}
+
+	return out
+}
+
+// WeekRange fills any blank bound of a start/end pair with the current Mon–Sun
+// week, leaving explicit values untouched.
+func WeekRange(from, to string) (start, end string) {
+	start, end = from, to
+	if start != "" && end != "" {
+		return start, end
+	}
+	monday := CurrentMonday()
+	sunday := monday.AddDate(0, 0, DaysPerWeek-1)
+	if start == "" {
+		start = monday.Format(Layout)
+	}
+	if end == "" {
+		end = sunday.Format(Layout)
+	}
+
+	return start, end
+}
+
+// WeekStart parses a week selector as YYYY-MM-DD, defaulting to the current
+// week's Monday when blank.
+func WeekStart(s string) (time.Time, error) {
+	if s == "" {
+		return CurrentMonday(), nil
+	}
+	t, err := time.ParseInLocation(Layout, s, time.Local)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("invalid week %q: use YYYY-MM-DD", s)
+	}
+
+	return t, nil
+}
+
+// ValidateSelectors enforces that at most one of all/date/range was given.
+// dateSet/rangeSet report whether the caller actually set those flags (needed
+// when a flag has a non-empty default).
+func ValidateSelectors(all, dateSet, rangeSet bool) error {
+	switch {
+	case all && dateSet:
+		return errors.New("--all and --date are mutually exclusive")
+	case all && rangeSet:
+		return errors.New("--all and --from/--to are mutually exclusive")
+	case dateSet && rangeSet:
+		return errors.New("--date and --from/--to are mutually exclusive")
+	}
+
+	return nil
+}
