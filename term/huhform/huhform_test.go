@@ -1,11 +1,13 @@
 package huhform
 
 import (
+	"errors"
 	"strings"
 	"testing"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/huh"
 	"github.com/spf13/cobra"
 
 	"github.com/ralvarezdev/termkit"
@@ -170,5 +172,50 @@ func TestKeyMapFollowsTermkitKeys(t *testing.T) {
 	}
 	if got := m.Input.Prev.Keys(); len(got) != 1 || got[0] != "ctrl+p" {
 		t.Fatalf("prev keys = %v", got)
+	}
+}
+
+func TestServerErrorRendersAndResetKeepsValues(t *testing.T) {
+	t.Parallel()
+
+	cmd := &cobra.Command{Use: "x"}
+	cmd.Flags().StringVar(new(string), "profile", "", "profile id")
+	f := New(form.FieldsFromCommand(cmd), time.Now())
+	f.SetValue("profile", "abc")
+
+	f.SetError("profile", errors.New(`no such profile "abc"`))
+	f.Form.State = huh.StateCompleted
+	f.Reset()
+
+	if f.Completed() {
+		t.Fatal("Reset should return the form to editing")
+	}
+	if got := strings.Join(f.Argv(nil), " "); got != "--profile=abc" {
+		t.Fatalf("argv after reset = %q, want the value kept", got)
+	}
+
+	f.Form.Init()
+	f.Form.Update(tea.WindowSizeMsg{Width: 80, Height: 30})
+	view := f.View()
+	if !strings.Contains(view, "no such profile") || !strings.Contains(view, "--profile") {
+		t.Fatalf("view missing the field error:\n%s", view)
+	}
+
+	f.ClearErrors()
+	if strings.Contains(f.View(), "no such profile") {
+		t.Fatal("ClearErrors should drop the error from the view")
+	}
+}
+
+func TestSetErrorIgnoresNil(t *testing.T) {
+	t.Parallel()
+
+	cmd := &cobra.Command{Use: "x"}
+	cmd.Flags().StringVar(new(string), "profile", "", "profile id")
+	f := New(form.FieldsFromCommand(cmd), time.Now())
+
+	f.SetError("profile", nil)
+	if strings.Contains(f.View(), "profile") {
+		t.Fatal("a nil error should not be recorded")
 	}
 }

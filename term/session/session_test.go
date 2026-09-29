@@ -171,6 +171,30 @@ func TestFinishErrorReturnsToPicker(t *testing.T) {
 	}
 }
 
+func TestFieldErrorReopensTheFormWithValues(t *testing.T) {
+	t.Parallel()
+
+	cmd := leaf("report")
+	cmd.Flags().String("profile", "", "profile id")
+	m := testSession(t, cmd)
+	m.start(cmd)
+	m.form.SetValue("profile", "abc")
+	m.crumb = "app report --profile=abc"
+
+	fieldErr := &termkit.FieldError{Field: "profile", Err: errors.New(`no such profile "abc"`)}
+	m.finish(runMsg{err: fieldErr})
+
+	if m.screen != screenForm {
+		t.Fatalf("screen = %v, want form", m.screen)
+	}
+	if got := strings.Join(m.form.Argv(nil), " "); got != "--profile=abc" {
+		t.Fatalf("argv = %q, want the value kept", got)
+	}
+	if view := m.View(); !strings.Contains(view, "no such profile") {
+		t.Fatalf("view missing the field error:\n%s", view)
+	}
+}
+
 func TestStartWithFlagsShowsForm(t *testing.T) {
 	t.Parallel()
 

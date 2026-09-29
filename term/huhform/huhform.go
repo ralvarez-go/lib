@@ -10,6 +10,7 @@ package huhform
 import (
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/charmbracelet/huh"
@@ -27,6 +28,7 @@ type Form struct {
 	Form   *huh.Form
 	texts  map[string]*string
 	bools  map[string]*bool
+	errs   map[string]error
 	fields []*form.Field
 }
 
@@ -82,25 +84,71 @@ func New(fields []*form.Field, now time.Time) *Form { return NewWith(fields, now
 
 // NewWith is New with explicit options.
 func NewWith(fields []*form.Field, now time.Time, opts Options) *Form {
-	opts = opts.withDefaults()
 	f := &Form{
-		opts:   opts,
+		opts:   opts.withDefaults(),
 		fields: fields,
 		texts:  make(map[string]*string, len(fields)),
 		bools:  make(map[string]*bool, len(fields)),
+		errs:   make(map[string]error),
 		now:    now,
 	}
+	f.rebuild()
+	return f
+}
 
-	huhFields := make([]huh.Field, 0, len(fields))
-	for _, field := range fields {
+// rebuild constructs the huh form over the field values entered so far, so a
+// Reset keeps what the user typed. The widgets are rebuilt rather than reused
+// because a huh form that has completed cannot be returned to editing.
+func (f *Form) rebuild() {
+	huhFields := make([]huh.Field, 0, len(f.fields))
+	for _, field := range f.fields {
 		huhFields = append(huhFields, f.build(field))
 	}
-	f.Form = huh.NewForm(huh.NewGroup(huhFields...)).WithTheme(opts.Theme)
-	if opts.Keys != nil {
-		f.Form = f.Form.WithKeyMap(KeyMap(*opts.Keys))
+	f.Form = huh.NewForm(huh.NewGroup(huhFields...)).WithTheme(f.opts.Theme)
+	if f.opts.Keys != nil {
+		f.Form = f.Form.WithKeyMap(KeyMap(*f.opts.Keys))
+	}
+}
+
+// SetError records a server-side validation error against the field named name
+// (a form.Field.Name), so View shows it when the form is next rendered. A nil
+// err is ignored; an unknown name is kept but never rendered.
+func (f *Form) SetError(name string, err error) {
+	if err == nil {
+		return
+	}
+	if f.errs == nil {
+		f.errs = make(map[string]error)
+	}
+	f.errs[name] = err
+}
+
+// ClearErrors drops every recorded server error. The session calls it before a
+// fresh run so a previous failure's errors don't linger.
+func (f *Form) ClearErrors() { clear(f.errs) }
+
+// Reset rebuilds the form from the values entered so far, so it can be shown
+// and edited again after a completed run. Recorded server errors are kept.
+func (f *Form) Reset() { f.rebuild() }
+
+// View renders the huh form followed by any recorded server errors, labeled
+// with their field so the cause of a failed run is on the screen that produced
+// it.
+func (f *Form) View() string {
+	view := f.Form.View()
+	if len(f.errs) == 0 {
+		return view
 	}
 
-	return f
+	var b strings.Builder
+	b.WriteString(view)
+	for _, field := range f.fields {
+		if err, ok := f.errs[field.Name]; ok {
+			b.WriteString("\n" + termkit.ErrorStyle.Render("✗ "+field.Label+": "+err.Error()))
+		}
+	}
+
+	return b.String()
 }
 
 // build turns one termkit field into the huh widget for its kind.
@@ -109,7 +157,7 @@ func NewWith(fields []*form.Field, now time.Time, opts Options) *Form {
 func (f *Form) build(field *form.Field) huh.Field {
 	switch field.Kind {
 	case form.KindBool:
-		value := field.DefaultBool()
+		value := f.boolSeed(field)
 		f.bools[field.Name] = &value
 
 		return huh.NewConfirm().
@@ -117,7 +165,7 @@ func (f *Form) build(field *form.Field) huh.Field {
 			Description(field.Help).
 			Value(&value)
 	case form.KindEnum:
-		value := field.DefaultValue()
+		value := f.textSeed(field)
 		f.texts[field.Name] = &value
 		options := make([]huh.Option[string], 0, len(field.Options)+1)
 		if value == "" && !field.Required {
@@ -136,7 +184,7 @@ func (f *Form) build(field *form.Field) huh.Field {
 			Filtering(len(options) > f.opts.FilterThreshold).
 			Value(&value)
 	case form.KindSecret:
-		value := field.DefaultValue()
+		value := f.textSeed(field)
 		f.texts[field.Name] = &value
 
 		return huh.NewInput().
@@ -146,7 +194,7 @@ func (f *Form) build(field *form.Field) huh.Field {
 			Value(&value).
 			Validate(f.validator(field))
 	default:
-		value := field.DefaultValue()
+		value := f.textSeed(field)
 		f.texts[field.Name] = &value
 
 		return huh.NewInput().
@@ -155,6 +203,26 @@ func (f *Form) build(field *form.Field) huh.Field {
 			Value(&value).
 			Validate(f.validator(field))
 	}
+}
+
+// boolSeed is a bool field's current value, or its default the first time the
+// form is built.
+func (f *Form) boolSeed(field *form.Field) bool {
+	if value, ok := f.bools[field.Name]; ok {
+		return *value
+	}
+
+	return field.DefaultBool()
+}
+
+// textSeed is a text-like field's current value, or its default the first time
+// the form is built.
+func (f *Form) textSeed(field *form.Field) string {
+	if value, ok := f.texts[field.Name]; ok {
+		return *value
+	}
+
+	return field.DefaultValue()
 }
 
 // title is a field's label, marked when required (huh has no required flag).

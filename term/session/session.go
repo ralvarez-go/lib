@@ -632,6 +632,11 @@ func (m *Model) updateConfirm(press tea.KeyMsg) (tea.Model, tea.Cmd) {
 func (m *Model) execute() tea.Cmd {
 	target := m.target
 	argv := m.argv()
+	if m.form != nil {
+		// A previous run's field errors are stale now; a fresh failure
+		// re-records them.
+		m.form.ClearErrors()
+	}
 	m.crumb = strings.Join(m.displayArgv(), " ")
 	m.running = true
 	m.screen = screenRunning
@@ -654,6 +659,9 @@ func (m *Model) execute() tea.Cmd {
 func (m *Model) finish(msg runMsg) (tea.Model, tea.Cmd) {
 	m.running = false
 	if msg.err != nil {
+		if fieldErrs := termkit.FieldErrors(msg.err); len(fieldErrs) > 0 && m.form != nil {
+			return m.reopenForm(fieldErrs)
+		}
 		m.err = msg.err.Error()
 		m.status = "✗ " + m.crumb
 		m.screen = screenPicker
@@ -674,6 +682,23 @@ func (m *Model) finish(msg runMsg) (tea.Model, tea.Cmd) {
 	m.screen = screenResult
 
 	return m, nil
+}
+
+// reopenForm shows the form again with the entered values kept, marking the
+// fields the failed run blamed. huh cannot leave its completed state, so the
+// form is rebuilt from those values; View renders the field errors.
+//
+//nolint:ireturn // required by the tea.Model interface this method implements
+func (m *Model) reopenForm(fieldErrs []termkit.FieldError) (tea.Model, tea.Cmd) {
+	for _, fieldErr := range fieldErrs {
+		m.form.SetError(fieldErr.Field, fieldErr.Err)
+	}
+	m.form.Reset()
+	m.err = ""
+	m.status = ""
+	m.screen = screenForm
+
+	return m, m.form.Form.Init()
 }
 
 // lastRun is the most recently run command still in the picker. Only the path
@@ -716,7 +741,7 @@ func (m *Model) View() string {
 
 	switch m.screen {
 	case screenForm:
-		return m.form.Form.View()
+		return m.form.View()
 	case screenConfirm:
 		return "\n  " + termkit.WarningStyle.Render(fmt.Sprintf(m.prompt, m.crumb)) +
 			"\n\n  " + termkit.MutedStyle.Render(
