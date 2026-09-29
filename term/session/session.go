@@ -218,6 +218,8 @@ func New(cfg Config) *Model {
 	l.KeyMap.CursorUp = asListBinding(keys.ListUp)
 	l.KeyMap.CursorDown = asListBinding(keys.ListDown)
 	l.KeyMap.Filter = asListBinding(keys.Filter)
+	l.KeyMap.GoToStart = asListBinding(keys.ListTop)
+	l.KeyMap.GoToEnd = asListBinding(keys.ListBottom)
 	l.SetFilteringEnabled(true)
 	l.SetShowHelp(true)
 

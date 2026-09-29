@@ -491,6 +491,9 @@ func TestPickerKeysFollowTheKeyMap(t *testing.T) {
 	if err := keys.Rebind("filter", "ctrl+f"); err != nil {
 		t.Fatal(err)
 	}
+	if err := keys.Rebind("list_top", "ctrl+t"); err != nil {
+		t.Fatal(err)
+	}
 
 	root := &cobra.Command{Use: "app"}
 	root.AddCommand(leaf("a"))
@@ -511,6 +514,9 @@ func TestPickerKeysFollowTheKeyMap(t *testing.T) {
 	}
 	if got := m.list.KeyMap.CursorDown.Keys(); len(got) != 2 || got[1] != "j" {
 		t.Fatalf("cursor down keys = %v, want the default down/j", got)
+	}
+	if got := m.list.KeyMap.GoToStart.Keys(); len(got) != 1 || got[0] != "ctrl+t" {
+		t.Fatalf("go-to-start keys = %v, want [ctrl+t]", got)
 	}
 
 	m.help = true

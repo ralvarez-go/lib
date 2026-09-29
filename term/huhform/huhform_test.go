@@ -159,19 +159,38 @@ func TestKeyMapFollowsTermkitKeys(t *testing.T) {
 	t.Parallel()
 
 	keys := termkit.DefaultKeyMap()
-	if err := keys.Rebind("quit", "ctrl+q"); err != nil {
-		t.Fatal(err)
+	rebinds := map[string]string{
+		"quit":         "ctrl+q",
+		"prev_field":   "ctrl+p",
+		"list_down":    "ctrl+n",
+		"list_page_up": "ctrl+b",
+		"list_top":     "ctrl+t",
+		"filter":       "ctrl+f",
 	}
-	if err := keys.Rebind("prev_field", "ctrl+p"); err != nil {
-		t.Fatal(err)
+	for name, bound := range rebinds {
+		if err := keys.Rebind(name, bound); err != nil {
+			t.Fatal(err)
+		}
 	}
 
 	m := KeyMap(keys)
 	if got := m.Quit.Keys(); len(got) != 1 || got[0] != "ctrl+q" {
-		t.Fatalf("quit keys = %v", got)
+		t.Errorf("quit keys = %v", got)
 	}
 	if got := m.Input.Prev.Keys(); len(got) != 1 || got[0] != "ctrl+p" {
-		t.Fatalf("prev keys = %v", got)
+		t.Errorf("input prev keys = %v", got)
+	}
+	if got := m.Select.Down.Keys(); len(got) != 1 || got[0] != "ctrl+n" {
+		t.Errorf("select down keys = %v", got)
+	}
+	if got := m.Select.HalfPageUp.Keys(); len(got) != 1 || got[0] != "ctrl+b" {
+		t.Errorf("select half-page-up keys = %v", got)
+	}
+	if got := m.Select.GotoTop.Keys(); len(got) != 1 || got[0] != "ctrl+t" {
+		t.Errorf("select goto-top keys = %v", got)
+	}
+	if got := m.Select.Filter.Keys(); len(got) != 1 || got[0] != "ctrl+f" {
+		t.Errorf("select filter keys = %v", got)
 	}
 }
 

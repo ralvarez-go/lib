@@ -12,8 +12,9 @@ import (
 // result view) react to. Start from DefaultKeyMap and rebind what you need;
 // hand the map to session.Config, ResultView.SetKeys, or form.Model.SetKeys.
 //
-// The session maps the picker's list navigation and filter onto bubbles/list;
-// huh's remaining bindings (select paging and filter) stay in huhform.Options.
+// The session maps the picker's list navigation and filter onto bubbles/list,
+// and huh's select navigation, paging, and filter onto the form selects; huh's
+// remaining widgets keep their own defaults.
 type KeyMap struct {
 	// Quit exits the session from any screen.
 	Quit key.Binding
@@ -30,6 +31,12 @@ type KeyMap struct {
 	ListDown key.Binding
 	// Filter starts typing in the picker's filter.
 	Filter key.Binding
+	// ListPageUp and ListPageDown move a list half a page; ListTop and
+	// ListBottom jump to its ends.
+	ListPageUp   key.Binding
+	ListPageDown key.Binding
+	ListTop      key.Binding
+	ListBottom   key.Binding
 	// Yes confirms a destructive command.
 	Yes key.Binding
 	// No cancels a destructive command.
@@ -60,26 +67,30 @@ func DefaultKeyMap() KeyMap {
 	}
 
 	return KeyMap{
-		Quit:       bind("quit", "ctrl+c"),
-		Help:       bind("this help", "?"),
-		PickerQuit: bind("quit", "q"),
-		Open:       bind("open / run", "enter"),
-		Rerun:      bind("reopen the last command", "r"),
-		ListUp:     bind("move up", "up", "k"),
-		ListDown:   bind("move down", "down", "j"),
-		Filter:     bind("filter the list", "/"),
-		Yes:        bind("confirm", "y", "Y", "enter"),
-		No:         bind("cancel", "n", "N", "esc", "q"),
-		Close:      bind("back to the menu", "esc", "q"),
-		NextPage:   bind("next page", "tab"),
-		PrevPage:   bind("previous page", "shift+tab"),
-		NextField:  bind("next field", "tab", "down"),
-		PrevField:  bind("previous field", "shift+tab", "up"),
-		Submit:     bind("next / submit", "enter"),
-		Cancel:     bind("cancel the form", "ctrl+c", "esc"),
-		Toggle:     bind("toggle / cycle a field", " "),
-		PrevOption: bind("previous option", "left"),
-		NextOption: bind("next option", "right"),
+		Quit:         bind("quit", "ctrl+c"),
+		Help:         bind("this help", "?"),
+		PickerQuit:   bind("quit", "q"),
+		Open:         bind("open / run", "enter"),
+		Rerun:        bind("reopen the last command", "r"),
+		ListUp:       bind("move up", "up", "k"),
+		ListDown:     bind("move down", "down", "j"),
+		Filter:       bind("filter the list", "/"),
+		ListPageUp:   bind("half a page up", "ctrl+u"),
+		ListPageDown: bind("half a page down", "ctrl+d"),
+		ListTop:      bind("go to the top", "home", "g"),
+		ListBottom:   bind("go to the bottom", "end", "G"),
+		Yes:          bind("confirm", "y", "Y", "enter"),
+		No:           bind("cancel", "n", "N", "esc", "q"),
+		Close:        bind("back to the menu", "esc", "q"),
+		NextPage:     bind("next page", "tab"),
+		PrevPage:     bind("previous page", "shift+tab"),
+		NextField:    bind("next field", "tab", "down"),
+		PrevField:    bind("previous field", "shift+tab", "up"),
+		Submit:       bind("next / submit", "enter"),
+		Cancel:       bind("cancel the form", "ctrl+c", "esc"),
+		Toggle:       bind("toggle / cycle a field", " "),
+		PrevOption:   bind("previous option", "left"),
+		NextOption:   bind("next option", "right"),
 	}
 }
 
@@ -87,26 +98,30 @@ func DefaultKeyMap() KeyMap {
 // (or a config loader) can rebind by name.
 func (k *KeyMap) Bindings() map[string]*key.Binding {
 	return map[string]*key.Binding{
-		"quit":        &k.Quit,
-		"help":        &k.Help,
-		"picker_quit": &k.PickerQuit,
-		"open":        &k.Open,
-		"rerun":       &k.Rerun,
-		"list_up":     &k.ListUp,
-		"list_down":   &k.ListDown,
-		"filter":      &k.Filter,
-		"yes":         &k.Yes,
-		"no":          &k.No,
-		"close":       &k.Close,
-		"next_page":   &k.NextPage,
-		"prev_page":   &k.PrevPage,
-		"next_field":  &k.NextField,
-		"prev_field":  &k.PrevField,
-		"submit":      &k.Submit,
-		"cancel":      &k.Cancel,
-		"toggle":      &k.Toggle,
-		"prev_option": &k.PrevOption,
-		"next_option": &k.NextOption,
+		"quit":           &k.Quit,
+		"help":           &k.Help,
+		"picker_quit":    &k.PickerQuit,
+		"open":           &k.Open,
+		"rerun":          &k.Rerun,
+		"list_up":        &k.ListUp,
+		"list_down":      &k.ListDown,
+		"filter":         &k.Filter,
+		"list_page_up":   &k.ListPageUp,
+		"list_page_down": &k.ListPageDown,
+		"list_top":       &k.ListTop,
+		"list_bottom":    &k.ListBottom,
+		"yes":            &k.Yes,
+		"no":             &k.No,
+		"close":          &k.Close,
+		"next_page":      &k.NextPage,
+		"prev_page":      &k.PrevPage,
+		"next_field":     &k.NextField,
+		"prev_field":     &k.PrevField,
+		"submit":         &k.Submit,
+		"cancel":         &k.Cancel,
+		"toggle":         &k.Toggle,
+		"prev_option":    &k.PrevOption,
+		"next_option":    &k.NextOption,
 	}
 }
 

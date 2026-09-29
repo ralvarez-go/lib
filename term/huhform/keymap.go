@@ -21,6 +21,13 @@ func KeyMap(k termkit.KeyMap) *huh.KeyMap {
 	prev := withHelp(k.PrevField, m.Input.Prev)
 	m.Input.Next, m.Input.Prev = next, prev
 	m.Select.Next, m.Select.Prev = next, prev
+	m.Select.Up = withHelp(k.ListUp, m.Select.Up)
+	m.Select.Down = withHelp(k.ListDown, m.Select.Down)
+	m.Select.HalfPageUp = withHelp(k.ListPageUp, m.Select.HalfPageUp)
+	m.Select.HalfPageDown = withHelp(k.ListPageDown, m.Select.HalfPageDown)
+	m.Select.GotoTop = withHelp(k.ListTop, m.Select.GotoTop)
+	m.Select.GotoBottom = withHelp(k.ListBottom, m.Select.GotoBottom)
+	m.Select.Filter = withHelp(k.Filter, m.Select.Filter)
 	m.Confirm.Next, m.Confirm.Prev = next, prev
 	m.Confirm.Toggle = withHelp(join(k.Toggle, k.PrevOption, k.NextOption), m.Confirm.Toggle)
 
