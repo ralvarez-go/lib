@@ -92,8 +92,8 @@ func TestBuildItemsGroupsAndCollapses(t *testing.T) {
 			t.Fatalf("paths = %v, want %v", paths, wantPaths)
 		}
 	}
-	if descs[0] != "Alpha · one report" || descs[3] != "plain report" {
-		t.Fatalf("descs = %v", descs)
+	if descs[0] != "one report" || descs[3] != "plain report" {
+		t.Fatalf("descs = %v, want the group title out of the description", descs)
 	}
 }
 
@@ -604,5 +604,35 @@ func TestNarrowConfirmCollapsesThePrompt(t *testing.T) {
 	}
 	if !strings.Contains(view, "y · n") {
 		t.Fatalf("narrow confirm should show the bare keys:\n%s", view)
+	}
+}
+
+func TestSessionRendersGroupHeaders(t *testing.T) {
+	t.Parallel()
+
+	root := &cobra.Command{Use: "app"}
+	root.AddGroup(&cobra.Group{ID: "a", Title: "Alpha"}, &cobra.Group{ID: "b", Title: "Beta"})
+	first := leaf("one")
+	first.GroupID = "a"
+	second := leaf("two")
+	second.GroupID = "b"
+	root.AddCommand(first, second)
+
+	m := New(Config{
+		Root:     root,
+		Runnable: func(*cobra.Command) bool { return true },
+		Run: func(context.Context, *cobra.Command, []string) (*termkit.Capture, error) {
+			return &termkit.Capture{}, nil
+		},
+	})
+
+	view := m.View()
+	for _, want := range []string{"Alpha", "Beta"} {
+		if !strings.Contains(view, want) {
+			t.Fatalf("view missing the %q header:\n%s", want, view)
+		}
+	}
+	if strings.Contains(view, "Alpha · ") {
+		t.Fatalf("the group title should not be in the description:\n%s", view)
 	}
 }

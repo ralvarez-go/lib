@@ -11,6 +11,7 @@ package session
 import (
 	"context"
 	"fmt"
+	"io"
 	"slices"
 	"sort"
 	"strconv"
@@ -97,6 +98,13 @@ type (
 		group string
 	}
 
+	// groupDelegate renders the picker with real section headers: the first
+	// visible item of each cobra group is preceded by its group title, every
+	// other item by a blank line, so each item occupies groupItemHeight rows.
+	groupDelegate struct {
+		list.DefaultDelegate
+	}
+
 	// screen is which of the session's screens is showing.
 	screen int
 
@@ -165,6 +173,9 @@ const (
 	defaultHeight = 24
 	// chromeRows is the non-list vertical space (title + footer).
 	chromeRows = 2
+	// groupItemHeight is the rows each picker item occupies under
+	// groupDelegate: a header (or blank) line, the title, and the description.
+	groupItemHeight = 3
 )
 
 const (
@@ -226,7 +237,7 @@ func New(cfg Config) *Model {
 		items[i] = it
 	}
 
-	delegate := list.NewDefaultDelegate()
+	delegate := newGroupDelegate()
 	delegate.Styles.SelectedTitle = delegate.Styles.SelectedTitle.Foreground(termkit.ColorAccent)
 	delegate.Styles.SelectedDesc = delegate.Styles.SelectedDesc.Foreground(termkit.ColorAccent)
 
@@ -454,17 +465,49 @@ func argvPath(root, cmd *cobra.Command) []string {
 // Title implements list.Item.
 func (i item) Title() string { return i.path }
 
-// Description implements list.Item.
-func (i item) Description() string {
-	if i.group == "" {
-		return i.cmd.Short
-	}
-
-	return i.group + " · " + i.cmd.Short
-}
+// Description implements list.Item: the command's short help. The cobra group
+// is drawn as a section header by groupDelegate, not folded in here.
+func (i item) Description() string { return i.cmd.Short }
 
 // FilterValue implements list.Item.
 func (i item) FilterValue() string { return i.path }
+
+// newGroupDelegate builds a group-aware delegate on top of the default one,
+// sized so the header line fits one row per item.
+func newGroupDelegate() groupDelegate {
+	delegate := list.NewDefaultDelegate()
+	delegate.SetHeight(groupItemHeight)
+	delegate.SetSpacing(0)
+
+	return groupDelegate{DefaultDelegate: delegate}
+}
+
+// Render draws the group header (or a blank line) above the default title and
+// description rendering.
+func (d groupDelegate) Render(w io.Writer, m list.Model, index int, entry list.Item) {
+	prefix := "\n"
+	if it, ok := entry.(item); ok && it.group != "" && d.startsGroup(m, index, it.group) {
+		prefix = termkit.SectionHeaderStyle.Render(it.group) + "\n"
+	}
+	_, _ = fmt.Fprint(w, prefix)
+
+	d.DefaultDelegate.Render(w, m, index, entry)
+}
+
+// startsGroup reports whether the item at index opens a new group: it is the
+// first visible item, or the previous visible item belongs to another group.
+func (d groupDelegate) startsGroup(m list.Model, index int, group string) bool {
+	if index == 0 {
+		return true
+	}
+	visible := m.VisibleItems()
+	if index-1 >= len(visible) {
+		return true
+	}
+	previous, ok := visible[index-1].(item)
+
+	return !ok || previous.group != group
+}
 
 // Init implements tea.Model.
 func (m *Model) Init() tea.Cmd { return nil }
