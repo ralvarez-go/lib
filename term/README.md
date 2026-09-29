@@ -23,7 +23,7 @@ Single package `termkit`.
 | `IsTTY`, `ColorMode`/`ParseColorMode`/`ColorEnabled(mode, noColor, forceColor)`, `Capability.Paint`/`Accent`/`Muted`/`Bold`/`Success`/`Warning`/`Danger` | terminal/color capability and palette-aware text painting |
 | `IsNarrow`/`NarrowWidth`, `StripANSI`, `Width`, `PadRight`/`PadLeft`, `Truncate`, `Wrap`, `MaxWidth` | ANSI-aware text helpers and the narrow-layout threshold |
 | `KeyMap`, `Label`, `BindingKeys` | rebindable keys and their compact labels |
-| `Table[T]`, `Sort`, `Rows`, `WriteTable`, `SortRows`, `MatchHeader`/`ColumnIndex` | generic table descriptor + renderer |
+| `Table[T]`, `TableLayout`, `Sort`, `Rows`, `WriteTable`, `SortRows`, `MatchHeader`/`ColumnIndex` | generic table descriptor + renderer |
 | `Status`, `StatusColor`, `RegisterStatus` | the status-keyword vocabulary a rendered table colorizes |
 | `Data`, `Capture`, `Panel` | capturing tables/panels/messages for a TUI consumer |
 | `chart.Chart`, `chart.Series`, `chart.Bar`, `chart.Bars`, `chart.Sparkline`, `chart.Plain` | chart descriptors + renderers (`chart` subpackage) |

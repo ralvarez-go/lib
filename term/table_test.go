@@ -197,7 +197,7 @@ func TestWriteTableStyledBorderless(t *testing.T) {
 	t.Parallel()
 
 	var buf bytes.Buffer
-	termkit.WriteTableStyled(&buf, []string{"ID", "Name"}, [][]any{{7, "seven"}}, false, nil, true, false)
+	termkit.WriteTableStyled(&buf, []string{"ID", "Name"}, [][]any{{7, "seven"}}, false, nil, termkit.TableBorderless)
 	out := buf.String()
 	for _, want := range []string{"ID", "NAME", "seven"} {
 		if !strings.Contains(out, want) {
@@ -216,7 +216,7 @@ func TestWriteTableStyledHeaderless(t *testing.T) {
 	t.Parallel()
 
 	var buf bytes.Buffer
-	termkit.WriteTableStyled(&buf, []string{"ID", "Name"}, [][]any{{7, "seven"}}, false, nil, true, true)
+	termkit.WriteTableStyled(&buf, []string{"ID", "Name"}, [][]any{{7, "seven"}}, false, nil, termkit.TableHeaderless)
 	out := buf.String()
 	if strings.Contains(out, "ID") || strings.Contains(out, "NAME") {
 		t.Fatalf("headerless output %q should not contain header text", out)
@@ -238,5 +238,23 @@ func TestMatchHeaderAndColumnIndex(t *testing.T) {
 	}
 	if _, ok := termkit.ColumnIndex(header, "nope"); ok {
 		t.Fatal("ColumnIndex should reject an unknown header")
+	}
+}
+
+func TestTableLayoutString(t *testing.T) {
+	t.Parallel()
+
+	cases := map[termkit.TableLayout]string{
+		termkit.TableBoxed:      "boxed",
+		termkit.TableBorderless: "borderless",
+		termkit.TableHeaderless: "headerless",
+	}
+	for layout, want := range cases {
+		if got := layout.String(); got != want {
+			t.Errorf("TableLayout(%d).String() = %q, want %q", layout, got, want)
+		}
+	}
+	if got := termkit.TableLayout(99).String(); got != "boxed" {
+		t.Errorf("unknown TableLayout.String() = %q, want boxed", got)
 	}
 }

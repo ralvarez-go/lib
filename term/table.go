@@ -22,18 +22,44 @@ type (
 		Desc   bool
 	}
 
+	// TableLayout selects how WriteTableStyled frames a table.
+	TableLayout int
+
 	// Table describes a list view: its column headers and how to project one
-	// item into a row. Borderless drops the surrounding box and header
-	// separators, leaving only aligned columns. Headerless additionally drops
-	// the header row itself, for a bare aligned list with no column titles.
+	// item into a row. Layout picks the framing: a box (the default), aligned
+	// columns, or a bare list with no column titles.
 	Table[T any] struct {
-		Row        func(T) []any
-		Sort       *Sort
-		Headers    []string
-		Borderless bool
-		Headerless bool
+		Row     func(T) []any
+		Sort    *Sort
+		Headers []string
+		Layout  TableLayout
 	}
 )
+
+const (
+	// TableBoxed is the default: a box around the table with a header row.
+	TableBoxed TableLayout = iota
+
+	// TableBorderless drops the box and header separators, leaving only
+	// aligned columns with a header row.
+	TableBorderless
+
+	// TableHeaderless is TableBorderless without the header row, for a bare
+	// aligned list with no column titles.
+	TableHeaderless
+)
+
+// String returns the layout's name, for debugging.
+func (l TableLayout) String() string {
+	switch l {
+	case TableBorderless:
+		return "borderless"
+	case TableHeaderless:
+		return "headerless"
+	default:
+		return "boxed"
+	}
+}
 
 // minutesPerHour converts the "h" token of a duration string ("8h") to minutes.
 const minutesPerHour = 60
@@ -71,20 +97,20 @@ func Rows[T any](items []T, t Table[T]) [][]any {
 // colorized when color output is active, and an optional sort reorders rows by
 // one column.
 func WriteTable(w io.Writer, header []string, rows [][]any, color bool, sort *Sort) {
-	WriteTableStyled(w, header, rows, color, sort, false, false)
+	WriteTableStyled(w, header, rows, color, sort, TableBoxed)
 }
 
-// WriteTableStyled is WriteTable with explicit borderless/headerless flags:
-// borderless renders aligned columns without a box or header separators;
-// headerless additionally drops the header row itself, for a bare aligned
-// list with no column titles (e.g. a name + description menu). header is
-// still required with headerless — its length fixes the column count — but
-// its text is never rendered.
-func WriteTableStyled(w io.Writer, header []string, rows [][]any, color bool, sort *Sort, borderless, headerless bool) {
+// WriteTableStyled is WriteTable with an explicit layout: TableBorderless
+// renders aligned columns without a box or header separators; TableHeaderless
+// additionally drops the header row itself, for a bare aligned list with no
+// column titles (e.g. a name + description menu). header is still required
+// with TableHeaderless — its length fixes the column count — but its text is
+// never rendered.
+func WriteTableStyled(w io.Writer, header []string, rows [][]any, color bool, sort *Sort, layout TableLayout) {
 	t := table.NewWriter()
 	t.SetOutputMirror(w)
 
-	if borderless {
+	if layout == TableBorderless || layout == TableHeaderless {
 		t.SetStyle(borderlessStyle)
 	} else {
 		t.SetStyle(table.StyleLight)
@@ -99,7 +125,7 @@ func WriteTableStyled(w io.Writer, header []string, rows [][]any, color bool, so
 	t.Style().Color.Header = text.Colors{}
 	t.Style().Format.Header = text.FormatDefault
 
-	if !headerless {
+	if layout != TableHeaderless {
 		hdr := make(table.Row, len(header))
 		for i, h := range header {
 			upper := strings.ToUpper(h)
