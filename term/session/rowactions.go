@@ -18,6 +18,12 @@ import (
 // return means the target runs with only the flags copied from the source run.
 type Scope func(table termkit.Data) map[string]string
 
+// ArgsFunc builds a row action's argv from the selected row's ID and the
+// captured table it fired on. Use it to prefill the target's form fields from
+// the row's values (e.g. an `issues update` action passing the row's title and
+// status), rather than only the row's ID.
+type ArgsFunc func(id string, table termkit.Data) []string
+
 // RowActions records, per table-view command, the row actions offered while its
 // captured result is showing, and resolves a fired key back into a runnable
 // command. It replaces the per-CLI registries a consumer would otherwise
@@ -36,6 +42,7 @@ type RowActions struct {
 // ID reaches it, and the extra scope to apply.
 type rowActionEntry struct {
 	target  *cobra.Command
+	args    ArgsFunc
 	scope   Scope
 	label   string
 	flag    string
@@ -57,6 +64,20 @@ func (r *RowActions) Mark(source *cobra.Command, key, label string, target *cobr
 // than a positional argument, e.g. `issues list --project <id>`.
 func (r *RowActions) MarkFlag(source *cobra.Command, key, label string, target *cobra.Command, flag string) {
 	r.mark(source, key, label, target, flag)
+}
+
+// MarkArgs is Mark for a target whose form should open prefilled from the row:
+// fn builds the argv (see ArgsFunc), so the target's flags start at the row's
+// values instead of only the row's ID. Inherited flags are still carried over.
+func (r *RowActions) MarkArgs(
+	source *cobra.Command, key, label string, target *cobra.Command, fn ArgsFunc,
+) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.m[source] == nil {
+		r.m[source] = map[string]rowActionEntry{}
+	}
+	r.m[source][key] = rowActionEntry{label: label, target: target, args: fn}
 }
 
 // MarkScoped is MarkFlag with a scope resolver: when the source view's tables
@@ -111,8 +132,8 @@ func (r *RowActions) For(source *cobra.Command) []termkit.RowAction {
 
 // Resolve is the Config.RowAction: it turns a fired key into the registered
 // target and the arguments to run it with, carrying over the inherited flags
-// the source run set and the scope flags the fired table adds, then the row ID
-// (as the entry's flag value, or positionally).
+// the source run set and the scope flags the fired table adds, then the action's
+// own arguments (ArgsFunc output, the ID as a flag value, or the ID positional).
 func (r *RowActions) Resolve(ev RowActionEvent) (*cobra.Command, []string, bool) {
 	r.mu.RLock()
 	e, ok := r.m[ev.Source][ev.Key]
@@ -123,9 +144,12 @@ func (r *RowActions) Resolve(ev RowActionEvent) (*cobra.Command, []string, bool)
 
 	args := inheritedFlagArgs(e.target, ev.SourceArgv, e.inherit)
 	args = append(args, scopeFlagArgs(e.target, e.scope, ev.Table)...)
-	if e.flag != "" {
+	switch {
+	case e.args != nil:
+		args = append(args, e.args(ev.ID, ev.Table)...)
+	case e.flag != "":
 		args = append(args, "--"+e.flag+"="+ev.ID)
-	} else {
+	default:
 		args = append(args, ev.ID)
 	}
 

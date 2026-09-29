@@ -133,3 +133,33 @@ func TestRowActionsInheritSpaceForm(t *testing.T) {
 		t.Fatalf("args = %v, want %v", args, want)
 	}
 }
+
+// TestRowActionsArgsPrefill pins MarkArgs: the resolver builds the target's
+// argv from the row (its ID and the captured table), so the target's form opens
+// prefilled from the row's values.
+func TestRowActionsArgsPrefill(t *testing.T) {
+	t.Parallel()
+
+	source := &cobra.Command{Use: "issues-list"}
+	target := &cobra.Command{Use: "issues-update"}
+	target.Flags().String("id", "", "")
+	target.Flags().String("title", "", "")
+
+	r := NewRowActions()
+	r.MarkArgs(source, "u", "update", target, func(id string, table termkit.Data) []string {
+		return []string{"--id=" + id, "--title=" + table.Rows[0][1].(string)}
+	})
+
+	_, args, ok := r.Resolve(RowActionEvent{
+		Source: source,
+		Table:  termkit.Data{Rows: [][]any{{1, "Fix bug"}}},
+		ID:     "5",
+		Key:    "u",
+	})
+	if !ok {
+		t.Fatal("MarkArgs action did not resolve")
+	}
+	if want := []string{"--id=5", "--title=Fix bug"}; !reflect.DeepEqual(args, want) {
+		t.Fatalf("args = %v, want %v", args, want)
+	}
+}
