@@ -1063,3 +1063,32 @@ func TestFormCompletesThroughHuhsAsyncMessages(t *testing.T) {
 		t.Fatalf("Run called %d times, want 1", got)
 	}
 }
+
+func TestPickerFilterNarrowsTheList(t *testing.T) {
+	t.Parallel()
+
+	root := &cobra.Command{Use: "app"}
+	for _, name := range []string{"alpha", "beta", "gamma"} {
+		root.AddCommand(leaf(name))
+	}
+	m := New(Config{
+		Root:     root,
+		Title:    "app",
+		Runnable: func(*cobra.Command) bool { return true },
+		Run: func(context.Context, *cobra.Command, []string) (*termkit.Capture, error) {
+			return &termkit.Capture{}, nil
+		},
+	})
+	m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+
+	press := func(msg tea.Msg) {
+		_, follow := m.Update(msg)
+		pump(t, m, follow)
+	}
+	press(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("/")})
+	press(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("alp")})
+
+	if got := len(m.list.VisibleItems()); got != 1 {
+		t.Fatalf("visible items = %d, want 1: the picker dropped the list's async filter matches", got)
+	}
+}

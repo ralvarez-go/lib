@@ -657,9 +657,19 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 }
 
-// forward passes a message to the active embedded model (huh form or result)
-// and returns the command it asks the runtime to run.
+// forward passes a message to the active embedded model (huh form, the
+// picker's list, or result view) and returns the command it asks the runtime
+// to run.
 func (m *Model) forward(msg tea.Msg) tea.Cmd {
+	if m.screen == screenPicker {
+		// The list filters asynchronously: FilterMatchesMsg (and the filter
+		// input's cursor blink) arrive as messages, so they must reach the
+		// list or "/" would accept text and never narrow the list.
+		var cmd tea.Cmd
+		m.list, cmd = m.list.Update(msg)
+
+		return cmd
+	}
 	if m.screen == screenForm && m.form != nil {
 		return m.stepForm(msg)
 	}
