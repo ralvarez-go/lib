@@ -11,54 +11,40 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib" // sql.Open("pgx", ...) driver
-	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
+
+	"github.com/ralvarezdev/pgkit/pgtest"
 
 	"github.com/ralvarezdev/webpush/migrate"
 )
 
-const (
-	containerImage    = "postgres:18-alpine"
-	containerUser     = "testuser"
-	containerPassword = "testpass"
-	containerDatabase = "webpush_test"
-)
-
 // Container wraps a running Postgres test container and its connection pool.
 type Container struct {
-	pool      *pgxpool.Pool
-	container *tcpostgres.PostgresContainer
+	pool *pgxpool.Pool
+	stop func(context.Context) error
 }
 
 // StartContainer launches a Postgres container, applies webpush's schema via
 // migrate.Up, and returns a Container ready for tests. Call Close (typically
 // from TestMain after m.Run()) to tear it down.
 func StartContainer(ctx context.Context) (*Container, error) {
-	pgContainer, err := tcpostgres.Run(ctx,
-		containerImage,
-		tcpostgres.WithDatabase(containerDatabase),
-		tcpostgres.WithUsername(containerUser),
-		tcpostgres.WithPassword(containerPassword),
-		tcpostgres.BasicWaitStrategies(),
-	)
+	dsn, stop, err := pgtest.Start(ctx, pgtest.Config{
+		Image:    "postgres:18-alpine",
+		Database: "webpush_test",
+		User:     "testuser",
+		Password: "testpass",
+		Migrate:  applyMigrations,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("start postgres container: %w", err)
 	}
 
-	dsn, err := pgContainer.ConnectionString(ctx, "sslmode=disable")
-	if err != nil {
-		return nil, fmt.Errorf("get connection string: %w", err)
-	}
-
-	if migrateErr := applyMigrations(ctx, dsn); migrateErr != nil {
-		return nil, migrateErr
-	}
-
 	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
+		_ = stop(context.WithoutCancel(ctx))
 		return nil, fmt.Errorf("create pool: %w", err)
 	}
 
-	return &Container{pool: pool, container: pgContainer}, nil
+	return &Container{pool: pool, stop: stop}, nil
 }
 
 func applyMigrations(ctx context.Context, dsn string) error {
@@ -82,7 +68,7 @@ func (c *Container) Pool() *pgxpool.Pool {
 // Close closes the connection pool and terminates the container.
 func (c *Container) Close(ctx context.Context) error {
 	c.pool.Close()
-	if err := c.container.Terminate(ctx); err != nil {
+	if err := c.stop(ctx); err != nil {
 		return fmt.Errorf("terminate container: %w", err)
 	}
 	return nil
