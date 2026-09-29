@@ -49,8 +49,15 @@ func Err(c *gin.Context, status int, message string) {
 }
 
 // Validation writes a 400 response whose Errors map is built from err by
-// FormatValidationErrors.
+// FormatValidationErrors. A body that exceeded a MaxBodySize cap is a 413
+// instead, with no Errors map: the request was refused before it could be
+// validated.
 func Validation(c *gin.Context, err error) {
+	if IsBodyTooLarge(err) {
+		c.JSON(http.StatusRequestEntityTooLarge, errorBody(http.StatusRequestEntityTooLarge, msgBodyTooLarge))
+
+		return
+	}
 	c.JSON(http.StatusBadRequest, restkit.Response[any]{
 		Status:  http.StatusBadRequest,
 		Message: MsgValidationFailed,

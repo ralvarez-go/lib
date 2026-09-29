@@ -128,3 +128,27 @@ func TestAbort(t *testing.T) {
 		t.Error("handler ran after Abort")
 	}
 }
+
+func TestValidation_oversizedBodyIs413(t *testing.T) {
+	t.Parallel()
+	ginkit.RegisterValidators()
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	r.Use(ginkit.MaxBodySize(8))
+	r.POST("/x", func(c *gin.Context) {
+		var in struct {
+			Name string `json:"name" binding:"required"`
+		}
+		if err := c.ShouldBindJSON(&in); err != nil {
+			ginkit.Validation(c, err)
+		}
+	})
+	req := httptest.NewRequestWithContext(
+		context.Background(), http.MethodPost, "/x", strings.NewReader(`{"name":"much longer than eight bytes"}`),
+	)
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, req)
+
+	assertResponse(t, rec, http.StatusRequestEntityTooLarge,
+		`{"data":null,"message":"request body too large","status":413}`)
+}
