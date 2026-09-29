@@ -238,3 +238,19 @@ func TestSetErrorIgnoresNil(t *testing.T) {
 		t.Fatal("a nil error should not be recorded")
 	}
 }
+
+func TestBuildFileFieldUsesAPicker(t *testing.T) {
+	t.Parallel()
+
+	field := &form.Field{Name: "path", Label: "--path", Kind: form.KindFile}
+	f := New([]*form.Field{field}, time.Now())
+
+	if _, ok := f.build(field).(*huh.FilePicker); !ok {
+		t.Fatalf("KindFile built a %T, want *huh.FilePicker", f.build(field))
+	}
+
+	f.SetValue("path", "/tmp/report.csv")
+	if argv := f.Argv([]string{"app"}); len(argv) != 2 || argv[1] != "--path=/tmp/report.csv" {
+		t.Fatalf("Argv = %v, want [app --path=/tmp/report.csv]", argv)
+	}
+}

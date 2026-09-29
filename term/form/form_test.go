@@ -299,3 +299,39 @@ func TestOptionsBuilders(t *testing.T) {
 		t.Fatalf("WithDateNames = %v, want [run-on]", opts.DateNames)
 	}
 }
+
+func TestFileFlagInfersFileKind(t *testing.T) {
+	t.Parallel()
+
+	cmd := &cobra.Command{Use: "x"}
+	cmd.Flags().String("path", "", "where to write the report")
+	cmd.Flags().String("input", "", "import from")
+	cmd.Flags().String("format", "", "one of a|b")
+
+	kinds := make(map[string]Kind)
+	for _, field := range FieldsFromCommand(cmd) {
+		kinds[field.Name] = field.Kind
+	}
+	if kinds["path"] != KindFile {
+		t.Fatalf("--path kind = %v, want KindFile", kinds["path"])
+	}
+	if kinds["input"] != KindText {
+		t.Fatalf("--input kind = %v, want KindText by default", kinds["input"])
+	}
+	if kinds["format"] != KindEnum {
+		t.Fatalf("--format kind = %v, want KindEnum", kinds["format"])
+	}
+
+	withFile := Options{}.WithFileNames("input").FieldsFromCommand(cmd)
+	for _, field := range withFile {
+		if field.Name == "input" && field.Kind != KindFile {
+			t.Fatalf("WithFileNames(input) kind = %v, want KindFile", field.Kind)
+		}
+	}
+	if !IsFileName("Path") || IsFileName("input") {
+		t.Fatal("IsFileName should match a default name case-insensitively")
+	}
+	if KindFile.String() != "file" {
+		t.Fatalf("KindFile.String() = %q, want file", KindFile.String())
+	}
+}

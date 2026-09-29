@@ -59,6 +59,8 @@ type (
 		SecretNames []string
 		// DateNames are extra flag names (lowercase, exact) that hold a date.
 		DateNames []string
+		// FileNames are extra flag names (lowercase, exact) that hold a path.
+		FileNames []string
 	}
 
 	// Model is the bubbletea form: nav, typed widgets, validation, and argv.
@@ -103,6 +105,9 @@ const (
 	// KindSecret is free text that is masked while typed and redacted when the
 	// command line is displayed (tokens, passwords).
 	KindSecret
+
+	// KindFile is a filesystem path, rendered with a file picker.
+	KindFile
 )
 
 const (
@@ -123,6 +128,12 @@ var (
 
 	// argsNonArgs are Use-string tokens that name cobra machinery, not arguments.
 	argsNonArgs = map[string]bool{"flags": true, "options": true, "command": true}
+
+	// fileFlagNames are flag names that name a filesystem path on their own.
+	fileFlagNames = map[string]bool{
+		"file": true, "path": true, "dir": true, "directory": true,
+		"src": true, "source": true, "dest": true, "destination": true,
+	}
 
 	// dateFlagNames are flag names whose value is a date even without a format
 	// hint in the usage.
@@ -151,6 +162,8 @@ func (k Kind) String() string {
 		return "duration"
 	case KindSecret:
 		return "secret"
+	case KindFile:
+		return "file"
 	default:
 		return "kind(" + strconv.Itoa(int(k)) + ")"
 	}
@@ -180,6 +193,13 @@ func (o Options) WithSecretNames(names ...string) Options {
 // WithDateNames returns o with names added to the date flag names.
 func (o Options) WithDateNames(names ...string) Options {
 	o.DateNames = append(o.DateNames, names...)
+
+	return o
+}
+
+// WithFileNames returns o with names added to the file flag names.
+func (o Options) WithFileNames(names ...string) Options {
+	o.FileNames = append(o.FileNames, names...)
 
 	return o
 }
@@ -325,6 +345,9 @@ func (o Options) kindFor(flag *pflag.Flag) Kind {
 	if len(enumOptions(flag.Usage)) > 0 {
 		return KindEnum
 	}
+	if o.isFileName(flag.Name) {
+		return KindFile
+	}
 	if o.isDateFlag(flag.Name, flag.Usage) {
 		return KindDate
 	}
@@ -344,6 +367,15 @@ func (o Options) isSecretName(name string) bool {
 	}
 
 	return false
+}
+
+// IsFileName reports whether a flag name looks like a filesystem path.
+func IsFileName(name string) bool { return Options{}.isFileName(name) }
+
+func (o Options) isFileName(name string) bool {
+	lower := strings.ToLower(name)
+
+	return fileFlagNames[lower] || slices.Contains(o.FileNames, lower)
 }
 
 // isDateFlag reports whether a string flag holds a date: its name is date-ish,

@@ -27,7 +27,7 @@ Single package `termkit`.
 | `Status`, `StatusColor`, `RegisterStatus` | the status-keyword vocabulary a rendered table colorizes |
 | `Data`, `Capture`, `Panel` | capturing tables/panels/messages for a TUI consumer |
 | `chart.Chart`, `chart.Series`, `chart.Bar`, `chart.Bars`, `chart.Sparkline`, `chart.Plain` | chart descriptors + renderers (`chart` subpackage) |
-| `form.FieldsFromCommand`, `form.FieldsFromArgs`, `form.Options`, `form.Kind`, `form.ValidateScalar` | typed parameter forms (bool/enum/date/numeric) built from a cobra command (`form` subpackage) |
+| `form.FieldsFromCommand`, `form.FieldsFromArgs`, `form.Options`, `form.Kind`, `form.ValidateScalar` | typed parameter forms (bool/enum/date/numeric/file) built from a cobra command (`form` subpackage) |
 | `huhform.New` | renders termkit fields with charmbracelet/huh (`huhform` subpackage) |
 | `session.New`, `session.RunFunc`, `session.Model.Run(ctx, accessible)`, `termkit.FieldError`/`NewFieldError` | the shared picker → form → result shell over a cobra tree (`session` subpackage) |
 | `Progress`, `ProgressFunc`, `WithProgress`/`ProgressFromContext` | how a long-running command reports progress to a session |

@@ -193,6 +193,17 @@ func (f *Form) build(field *form.Field) huh.Field {
 			EchoMode(huh.EchoModePassword).
 			Value(&value).
 			Validate(f.validator(field))
+	case form.KindFile:
+		value := f.textSeed(field)
+		f.texts[field.Name] = &value
+
+		return huh.NewFilePicker().
+			Title(f.title(field)).
+			Description(field.Help).
+			FileAllowed(true).
+			DirAllowed(true).
+			Value(&value).
+			Validate(f.validator(field))
 	default:
 		value := f.textSeed(field)
 		f.texts[field.Name] = &value

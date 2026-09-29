@@ -64,6 +64,7 @@ type (
 		DateHint        string   `mapstructure:"date_hint"`
 		SecretNames     []string `mapstructure:"secret_names"`
 		DateNames       []string `mapstructure:"date_names"`
+		FileNames       []string `mapstructure:"file_names"`
 		FilterThreshold int      `mapstructure:"filter_threshold"`
 	}
 )
@@ -134,7 +135,10 @@ func (f FormSettings) apply(cfg *session.Config) {
 	setIfSet(&cfg.Form.Redacted, f.Redacted, "")
 	setIfSet(&cfg.Form.DateHint, f.DateHint, "")
 	setIfSet(&cfg.Form.FilterThreshold, f.FilterThreshold, 0)
-	cfg.Fields = cfg.Fields.WithSecretNames(f.SecretNames...).WithDateNames(f.DateNames...)
+	cfg.Fields = cfg.Fields.
+		WithSecretNames(f.SecretNames...).
+		WithDateNames(f.DateNames...).
+		WithFileNames(f.FileNames...)
 }
 
 // setIfSet writes value onto dst unless it equals zero, so an unset config
