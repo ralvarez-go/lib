@@ -40,6 +40,16 @@ type (
 	// devtrack's output.WithCapture).
 	RunFunc func(ctx context.Context, target *cobra.Command, argv []string) (*termkit.Capture, error)
 
+	// RowAction resolves a row action fired in the result view into the command
+	// to run and the extra arguments to run it with. source is the command
+	// whose result is showing; table is the captured page the action fired on
+	// (its Title often carries the scope a resolver needs); id is the selected
+	// row's Data.IDs entry (empty when the table set none); key is the pressed
+	// termkit.RowAction.Key. The returned args are appended to target's command
+	// path, exactly as if typed after it on the shell. Returning ok=false
+	// ignores the key, and a nil RowAction leaves row actions inert.
+	RowAction func(source *cobra.Command, table termkit.Data, id, key string) (target *cobra.Command, args []string, ok bool)
+
 	// Config configures a session.
 	Config struct {
 		// History, when set, orders the picker recently-used-first and is told
@@ -52,6 +62,11 @@ type (
 		// Runnable decides which commands the picker offers. Nil means
 		// termkit.IsTableView (read-only commands marked with MarkTableView).
 		Runnable func(*cobra.Command) bool
+		// RowAction dispatches the result view's row actions (a captured
+		// table's Data.Actions): a pressed key is resolved to a target command
+		// and run through the same Run and result paging as a picked command.
+		// Nil leaves the fired keys inert.
+		RowAction RowAction
 		// Title is the picker's title (usually the binary name).
 		Title string
 		// Help is extra Markdown shown above the generated key table in the
@@ -189,9 +204,12 @@ type (
 		fieldOpts   form.Options
 		prompt      string
 		history     History
+		rowAction   RowAction
 		run         RunFunc
 		root        *cobra.Command
 		target      *cobra.Command
+		capture     *termkit.Capture
+		rowArgv     []string
 		form        *huhform.Form
 		result      *termkit.ResultView
 		title       string
@@ -210,6 +228,7 @@ type (
 		height      int
 		toastSeq    int
 		screen      screen
+		returnTo    screen
 		accessible  bool
 		mouse       bool
 		running     bool
@@ -349,6 +368,7 @@ func New(cfg Config) *Model {
 		prompt:      prompt,
 		mouse:       !cfg.DisableMouse,
 		run:         cfg.Run,
+		rowAction:   cfg.RowAction,
 		history:     cfg.History,
 		prefill:     cfg.Prefill,
 		theme:       cfg.Theme,
@@ -648,6 +668,8 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 	case runMsg:
 		return m.finish(typed)
+	case termkit.RowActionMsg:
+		return m.handleRowAction(typed)
 	case tea.KeyMsg:
 		return m.handleKey(typed)
 	default:
@@ -753,6 +775,8 @@ func (m *Model) updatePicker(press tea.KeyMsg) (tea.Model, tea.Cmd) {
 func (m *Model) start(target *cobra.Command) (tea.Model, tea.Cmd) {
 	m.target = target
 	m.toast = toast{}
+	m.rowArgv = nil
+	m.returnTo = screenPicker
 
 	fields := append(m.fieldOpts.FieldsFromArgs(target), m.fieldOpts.FieldsFromCommand(target)...)
 	if len(fields) == 0 {
@@ -812,8 +836,38 @@ func (m *Model) updateResult(press tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m, cmd
 }
 
-// argv is the selected command's full argument vector, with the form's flags.
+// handleRowAction turns a row action fired in the result view into a run of the
+// command its resolver names, with the row's arguments. The run reuses the
+// session's capture, spinner, destructive confirm, and result paging, so a row
+// action behaves like picking the target from the picker and typing the row in.
+//
+//nolint:ireturn // required by the tea.Model interface this method implements
+func (m *Model) handleRowAction(msg termkit.RowActionMsg) (tea.Model, tea.Cmd) {
+	if m.rowAction == nil || m.screen != screenResult || m.capture == nil {
+		return m, nil
+	}
+	tables := m.capture.Tables()
+	if msg.Table < 0 || msg.Table >= len(tables) {
+		return m, nil
+	}
+	target, args, ok := m.rowAction(m.target, tables[msg.Table], msg.ID, msg.Key)
+	if !ok || target == nil {
+		return m, nil
+	}
+	m.target = target
+	m.form = nil
+	m.rowArgv = append(argvPath(m.root, target), args...)
+	m.returnTo = screenResult
+
+	return m.confirmOrRun()
+}
+
+// argv is the selected command's full argument vector: a row action's explicit
+// argv, else the command path plus the form's flags.
 func (m *Model) argv() []string {
+	if m.rowArgv != nil {
+		return m.rowArgv
+	}
 	argv := argvPath(m.root, m.target)
 	if m.form != nil {
 		argv = m.form.Argv(argv)
@@ -824,6 +878,9 @@ func (m *Model) argv() []string {
 
 // displayArgv is argv with secret values masked, for the breadcrumb and prompts.
 func (m *Model) displayArgv() []string {
+	if m.rowArgv != nil {
+		return m.rowArgv
+	}
 	argv := argvPath(m.root, m.target)
 	if m.form != nil {
 		argv = m.form.DisplayArgv(argv)
@@ -863,7 +920,8 @@ func (m *Model) updateConfirm(press tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 		return m, cmd
 	case termkit.Matches(m.keys.No, pressed):
-		m.screen = screenPicker
+		m.screen = m.returnTo
+		m.returnTo = screenPicker
 	}
 
 	return m, nil
@@ -904,6 +962,7 @@ func (m *Model) runCaptured(target *cobra.Command, argv []string) runMsg {
 func (m *Model) finish(msg runMsg) (tea.Model, tea.Cmd) {
 	m.running = false
 	m.progress.reset()
+	m.capture = msg.capture
 	if msg.err != nil {
 		if fieldErrs := termkit.FieldErrors(msg.err); len(fieldErrs) > 0 && m.form != nil {
 			return m.reopenForm(fieldErrs)

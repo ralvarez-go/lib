@@ -1064,6 +1064,118 @@ func TestFormCompletesThroughHuhsAsyncMessages(t *testing.T) {
 	}
 }
 
+// TestRowActionRunsTargetThroughTheSession pins that a result-row action fires
+// the resolver and runs its target through the session's own Run, with the
+// row's arguments — the case devtrack and rsk lost when they adopted the
+// session. The key produces a command that emits a RowActionMsg, exactly as the
+// Bubble Tea runtime delivers it, and the follow-up run command is pumped the
+// same way.
+func TestRowActionRunsTargetThroughTheSession(t *testing.T) {
+	t.Parallel()
+
+	root := &cobra.Command{Use: "app"}
+	source := &cobra.Command{Use: "report", RunE: func(*cobra.Command, []string) error { return nil }}
+	target := &cobra.Command{Use: "get", RunE: func(*cobra.Command, []string) error { return nil }}
+	root.AddCommand(source, target)
+
+	var (
+		ran     atomic.Int32
+		gotTgt  *cobra.Command
+		gotArgv []string
+	)
+	m := New(Config{
+		Root:     root,
+		Title:    "app",
+		Runnable: func(*cobra.Command) bool { return true },
+		RowAction: func(src *cobra.Command, table termkit.Data, id, key string) (*cobra.Command, []string, bool) {
+			if src != source || table.Title != "rows" || id != "7" || key != "v" {
+				return nil, nil, false
+			}
+
+			return target, []string{"--id", id}, true
+		},
+		Run: func(_ context.Context, tgt *cobra.Command, argv []string) (*termkit.Capture, error) {
+			ran.Add(1)
+			gotTgt, gotArgv = tgt, argv
+
+			return &termkit.Capture{}, nil
+		},
+	})
+	m.width, m.height = 80, 24
+
+	capture := &termkit.Capture{}
+	capture.AddTable(termkit.Data{
+		Title:   "rows",
+		Headers: []string{"id"},
+		Rows:    [][]any{{"7"}},
+		IDs:     []string{"7"},
+		Actions: []termkit.RowAction{{Key: "v", Label: "view"}},
+	})
+	m.target = source
+	m.crumb = "app report"
+	m.finish(runMsg{capture: capture})
+	if m.screen != screenResult {
+		t.Fatalf("screen after finish = %v, want result", m.screen)
+	}
+
+	// Press the action key: the result view answers with a command emitting the
+	// RowActionMsg; feeding that message back must start the target's run.
+	_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("v")})
+	pump(t, m, cmd)
+
+	if got := ran.Load(); got != 1 {
+		t.Fatalf("Run called %d times, want 1: the session dropped the row action", got)
+	}
+	if gotTgt != target {
+		t.Fatalf("Run target = %v, want the resolver's target", gotTgt)
+	}
+	if want := []string{"app", "get", "--id", "7"}; !reflect.DeepEqual(gotArgv, want) {
+		t.Fatalf("Run argv = %v, want %v", gotArgv, want)
+	}
+	if m.screen != screenResult {
+		t.Fatalf("screen after the row action run = %v, want result", m.screen)
+	}
+}
+
+// TestRowActionWithoutResolverIsInert pins that a RowActionMsg with no resolver
+// leaves the result screen untouched instead of running anything.
+func TestRowActionWithoutResolverIsInert(t *testing.T) {
+	t.Parallel()
+
+	var ran atomic.Int32
+	root := &cobra.Command{Use: "app"}
+	root.AddCommand(leaf("report"))
+	m := New(Config{
+		Root:     root,
+		Title:    "app",
+		Runnable: func(*cobra.Command) bool { return true },
+		Run: func(context.Context, *cobra.Command, []string) (*termkit.Capture, error) {
+			ran.Add(1)
+
+			return &termkit.Capture{}, nil
+		},
+	})
+	capture := &termkit.Capture{}
+	capture.AddTable(termkit.Data{
+		Headers: []string{"id"},
+		Rows:    [][]any{{"7"}},
+		IDs:     []string{"7"},
+		Actions: []termkit.RowAction{{Key: "v", Label: "view"}},
+	})
+	m.crumb = "app report"
+	m.finish(runMsg{capture: capture})
+
+	_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("v")})
+	pump(t, m, cmd)
+
+	if ran.Load() != 0 {
+		t.Fatal("a nil RowAction must not run anything")
+	}
+	if m.screen != screenResult {
+		t.Fatalf("screen = %v, want result (inert)", m.screen)
+	}
+}
+
 func TestPickerFilterNarrowsTheList(t *testing.T) {
 	t.Parallel()
 
