@@ -1,13 +1,14 @@
 package valkey
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"testing"
 
 	"github.com/valkey-io/valkey-go"
 
-	"github.com/ralvarezdev/ratelimit/internal/testhelper"
+	"github.com/ralvarezdev/ratelimit/valkeytest"
 )
 
 // testClient is shared by every test in this package: TestMain starts one
@@ -16,7 +17,7 @@ import (
 var testClient valkey.Client //nolint:gochecknoglobals // shared across this package's tests via TestMain, same pattern as identity/auth/cache/valkey
 
 func TestMain(m *testing.M) {
-	client, cleanup, err := testhelper.StartValkey()
+	client, cleanup, err := valkeytest.StartClient(context.Background(), valkeytest.Config{})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
