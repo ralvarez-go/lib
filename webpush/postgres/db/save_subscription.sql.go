@@ -12,7 +12,7 @@ import (
 const saveSubscription = `-- name: SaveSubscription :exec
 INSERT INTO push_subscriptions (id, user_id, endpoint, auth, p256dh)
 VALUES ($1, $2, $3, $4, $5)
-ON CONFLICT (endpoint) DO UPDATE SET auth = EXCLUDED.auth, p256dh = EXCLUDED.p256dh
+ON CONFLICT (endpoint) DO UPDATE SET user_id = EXCLUDED.user_id, auth = EXCLUDED.auth, p256dh = EXCLUDED.p256dh
 `
 
 type SaveSubscriptionParams struct {
