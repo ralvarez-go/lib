@@ -13,6 +13,12 @@ copy. It lives in its own module so restkit stays free of any HTTP framework.
 | `Err(c, status, message)` | Error body `{"data":null,"message":...,"status":...}`; statuses >= 500 are logged with `slog.Error`. |
 | `Validation(c, err)` | 400 `validation failed` with the `errors` field map from `FormatValidationErrors`. |
 | `Problem(c, p)` | RFC 9457 body (`application/problem+json`) with status `p.Status`. |
+| `AbortProblem(c, p)` | Like `Problem`, but aborts and stamps `instance` and `correlation_id`. |
+| `ValidationProblem(err, status)` / `ValidationProblemList` | Problem for a failed bind: `errors` as a field map or a `{pointer,title}` list; 413 for an oversized body. |
+| `RequestID()` / `CorrelationID(c)` | `X-Request-Id` middleware (validates inbound ids), shared with `restkit/httpx`. |
+| `Logger(cfg)` | One slog record per request; never logs the query string; optional `UserID` extractor. |
+| `Recovery(cfg)` | Panic to 500 problem with correlation id, stack in the log only. |
+| `MaxBodySize(n)` / `IsBodyTooLarge(err)` | Cap the request body. |
 | `Abort(c, status, message)` | Same body as `Err`, via `AbortWithStatusJSON`, for middleware. Does not log. |
 | `RegisterValidators()` | Configures gin's validator once: JSON-tag field names, `iso_date`, `gte_date=Field`. Safe to call concurrently. |
 | `FormatValidationErrors(err)` | `map[field]message`; a non-validation error becomes `{"_": err.Error()}`. |
