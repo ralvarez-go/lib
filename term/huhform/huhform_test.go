@@ -2,6 +2,7 @@ package huhform
 
 import (
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -343,5 +344,58 @@ func TestTextAreaAndNoteFields(t *testing.T) {
 	}
 	if _, ok := f.Values()["notice"]; ok {
 		t.Fatal("Values should omit notes")
+	}
+}
+
+func TestMultiSelectRepeatsTheFlagAndRoundTripsThroughValues(t *testing.T) {
+	t.Parallel()
+
+	cmd := &cobra.Command{Use: "list"}
+	cmd.Flags().StringSlice("tag", nil, "tags: red|green|blue")
+	fields := form.Options{}.WithMultiNames("tag").FieldsFromCommand(cmd)
+	if len(fields) != 1 || fields[0].Kind != form.KindMultiSelect {
+		t.Fatalf("fields = %+v, want one multiselect", fields)
+	}
+
+	f := New(fields, time.Now())
+	if _, ok := f.build(fields[0]).(*huh.MultiSelect[string]); !ok {
+		t.Fatal("KindMultiSelect should build a *huh.MultiSelect")
+	}
+	if argv := f.Argv([]string{"app"}); len(argv) != 1 {
+		t.Fatalf("Argv = %v, want the empty selection omitted", argv)
+	}
+
+	f.SetValue("tag", "red\x1fblue")
+	want := []string{"app", "--tag=red", "--tag=blue"}
+	if argv := f.Argv([]string{"app"}); !slices.Equal(argv, want) {
+		t.Fatalf("Argv = %v, want %v", argv, want)
+	}
+	if got := f.Values()["tag"]; got != "red\x1fblue" {
+		t.Fatalf("Values[tag] = %q, want the joined selection", got)
+	}
+
+	f.Reset()
+	if argv := f.Argv([]string{"app"}); !slices.Equal(argv, want) {
+		t.Fatalf("Argv after Reset = %v, want %v", argv, want)
+	}
+}
+
+func TestMultiSelectDefaultIsOmittedAndRequiredNeedsOne(t *testing.T) {
+	t.Parallel()
+
+	cmd := &cobra.Command{Use: "list"}
+	cmd.Flags().StringSlice("tag", []string{"green"}, "tags: red|green")
+	field := form.Options{}.WithMultiNames("tag").FieldsFromCommand(cmd)[0]
+	f := New([]*form.Field{field}, time.Now())
+	if argv := f.Argv(nil); len(argv) != 0 {
+		t.Fatalf("Argv = %v, want the default selection omitted", argv)
+	}
+
+	field.Required = true
+	if err := field.ValidateSelected(nil); err == nil {
+		t.Fatal("a required multiselect should reject an empty selection")
+	}
+	if err := field.ValidateSelected([]string{"purple"}); err == nil {
+		t.Fatal("a value outside the options should be rejected")
 	}
 }

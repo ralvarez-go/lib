@@ -28,6 +28,7 @@ type Form struct {
 	Form   *huh.Form
 	texts  map[string]*string
 	bools  map[string]*bool
+	multis map[string]*[]string
 	errs   map[string]error
 	fields []*form.Field
 }
@@ -61,6 +62,10 @@ const (
 	defaultRedacted        = "***"
 	defaultDateHint        = "(e.g. -1m, 2026-09-01)"
 	defaultTextLines       = 5
+
+	// multiSeparator joins a multi-select's values in Values and splits them
+	// again in SetValue; the unit separator can't appear in an option.
+	multiSeparator = "\x1f"
 )
 
 // withDefaults fills o's unset fields.
@@ -98,6 +103,7 @@ func NewWith(fields []*form.Field, now time.Time, opts Options) *Form {
 		fields: fields,
 		texts:  make(map[string]*string, len(fields)),
 		bools:  make(map[string]*bool, len(fields)),
+		multis: make(map[string]*[]string),
 		errs:   make(map[string]error),
 		now:    now,
 	}
@@ -249,6 +255,17 @@ func (f *Form) build(field *form.Field) huh.Field {
 			Options(options...).
 			Filtering(len(options) > f.opts.FilterThreshold).
 			Value(&value)
+	case form.KindMultiSelect:
+		value := f.multiSeed(field)
+		f.multis[field.Name] = &value
+
+		return huh.NewMultiSelect[string]().
+			Title(f.title(field)).
+			Description(field.Help).
+			Options(huh.NewOptions(field.Options...)...).
+			Filterable(len(field.Options) > f.opts.FilterThreshold).
+			Value(&value).
+			Validate(field.ValidateSelected)
 	case form.KindSecret:
 		value := f.textSeed(field)
 		f.texts[field.Name] = &value
@@ -320,6 +337,16 @@ func (f *Form) boolSeed(field *form.Field) bool {
 	}
 
 	return field.DefaultBool()
+}
+
+// multiSeed is a multi-select field's current selection, or its default the
+// first time the form is built.
+func (f *Form) multiSeed(field *form.Field) []string {
+	if value, ok := f.multis[field.Name]; ok {
+		return *value
+	}
+
+	return field.DefaultSelected()
 }
 
 // textSeed is a text-like field's current value, or its default the first time
@@ -421,6 +448,10 @@ func (f *Form) appendField(argv []string, field *form.Field, redact bool) []stri
 		return argv
 	}
 
+	if field.Kind == form.KindMultiSelect {
+		return field.AppendSelected(argv, *f.multis[field.Name])
+	}
+
 	value := *f.texts[field.Name]
 	if value == "" || value == field.DefaultValue() {
 		return argv
@@ -440,17 +471,31 @@ func (f *Form) appendField(argv []string, field *form.Field, redact bool) []stri
 // SetValue presets a text-like field's value (a no-op for unknown names), for
 // consumers that prefill a form from saved state.
 func (f *Form) SetValue(name, value string) {
+	if target, ok := f.multis[name]; ok {
+		*target = nil
+		if value != "" {
+			*target = strings.Split(value, multiSeparator)
+		}
+
+		return
+	}
 	if target, ok := f.texts[name]; ok {
 		*target = value
 	}
 }
 
-// Values returns each text-like field's current value by name, omitting secret
-// fields so a caller can persist the result without leaking credentials. Bool
+// Values returns each text-like field's current value by name (a multi-select's
+// values joined with a unit separator, which SetValue splits again), omitting
+// secret fields so a caller can persist the result without leaking credentials. Bool
 // fields are omitted too (their default is the seed on the next build).
 func (f *Form) Values() map[string]string {
-	out := make(map[string]string, len(f.texts))
+	out := make(map[string]string, len(f.texts)+len(f.multis))
 	for _, field := range f.fields {
+		if values, ok := f.multis[field.Name]; ok {
+			out[field.Name] = strings.Join(*values, multiSeparator)
+
+			continue
+		}
 		if field.Kind == form.KindBool || field.Kind == form.KindSecret {
 			continue
 		}

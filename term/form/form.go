@@ -56,9 +56,11 @@ type (
 		Step string
 		// Hidden, when set, lets the field be shown or hidden on its own as
 		// other values change.
-		Hidden  func() bool
-		boolDef bool
-		boolVal bool
+		Hidden func() bool
+		// defSelected is a multi-select's default selection.
+		defSelected []string
+		boolDef     bool
+		boolVal     bool
 	}
 
 	// Options extends how flags are inferred into fields. Its zero value is the
@@ -75,6 +77,11 @@ type (
 		// TextAreaNames are extra flag names (lowercase, exact) that hold
 		// multi-line text.
 		TextAreaNames []string
+		// MultiNames are extra flag names (lowercase, exact) that hold several
+		// values picked from a fixed set. It is opt-in: a slice flag becomes a
+		// multi-select only when its name is listed and its usage names the
+		// choices ("a|b|c").
+		MultiNames []string
 		// Suggest, when set, returns the autocomplete values for a flag name,
 		// assigned to each field's Suggestions.
 		Suggest func(flag string) []string
@@ -135,6 +142,10 @@ const (
 	// KindNote is a read-only notice, not a value: it renders a block of text
 	// and contributes nothing to argv.
 	KindNote
+
+	// KindMultiSelect is several values picked from a fixed set (Options); it
+	// resolves to a repeated flag, --name=a --name=b.
+	KindMultiSelect
 )
 
 const (
@@ -201,6 +212,8 @@ func (k Kind) String() string {
 		return "textarea"
 	case KindNote:
 		return "note"
+	case KindMultiSelect:
+		return "multiselect"
 	default:
 		return "kind(" + strconv.Itoa(int(k)) + ")"
 	}
@@ -244,6 +257,13 @@ func (o Options) WithFileNames(names ...string) Options {
 // WithTextAreaNames returns o with names added to the multi-line flag names.
 func (o Options) WithTextAreaNames(names ...string) Options {
 	o.TextAreaNames = append(o.TextAreaNames, names...)
+
+	return o
+}
+
+// WithMultiNames returns o with names added to the multi-select flag names.
+func (o Options) WithMultiNames(names ...string) Options {
+	o.MultiNames = append(o.MultiNames, names...)
 
 	return o
 }
@@ -363,6 +383,11 @@ func (o Options) FromFlag(flag *pflag.Flag, required bool) *Field {
 	case KindEnum:
 		field.Options = enumOptions(flag.Usage)
 		field.newInput(flag.DefValue)
+	case KindMultiSelect:
+		field.Options = enumOptions(flag.Usage)
+		field.defSelected = splitList(strings.Trim(flag.DefValue, "[]"))
+		field.def = ""
+		field.newInput(strings.Join(field.defSelected, ","))
 	case KindSecret:
 		field.newInput(field.def)
 		field.input.EchoMode = textinput.EchoPassword
@@ -387,6 +412,9 @@ func (o Options) kindFor(flag *pflag.Flag) Kind {
 		return KindFloat
 	}
 
+	if isSliceType(flag.Value.Type()) && o.isMultiName(flag.Name) && len(enumOptions(flag.Usage)) > 0 {
+		return KindMultiSelect
+	}
 	if flag.Value.Type() == "string" && o.isSecretName(flag.Name) {
 		return KindSecret
 	}
@@ -404,6 +432,28 @@ func (o Options) kindFor(flag *pflag.Flag) Kind {
 	}
 
 	return KindText
+}
+
+// isSliceType reports whether a pflag type holds a list of strings.
+func isSliceType(flagType string) bool {
+	return flagType == "stringSlice" || flagType == "stringArray"
+}
+
+// isMultiName reports whether o lists name as a multi-select flag.
+func (o Options) isMultiName(name string) bool {
+	return slices.Contains(o.MultiNames, strings.ToLower(name))
+}
+
+// splitList splits a comma-separated list, dropping blanks.
+func splitList(value string) []string {
+	var out []string
+	for part := range strings.SplitSeq(value, ",") {
+		if part = strings.TrimSpace(part); part != "" {
+			out = append(out, part)
+		}
+	}
+
+	return out
 }
 
 // IsSecretName reports whether a flag name looks like a credential.
@@ -499,6 +549,33 @@ func (f *Field) DefaultBool() bool { return f.boolDef }
 // Value is the field's current text value.
 func (f *Field) Value() string {
 	return strings.TrimSpace(f.input.Value())
+}
+
+// DefaultSelected is a multi-select field's default selection.
+func (f *Field) DefaultSelected() []string { return slices.Clone(f.defSelected) }
+
+// Selected is a multi-select field's current selection. The legacy Model
+// edits it as comma-separated text.
+func (f *Field) Selected() []string { return splitList(f.input.Value()) }
+
+// AppendSelected adds a multi-select's values to argv as a repeated flag,
+// unless they are the same set as the default.
+func (f *Field) AppendSelected(argv, values []string) []string {
+	if sameSet(values, f.defSelected) {
+		return argv
+	}
+	for _, value := range values {
+		argv = append(argv, "--"+f.Name+"="+value)
+	}
+
+	return argv
+}
+
+// sameSet reports whether a and b hold the same values, ignoring order.
+func sameSet(a, b []string) bool {
+	a, b = slices.Sorted(slices.Values(a)), slices.Sorted(slices.Values(b))
+
+	return slices.Equal(a, b)
 }
 
 // Bool is a bool field's current value.
@@ -681,6 +758,10 @@ func (f *Field) validate(now time.Time) error {
 		return nil
 	}
 
+	if f.Kind == KindMultiSelect {
+		return f.validateSelected(f.Selected())
+	}
+
 	value := f.Value()
 	if value == "" {
 		if f.Required {
@@ -707,6 +788,24 @@ func (f *Field) validate(now time.Time) error {
 
 	return nil
 }
+
+// validateSelected checks a multi-select's values against its options.
+func (f *Field) validateSelected(values []string) error {
+	if len(values) == 0 && f.Required {
+		return fmt.Errorf("%s is required", f.Label)
+	}
+	for _, value := range values {
+		if !slices.Contains(f.Options, value) {
+			return fmt.Errorf("%s: %q is not one of %s", f.Label, value, strings.Join(f.Options, "|"))
+		}
+	}
+
+	return nil
+}
+
+// ValidateSelected checks a multi-select's values against its options, for
+// renderers other than Model.
+func (f *Field) ValidateSelected(values []string) error { return f.validateSelected(values) }
 
 // ValidateScalar parses value according to kind, returning a label-free error
 // when it doesn't fit: KindInt, KindFloat, and KindDuration are parsed, while
@@ -759,6 +858,10 @@ func (f *Field) appendArgv(argv []string, now time.Time) []string {
 		}
 
 		return argv
+	}
+
+	if f.Kind == KindMultiSelect {
+		return f.AppendSelected(argv, f.Selected())
 	}
 
 	value := f.Value()

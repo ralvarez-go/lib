@@ -403,3 +403,48 @@ func TestTextAreaFlagInfersTextAreaKind(t *testing.T) {
 		t.Fatal("IsTextAreaName should match a default name case-insensitively")
 	}
 }
+
+func TestMultiSelectInferenceIsOptIn(t *testing.T) {
+	t.Parallel()
+
+	cmd := &cobra.Command{Use: "list"}
+	cmd.Flags().StringSlice("tag", nil, "tags: a|b|c")
+	cmd.Flags().StringSlice("label", nil, "labels: x|y")
+	cmd.Flags().StringSlice("plain", nil, "no choices")
+	cmd.Flags().StringSlice("tags2", nil, "tags: a|b")
+
+	kinds := map[string]Kind{}
+	for _, field := range (Options{}).WithMultiNames("tag", "plain").FieldsFromCommand(cmd) {
+		kinds[field.Name] = field.Kind
+	}
+	if kinds["tag"] != KindMultiSelect {
+		t.Fatalf("--tag kind = %v, want KindMultiSelect", kinds["tag"])
+	}
+	if kinds["label"] == KindMultiSelect || kinds["plain"] == KindMultiSelect {
+		t.Fatalf("unlisted or choice-less flags must not infer multiselect: %v", kinds)
+	}
+	if KindMultiSelect.String() != "multiselect" {
+		t.Fatalf("String = %q", KindMultiSelect.String())
+	}
+}
+
+func TestLegacyModelResolvesMultiSelectAsCommaText(t *testing.T) {
+	t.Parallel()
+
+	cmd := &cobra.Command{Use: "list"}
+	cmd.Flags().StringSlice("tag", nil, "tags: a|b|c")
+	fields := Options{}.WithMultiNames("tag").FieldsFromCommand(cmd)
+	fields[0].input.SetValue("a, c")
+
+	m := New("t", "", fields)
+	if got := strings.Join(m.Argv(nil), " "); got != "--tag=a --tag=c" {
+		t.Fatalf("Argv = %q", got)
+	}
+	if err := m.Validate(); err != nil {
+		t.Fatalf("Validate: %v", err)
+	}
+	fields[0].input.SetValue("a,z")
+	if err := m.Validate(); err == nil {
+		t.Fatal("an unknown option should fail validation")
+	}
+}
