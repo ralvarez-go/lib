@@ -12,8 +12,8 @@ import (
 // result view) react to. Start from DefaultKeyMap and rebind what you need;
 // hand the map to session.Config, ResultView.SetKeys, or form.Model.SetKeys.
 //
-// huh forms and the bubbles list keep their own bindings (huhform.Options and
-// the list's filter key), which this map does not cover.
+// The session maps the picker's list navigation and filter onto bubbles/list;
+// huh's remaining bindings (select paging and filter) stay in huhform.Options.
 type KeyMap struct {
 	// Quit exits the session from any screen.
 	Quit key.Binding
@@ -25,6 +25,11 @@ type KeyMap struct {
 	Open key.Binding
 	// Rerun reopens the last command.
 	Rerun key.Binding
+	// ListUp and ListDown move the picker's cursor.
+	ListUp   key.Binding
+	ListDown key.Binding
+	// Filter starts typing in the picker's filter.
+	Filter key.Binding
 	// Yes confirms a destructive command.
 	Yes key.Binding
 	// No cancels a destructive command.
@@ -60,6 +65,9 @@ func DefaultKeyMap() KeyMap {
 		PickerQuit: bind("quit", "q"),
 		Open:       bind("open / run", "enter"),
 		Rerun:      bind("reopen the last command", "r"),
+		ListUp:     bind("move up", "up", "k"),
+		ListDown:   bind("move down", "down", "j"),
+		Filter:     bind("filter the list", "/"),
 		Yes:        bind("confirm", "y", "Y", "enter"),
 		No:         bind("cancel", "n", "N", "esc", "q"),
 		Close:      bind("back to the menu", "esc", "q"),
@@ -84,6 +92,9 @@ func (k *KeyMap) Bindings() map[string]*key.Binding {
 		"picker_quit": &k.PickerQuit,
 		"open":        &k.Open,
 		"rerun":       &k.Rerun,
+		"list_up":     &k.ListUp,
+		"list_down":   &k.ListDown,
+		"filter":      &k.Filter,
 		"yes":         &k.Yes,
 		"no":          &k.No,
 		"close":       &k.Close,

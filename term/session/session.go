@@ -213,6 +213,11 @@ func New(cfg Config) *Model {
 	// (Key-less bindings: the list re-enables SetEnabled(false) ones itself.)
 	l.KeyMap.Quit = key.NewBinding()
 	l.KeyMap.ForceQuit = key.NewBinding()
+	// Picker navigation and filtering are termkit bindings, so a rebinding
+	// reaches them like the rest of the keymap.
+	l.KeyMap.CursorUp = asListBinding(keys.ListUp)
+	l.KeyMap.CursorDown = asListBinding(keys.ListDown)
+	l.KeyMap.Filter = asListBinding(keys.Filter)
 	l.SetFilteringEnabled(true)
 	l.SetShowHelp(true)
 
@@ -247,6 +252,15 @@ func orDefault(n, fallback int) int {
 	}
 
 	return fallback
+}
+
+// asListBinding converts a termkit binding to the bubbles list's shape, keeping
+// the keys and help text.
+func asListBinding(binding key.Binding) key.Binding {
+	return key.NewBinding(
+		key.WithKeys(binding.Keys()...),
+		key.WithHelp(binding.Help().Key, binding.Help().Desc),
+	)
 }
 
 // Run runs the session as a bubbletea program. ctx is the base context for
@@ -783,8 +797,9 @@ func (m *Model) helpView() string {
 	lines := []string{
 		termkit.TitleStyle.Render("keys"),
 		"",
-		"  ↑/↓, j/k     navigate",
-		"  /            filter",
+		entry(m.keys.ListUp),
+		entry(m.keys.ListDown),
+		entry(m.keys.Filter),
 		entry(m.keys.Open),
 		entry(m.keys.Rerun),
 		entry(m.keys.NextField),

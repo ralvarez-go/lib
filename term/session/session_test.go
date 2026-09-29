@@ -480,3 +480,41 @@ func TestSessionConfigKnobs(t *testing.T) {
 		t.Fatalf("confirm view = %q", m.View())
 	}
 }
+
+func TestPickerKeysFollowTheKeyMap(t *testing.T) {
+	t.Parallel()
+
+	keys := termkit.DefaultKeyMap()
+	if err := keys.Rebind("list_up", "ctrl+p"); err != nil {
+		t.Fatal(err)
+	}
+	if err := keys.Rebind("filter", "ctrl+f"); err != nil {
+		t.Fatal(err)
+	}
+
+	root := &cobra.Command{Use: "app"}
+	root.AddCommand(leaf("a"))
+	m := New(Config{
+		Root:     root,
+		Keys:     &keys,
+		Runnable: func(*cobra.Command) bool { return true },
+		Run: func(context.Context, *cobra.Command, []string) (*termkit.Capture, error) {
+			return &termkit.Capture{}, nil
+		},
+	})
+
+	if got := m.list.KeyMap.CursorUp.Keys(); len(got) != 1 || got[0] != "ctrl+p" {
+		t.Fatalf("cursor up keys = %v, want [ctrl+p]", got)
+	}
+	if got := m.list.KeyMap.Filter.Keys(); len(got) != 1 || got[0] != "ctrl+f" {
+		t.Fatalf("filter keys = %v, want [ctrl+f]", got)
+	}
+	if got := m.list.KeyMap.CursorDown.Keys(); len(got) != 2 || got[1] != "j" {
+		t.Fatalf("cursor down keys = %v, want the default down/j", got)
+	}
+
+	m.help = true
+	if view := m.View(); !strings.Contains(view, "ctrl+f") {
+		t.Fatalf("help view should show the rebound filter key:\n%s", view)
+	}
+}
