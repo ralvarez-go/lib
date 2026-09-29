@@ -31,7 +31,7 @@ func main() {
 	// Fixed width + Art so the shapes render the same whether this is run in a
 	// terminal or piped; only the color flag changes the styling.
 	capa := termkit.Capability{
-		Color: termkit.ColorEnabled("auto", false, *forceColor),
+		Color: termkit.ColorEnabled(termkit.ColorAuto, false, *forceColor),
 		Art:   true,
 		Width: 66,
 	}

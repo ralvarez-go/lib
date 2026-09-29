@@ -70,14 +70,15 @@ func ParseColorMode(mode string) (ColorMode, error) {
 	}
 }
 
-// Enabled reports whether color output should be active: noColor wins over
-// everything, ColorAlways/ColorNever force the answer, and ColorAuto follows
-// forceColor and the terminal.
-func (m ColorMode) Enabled(noColor, forceColor bool) bool {
+// ColorEnabled reports whether color output should be active for mode: noColor
+// wins over everything, ColorAlways/ColorNever force the answer, and ColorAuto
+// follows forceColor and the terminal. ParseColorMode turns a config string
+// ("auto", "always", "never") into a ColorMode.
+func ColorEnabled(mode ColorMode, noColor, forceColor bool) bool {
 	if noColor {
 		return false
 	}
-	switch m {
+	switch mode {
 	case ColorAlways:
 		return true
 	case ColorNever:
@@ -85,18 +86,6 @@ func (m ColorMode) Enabled(noColor, forceColor bool) bool {
 	default:
 		return forceColor || IsTTY()
 	}
-}
-
-// ColorEnabled resolves whether color output should be active. mode is "auto",
-// "always", or "never" (an unknown mode is treated as "auto");
-// noColor/forceColor come from the caller's config (which centralizes
-// NO_COLOR/FORCE_COLOR detection). Prefer ParseColorMode + ColorMode.Enabled.
-func ColorEnabled(mode string, noColor, forceColor bool) bool {
-	parsed, err := ParseColorMode(mode)
-	if err != nil {
-		parsed = ColorAuto
-	}
-	return parsed.Enabled(noColor, forceColor)
 }
 
 // NewCapability builds a Capability for the current process. color is the

@@ -103,17 +103,13 @@ func TestColorModeParseAndEnabled(t *testing.T) {
 		{termkit.ColorAuto, true, true, false},
 	}
 	for _, c := range cases {
-		if got := c.mode.Enabled(c.noColor, c.forceColor); got != c.want {
-			t.Errorf("%v.Enabled(noColor=%v, force=%v) = %v, want %v",
+		if got := termkit.ColorEnabled(c.mode, c.noColor, c.forceColor); got != c.want {
+			t.Errorf("ColorEnabled(%v, noColor=%v, force=%v) = %v, want %v",
 				c.mode, c.noColor, c.forceColor, got, c.want)
 		}
 	}
 	if got := termkit.ColorAuto.String(); got != "auto" {
 		t.Fatalf("ColorAuto.String() = %q, want auto", got)
-	}
-	// The string shim keeps an unknown mode as auto, so forceColor still wins.
-	if !termkit.ColorEnabled("sometimes", false, true) {
-		t.Error("ColorEnabled should treat an unknown mode as auto")
 	}
 }
 

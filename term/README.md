@@ -20,7 +20,7 @@ Single package `termkit`.
 |---|---|
 | `Palette`, `TokyoNight`, `Catppuccin`, `PaletteFor`, `Palettes`, `SetPalette`, `AdaptiveHex` | named adaptive palettes (light/dark) |
 | `ColorAccent`…`ColorMuted`, `TitleStyle`…`MutedStyle`, `SuccessMark`…`ArrowMark` | the active palette's colors, styles, and status marks |
-| `IsTTY`, `ColorMode`/`ParseColorMode`/`ColorEnabled(mode, noColor, forceColor)`, `Capability.Paint`/`Accent`/`Muted`/`Bold`/`Success`/`Warning`/`Danger` | terminal/color capability and palette-aware text painting |
+| `IsTTY`, `ColorMode`/`ParseColorMode`, `ColorEnabled(mode, noColor, forceColor)`, `Capability.Paint`/`Accent`/`Muted`/`Bold`/`Success`/`Warning`/`Danger` | terminal/color capability and palette-aware text painting |
 | `IsNarrow`/`NarrowWidth`, `StripANSI`, `Width`, `PadRight`/`PadLeft`, `Truncate`, `Wrap`, `MaxWidth` | ANSI-aware text helpers and the narrow-layout threshold |
 | `KeyMap`, `Label`, `BindingKeys` | rebindable keys and their compact labels |
 | `Table[T]`, `TableLayout`, `Sort`, `Rows`, `WriteTable`, `SortRows`, `MatchHeader`/`ColumnIndex` | generic table descriptor + renderer |
@@ -46,7 +46,7 @@ var projectTable = termkit.Table[Project]{
     Row:     func(p Project) []any { return []any{p.ID, p.Name} },
 }
 
-color := termkit.ColorEnabled("auto", false, false)
+color := termkit.ColorEnabled(termkit.ColorAuto, false, false)
 rows := termkit.Rows(projects, projectTable)
 termkit.WriteTable(os.Stdout, projectTable.Headers, rows, color, projectTable.Sort)
 ```
@@ -69,7 +69,7 @@ compile the charting libraries. Renderers read the active palette, so
 ntcharts for an art-capable terminal, asciigraph for pipes/CI.
 
 ```go
-cap := termkit.NewCapability(termkit.ColorEnabled("auto", noColor, forceColor))
+cap := termkit.NewCapability(termkit.ColorEnabled(termkit.ColorAuto, noColor, forceColor))
 
 c := chart.Chart{
     Title: "Net worth",
