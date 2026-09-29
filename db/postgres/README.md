@@ -8,7 +8,8 @@ helper.
 
 | Package | Owns |
 |---|---|
-| `pgkit` (root) | conversion helpers; depends on pgx and shopspring/decimal only, never testcontainers |
+| `pgkit` (root) | conversion helpers and `RunInTx` (commit, or roll back on error or panic, even after the context is cancelled); depends on pgx and shopspring/decimal only, never testcontainers |
+| `idempotency` | Postgres store for `Idempotency-Key`: `Reserve` / `Complete` / `Release` with fenced claims, takeover of abandoned pending claims, `RunCleanup`; apply `idempotency.Schema` in a migration |
 | `pgtest` | throwaway Postgres container for integration tests; the only package importing testcontainers |
 
 ## pgkit
