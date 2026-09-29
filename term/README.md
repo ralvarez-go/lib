@@ -27,6 +27,7 @@ Single package `termkit`.
 | `form.FieldsFromCommand`, `form.Model`, `form.Kind`, `form.ValidateScalar` | typed parameter forms (bool/enum/date/numeric) built from a cobra command (`form` subpackage) |
 | `huhform.New` | renders termkit fields with charmbracelet/huh (`huhform` subpackage) |
 | `session.New`, `session.RunFunc`, `session.Model.Run(ctx, accessible)`, `termkit.FieldError` | the shared picker → form → result shell over a cobra tree (`session` subpackage) |
+| `markdown.Render` | renders Markdown to ANSI for help/about text, styled from the active palette (`markdown` subpackage) |
 | `dates.Parse`, `dates.ParseAny`, `dates.Layout`, `dates.ErrInvalidDate`, `dates.ErrEmptyDate` | absolute + relative date parsing (`dates` subpackage) |
 | `history.Open`, `history.DefaultPath` | optional JSON store for `session.History` (`history` subpackage) |
 
@@ -102,7 +103,8 @@ command's flags, a captured in-process run, and `ResultView` paging for the
 tables and charts it produces. Consumers supply the root command, a runnable
 predicate, and a `RunFunc`. A `RunFunc` may return a `termkit.FieldError` to put
 a validation failure back on the form field, with the entered values kept;
-`termkit/history` optionally persists the recent-command list between runs. See
+`termkit/history` optionally persists the recent-command list between runs, and
+`Config.Help` adds Markdown above the `?` overlay's key table. See
 `docs/session-scope.md` for the API and the work still open.
 
 Keys (`termkit.KeyMap`) and session/form behavior are plain-struct

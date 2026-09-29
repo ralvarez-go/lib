@@ -3,6 +3,7 @@ package session
 import (
 	"context"
 	"errors"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -12,6 +13,12 @@ import (
 
 	"github.com/ralvarezdev/termkit"
 )
+
+// ansiEscape matches the CSI color/format sequences a renderer emits.
+var ansiEscape = regexp.MustCompile("\x1b\\[[0-9;]*[a-zA-Z]")
+
+// stripANSI removes ANSI escapes so a test can assert on visible text.
+func stripANSI(s string) string { return ansiEscape.ReplaceAllString(s, "") }
 
 type fakeHistory struct {
 	recent   []string
@@ -314,6 +321,52 @@ func TestHelpOverlayToggles(t *testing.T) {
 	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("x")})
 	if m.help {
 		t.Fatal("any key should close the help overlay")
+	}
+}
+
+// TestHelpOverlayShowsConsumerHelp pins that Config.Help reaches the overlay as
+// Markdown, above the generated key table.
+func TestHelpOverlayShowsConsumerHelp(t *testing.T) {
+	t.Parallel()
+
+	root := &cobra.Command{Use: "app"}
+	root.AddCommand(leaf("report"))
+
+	m := New(Config{
+		Root:     root,
+		Title:    "app",
+		Help:     "## about\n\nRun reports from here.",
+		Runnable: func(*cobra.Command) bool { return true },
+		Run: func(context.Context, *cobra.Command, []string) (*termkit.Capture, error) {
+			return &termkit.Capture{}, nil
+		},
+	})
+	m.help = true
+
+	view := stripANSI(m.View())
+	for _, want := range []string{"about", "Run reports from here.", "keys"} {
+		if !strings.Contains(view, want) {
+			t.Fatalf("help overlay missing %q:\n%s", want, view)
+		}
+	}
+}
+
+// TestHelpMarkdownTablesTheKeys pins the overlay's Markdown source: a table,
+// with the space key spelled out so it reads in a cell.
+func TestHelpMarkdownTablesTheKeys(t *testing.T) {
+	t.Parallel()
+
+	m := testSession(t, leaf("report"))
+	md := m.helpMarkdown()
+
+	if !strings.HasPrefix(md, "## keys\n\n| key | action |\n| --- | --- |\n") {
+		t.Fatalf("help Markdown should open with a key table:\n%s", md)
+	}
+	if !strings.Contains(md, "| `ctrl+c` | quit |") {
+		t.Fatalf("help Markdown should list the quit binding:\n%s", md)
+	}
+	if !strings.Contains(md, "| `space` | toggle / cycle a field |") {
+		t.Fatalf("help Markdown should spell out the space key:\n%s", md)
 	}
 }
 

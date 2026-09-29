@@ -27,6 +27,7 @@ import (
 	"github.com/ralvarezdev/termkit"
 	"github.com/ralvarezdev/termkit/form"
 	"github.com/ralvarezdev/termkit/huhform"
+	"github.com/ralvarezdev/termkit/markdown"
 )
 
 type (
@@ -51,6 +52,9 @@ type (
 		Runnable func(*cobra.Command) bool
 		// Title is the picker's title (usually the binary name).
 		Title string
+		// Help is extra Markdown shown above the generated key table in the
+		// `?` overlay (e.g. a short "about" section). Optional.
+		Help string
 		// Keys rebinds the session's keys, the result view's, and the forms'
 		// (nil means termkit.DefaultKeyMap).
 		Keys *termkit.KeyMap
@@ -144,6 +148,7 @@ type (
 		result     *termkit.ResultView
 		title      string
 		crumb      string
+		helpText   string
 		toast      toast
 		spin       spinner.Model
 		width      int
@@ -278,6 +283,7 @@ func New(cfg Config) *Model {
 		spin:       spinner.New(spinner.WithSpinner(spinner.Dot)),
 		root:       cfg.Root,
 		title:      cfg.Title,
+		helpText:   cfg.Help,
 		width:      defaultWidth,
 		height:     defaultHeight,
 		screen:     screenPicker,
@@ -895,32 +901,68 @@ func (m *Model) toastView() string {
 	return termkit.SuccessMark + " " + termkit.MutedStyle.Render(m.toast.text)
 }
 
-// helpView lists the session's keys, read from the key map so a rebinding
-// shows up here.
+// helpView renders the `?` overlay: the consumer's Help Markdown (if any)
+// above a table of the session's keys, read from the key map so a rebinding
+// shows up here. The whole document is rendered by termkit/markdown, so it
+// tracks the active palette.
 func (m *Model) helpView() string {
-	entry := func(b key.Binding) string {
-		return fmt.Sprintf("  %-12s %s", strings.ReplaceAll(strings.Join(b.Keys(), ", "), " ", "space"), b.Help().Desc)
+	body := markdown.Render(m.helpMarkdown(), m.width)
+
+	return body + "\n\n" + termkit.MutedStyle.Render("press any key to close")
+}
+
+// helpMarkdown builds the overlay's Markdown source: the consumer's Help text
+// followed by a key table.
+func (m *Model) helpMarkdown() string {
+	var b strings.Builder
+	if text := strings.TrimSpace(m.helpText); text != "" {
+		b.WriteString(text)
+		b.WriteString("\n\n")
 	}
 
-	lines := []string{
-		termkit.TitleStyle.Render("keys"),
-		"",
-		entry(m.keys.ListUp),
-		entry(m.keys.ListDown),
-		entry(m.keys.Filter),
-		entry(m.keys.Open),
-		entry(m.keys.Rerun),
-		entry(m.keys.NextField),
-		entry(m.keys.Toggle),
-		entry(m.keys.Cancel),
-		entry(m.keys.Help),
-		entry(m.keys.PickerQuit),
-		entry(m.keys.Quit),
-		"",
-		termkit.MutedStyle.Render("press any key to close"),
+	b.WriteString("## keys\n\n")
+	b.WriteString("| key | action |\n| --- | --- |\n")
+	for _, binding := range m.helpBindings() {
+		fmt.Fprintf(&b, "| `%s` | %s |\n", bindingKeys(binding), tableCell(binding.Help().Desc))
 	}
 
-	return strings.Join(lines, "\n")
+	return b.String()
+}
+
+// helpBindings is the keys the overlay documents, in order.
+func (m *Model) helpBindings() []key.Binding {
+	return []key.Binding{
+		m.keys.ListUp,
+		m.keys.ListDown,
+		m.keys.Filter,
+		m.keys.Open,
+		m.keys.Rerun,
+		m.keys.NextField,
+		m.keys.Toggle,
+		m.keys.Cancel,
+		m.keys.Help,
+		m.keys.PickerQuit,
+		m.keys.Quit,
+	}
+}
+
+// bindingKeys spells a binding's keys, spelling out the spacebar key.
+func bindingKeys(binding key.Binding) string {
+	keys := binding.Keys()
+	label := make([]string, len(keys))
+	for i, k := range keys {
+		if k == " " {
+			k = "space"
+		}
+		label[i] = k
+	}
+
+	return strings.Join(label, ", ")
+}
+
+// tableCell escapes a Markdown table cell.
+func tableCell(text string) string {
+	return strings.ReplaceAll(text, "|", "\\|")
 }
 
 // keyLabel is a binding's primary key for hints, spelling out space.
