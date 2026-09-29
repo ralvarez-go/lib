@@ -5,9 +5,10 @@ HTTP framework adapter (see `ginkit`) and any client can share one wire contract
 
 | Package | What it gives you |
 |---|---|
-| `restkit` | `Response[T]` envelope, `Meta` (offset and cursor variants), `NewCursorMeta`, `NewOffsetMeta`, `EncodeCursor` / `DecodeCursor` |
+| `restkit` | `Response[T]` envelope, `Meta` (offset and cursor variants), `NewCursorMeta`, `NewOffsetMeta`, `EncodeCursor` / `DecodeCursor`, and `EncodeCursorSep` / `DecodeCursorSep` for services that must keep an existing separator |
 | `restkit/problem` | RFC 9457 problem details (`application/problem+json`, obsoletes RFC 7807): `Problem`, `FromStatus`, `Catalog` (per-status type URIs), `WithErrors`/`WithFieldErrors`, `WithCorrelationID`, `RedactServerError`, extension members |
 | `restkit/httpx` | `net/http` adapter, stdlib only: `WriteProblem`, `Config.WriteError`, `RequestID` middleware (validates inbound ids), `Config.Recovery` (re-panics `http.ErrAbortHandler`) |
+| `restkit/etag` | weak ETag from a last-modified time: `Encode`, `Decode` (an `If-Match` value back to the timestamp, for compare-and-swap), `Match` (`If-None-Match` weak comparison, lists and `*`) |
 | `restkit/client` | HTTP client core: bearer auth, `Do[T]`, `Pages[T]` (cursor iterator), one `*APIError` for both envelope and problem-details errors |
 
 ## Wire format
