@@ -19,13 +19,31 @@ const ContentType = "application/problem+json"
 const TypeAboutBlank = "about:blank"
 
 // errorsKey is the extension member that carries per-field validation
-// failures. Its shape is application-defined; this package uses a field map.
+// failures. Its shape is application-defined; this package supports a field
+// map (WithErrors) and a list of FieldError (WithFieldErrors).
 const errorsKey = "errors"
+
+// CorrelationIDKey is the extension member that carries the request
+// correlation id, so a client can quote it when reporting a failure.
+const CorrelationIDKey = "correlation_id"
+
+// ServerErrorDetail replaces the detail of a 5xx problem in RedactServerError
+// so internal error text never reaches the client (RFC 9457 section 5).
+const ServerErrorDetail = "An unexpected error occurred. Quote the correlation id when reporting it."
 
 // standardMembers are the members RFC 9457 defines; everything else is an
 // extension.
 var standardMembers = map[string]struct{}{
 	"type": {}, "title": {}, "status": {}, "detail": {}, "instance": {},
+}
+
+// FieldError is one entry of the "errors" extension in list form. Pointer is a
+// JSON Pointer (RFC 6901) to the offending request member, as in the
+// RFC 9457 validation example.
+type FieldError struct {
+	Pointer string `json:"pointer"`
+	Title   string `json:"title,omitempty"`
+	Detail  string `json:"detail,omitempty"`
 }
 
 // Problem is an RFC 9457 problem details object. Extension members live in
@@ -69,6 +87,69 @@ func (p Problem) WithExt(key string, value any) Problem {
 // extension member.
 func (p Problem) WithErrors(fields map[string]string) Problem {
 	return p.WithExt(errorsKey, fields)
+}
+
+// WithFieldErrors returns a copy of p carrying per-field failures as a list in
+// the "errors" extension member.
+func (p Problem) WithFieldErrors(errs []FieldError) Problem {
+	return p.WithExt(errorsKey, errs)
+}
+
+// WithCorrelationID returns a copy of p carrying id in the "correlation_id"
+// extension member. An empty id leaves p unchanged.
+func (p Problem) WithCorrelationID(id string) Problem {
+	if id == "" {
+		return p
+	}
+
+	return p.WithExt(CorrelationIDKey, id)
+}
+
+// CorrelationID returns the "correlation_id" extension member, or "" when it
+// is absent or not a string.
+func (p Problem) CorrelationID() string {
+	id, _ := p.Ext[CorrelationIDKey].(string)
+
+	return id
+}
+
+// RedactServerError returns p with its detail replaced by ServerErrorDetail
+// when the status is 5xx and debug is false. Client errors and debug builds
+// pass through unchanged.
+func (p Problem) RedactServerError(debug bool) Problem {
+	if debug || p.Status < http.StatusInternalServerError {
+		return p
+	}
+	p.Detail = ServerErrorDetail
+
+	return p
+}
+
+// FieldErrors returns the per-field failures from the "errors" extension
+// member when it is in list form, or nil when it is absent or not a list of
+// FieldError. It also decodes the list from a problem read off the wire.
+func (p Problem) FieldErrors() []FieldError {
+	switch v := p.Ext[errorsKey].(type) {
+	case []FieldError:
+		return v
+	case []any:
+		out := make([]FieldError, 0, len(v))
+		for _, item := range v {
+			m, ok := item.(map[string]any)
+			if !ok {
+				return nil
+			}
+			var fe FieldError
+			fe.Pointer, _ = m["pointer"].(string)
+			fe.Title, _ = m["title"].(string)
+			fe.Detail, _ = m["detail"].(string)
+			out = append(out, fe)
+		}
+
+		return out
+	default:
+		return nil
+	}
 }
 
 // Fields returns the per-field failures from the "errors" extension member,

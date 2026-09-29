@@ -98,3 +98,87 @@ func TestError(t *testing.T) {
 		t.Fatalf("got %q", got)
 	}
 }
+
+func TestCatalog_FromStatus(t *testing.T) {
+	t.Parallel()
+	c := problem.Catalog{
+		Prefix: "/problems/",
+		Overrides: map[int]problem.Entry{
+			http.StatusInternalServerError: {Slug: "internal-error", Title: "Internal Error"},
+		},
+	}
+
+	got := c.FromStatus(http.StatusNotFound, "no such thing")
+	if got.Type != "/problems/not-found" || got.Title != "Not Found" || got.Status != 404 ||
+		got.Detail != "no such thing" {
+		t.Fatalf("derived problem = %+v", got)
+	}
+
+	got = c.FromStatus(http.StatusInternalServerError, "")
+	if got.Type != "/problems/internal-error" || got.Title != "Internal Error" {
+		t.Fatalf("override problem = %+v", got)
+	}
+}
+
+func TestCorrelationID(t *testing.T) {
+	t.Parallel()
+	p := problem.FromStatus(http.StatusBadRequest, "").WithCorrelationID("abc")
+	if p.CorrelationID() != "abc" {
+		t.Fatalf("CorrelationID() = %q", p.CorrelationID())
+	}
+	if got := problem.FromStatus(400, "").WithCorrelationID("").CorrelationID(); got != "" {
+		t.Fatalf("empty id should not be set, got %q", got)
+	}
+
+	body, err := json.Marshal(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var back problem.Problem
+	if err := json.Unmarshal(body, &back); err != nil {
+		t.Fatal(err)
+	}
+	if back.CorrelationID() != "abc" {
+		t.Fatalf("round trip lost correlation_id: %s", body)
+	}
+}
+
+func TestRedactServerError(t *testing.T) {
+	t.Parallel()
+	server := problem.FromStatus(http.StatusInternalServerError, "pq: connection refused")
+	if got := server.RedactServerError(false); got.Detail != problem.ServerErrorDetail {
+		t.Fatalf("5xx detail = %q, want redacted", got.Detail)
+	}
+	if got := server.RedactServerError(true); got.Detail != "pq: connection refused" {
+		t.Fatalf("debug should keep detail, got %q", got.Detail)
+	}
+	client := problem.FromStatus(http.StatusBadRequest, "name is required")
+	if got := client.RedactServerError(false); got.Detail != "name is required" {
+		t.Fatalf("4xx detail must pass through, got %q", got.Detail)
+	}
+}
+
+func TestFieldErrors_roundTrip(t *testing.T) {
+	t.Parallel()
+	want := []problem.FieldError{{Pointer: "#/age", Title: "must be positive"}, {Pointer: "#/name", Detail: "required"}}
+	p := problem.FromStatus(http.StatusUnprocessableEntity, "").WithFieldErrors(want)
+	if got := p.FieldErrors(); len(got) != 2 || got[0] != want[0] {
+		t.Fatalf("FieldErrors() = %+v", got)
+	}
+
+	body, err := json.Marshal(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var back problem.Problem
+	if err := json.Unmarshal(body, &back); err != nil {
+		t.Fatal(err)
+	}
+	got := back.FieldErrors()
+	if len(got) != 2 || got[0] != want[0] || got[1] != want[1] {
+		t.Fatalf("decoded FieldErrors() = %+v from %s", got, body)
+	}
+	if back.Fields() != nil {
+		t.Fatal("Fields() must stay nil for the list form")
+	}
+}
