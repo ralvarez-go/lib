@@ -29,8 +29,8 @@ func (c Config) Recovery(next http.Handler) http.Handler {
 	})
 }
 
-// handlePanic logs the recovered value with its stack and writes the 500
-// problem.
+// handlePanic logs the recovered value with its stack, then writes the 500
+// problem, or hands the response to PanicWriter when one is set.
 func (c Config) handlePanic(w http.ResponseWriter, r *http.Request, rec any) {
 	c.logger().ErrorContext(r.Context(), "http panic recovered",
 		"method", r.Method,
@@ -39,6 +39,12 @@ func (c Config) handlePanic(w http.ResponseWriter, r *http.Request, rec any) {
 		"panic", rec,
 		"stack", string(debug.Stack()),
 	)
+
+	if c.PanicWriter != nil {
+		c.PanicWriter(w, r)
+
+		return
+	}
 
 	detail := ""
 	if c.Debug {

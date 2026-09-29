@@ -19,6 +19,13 @@ type Config struct {
 	// problems Config builds itself (recovery, WriteError). Nil means
 	// about:blank.
 	Catalog *problem.Catalog
+	// PanicWriter, when set, writes the client's response to a recovered panic
+	// in place of the default 500 problem, for a service whose error bodies are
+	// not problem details. It runs after the panic and its stack have been
+	// logged, and must set a 5xx status itself. The request id is available from
+	// RequestIDFromContext(r.Context()). It is not called for
+	// http.ErrAbortHandler, which is re-panicked.
+	PanicWriter func(w http.ResponseWriter, r *http.Request)
 	// Debug lets 5xx detail reach the client. Leave it off in production.
 	Debug bool
 }

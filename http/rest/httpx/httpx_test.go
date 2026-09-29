@@ -234,3 +234,57 @@ func TestRecovery_passesThroughWhenNoPanic(t *testing.T) {
 		t.Fatalf("status = %d", rec.Code)
 	}
 }
+
+func TestRecovery_panicWriterReplacesTheProblemBody(t *testing.T) {
+	t.Parallel()
+	var logged strings.Builder
+	cfg := httpx.Config{
+		Logger: slog.New(slog.NewTextHandler(&logged, nil)),
+		PanicWriter: func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusInternalServerError)
+			_, _ = w.Write([]byte(`{"data":null,"message":"internal error","status":500,"id":"` +
+				httpx.RequestIDFromContext(r.Context()) + `"}`))
+		},
+	}
+	h := httpx.RequestID(cfg.Recovery(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		panic("kaboom secret")
+	})))
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/p", http.NoBody))
+
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("status = %d", rec.Code)
+	}
+	if ct := rec.Header().Get("Content-Type"); ct != "application/json" {
+		t.Errorf("Content-Type = %q, want the writer's application/json", ct)
+	}
+	id := rec.Header().Get(httpx.RequestIDHeader)
+	if !strings.Contains(rec.Body.String(), `"message":"internal error"`) || !strings.Contains(rec.Body.String(), id) {
+		t.Errorf("body = %s, want the writer's body carrying request id %q", rec.Body, id)
+	}
+	if strings.Contains(rec.Body.String(), "problem") {
+		t.Errorf("the default problem body was written as well: %s", rec.Body)
+	}
+	if !strings.Contains(logged.String(), "kaboom secret") || !strings.Contains(logged.String(), "stack") {
+		t.Errorf("the panic and stack were not logged before the writer ran: %s", logged.String())
+	}
+}
+
+func TestRecovery_panicWriterIsNotCalledForErrAbortHandler(t *testing.T) {
+	t.Parallel()
+	called := false
+	h := httpx.Config{
+		Logger:      quiet(),
+		PanicWriter: func(http.ResponseWriter, *http.Request) { called = true },
+	}.Recovery(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { panic(http.ErrAbortHandler) }))
+	defer func() {
+		if rec := recover(); rec != http.ErrAbortHandler { //nolint:errorlint // sentinel identity, as net/http does
+			t.Fatalf("recovered %v, want http.ErrAbortHandler", rec)
+		}
+		if called {
+			t.Error("PanicWriter ran for http.ErrAbortHandler")
+		}
+	}()
+	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", http.NoBody))
+}
