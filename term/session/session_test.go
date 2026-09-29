@@ -4,8 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"reflect"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/huh"
@@ -968,5 +971,95 @@ func TestThemeScreenAppliesAndPersists(t *testing.T) {
 	}
 	if m.screen != screenPicker {
 		t.Fatalf("applying should return to the picker, screen = %v", m.screen)
+	}
+}
+
+// pump runs cmd and feeds every message it produces back into the model, the
+// way the Bubble Tea runtime does, so huh's asynchronous form lifecycle (next
+// field, next group, completed) plays out instead of being forced by hand.
+func pump(t *testing.T, m *Model, cmd tea.Cmd) {
+	t.Helper()
+
+	cmdType := reflect.TypeFor[tea.Cmd]()
+	queue := []tea.Cmd{cmd}
+	for steps := 0; len(queue) > 0 && steps < 200; steps++ {
+		next := queue[0]
+		queue = queue[1:]
+
+		msg := runCmd(next)
+		if msg == nil {
+			continue
+		}
+		// tea.Batch and tea.Sequence both produce a slice of commands.
+		if value := reflect.ValueOf(msg); value.Kind() == reflect.Slice && value.Type().Elem() == cmdType {
+			for i := range value.Len() {
+				inner, _ := reflect.TypeAssert[tea.Cmd](value.Index(i))
+				queue = append(queue, inner)
+			}
+
+			continue
+		}
+
+		_, follow := m.Update(msg)
+		queue = append(queue, follow)
+	}
+}
+
+// runCmd runs cmd, giving up on time-based commands (cursor blink, ticks) that
+// would only produce a message later.
+//
+//nolint:ireturn // tea.Msg is Bubble Tea's own message interface
+func runCmd(cmd tea.Cmd) tea.Msg {
+	if cmd == nil {
+		return nil
+	}
+
+	out := make(chan tea.Msg, 1)
+	go func() { out <- cmd() }()
+
+	select {
+	case msg := <-out:
+		return msg
+	case <-time.After(20 * time.Millisecond):
+		return nil
+	}
+}
+
+func TestFormCompletesThroughHuhsAsyncMessages(t *testing.T) {
+	t.Parallel()
+
+	cmd := leaf("greet")
+	cmd.Flags().String("name", "", "who to greet")
+
+	var ran atomic.Int32
+	root := &cobra.Command{Use: "app"}
+	root.AddCommand(cmd)
+	m := New(Config{
+		Root:     root,
+		Title:    "app",
+		Runnable: func(*cobra.Command) bool { return true },
+		Run: func(context.Context, *cobra.Command, []string) (*termkit.Capture, error) {
+			ran.Add(1)
+
+			return &termkit.Capture{}, nil
+		},
+	})
+
+	_, init := m.start(cmd)
+	pump(t, m, init)
+	if m.screen != screenForm {
+		t.Fatalf("screen = %v, want the form", m.screen)
+	}
+
+	for press := 0; press < 5 && m.screen == screenForm; press++ {
+		_, follow := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+		pump(t, m, follow)
+	}
+
+	if m.screen == screenForm {
+		t.Fatal("the form never completed: huh's follow-up commands were dropped")
+	}
+	if got := ran.Load(); got != 1 {
+		t.Fatalf("Run called %d times, want 1", got)
 	}
 }
