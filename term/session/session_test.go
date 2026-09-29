@@ -1301,3 +1301,34 @@ func TestFinishShowsARawResult(t *testing.T) {
 		t.Fatalf("raw payload missing from the result:\n%s", view)
 	}
 }
+
+// TestFailedRunWithOutputShowsTheResult pins that a run which failed after
+// producing output shows that output (with the error above it) instead of
+// dropping it for a toast.
+func TestFailedRunWithOutputShowsTheResult(t *testing.T) {
+	t.Parallel()
+
+	m := testSession(t, leaf("report"))
+	m.crumb = "app report"
+	capture := &termkit.Capture{}
+	capture.AddMessage("Week total: 8h")
+
+	m.finish(runMsg{capture: capture, err: errors.New("boom")})
+
+	if m.screen != screenResult {
+		t.Fatalf("screen = %v, want result (partial output shown)", m.screen)
+	}
+	view := termkit.StripANSI(m.View())
+	if !strings.Contains(view, "boom") || !strings.Contains(view, "Week total: 8h") {
+		t.Fatalf("result missing the error or the output:\n%s", view)
+	}
+
+	// Closing returns to the picker with an error toast, not a success one.
+	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	if m.screen != screenPicker {
+		t.Fatalf("screen after esc = %v, want picker", m.screen)
+	}
+	if m.toast.kind != toastError || !strings.Contains(m.toast.text, "boom") {
+		t.Fatalf("toast = %+v, want an error toast", m.toast)
+	}
+}

@@ -225,6 +225,7 @@ type (
 		resultSource *cobra.Command
 		form         *huhform.Form
 		result       *termkit.ResultView
+		resultErr    error
 		title        string
 		crumb        string
 		helpText     string
@@ -843,7 +844,12 @@ func (m *Model) stepForm(msg tea.Msg) tea.Cmd {
 func (m *Model) updateResult(press tea.KeyMsg) (tea.Model, tea.Cmd) {
 	_, cmd := m.result.Update(press)
 	if m.result.Closed() {
-		cmd = m.showPicker(toast{kind: toastSuccess, text: m.crumb})
+		if m.resultErr != nil {
+			cmd = m.showPicker(toast{kind: toastError, text: m.resultErr.Error()})
+			m.resultErr = nil
+		} else {
+			cmd = m.showPicker(toast{kind: toastSuccess, text: m.crumb})
+		}
 	}
 
 	return m, cmd
@@ -998,25 +1004,53 @@ func (m *Model) finish(msg runMsg) (tea.Model, tea.Cmd) {
 		if fieldErrs := termkit.FieldErrors(msg.err); len(fieldErrs) > 0 && m.form != nil {
 			return m.reopenForm(fieldErrs)
 		}
-		cmd := m.showPicker(toast{kind: toastError, text: msg.err.Error()})
+		// A failed run that still produced output (a partial table, a message,
+		// or a raw payload) is shown with the error above it, so the user sees
+		// what came back instead of only a toast. A run that produced nothing
+		// keeps the toast.
+		if !captureHasContent(msg.capture) {
+			cmd := m.showPicker(toast{kind: toastError, text: msg.err.Error()})
 
-		return m, cmd
+			return m, cmd
+		}
+		m.resultErr = msg.err
+		m.result = m.resultView(append([]string{"✗ " + msg.err.Error()}, msg.capture.Messages()...))
+		m.screen = screenResult
+
+		return m, nil
 	}
 
+	m.resultErr = nil
 	if m.history != nil {
 		m.recordRun()
 	}
-	m.result = termkit.NewResultView(termkit.Result{
-		Breadcrumb: m.crumb,
-		Messages:   msg.capture.Messages(),
-		Tables:     msg.capture.Tables(),
-		Raw:        msg.capture.Raw(),
-	}, m.width, m.height)
-	m.result.SetKeys(m.keys)
-	m.result.SetTheme(m.colors)
+	m.result = m.resultView(msg.capture.Messages())
 	m.screen = screenResult
 
 	return m, nil
+}
+
+// captureHasContent reports whether a capture produced anything worth showing.
+func captureHasContent(c *termkit.Capture) bool {
+	if c == nil {
+		return false
+	}
+
+	return len(c.Tables()) > 0 || len(c.Messages()) > 0 || c.Raw() != ""
+}
+
+// resultView builds the result screen for the current capture and messages.
+func (m *Model) resultView(messages []string) *termkit.ResultView {
+	v := termkit.NewResultView(termkit.Result{
+		Breadcrumb: m.crumb,
+		Messages:   messages,
+		Tables:     m.capture.Tables(),
+		Raw:        m.capture.Raw(),
+	}, m.width, m.height)
+	v.SetKeys(m.keys)
+	v.SetTheme(m.colors)
+
+	return v
 }
 
 // reopenForm shows the form again with the entered values kept, marking the
