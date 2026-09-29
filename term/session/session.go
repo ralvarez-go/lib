@@ -872,7 +872,7 @@ func (m *Model) pickerView() string {
 	if m.toast.text != "" {
 		b.WriteString("\n" + m.toastView())
 	} else {
-		b.WriteString("\n" + termkit.MutedStyle.Render(keyLabel(m.keys.Help)+" for keys"))
+		b.WriteString("\n" + termkit.MutedStyle.Render(termkit.Label(m.keys.Help)+" for keys"))
 	}
 
 	return b.String()
@@ -931,7 +931,7 @@ func (m *Model) helpMarkdown() string {
 	b.WriteString("## keys\n\n")
 	b.WriteString("| key | action |\n| --- | --- |\n")
 	for _, binding := range m.helpBindings() {
-		fmt.Fprintf(&b, "| `%s` | %s |\n", bindingKeys(binding), tableCell(binding.Help().Desc))
+		fmt.Fprintf(&b, "| `%s` | %s |\n", termkit.BindingKeys(binding), tableCell(binding.Help().Desc))
 	}
 
 	return b.String()
@@ -958,30 +958,7 @@ func (m *Model) helpBindings() []key.Binding {
 	}
 }
 
-// bindingKeys spells a binding's keys, spelling out the spacebar key.
-func bindingKeys(binding key.Binding) string {
-	keys := binding.Keys()
-	label := make([]string, len(keys))
-	for i, k := range keys {
-		if k == " " {
-			k = "space"
-		}
-		label[i] = k
-	}
-
-	return strings.Join(label, ", ")
-}
-
 // tableCell escapes a Markdown table cell.
 func tableCell(text string) string {
 	return strings.ReplaceAll(text, "|", "\\|")
-}
-
-// keyLabel is a binding's primary key for hints, spelling out space.
-func keyLabel(b key.Binding) string {
-	if label := termkit.Label(b); label != " " {
-		return label
-	}
-
-	return "space"
 }

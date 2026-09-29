@@ -128,3 +128,25 @@ func TestTextHelpersExternal(t *testing.T) {
 		t.Fatalf("Width(styled) = %d, want 3", got)
 	}
 }
+
+// TestStatusAndHelpersExternal pins that the status vocabulary and the
+// text/key helpers are reachable from outside the package.
+func TestStatusAndHelpersExternal(t *testing.T) {
+	t.Parallel()
+
+	if c, ok := termkit.StatusColor("APPROVED"); !ok || c != termkit.ColorSuccess {
+		t.Fatalf("StatusColor(APPROVED) = %v, %v; want the success color", c, ok)
+	}
+	if termkit.StatusDanger.String() != "danger" {
+		t.Fatalf("StatusDanger.String() = %q, want danger", termkit.StatusDanger.String())
+	}
+	if got := termkit.StripANSI("\x1b[31mred\x1b[0m"); got != "red" {
+		t.Fatalf("StripANSI = %q, want red", got)
+	}
+	if got := termkit.BindingKeys(termkit.DefaultKeyMap().Toggle); got != "space" {
+		t.Fatalf("BindingKeys(Toggle) = %q, want space", got)
+	}
+	if got := termkit.Label(termkit.DefaultKeyMap().ListUp); got != "up" {
+		t.Fatalf("Label(ListUp) = %q, want up", got)
+	}
+}

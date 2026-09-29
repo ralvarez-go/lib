@@ -79,14 +79,14 @@ const (
 // ansiEscapePattern matches an SGR ANSI escape sequence (color, bold, …).
 var ansiEscapePattern = regexp.MustCompile("\x1b\\[[0-9;]*m")
 
-// stripANSI removes any ANSI escape sequences from s. bubbles/table
+// StripANSI removes any ANSI escape sequences from s. bubbles/table
 // truncates and pads cell/header text with runewidth.Truncate, which counts
 // raw bytes rather than visual width — a pre-styled cell (as every existing
 // Row-builder across termkit's consumers produces, e.g. a colored source
 // badge) gets truncated mid-escape-sequence and renders as corrupted
 // garbage. There is no per-cell style hook in bubbles/table v1.0.0 to color
 // safely after its own truncation, so table/header content is shown plain.
-func stripANSI(s string) string {
+func StripANSI(s string) string {
 	return ansiEscapePattern.ReplaceAllString(s, "")
 }
 
@@ -175,7 +175,7 @@ func buildColumns(data Data, width int) []table.Column {
 
 	cols := make([]table.Column, len(data.Headers))
 	for i, header := range data.Headers {
-		cols[i] = table.Column{Title: stripANSI(header), Width: max(minColumnWidth, widths[i])}
+		cols[i] = table.Column{Title: StripANSI(header), Width: max(minColumnWidth, widths[i])}
 	}
 	return cols
 }
@@ -207,13 +207,13 @@ func distributeWidths(naturals []int, budget int) []int {
 }
 
 // buildRows stringifies every captured cell for the table widget, stripping
-// any ANSI styling a Row-builder applied (see stripANSI).
+// any ANSI styling a Row-builder applied (see StripANSI).
 func buildRows(rows [][]any) []table.Row {
 	out := make([]table.Row, len(rows))
 	for i, row := range rows {
 		cells := make([]string, len(row))
 		for j, cell := range row {
-			cells[j] = stripANSI(fmt.Sprint(cell))
+			cells[j] = StripANSI(fmt.Sprint(cell))
 		}
 		out[i] = table.Row(cells)
 	}
@@ -443,7 +443,7 @@ func filterRows(rows [][]any, ids []string, query string) (kept [][]any, keptIDs
 // rowMatches reports whether any cell contains the lower-cased query.
 func rowMatches(row []any, lowerQuery string) bool {
 	for _, cell := range row {
-		if strings.Contains(strings.ToLower(stripANSI(fmt.Sprint(cell))), lowerQuery) {
+		if strings.Contains(strings.ToLower(StripANSI(fmt.Sprint(cell))), lowerQuery) {
 			return true
 		}
 	}

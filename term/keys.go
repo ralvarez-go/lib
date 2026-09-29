@@ -152,12 +152,31 @@ func Matches(binding key.Binding, pressed string) bool {
 	return binding.Enabled() && slices.Contains(binding.Keys(), pressed)
 }
 
-// Label is a binding's primary key for compact hints ("esc"); use
-// binding.Help().Key for the full list ("esc, q").
+// Label is a binding's primary key for compact hints ("esc"), spelling the
+// spacebar key as "space"; use binding.Help().Key for the full list ("esc, q").
 func Label(binding key.Binding) string {
 	if keys := binding.Keys(); len(keys) > 0 {
+		if keys[0] == " " {
+			return "space"
+		}
+
 		return keys[0]
 	}
 
 	return ""
+}
+
+// BindingKeys lists a binding's keys for help text ("esc, ctrl+w"), spelling
+// the spacebar key as "space" so it reads in a table or a hint.
+func BindingKeys(binding key.Binding) string {
+	keys := binding.Keys()
+	labels := make([]string, len(keys))
+	for i, k := range keys {
+		if k == " " {
+			k = "space"
+		}
+		labels[i] = k
+	}
+
+	return strings.Join(labels, ", ")
 }

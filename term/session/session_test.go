@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"regexp"
 	"strings"
 	"testing"
 
@@ -14,12 +13,6 @@ import (
 
 	"github.com/ralvarezdev/termkit"
 )
-
-// ansiEscape matches the CSI color/format sequences a renderer emits.
-var ansiEscape = regexp.MustCompile("\x1b\\[[0-9;]*[a-zA-Z]")
-
-// stripANSI removes ANSI escapes so a test can assert on visible text.
-func stripANSI(s string) string { return ansiEscape.ReplaceAllString(s, "") }
 
 type fakeHistory struct {
 	recent   []string
@@ -344,7 +337,7 @@ func TestHelpOverlayShowsConsumerHelp(t *testing.T) {
 	})
 	m.help = true
 
-	view := stripANSI(m.View())
+	view := termkit.StripANSI(m.View())
 	for _, want := range []string{"about", "Run reports from here.", "keys"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("help overlay missing %q:\n%s", want, view)

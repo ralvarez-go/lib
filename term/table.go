@@ -56,27 +56,6 @@ var (
 	numericColumnPattern = regexp.MustCompile(`^-?\d+(\.\d+)?$|^\d+h( \d+min)?$|^\d+min$`)
 )
 
-// statusColor maps a known status/verification keyword (case-insensitive) to
-// the active Palette color its cell is rendered in when color output is
-// active. It reads the package's current ColorXxx vars, not a snapshot, so a
-// SetPalette call is reflected in the next render.
-func statusColor(cellText string) (lipgloss.AdaptiveColor, bool) {
-	switch strings.ToLower(cellText) {
-	case "yes", "approved", "pushed":
-		return ColorSuccess, true
-	case "no":
-		return ColorMuted, true
-	case "draft", "stale":
-		return ColorWarning, true
-	case "published":
-		return ColorInfo, true
-	case "failed":
-		return ColorDanger, true
-	default:
-		return lipgloss.AdaptiveColor{}, false
-	}
-}
-
 // Rows projects items into table rows via t.Row.
 func Rows[T any](items []T, t Table[T]) [][]any {
 	rows := make([][]any, len(items))
@@ -202,7 +181,7 @@ func SortRows(header []string, rows [][]any, sort *Sort) [][]any {
 // case-insensitive string comparison when either side isn't. ANSI styling
 // (colorizeRow's status-keyword coloring) is stripped first either way.
 func compareCells(a, b string) int {
-	a, b = stripANSI(a), stripANSI(b)
+	a, b = StripANSI(a), StripANSI(b)
 	an, aok := sortableNumber(a)
 	bn, bok := sortableNumber(b)
 	if aok && bok {
@@ -288,7 +267,7 @@ func colorizeRow(row []any, colorOn bool) []any {
 	out := make([]any, len(row))
 	for i, cell := range row {
 		cellText := fmt.Sprint(cell)
-		if c, ok := statusColor(cellText); ok {
+		if c, ok := StatusColor(cellText); ok {
 			out[i] = lipgloss.NewStyle().Foreground(c).Render(cellText)
 			continue
 		}

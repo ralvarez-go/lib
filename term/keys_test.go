@@ -70,3 +70,22 @@ func TestResultViewHonorsRebindingClose(t *testing.T) {
 		t.Fatal("x should close the view")
 	}
 }
+
+func TestBindingKeysAndLabelSpellSpace(t *testing.T) {
+	t.Parallel()
+
+	keys := termkit.DefaultKeyMap()
+
+	if got := termkit.BindingKeys(keys.Toggle); got != "space" {
+		t.Fatalf("BindingKeys(Toggle) = %q, want space", got)
+	}
+	if got := termkit.Label(keys.Toggle); got != "space" {
+		t.Fatalf("Label(Toggle) = %q, want space", got)
+	}
+	if got := termkit.BindingKeys(keys.ListUp); got != "up, k" {
+		t.Fatalf("BindingKeys(ListUp) = %q, want \"up, k\"", got)
+	}
+	if got := termkit.Label(keys.ListUp); got != "up" {
+		t.Fatalf("Label(ListUp) = %q, want up", got)
+	}
+}

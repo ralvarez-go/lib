@@ -226,7 +226,7 @@ func TestResultViewSortsColumns(t *testing.T) {
 	order := func(first, second string) bool {
 		// Compare on plain text: ANSI escapes contain digits that would
 		// otherwise match a numeric cell's value.
-		view := stripANSI(v.View())
+		view := StripANSI(v.View())
 		return strings.Index(view, first) < strings.Index(view, second)
 	}
 

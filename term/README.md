@@ -21,7 +21,10 @@ Single package `termkit`.
 | `Palette`, `TokyoNight`, `Catppuccin`, `SetPalette` | named adaptive palettes (light/dark) |
 | `ColorAccent`…`ColorMuted`, `TitleStyle`…`MutedStyle`, `SuccessMark`…`ArrowMark` | the active palette's colors, styles, and status marks |
 | `IsTTY`, `ColorEnabled(mode, noColor, forceColor)`, `IsNarrow`/`NarrowWidth` | terminal/color capability and the narrow-layout threshold |
+| `StripANSI`, `Width`, `PadRight`, `MaxWidth`, `IsNarrow` | ANSI-aware text helpers |
+| `KeyMap`, `Label`, `BindingKeys` | rebindable keys and their compact labels |
 | `Table[T]`, `Sort`, `Rows`, `WriteTable`, `SortRows` | generic table descriptor + renderer |
+| `Status`, `StatusColor`, `RegisterStatus` | the status-keyword vocabulary a rendered table colorizes |
 | `Data`, `Capture`, `Panel` | capturing tables/panels/messages for a TUI consumer |
 | `chart.Chart`, `chart.Series`, `chart.Bar`, `chart.Bars`, `chart.Sparkline`, `chart.Plain` | chart descriptors + renderers (`chart` subpackage) |
 | `form.FieldsFromCommand`, `form.Model`, `form.Kind`, `form.ValidateScalar` | typed parameter forms (bool/enum/date/numeric) built from a cobra command (`form` subpackage) |
@@ -47,8 +50,9 @@ termkit.WriteTable(os.Stdout, projectTable.Headers, rows, color, projectTable.So
 ```
 
 `WriteTable` right-aligns numeric/duration columns, colorizes known status
-keywords when color is on, and honors an optional `Sort`. `SortRows` applies
-the same ordering for non-text consumers (e.g. a TUI table widget).
+keywords (see `Status`/`RegisterStatus`) when color is on, and honors an
+optional `Sort`. `SortRows` applies the same ordering for non-text consumers
+(e.g. a TUI table widget).
 `Capture` records tables, panels, and messages instead of writing them, so a
 caller can render command results natively. `ResultView` pages through them:
 `Tab` switches between tables and `Panel`s (e.g. a chart) when a run captures
