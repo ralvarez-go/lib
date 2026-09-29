@@ -96,8 +96,8 @@ func Rows[T any](items []T, t Table[T]) [][]any {
 // status keywords (yes/no, draft/published/approved, pushed/stale/failed) are
 // colorized when color output is active, and an optional sort reorders rows by
 // one column.
-func WriteTable(w io.Writer, header []string, rows [][]any, color bool, sort *Sort) {
-	WriteTableStyled(w, header, rows, color, sort, TableBoxed)
+func WriteTable(w io.Writer, header []string, rows [][]any, color bool, sort *Sort, theme Theme) {
+	WriteTableStyled(w, header, rows, color, sort, TableBoxed, theme)
 }
 
 // WriteTableStyled is WriteTable with an explicit layout: TableBorderless
@@ -105,8 +105,9 @@ func WriteTable(w io.Writer, header []string, rows [][]any, color bool, sort *So
 // additionally drops the header row itself, for a bare aligned list with no
 // column titles (e.g. a name + description menu). header is still required
 // with TableHeaderless — its length fixes the column count — but its text is
-// never rendered.
-func WriteTableStyled(w io.Writer, header []string, rows [][]any, color bool, sort *Sort, layout TableLayout) {
+// never rendered. theme colors the header and status cells (zero: TokyoNight).
+func WriteTableStyled(w io.Writer, header []string, rows [][]any, color bool, sort *Sort, layout TableLayout, theme Theme) {
+	theme = theme.OrDefault()
 	t := table.NewWriter()
 	t.SetOutputMirror(w)
 
@@ -117,7 +118,7 @@ func WriteTableStyled(w io.Writer, header []string, rows [][]any, color bool, so
 	}
 	// Columns size to their content; don't stretch a column to fill the
 	// terminal, which would push trailing columns off-screen. Header text is
-	// colored by us below (Palette-driven), so go-pretty's own header color
+	// colored by us below (theme-driven), so go-pretty's own header color
 	// and its upper-casing (which would otherwise mangle our ANSI codes) are
 	// both turned off.
 	t.SetAllowedRowLength(0)
@@ -130,7 +131,7 @@ func WriteTableStyled(w io.Writer, header []string, rows [][]any, color bool, so
 		for i, h := range header {
 			upper := strings.ToUpper(h)
 			if color {
-				hdr[i] = TitleStyle.Render(upper)
+				hdr[i] = theme.TitleStyle().Render(upper)
 				continue
 			}
 			hdr[i] = upper
@@ -140,7 +141,7 @@ func WriteTableStyled(w io.Writer, header []string, rows [][]any, color bool, so
 	t.SetColumnConfigs(numericColumnConfigs(header, rows))
 
 	for _, row := range rows {
-		t.AppendRow(table.Row(colorizeRow(row, color)))
+		t.AppendRow(table.Row(colorizeRow(row, color, theme)))
 	}
 
 	if sort != nil {
@@ -280,16 +281,16 @@ func allCellsNumeric(rows [][]any, col int) bool {
 }
 
 // colorizeRow wraps any cell whose string form is a known status keyword
-// (case-insensitive) in that keyword's Palette color, leaving other cells
+// (case-insensitive) in that keyword's theme color, leaving other cells
 // untouched.
-func colorizeRow(row []any, colorOn bool) []any {
+func colorizeRow(row []any, colorOn bool, theme Theme) []any {
 	if !colorOn {
 		return row
 	}
 	out := make([]any, len(row))
 	for i, cell := range row {
 		cellText := fmt.Sprint(cell)
-		if c, ok := StatusColor(cellText); ok {
+		if c, ok := theme.StatusColor(cellText); ok {
 			out[i] = lipgloss.NewStyle().Foreground(c).Render(cellText)
 			continue
 		}

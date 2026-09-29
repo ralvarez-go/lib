@@ -13,7 +13,7 @@ func Sparkline(values []float64, width int, capa termkit.Capability) string {
 	if len(values) == 0 || width < minChartDim || !capa.Art {
 		return ""
 	}
-	m := sparkline.New(width, 1, sparkline.WithStyle(SeriesStyle(0, capa.Color)))
+	m := sparkline.New(width, 1, sparkline.WithStyle(SeriesStyle(0, capa)))
 	m.PushAll(values)
 	m.Draw()
 	return m.View()

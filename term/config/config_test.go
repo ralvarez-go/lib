@@ -110,18 +110,14 @@ func TestApplyRejectsBadKeysAndPalette(t *testing.T) {
 	}
 }
 
-// TestApplySwitchesThePalette changes process-global state, so it can't run in
-// parallel with tests that read the palette.
-//
-//nolint:paralleltest // SetPalette is process-global
-func TestApplySwitchesThePalette(t *testing.T) {
-	t.Cleanup(func() { termkit.SetPalette(termkit.TokyoNight) })
+func TestApplySetsTheSessionColors(t *testing.T) {
+	t.Parallel()
 
 	cfg := session.Config{}
 	if err := load(t, "termkit: {palette: catppuccin}\n").Apply(&cfg); err != nil {
 		t.Fatalf("Apply: %v", err)
 	}
-	if termkit.ColorAccent != termkit.Catppuccin.Accent {
-		t.Fatalf("accent = %v, want catppuccin's", termkit.ColorAccent)
+	if cfg.Colors != termkit.Catppuccin {
+		t.Fatalf("colors = %v, want catppuccin's", cfg.Colors)
 	}
 }

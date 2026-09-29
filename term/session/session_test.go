@@ -927,9 +927,8 @@ func TestPrefillSeedsAndRecords(t *testing.T) {
 	}
 }
 
-//nolint:paralleltest // switches the process-wide palette, so it must not run in parallel
 func TestThemeScreenAppliesAndPersists(t *testing.T) {
-	defer termkit.SetPalette(termkit.TokyoNight)
+	t.Parallel()
 
 	cmd := leaf("report")
 	store := &fakePrefs{theme: "catppuccin"}
@@ -944,7 +943,7 @@ func TestThemeScreenAppliesAndPersists(t *testing.T) {
 		},
 	})
 
-	if m.themeName != "catppuccin" || termkit.ColorAccent != termkit.Catppuccin.Accent {
+	if m.themeName != "catppuccin" || m.colors != termkit.Catppuccin {
 		t.Fatalf("the stored theme should be applied at build, name = %q", m.themeName)
 	}
 
@@ -953,7 +952,7 @@ func TestThemeScreenAppliesAndPersists(t *testing.T) {
 		t.Fatalf("t should open the theme screen, screen = %v", m.screen)
 	}
 	if view := m.View(); !strings.Contains(view, "tokyonight") || !strings.Contains(view, "catppuccin") {
-		t.Fatalf("theme view should list the palettes:\n%s", view)
+		t.Fatalf("theme view should list the themes:\n%s", view)
 	}
 
 	for m.themes[m.themeCursor] != "tokyonight" {
@@ -964,8 +963,8 @@ func TestThemeScreenAppliesAndPersists(t *testing.T) {
 	if store.theme != "tokyonight" {
 		t.Fatalf("SetTheme = %q, want tokyonight", store.theme)
 	}
-	if termkit.ColorAccent != termkit.TokyoNight.Accent {
-		t.Fatal("applying a theme should switch the palette")
+	if m.colors != termkit.TokyoNight || m.formOpts.Colors != termkit.TokyoNight {
+		t.Fatal("applying a theme should switch the session's colors")
 	}
 	if m.screen != screenPicker {
 		t.Fatalf("applying should return to the picker, screen = %v", m.screen)

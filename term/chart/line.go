@@ -34,15 +34,15 @@ func (c Chart) Line(width, height int, capa termkit.Capability) string {
 	chartHeight := height
 	title := ""
 	if c.Title != "" && chartHeight > minChartDim {
-		title = TitleStyle(capa.Color).Render(c.Title) + "\n"
+		title = TitleStyle(capa).Render(c.Title) + "\n"
 		chartHeight--
 	}
 
 	lo, hi := valueRange(series)
-	styles := SeriesStyles(len(series), capa.Color)
+	styles := SeriesStyles(len(series), capa)
 	opts := []streamlinechart.Option{
 		streamlinechart.WithYRange(lo, hi),
-		streamlinechart.WithAxesStyles(AxisStyle(capa.Color), LabelStyle(capa.Color)),
+		streamlinechart.WithAxesStyles(AxisStyle(capa), LabelStyle(capa)),
 	}
 	for i := range series {
 		opts = append(opts, streamlinechart.WithDataSetStyles(dataSetName(i), runes.ArcLineStyle, styles[i]))

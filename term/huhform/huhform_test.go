@@ -105,10 +105,10 @@ func TestLongEnumsFilterAndShortOnesDoNot(t *testing.T) {
 	}
 }
 
-func TestThemeFollowsThePalette(t *testing.T) {
+func TestThemeFollowsTheColors(t *testing.T) {
 	t.Parallel()
 
-	if Theme() == nil {
+	if Theme(termkit.Catppuccin) == nil {
 		t.Fatal("Theme returned nil")
 	}
 }

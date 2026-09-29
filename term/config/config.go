@@ -37,8 +37,8 @@ type (
 	// Settings is the user-tunable subset of termkit's configuration. Every
 	// field is optional: a zero value leaves the consumer's own default alone.
 	Settings struct {
-		// Palette names a built-in palette: "tokyonight" or "catppuccin".
-		// Applying it switches the process-wide palette.
+		// Palette names a built-in theme: "tokyonight" or "catppuccin".
+		// Applying it sets the session's Colors.
 		Palette string `mapstructure:"palette"`
 		// Keys maps a binding name (see termkit.KeyMap.Bindings) to its keys.
 		Keys    map[string][]string `mapstructure:"keys"`
@@ -90,7 +90,7 @@ func Load(v *viper.Viper, key string) (Settings, error) {
 
 // Apply writes the settings onto cfg: set fields override cfg's, unset ones
 // leave it alone. It rebinds keys, so an unknown binding name or an empty key
-// list is an error, and switches the palette when one is named.
+// list is an error, and sets the session colors when one is named.
 func (s Settings) Apply(cfg *session.Config) error {
 	keys := termkit.DefaultKeyMap()
 	if cfg.Keys != nil {
@@ -106,11 +106,11 @@ func (s Settings) Apply(cfg *session.Config) error {
 	}
 
 	if s.Palette != "" {
-		palette, ok := termkit.PaletteFor(s.Palette)
+		theme, ok := termkit.ThemeFor(s.Palette)
 		if !ok {
 			return fmt.Errorf("unknown palette %q", s.Palette)
 		}
-		termkit.SetPalette(palette)
+		cfg.Colors = theme
 	}
 
 	s.Session.apply(cfg)

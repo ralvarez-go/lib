@@ -12,7 +12,7 @@ import (
 func TestDividerWidth(t *testing.T) {
 	t.Parallel()
 
-	if got := termkit.Width(termkit.Divider()); got != termkit.DividerWidth {
+	if got := termkit.Width(termkit.TokyoNight.Divider()); got != termkit.DividerWidth {
 		t.Fatalf("Width(Divider()) = %d, want %d", got, termkit.DividerWidth)
 	}
 }
@@ -21,7 +21,7 @@ func TestWriteHeader(t *testing.T) {
 	t.Parallel()
 
 	var buf bytes.Buffer
-	termkit.WriteHeader(&buf, "Title")
+	termkit.TokyoNight.WriteHeader(&buf, "Title")
 
 	lines := strings.Split(strings.TrimRight(buf.String(), "\n"), "\n")
 	if len(lines) != 2 {
@@ -39,7 +39,7 @@ func TestWriteSectionHeader(t *testing.T) {
 	t.Parallel()
 
 	var withSubtitle bytes.Buffer
-	termkit.WriteSectionHeader(&withSubtitle, "Title", "subtitle")
+	termkit.TokyoNight.WriteSectionHeader(&withSubtitle, "Title", "subtitle")
 	lines := strings.Split(strings.TrimRight(withSubtitle.String(), "\n"), "\n")
 	if len(lines) != 2 {
 		t.Fatalf("WriteSectionHeader produced %d lines, want 2", len(lines))
@@ -49,7 +49,7 @@ func TestWriteSectionHeader(t *testing.T) {
 	}
 
 	var noSubtitle bytes.Buffer
-	termkit.WriteSectionHeader(&noSubtitle, "Title", "")
+	termkit.TokyoNight.WriteSectionHeader(&noSubtitle, "Title", "")
 	firstLine, _, _ := strings.Cut(noSubtitle.String(), "\n")
 	if strings.Contains(firstLine, "  ") {
 		t.Fatalf("WriteSectionHeader with no subtitle = %q, want no subtitle padding", firstLine)
@@ -76,10 +76,10 @@ func TestMarksAreNonEmpty(t *testing.T) {
 	t.Parallel()
 
 	for name, mark := range map[string]string{
-		"SuccessMark": termkit.SuccessMark,
-		"WarnMark":    termkit.WarnMark,
-		"ErrorMark":   termkit.ErrorMark,
-		"ArrowMark":   termkit.ArrowMark,
+		"SuccessMark": termkit.TokyoNight.SuccessMark(),
+		"WarnMark":    termkit.TokyoNight.WarnMark(),
+		"ErrorMark":   termkit.TokyoNight.ErrorMark(),
+		"ArrowMark":   termkit.TokyoNight.ArrowMark(),
 	} {
 		if mark == "" {
 			t.Fatalf("%s is empty", name)
@@ -90,10 +90,10 @@ func TestMarksAreNonEmpty(t *testing.T) {
 func TestDividerN(t *testing.T) {
 	t.Parallel()
 
-	if got := termkit.Width(termkit.DividerN(10)); got != 10 {
+	if got := termkit.Width(termkit.TokyoNight.DividerN(10)); got != 10 {
 		t.Fatalf("DividerN(10) width = %d, want 10", got)
 	}
-	if got := termkit.DividerN(0); got != "" {
+	if got := termkit.TokyoNight.DividerN(0); got != "" {
 		t.Fatalf("DividerN(0) = %q, want empty", got)
 	}
 }

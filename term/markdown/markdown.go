@@ -20,13 +20,13 @@ import (
 // defaultWidth is the wrap width when a caller passes a non-positive one.
 const defaultWidth = 80
 
-// Render renders src as Markdown word-wrapped to width columns. It reads the
-// live palette, so SetPalette recolors rendered documents too.
+// Render renders src as Markdown word-wrapped to width columns, tinted with
+// theme (zero: TokyoNight).
 //
 // Empty input, a non-positive width, or a render error leaves src unchanged, so
 // a caller can always show something; glamour's leading and trailing blank
 // lines are trimmed.
-func Render(src string, width int) string {
+func Render(src string, width int, theme termkit.Theme) string {
 	if strings.TrimSpace(src) == "" {
 		return src
 	}
@@ -35,7 +35,7 @@ func Render(src string, width int) string {
 	}
 
 	renderer, err := glamour.NewTermRenderer(
-		glamour.WithStyles(style()),
+		glamour.WithStyles(style(theme.OrDefault())),
 		glamour.WithWordWrap(width),
 	)
 	if err != nil {
@@ -49,10 +49,10 @@ func Render(src string, width int) string {
 	return strings.Trim(out, "\n")
 }
 
-// style is glamour's dark or light default config, retinted with the palette's
+// style is glamour's dark or light default config, retinted with theme's
 // accent, info, brand, and muted colors. Only the pointer fields are replaced,
 // never the pointed-to values, so the shared global config is not mutated.
-func style() ansi.StyleConfig {
+func style(theme termkit.Theme) ansi.StyleConfig {
 	dark := termkit.HasDarkBackground()
 
 	cfg := styles.DarkStyleConfig
@@ -60,10 +60,10 @@ func style() ansi.StyleConfig {
 		cfg = styles.LightStyleConfig
 	}
 
-	accent := termkit.AdaptiveHex(termkit.ColorAccent, dark)
-	info := termkit.AdaptiveHex(termkit.ColorInfo, dark)
-	brand := termkit.AdaptiveHex(termkit.ColorBrand, dark)
-	muted := termkit.AdaptiveHex(termkit.ColorMuted, dark)
+	accent := termkit.AdaptiveHex(theme.Accent, dark)
+	info := termkit.AdaptiveHex(theme.Info, dark)
+	brand := termkit.AdaptiveHex(theme.Brand, dark)
+	muted := termkit.AdaptiveHex(theme.Muted, dark)
 
 	cfg.Heading.Color = &accent
 	cfg.Link.Color = &info

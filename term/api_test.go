@@ -15,14 +15,11 @@ import (
 	"github.com/ralvarezdev/termkit"
 )
 
-func TestDefaultPaletteIsTokyoNightExternal(t *testing.T) {
+func TestThemeStylesFollowTheirColorsExternal(t *testing.T) {
 	t.Parallel()
 
-	if termkit.ColorAccent != termkit.TokyoNight.Accent {
-		t.Fatalf("ColorAccent = %v, want TokyoNight.Accent", termkit.ColorAccent)
-	}
-	if got := termkit.TitleStyle.GetForeground(); got != termkit.ColorAccent {
-		t.Fatalf("TitleStyle foreground = %v, want ColorAccent", got)
+	if got := termkit.TokyoNight.TitleStyle().GetForeground(); got != termkit.TokyoNight.Accent {
+		t.Fatalf("TitleStyle foreground = %v, want Accent", got)
 	}
 }
 
@@ -30,7 +27,7 @@ func TestWriteTableAndSortRowsExternal(t *testing.T) {
 	t.Parallel()
 
 	var buf bytes.Buffer
-	termkit.WriteTable(&buf, []string{"Name", "Status"}, [][]any{{"beta", "failed"}, {"alpha", "ok"}}, false, nil)
+	termkit.WriteTable(&buf, []string{"Name", "Status"}, [][]any{{"beta", "failed"}, {"alpha", "ok"}}, false, nil, termkit.TokyoNight)
 	if out := buf.String(); !strings.Contains(out, "NAME") || !strings.Contains(out, "alpha") {
 		t.Fatalf("WriteTable output missing header/cell:\n%s", out)
 	}
@@ -134,7 +131,7 @@ func TestTextHelpersExternal(t *testing.T) {
 func TestStatusAndHelpersExternal(t *testing.T) {
 	t.Parallel()
 
-	if c, ok := termkit.StatusColor("APPROVED"); !ok || c != termkit.ColorSuccess {
+	if c, ok := termkit.TokyoNight.StatusColor("APPROVED"); !ok || c != termkit.TokyoNight.Success {
 		t.Fatalf("StatusColor(APPROVED) = %v, %v; want the success color", c, ok)
 	}
 	if termkit.StatusDanger.String() != "danger" {

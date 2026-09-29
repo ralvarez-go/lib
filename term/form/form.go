@@ -92,6 +92,7 @@ type (
 
 	// Model is the bubbletea form: nav, typed widgets, validation, and argv.
 	Model struct {
+		theme     termkit.Theme
 		keys      termkit.KeyMap
 		now       time.Time
 		title     string
@@ -227,7 +228,7 @@ func New(title, subtitle string, fields []*Field) *Model {
 // NewAt is New with an explicit "now", so date resolution is deterministic in
 // tests.
 func NewAt(title, subtitle string, fields []*Field, now time.Time) *Model {
-	m := &Model{title: title, subtitle: subtitle, fields: fields, now: now, keys: termkit.DefaultKeyMap()}
+	m := &Model{title: title, subtitle: subtitle, fields: fields, now: now, keys: termkit.DefaultKeyMap(), theme: termkit.TokyoNight}
 	m.focus()
 
 	return m
@@ -619,6 +620,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 // termkit.DefaultKeyMap).
 func (m *Model) SetKeys(keys termkit.KeyMap) { m.keys = keys }
 
+// SetTheme replaces the theme the form renders with (default TokyoNight).
+func (m *Model) SetTheme(theme termkit.Theme) { m.theme = theme.OrDefault() }
+
 // handleKey processes navigation, toggles, and submission, reporting whether it
 // consumed the key.
 func (m *Model) handleKey(key tea.KeyMsg) bool {
@@ -881,11 +885,11 @@ func (f *Field) appendArgv(argv []string, now time.Time) []string {
 // (cursor + label, a value widget, and a dim usage hint).
 func (m *Model) View() string {
 	var b strings.Builder
-	b.WriteString(termkit.TitleStyle.Render(m.title))
+	b.WriteString(m.theme.TitleStyle().Render(m.title))
 	b.WriteByte('\n')
 
 	if m.subtitle != "" {
-		b.WriteString(termkit.MutedStyle.Render(m.subtitle))
+		b.WriteString(m.theme.MutedStyle().Render(m.subtitle))
 		b.WriteByte('\n')
 	}
 	b.WriteByte('\n')
@@ -896,7 +900,7 @@ func (m *Model) View() string {
 	}
 
 	if m.err != "" {
-		b.WriteString("\n" + termkit.ErrorStyle.Render("✗ "+m.err))
+		b.WriteString("\n" + m.theme.ErrorStyle().Render("✗ "+m.err))
 	}
 
 	b.WriteByte('\n')
@@ -905,15 +909,15 @@ func (m *Model) View() string {
 		if termkit.IsNarrow(m.width) {
 			hint = "enter · esc"
 		}
-		b.WriteString(termkit.MutedStyle.Render("will run: " + strings.Join(m.Argv(nil), " ")))
+		b.WriteString(m.theme.MutedStyle().Render("will run: " + strings.Join(m.Argv(nil), " ")))
 		b.WriteByte('\n')
-		b.WriteString(termkit.MutedStyle.Render(hint))
+		b.WriteString(m.theme.MutedStyle().Render(hint))
 	} else {
 		hint := "tab next · space toggle/cycle · enter confirm · esc back"
 		if termkit.IsNarrow(m.width) {
 			hint = "tab · space · enter · esc"
 		}
-		b.WriteString(termkit.MutedStyle.Render(hint))
+		b.WriteString(m.theme.MutedStyle().Render(hint))
 	}
 
 	return b.String()
@@ -946,10 +950,10 @@ func (m *Model) fieldView(i int, field *Field, labelWidth int) string {
 	cursor := "  "
 	label := field.displayLabel()
 	if i == m.index && !m.confirm {
-		cursor = termkit.AccentStyle.Render("› ")
-		label = termkit.AccentStyle.Render(label)
+		cursor = m.theme.AccentStyle().Render("› ")
+		label = m.theme.AccentStyle().Render(label)
 	} else {
-		label = termkit.MutedStyle.Render(label)
+		label = m.theme.MutedStyle().Render(label)
 	}
 
 	pad := strings.Repeat(" ", max(0, labelWidth-lipgloss.Width(field.displayLabel())))
@@ -963,18 +967,18 @@ func (m *Model) valueView(field *Field) string {
 	switch field.Kind {
 	case KindBool:
 		if field.boolVal {
-			return termkit.SuccessStyle.Render("[x]")
+			return m.theme.SuccessStyle().Render("[x]")
 		}
 
-		return termkit.MutedStyle.Render("[ ]")
+		return m.theme.MutedStyle().Render("[ ]")
 	case KindEnum:
-		return termkit.MutedStyle.Render("‹") + " " +
-			termkit.AccentStyle.Render(field.Value()) + " " +
-			termkit.MutedStyle.Render("›")
+		return m.theme.MutedStyle().Render("‹") + " " +
+			m.theme.AccentStyle().Render(field.Value()) + " " +
+			m.theme.MutedStyle().Render("›")
 	case KindDate:
 		out := field.input.View()
 		if resolved := m.resolvedDate(field.Value()); resolved != "" {
-			out += " " + termkit.MutedStyle.Render("→ "+resolved)
+			out += " " + m.theme.MutedStyle().Render("→ "+resolved)
 		}
 
 		return out
@@ -989,7 +993,7 @@ func (m *Model) hint(field *Field) string {
 		return ""
 	}
 
-	return "   " + termkit.MutedStyle.Render(truncate(field.Help, formHintWidth))
+	return "   " + m.theme.MutedStyle().Render(truncate(field.Help, formHintWidth))
 }
 
 // truncate shortens s to at most n runes, adding an ellipsis.

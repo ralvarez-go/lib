@@ -38,7 +38,9 @@ type Form struct {
 type Options struct {
 	// Keys rebinds the form's navigation keys (default termkit.DefaultKeyMap).
 	Keys *termkit.KeyMap
-	// Theme replaces the palette-derived theme.
+	// Colors is the termkit theme the form is drawn in (default TokyoNight).
+	Colors termkit.Theme
+	// Theme replaces the huh theme derived from Colors.
 	Theme *huh.Theme
 	// NoneLabel is the "leave unset" choice of an optional enum ("(none)").
 	NoneLabel string
@@ -86,7 +88,7 @@ func (o Options) withDefaults() Options {
 		o.TextLines = defaultTextLines
 	}
 	if o.Theme == nil {
-		o.Theme = Theme()
+		o.Theme = Theme(o.Colors)
 	}
 
 	return o
@@ -216,7 +218,7 @@ func (f *Form) View() string {
 	b.WriteString(view)
 	for _, field := range f.fields {
 		if err, ok := f.errs[field.Name]; ok {
-			b.WriteString("\n" + termkit.ErrorStyle.Render("✗ "+field.Label+": "+err.Error()))
+			b.WriteString("\n" + f.opts.Colors.OrDefault().ErrorStyle().Render("✗ "+field.Label+": "+err.Error()))
 		}
 	}
 

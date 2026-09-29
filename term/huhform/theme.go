@@ -6,15 +6,15 @@ import (
 	"github.com/ralvarezdev/termkit"
 )
 
-// Theme builds a huh theme from termkit's live palette, so forms match the
-// tables and charts. It reads the palette at call time; New applies it, so a
-// palette switched before the form is built is honored.
-func Theme() *huh.Theme {
+// Theme builds a huh theme from a termkit theme (zero: TokyoNight), so forms
+// match the tables and charts.
+func Theme(colors termkit.Theme) *huh.Theme {
+	colors = colors.OrDefault()
 	t := huh.ThemeBase()
 
-	accent := termkit.ColorAccent
-	muted := termkit.ColorMuted
-	danger := termkit.ColorDanger
+	accent := colors.Accent
+	muted := colors.Muted
+	danger := colors.Danger
 
 	for _, styles := range []*huh.FieldStyles{&t.Focused, &t.Blurred} {
 		styles.Description = styles.Description.Foreground(muted)

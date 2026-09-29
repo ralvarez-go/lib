@@ -70,21 +70,20 @@ func (s Status) String() string {
 	}
 }
 
-// Color is the palette color a cell of status s renders in. It reads the live
-// ColorXxx vars, not a snapshot, so a SetPalette call is reflected in the next
-// render. StatusNone and any unknown status render uncolored.
-func (s Status) Color() lipgloss.AdaptiveColor {
+// Color is the color in t that a cell of status s renders in. StatusNone and
+// any unknown status render uncolored.
+func (s Status) Color(t Theme) lipgloss.AdaptiveColor {
 	switch s {
 	case StatusSuccess:
-		return ColorSuccess
+		return t.Success
 	case StatusMuted:
-		return ColorMuted
+		return t.Muted
 	case StatusWarning:
-		return ColorWarning
+		return t.Warning
 	case StatusInfo:
-		return ColorInfo
+		return t.Info
 	case StatusDanger:
-		return ColorDanger
+		return t.Danger
 	default:
 		return lipgloss.AdaptiveColor{}
 	}
@@ -103,14 +102,14 @@ func RegisterStatus(keyword string, status Status) {
 	statusKeywords[keyword] = status
 }
 
-// StatusColor returns the palette color a table cell whose text is keyword
+// StatusColor returns the color in t that a table cell whose text is keyword
 // (case-insensitive) renders in, and whether keyword is in the vocabulary.
 // Consumers extend the vocabulary with RegisterStatus.
-func StatusColor(keyword string) (lipgloss.AdaptiveColor, bool) {
+func (t Theme) StatusColor(keyword string) (lipgloss.AdaptiveColor, bool) {
 	status, ok := statusKeywords[strings.ToLower(strings.TrimSpace(keyword))]
 	if !ok {
 		return lipgloss.AdaptiveColor{}, false
 	}
 
-	return status.Color(), true
+	return status.Color(t), true
 }

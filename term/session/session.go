@@ -88,12 +88,15 @@ type (
 		// runs and seeds the form with them. Secrets are never stored. The
 		// session does no I/O; termkit/prefs is an optional file store.
 		Prefill Prefill
-		// Theme, when set, remembers the palette a user picks from the theme
+		// Colors is the theme the session draws in (default TokyoNight). It
+		// also colors the forms and the result view, overriding Form.Colors.
+		Colors termkit.Theme
+		// Theme, when set, remembers the theme a user picks from the theme
 		// screen (Keys.Theme) and applies the stored one when the session is
-		// built, switching the process-wide palette.
+		// built, in place of Colors.
 		Theme ThemeStore
-		// Themes names the palettes the theme screen offers (default: every
-		// built-in palette, sorted).
+		// Themes names the themes the theme screen offers (default: every
+		// built-in theme, sorted).
 		Themes []string
 	}
 
@@ -140,6 +143,7 @@ type (
 	// other item by a blank line, so each item occupies groupItemHeight rows.
 	groupDelegate struct {
 		list.DefaultDelegate
+		colors termkit.Theme
 	}
 
 	// runProgress is the Progress the session hands a running command. The
@@ -178,6 +182,7 @@ type (
 
 	// Model is the whole interactive session.
 	Model struct {
+		colors      termkit.Theme
 		list        list.Model
 		keys        termkit.KeyMap
 		formOpts    huhform.Options
@@ -298,7 +303,8 @@ func New(cfg Config) *Model {
 		items[i] = it
 	}
 
-	l := list.New(items, newGroupDelegate(), orDefault(cfg.ListWidth, listWidth), orDefault(cfg.ListHeight, listHeight))
+	colors := cfg.Colors.OrDefault()
+	l := list.New(items, newGroupDelegate(colors), orDefault(cfg.ListWidth, listWidth), orDefault(cfg.ListHeight, listHeight))
 	l.Title = cfg.PickerTitle
 	if l.Title == "" {
 		l.Title = cfg.Title + " — pick a command"
@@ -319,7 +325,7 @@ func New(cfg Config) *Model {
 	l.KeyMap.GoToEnd = asListBinding(keys.ListBottom)
 	l.SetFilteringEnabled(true)
 	l.SetShowHelp(true)
-	tintPaginator(&l)
+	tintPaginator(&l, colors)
 
 	prompt := cfg.ConfirmPrompt
 	if prompt == "" {
@@ -327,9 +333,16 @@ func New(cfg Config) *Model {
 	}
 
 	themes := themeNames(cfg.Themes)
-	themeName := applyStoredTheme(cfg.Theme, themes)
+	themeName, stored := storedTheme(cfg.Theme, themes)
+	if themeName != "" {
+		colors = stored
+		tintPaginator(&l, colors)
+		l.SetDelegate(newGroupDelegate(colors))
+	}
+	formOpts.Colors = colors
 
 	return &Model{
+		colors:      colors,
 		keys:        keys,
 		formOpts:    formOpts,
 		fieldOpts:   cfg.Fields,
@@ -343,7 +356,7 @@ func New(cfg Config) *Model {
 		themeName:   themeName,
 		themeCursor: max(0, slices.Index(themes, themeName)),
 		list:        l,
-		bar:         newProgressBar(),
+		bar:         newProgressBar(colors),
 		spin:        spinner.New(spinner.WithSpinner(spinner.Dot)),
 		root:        cfg.Root,
 		title:       cfg.Title,
@@ -544,23 +557,23 @@ func (i item) FilterValue() string { return i.path }
 
 // newGroupDelegate builds a group-aware delegate on top of the default one,
 // sized so the header line fits one row per item.
-func newGroupDelegate() groupDelegate {
+func newGroupDelegate(colors termkit.Theme) groupDelegate {
 	delegate := list.NewDefaultDelegate()
 	delegate.SetHeight(groupItemHeight)
 	delegate.SetSpacing(0)
-	delegate.Styles.SelectedTitle = delegate.Styles.SelectedTitle.Foreground(termkit.ColorAccent)
-	delegate.Styles.SelectedDesc = delegate.Styles.SelectedDesc.Foreground(termkit.ColorAccent)
+	delegate.Styles.SelectedTitle = delegate.Styles.SelectedTitle.Foreground(colors.Accent)
+	delegate.Styles.SelectedDesc = delegate.Styles.SelectedDesc.Foreground(colors.Accent)
 
-	return groupDelegate{DefaultDelegate: delegate}
+	return groupDelegate{DefaultDelegate: delegate, colors: colors}
 }
 
-// tintPaginator bakes the palette into the list's page indicator: the dots are
+// tintPaginator bakes the theme into the list's page indicator: the dots are
 // rendered from strings the paginator captured at construction, so they are
 // recolored here, while the arabic fallback is styled at render time.
-func tintPaginator(l *list.Model) {
-	l.Paginator.ActiveDot = l.Styles.ActivePaginationDot.Foreground(termkit.ColorAccent).String()
-	l.Paginator.InactiveDot = l.Styles.InactivePaginationDot.Foreground(termkit.ColorMuted).String()
-	l.Styles.ArabicPagination = l.Styles.ArabicPagination.Foreground(termkit.ColorMuted)
+func tintPaginator(l *list.Model, colors termkit.Theme) {
+	l.Paginator.ActiveDot = l.Styles.ActivePaginationDot.Foreground(colors.Accent).String()
+	l.Paginator.InactiveDot = l.Styles.InactivePaginationDot.Foreground(colors.Muted).String()
+	l.Styles.ArabicPagination = l.Styles.ArabicPagination.Foreground(colors.Muted)
 }
 
 // Render draws the group header (or a blank line) above the default title and
@@ -568,7 +581,7 @@ func tintPaginator(l *list.Model) {
 func (d groupDelegate) Render(w io.Writer, m list.Model, index int, entry list.Item) {
 	prefix := "\n"
 	if it, ok := entry.(item); ok && it.group != "" && d.startsGroup(m, index, it.group) {
-		prefix = termkit.SectionHeaderStyle.Render(it.group) + "\n"
+		prefix = d.colors.SectionHeaderStyle().Render(it.group) + "\n"
 	}
 	_, _ = fmt.Fprint(w, prefix)
 
@@ -883,6 +896,7 @@ func (m *Model) finish(msg runMsg) (tea.Model, tea.Cmd) {
 		Tables:     msg.capture.Tables(),
 	}, m.width, m.height)
 	m.result.SetKeys(m.keys)
+	m.result.SetTheme(m.colors)
 	m.screen = screenResult
 
 	return m, nil
@@ -951,8 +965,8 @@ func (m *Model) View() string {
 		if termkit.IsNarrow(m.width) {
 			hint = yes + " · " + no
 		}
-		return "\n  " + termkit.WarningStyle.Render(fmt.Sprintf(m.prompt, m.crumb)) +
-			"\n\n  " + termkit.MutedStyle.Render(hint)
+		return "\n  " + m.colors.WarningStyle().Render(fmt.Sprintf(m.prompt, m.crumb)) +
+			"\n\n  " + m.colors.MutedStyle().Render(hint)
 	case screenRunning:
 		return m.runningView()
 	case screenResult:
@@ -986,13 +1000,13 @@ func (m *Model) recordPrefill() {
 	}
 }
 
-// themeNames is configured, or every built-in palette name sorted.
+// themeNames is configured, or every built-in theme name sorted.
 func themeNames(configured []string) []string {
 	if len(configured) > 0 {
 		return slices.Clone(configured)
 	}
-	names := make([]string, 0, len(termkit.Palettes()))
-	for name := range termkit.Palettes() {
+	names := make([]string, 0, len(termkit.Themes()))
+	for name := range termkit.Themes() {
 		names = append(names, name)
 	}
 	slices.Sort(names)
@@ -1000,41 +1014,39 @@ func themeNames(configured []string) []string {
 	return names
 }
 
-// applyStoredTheme applies the palette store remembered, when it names an
-// offered palette, and returns the name so the theme screen can mark it.
-func applyStoredTheme(store ThemeStore, themes []string) string {
+// storedTheme returns the theme store remembered, when it names an offered
+// theme, and its name so the theme screen can mark it; "" when there is none.
+func storedTheme(store ThemeStore, themes []string) (string, termkit.Theme) {
 	if store == nil {
-		return ""
+		return "", termkit.Theme{}
 	}
 	name := store.Theme()
 	if !slices.Contains(themes, name) {
-		return ""
+		return "", termkit.Theme{}
 	}
-	if palette, ok := termkit.PaletteFor(name); ok {
-		termkit.SetPalette(palette)
-
-		return name
+	if theme, ok := termkit.ThemeFor(name); ok {
+		return name, theme
 	}
 
-	return ""
+	return "", termkit.Theme{}
 }
 
 // themeView lists the offered palettes, marking the active one and the cursor.
 func (m *Model) themeView() string {
 	var b strings.Builder
-	b.WriteString("\n  " + termkit.TitleStyle.Render("theme") + "\n\n")
+	b.WriteString("\n  " + m.colors.TitleStyle().Render("theme") + "\n\n")
 	for i, name := range m.themes {
 		cursor := "  "
 		if i == m.themeCursor {
-			cursor = termkit.AccentStyle.Render("› ")
+			cursor = m.colors.AccentStyle().Render("› ")
 		}
 		mark := "  "
 		if name == m.themeName {
-			mark = termkit.SuccessMark + " "
+			mark = m.colors.SuccessMark() + " "
 		}
 		b.WriteString("  " + cursor + mark + name + "\n")
 	}
-	b.WriteString("\n  " + termkit.MutedStyle.Render(
+	b.WriteString("\n  " + m.colors.MutedStyle().Render(
 		termkit.Label(m.keys.Open)+" apply · "+termkit.Label(m.keys.Close)+" back"))
 
 	return b.String()
@@ -1056,17 +1068,18 @@ func (m *Model) updateTheme(press tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// applyTheme switches the process palette to name, remembers it, refreshes the
-// chrome whose styles were baked from the old palette, and returns to the
-// picker with a toast.
+// applyTheme switches the session's theme to name, remembers it, refreshes the
+// chrome whose styles were baked from the old theme, and returns to the picker
+// with a toast.
 func (m *Model) applyTheme(name string) tea.Cmd {
-	palette, ok := termkit.PaletteFor(name)
+	theme, ok := termkit.ThemeFor(name)
 	if !ok {
 		m.screen = screenPicker
 
 		return nil
 	}
-	termkit.SetPalette(palette)
+	m.colors = theme
+	m.formOpts.Colors = theme
 	m.themeName = name
 	if m.theme != nil {
 		m.theme.SetTheme(name)
@@ -1076,18 +1089,18 @@ func (m *Model) applyTheme(name string) tea.Cmd {
 	return m.showPicker(toast{kind: toastSuccess, text: "theme: " + name})
 }
 
-// refreshChrome re-bakes the styles a palette switch leaves stale: the picker's
+// refreshChrome re-bakes the styles a theme switch leaves stale: the picker's
 // delegate and page indicator, and the progress bar.
 func (m *Model) refreshChrome() {
-	m.list.SetDelegate(newGroupDelegate())
-	tintPaginator(&m.list)
-	m.bar = newProgressBar()
+	m.list.SetDelegate(newGroupDelegate(m.colors))
+	tintPaginator(&m.list, m.colors)
+	m.bar = newProgressBar(m.colors)
 }
 
 // runningView is the running screen: the spinner, the command line, and — when
 // the command has reported progress — a progress bar with its label.
 func (m *Model) runningView() string {
-	line := "\n  " + m.spin.View() + "  " + termkit.MutedStyle.Render(m.crumb)
+	line := "\n  " + m.spin.View() + "  " + m.colors.MutedStyle().Render(m.crumb)
 	if bar := m.progressView(); bar != "" {
 		line += "\n\n  " + bar
 	}
@@ -1106,17 +1119,17 @@ func (m *Model) progressView() string {
 	percent := min(1, max(0, float64(done)/float64(total)))
 	bar := m.bar.ViewAs(percent)
 	if label != "" {
-		bar += "  " + termkit.MutedStyle.Render(label)
+		bar += "  " + m.colors.MutedStyle().Render(label)
 	}
 
 	return bar
 }
 
 // newProgressBar builds the running screen's progress bar, filled with the
-// active palette's accent.
-func newProgressBar() progress.Model {
+// theme's accent.
+func newProgressBar(colors termkit.Theme) progress.Model {
 	return progress.New(
-		progress.WithSolidFill(termkit.AdaptiveHex(termkit.ColorAccent, termkit.HasDarkBackground())),
+		progress.WithSolidFill(termkit.AdaptiveHex(colors.Accent, termkit.HasDarkBackground())),
 		progress.WithWidth(listWidth),
 	)
 }
@@ -1130,7 +1143,7 @@ func (m *Model) pickerView() string {
 	if m.toast.text != "" {
 		b.WriteString("\n" + m.toastView())
 	} else {
-		b.WriteString("\n" + termkit.MutedStyle.Render(termkit.Label(m.keys.Help)+" for keys"))
+		b.WriteString("\n" + m.colors.MutedStyle().Render(termkit.Label(m.keys.Help)+" for keys"))
 	}
 
 	return b.String()
@@ -1185,20 +1198,20 @@ func toastTimeout(kind toastKind) time.Duration {
 // toastView renders the current toast with its outcome mark.
 func (m *Model) toastView() string {
 	if m.toast.kind == toastError {
-		return termkit.ErrorMark + " " + termkit.ErrorStyle.Render(m.toast.text)
+		return m.colors.ErrorMark() + " " + m.colors.ErrorStyle().Render(m.toast.text)
 	}
 
-	return termkit.SuccessMark + " " + termkit.MutedStyle.Render(m.toast.text)
+	return m.colors.SuccessMark() + " " + m.colors.MutedStyle().Render(m.toast.text)
 }
 
 // helpView renders the `?` overlay: the consumer's Help Markdown (if any)
 // above a table of the session's keys, read from the key map so a rebinding
 // shows up here. The whole document is rendered by termkit/markdown, so it
-// tracks the active palette.
+// tracks the active theme.
 func (m *Model) helpView() string {
-	body := markdown.Render(m.helpMarkdown(), m.width)
+	body := markdown.Render(m.helpMarkdown(), m.width, m.colors)
 
-	return body + "\n\n" + termkit.MutedStyle.Render("press any key to close")
+	return body + "\n\n" + m.colors.MutedStyle().Render("press any key to close")
 }
 
 // helpMarkdown builds the overlay's Markdown source: the consumer's Help text

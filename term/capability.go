@@ -14,6 +14,8 @@ import (
 // start-up. It is decided once, not re-checked per call, so a single process
 // renders consistently even if something changes stdout mid-run.
 type Capability struct {
+	// Theme colors what the capability paints (zero: TokyoNight).
+	Theme Theme
 	Color bool
 	Art   bool
 	Width int
@@ -94,12 +96,15 @@ func ColorEnabled(mode ColorMode, noColor, forceColor bool) bool {
 // a real stdout terminal and TERM != "dumb" (a wide pipe should still get
 // plain text). Width comes from term.GetSize and is 0 when it can't be read.
 func NewCapability(color bool) Capability {
-	capa := Capability{Color: color, Art: IsTTY() && os.Getenv("TERM") != "dumb"}
+	capa := Capability{Theme: TokyoNight, Color: color, Art: IsTTY() && os.Getenv("TERM") != "dumb"}
 	if width, _, err := term.GetSize(os.Stdout.Fd()); err == nil {
 		capa.Width = width
 	}
 	return capa
 }
+
+// ActiveTheme is the capability's theme, or TokyoNight when none is set.
+func (c Capability) ActiveTheme() Theme { return c.Theme.OrDefault() }
 
 // Paint applies style to text, only when color is wanted; otherwise it
 // returns text unchanged.
@@ -112,12 +117,12 @@ func (c Capability) Paint(text string, style lipgloss.Style) string {
 
 // Accent paints text in the accent color, bold when asked.
 func (c Capability) Accent(text string, bold bool) string {
-	return c.Paint(text, lipgloss.NewStyle().Bold(bold).Foreground(ColorAccent))
+	return c.Paint(text, lipgloss.NewStyle().Bold(bold).Foreground(c.ActiveTheme().Accent))
 }
 
 // Muted paints secondary text.
 func (c Capability) Muted(text string) string {
-	return c.Paint(text, lipgloss.NewStyle().Foreground(ColorMuted))
+	return c.Paint(text, lipgloss.NewStyle().Foreground(c.ActiveTheme().Muted))
 }
 
 // Bold paints text in bold.
@@ -127,17 +132,17 @@ func (c Capability) Bold(text string) string {
 
 // Success paints text in the success color.
 func (c Capability) Success(text string) string {
-	return c.Paint(text, lipgloss.NewStyle().Foreground(ColorSuccess))
+	return c.Paint(text, lipgloss.NewStyle().Foreground(c.ActiveTheme().Success))
 }
 
 // Warning paints text in the warning color.
 func (c Capability) Warning(text string) string {
-	return c.Paint(text, lipgloss.NewStyle().Foreground(ColorWarning))
+	return c.Paint(text, lipgloss.NewStyle().Foreground(c.ActiveTheme().Warning))
 }
 
 // Danger paints text in the danger color.
 func (c Capability) Danger(text string) string {
-	return c.Paint(text, lipgloss.NewStyle().Foreground(ColorDanger))
+	return c.Paint(text, lipgloss.NewStyle().Foreground(c.ActiveTheme().Danger))
 }
 
 // Center places block in the middle of width columns, as a unit, so a

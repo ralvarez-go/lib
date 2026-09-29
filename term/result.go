@@ -48,6 +48,7 @@ type (
 	// the active page when there is more than one table/panel; a raw-text
 	// result is shown in a scrollable viewport instead.
 	ResultView struct {
+		theme      Theme
 		keys       KeyMap
 		breadcrumb string
 		messages   []string
@@ -98,6 +99,7 @@ func StripANSI(s string) string {
 // stands in when there is nothing at all.
 func NewResultView(result Result, width, height int) *ResultView {
 	v := &ResultView{
+		theme:      TokyoNight,
 		breadcrumb: result.Breadcrumb,
 		keys:       DefaultKeyMap(),
 		messages:   result.Messages,
@@ -329,6 +331,9 @@ func (v *ResultView) handleKey(key string) (cmd tea.Cmd, handled bool) {
 // SetKeys replaces the view's key bindings (the default is DefaultKeyMap).
 func (v *ResultView) SetKeys(keys KeyMap) { v.keys = keys }
 
+// SetTheme replaces the theme the view renders with (default TokyoNight).
+func (v *ResultView) SetTheme(theme Theme) { v.theme = theme.OrDefault() }
+
 // cycleSort advances the active table's sort: none -> column 0 ascending ->
 // column 0 descending -> column 1 ascending -> ... -> none, rebuilding the
 // table each time. Panels and raw results are left alone.
@@ -519,11 +524,11 @@ func permuteStrings(values []string, order []int) []string {
 // View implements tea.Model.
 func (v *ResultView) View() string {
 	var b strings.Builder
-	b.WriteString(TitleStyle.Render(v.breadcrumb))
+	b.WriteString(v.theme.TitleStyle().Render(v.breadcrumb))
 	b.WriteByte('\n')
 
 	for _, msg := range v.messages {
-		b.WriteString(MutedStyle.Render(msg))
+		b.WriteString(v.theme.MutedStyle().Render(msg))
 		b.WriteByte('\n')
 	}
 
@@ -539,7 +544,7 @@ func (v *ResultView) View() string {
 		b.WriteString(v.raw.View())
 		b.WriteByte('\n')
 	case len(v.messages) == 0:
-		b.WriteString(MutedStyle.Render(resultEmpty))
+		b.WriteString(v.theme.MutedStyle().Render(resultEmpty))
 		b.WriteByte('\n')
 	}
 
@@ -548,7 +553,7 @@ func (v *ResultView) View() string {
 		b.WriteByte('\n')
 	}
 
-	b.WriteString(MutedStyle.Render(v.help()))
+	b.WriteString(v.theme.MutedStyle().Render(v.help()))
 	return b.String()
 }
 
@@ -576,7 +581,7 @@ func (v *ResultView) tabLine() string {
 	case !page.isTable():
 		label = fmt.Sprintf("Panel %d/%d", i, n)
 	}
-	return AccentStyle.Render(label)
+	return v.theme.AccentStyle().Render(label)
 }
 
 // help returns the key-hint line: the scroll hint, a Tab hint when there is

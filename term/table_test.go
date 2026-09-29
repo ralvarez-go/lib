@@ -18,7 +18,7 @@ func TestWriteTableWritesHeadersAndCells(t *testing.T) {
 	t.Parallel()
 
 	var buf bytes.Buffer
-	termkit.WriteTable(&buf, []string{"ID", "Name"}, [][]any{{7, "seven"}}, false, nil)
+	termkit.WriteTable(&buf, []string{"ID", "Name"}, [][]any{{7, "seven"}}, false, nil, termkit.TokyoNight)
 	out := buf.String()
 	for _, want := range []string{"ID", "NAME", "seven"} {
 		if !strings.Contains(out, want) {
@@ -32,7 +32,7 @@ func TestWriteTableColorExcludedHasNoANSI(t *testing.T) {
 	t.Parallel()
 
 	var buf bytes.Buffer
-	termkit.WriteTable(&buf, []string{"Status"}, [][]any{{"failed"}}, false, nil)
+	termkit.WriteTable(&buf, []string{"Status"}, [][]any{{"failed"}}, false, nil, termkit.TokyoNight)
 	if strings.ContainsRune(buf.String(), '\x1b') {
 		t.Fatalf("color-excluded output contains ANSI escape: %q", buf.String())
 	}
@@ -43,22 +43,22 @@ func TestWriteTableColorizesKnownStatus(t *testing.T) {
 	t.Parallel()
 
 	var buf bytes.Buffer
-	termkit.WriteTable(&buf, []string{"Status"}, [][]any{{"failed"}}, true, nil)
+	termkit.WriteTable(&buf, []string{"Status"}, [][]any{{"failed"}}, true, nil, termkit.TokyoNight)
 	if !strings.ContainsRune(buf.String(), '\x1b') {
 		t.Fatalf("color output has no ANSI escape: %q", buf.String())
 	}
 }
 
 // TestWriteTableHeaderUsesAccentColor pins that the header is styled from the
-// active Palette (TitleStyle/ColorAccent), not a fixed go-pretty style, and
+// given Theme (TitleStyle), not a fixed go-pretty style, and
 // survives go-pretty's upper-casing without corrupting the ANSI codes.
 func TestWriteTableHeaderUsesAccentColor(t *testing.T) {
 	t.Parallel()
 
 	var buf bytes.Buffer
-	termkit.WriteTable(&buf, []string{"status"}, [][]any{{"ok"}}, true, nil)
+	termkit.WriteTable(&buf, []string{"status"}, [][]any{{"ok"}}, true, nil, termkit.TokyoNight)
 	out := buf.String()
-	if !strings.Contains(out, termkit.TitleStyle.Render("STATUS")) {
+	if !strings.Contains(out, termkit.TokyoNight.TitleStyle().Render("STATUS")) {
 		t.Fatalf("WriteTable() header not styled with TitleStyle: %q", out)
 	}
 }
@@ -156,7 +156,7 @@ func TestWriteTableSortsDurationNumerically(t *testing.T) {
 	var buf bytes.Buffer
 	termkit.WriteTable(&buf, []string{"Task", "Duration"},
 		[][]any{{"a", "2h"}, {"b", "45min"}, {"c", "1h 30min"}},
-		false, &termkit.Sort{Column: "Duration"})
+		false, &termkit.Sort{Column: "Duration"}, termkit.TokyoNight)
 
 	out := buf.String()
 	posA, posB, posC := strings.Index(out, "a"), strings.Index(out, "b"), strings.Index(out, "c")
@@ -197,7 +197,7 @@ func TestWriteTableStyledBorderless(t *testing.T) {
 	t.Parallel()
 
 	var buf bytes.Buffer
-	termkit.WriteTableStyled(&buf, []string{"ID", "Name"}, [][]any{{7, "seven"}}, false, nil, termkit.TableBorderless)
+	termkit.WriteTableStyled(&buf, []string{"ID", "Name"}, [][]any{{7, "seven"}}, false, nil, termkit.TableBorderless, termkit.TokyoNight)
 	out := buf.String()
 	for _, want := range []string{"ID", "NAME", "seven"} {
 		if !strings.Contains(out, want) {
@@ -216,7 +216,7 @@ func TestWriteTableStyledHeaderless(t *testing.T) {
 	t.Parallel()
 
 	var buf bytes.Buffer
-	termkit.WriteTableStyled(&buf, []string{"ID", "Name"}, [][]any{{7, "seven"}}, false, nil, termkit.TableHeaderless)
+	termkit.WriteTableStyled(&buf, []string{"ID", "Name"}, [][]any{{7, "seven"}}, false, nil, termkit.TableHeaderless, termkit.TokyoNight)
 	out := buf.String()
 	if strings.Contains(out, "ID") || strings.Contains(out, "NAME") {
 		t.Fatalf("headerless output %q should not contain header text", out)

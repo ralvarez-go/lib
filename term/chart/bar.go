@@ -22,12 +22,12 @@ func Bars(bars []Bar, width, height int, capa termkit.Capability) string {
 			Values: []barchart.BarValue{{
 				Name:  b.Label,
 				Value: b.Value,
-				Style: SeriesStyle(i, capa.Color),
+				Style: SeriesStyle(i, capa),
 			}},
 		}
 	}
 
-	m := barchart.New(width, height, barchart.WithStyles(AxisStyle(capa.Color), LabelStyle(capa.Color)))
+	m := barchart.New(width, height, barchart.WithStyles(AxisStyle(capa), LabelStyle(capa)))
 	m.PushAll(data)
 	m.Draw()
 	return m.View()

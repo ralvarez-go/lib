@@ -31,6 +31,7 @@ func main() {
 	// Fixed width + Art so the shapes render the same whether this is run in a
 	// terminal or piped; only the color flag changes the styling.
 	capa := termkit.Capability{
+		Theme: termkit.TokyoNight,
 		Color: termkit.ColorEnabled(termkit.ColorAuto, false, *forceColor),
 		Art:   true,
 		Width: 66,
@@ -44,12 +45,12 @@ func main() {
 		},
 	}
 
-	fmt.Println(termkit.TitleStyle.Render("termkit/chart — line"))
+	fmt.Println(capa.Theme.TitleStyle().Render("termkit/chart — line"))
 	fmt.Println()
 	fmt.Println(netWorth.Line(capa.Width, 13, capa))
 
 	fmt.Println()
-	fmt.Println(termkit.TitleStyle.Render("termkit/chart — bars"))
+	fmt.Println(capa.Theme.TitleStyle().Render("termkit/chart — bars"))
 	fmt.Println()
 	fmt.Println(chart.Bars([]chart.Bar{
 		{Label: "Housing", Value: 1450},
@@ -60,13 +61,13 @@ func main() {
 	}, capa.Width, 11, capa))
 
 	fmt.Println()
-	fmt.Println(termkit.TitleStyle.Render("termkit/chart — sparkline"))
+	fmt.Println(capa.Theme.TitleStyle().Render("termkit/chart — sparkline"))
 	fmt.Println()
 	fmt.Println("  balance  " + chart.Sparkline([]float64{3, 4, 4, 6, 5, 7, 9, 8, 11, 10, 13, 15}, capa.Width-10, capa))
 	fmt.Println("  spend    " + chart.Sparkline([]float64{9, 2, 5, 3, 8, 4, 6, 2, 7, 5, 3, 6}, capa.Width-10, capa))
 
 	fmt.Println()
-	fmt.Println(termkit.TitleStyle.Render("termkit/chart — plain fallback (non-art terminals, pipes, CI)"))
+	fmt.Println(capa.Theme.TitleStyle().Render("termkit/chart — plain fallback (non-art terminals, pipes, CI)"))
 	fmt.Println()
 	fmt.Println(netWorth.Plain(capa.Width, capa))
 }

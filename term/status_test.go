@@ -16,15 +16,15 @@ func TestStatusColorDefaults(t *testing.T) {
 		"failed":    StatusDanger,
 	}
 	for keyword, want := range cases {
-		got, ok := StatusColor(keyword)
+		got, ok := TokyoNight.StatusColor(keyword)
 		if !ok {
 			t.Fatalf("StatusColor(%q) not found", keyword)
 		}
-		if got != want.Color() {
-			t.Fatalf("StatusColor(%q) = %v, want %v", keyword, got, want.Color())
+		if got != want.Color(TokyoNight) {
+			t.Fatalf("StatusColor(%q) = %v, want %v", keyword, got, want.Color(TokyoNight))
 		}
 	}
-	if _, ok := StatusColor("nope"); ok {
+	if _, ok := TokyoNight.StatusColor("nope"); ok {
 		t.Fatal("StatusColor should reject an unknown keyword")
 	}
 }
@@ -63,11 +63,11 @@ func TestRegisterStatusExtends(t *testing.T) {
 	RegisterStatus("Merged", StatusSuccess)
 	RegisterStatus("  ", StatusDanger) // ignored: empty after trimming
 
-	got, ok := StatusColor("merged")
-	if !ok || got != ColorSuccess {
+	got, ok := TokyoNight.StatusColor("merged")
+	if !ok || got != TokyoNight.Success {
 		t.Fatalf("registered status not found: ok=%v color=%v", ok, got)
 	}
-	if _, ok := StatusColor(" "); ok {
+	if _, ok := TokyoNight.StatusColor(" "); ok {
 		t.Fatal("an empty keyword should not be registered")
 	}
 }

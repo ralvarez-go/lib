@@ -7,7 +7,7 @@ command results inside a TUI.
 
 ## Why this is a separate repo
 
-Palette, table rendering, and capability detection are presentation-only
+Theme, table rendering, and capability detection are presentation-only
 concerns shared across CLIs: none of them should reimplement the same
 alignment/coloring/sorting rules. Extracted from another repo so it can be
 reused as a standalone module.
@@ -18,13 +18,13 @@ Single package `termkit`.
 
 | API | Owns |
 |---|---|
-| `Palette`, `TokyoNight`, `Catppuccin`, `PaletteFor`, `Palettes`, `SetPalette`, `AdaptiveHex` | named adaptive palettes (light/dark) |
-| `ColorAccent`…`ColorMuted`, `TitleStyle`…`MutedStyle`, `SuccessMark`…`ArrowMark` | the active palette's colors, styles, and status marks |
-| `IsTTY`, `ColorMode`/`ParseColorMode`, `ColorEnabled(mode, noColor, forceColor)`, `Capability.Paint`/`Accent`/`Muted`/`Bold`/`Success`/`Warning`/`Danger` | terminal/color capability and palette-aware text painting |
+| `Theme`, `TokyoNight`, `Catppuccin`, `ThemeFor`, `Themes`, `Theme.OrDefault`, `AdaptiveHex` | named adaptive themes (light/dark), passed as a value |
+| `Theme.TitleStyle`…`MutedStyle`, `Theme.SuccessMark`…`ArrowMark`, `Theme.Divider`/`WriteHeader` | the theme's styles, status marks, and rules |
+| `IsTTY`, `ColorMode`/`ParseColorMode`, `ColorEnabled(mode, noColor, forceColor)`, `Capability.Theme`, `Capability.Paint`/`Accent`/`Muted`/`Bold`/`Success`/`Warning`/`Danger` | terminal/color capability and theme-aware text painting |
 | `IsNarrow`/`NarrowWidth`, `StripANSI`, `Width`, `PadRight`/`PadLeft`, `Truncate`, `Wrap`, `MaxWidth` | ANSI-aware text helpers and the narrow-layout threshold |
 | `KeyMap`, `Label`, `BindingKeys` | rebindable keys and their compact labels |
 | `Table[T]`, `TableLayout`, `Sort`, `Rows`, `WriteTable`, `SortRows`, `MatchHeader`/`ColumnIndex` | generic table descriptor + renderer |
-| `Status`, `StatusColor`, `RegisterStatus` | the status-keyword vocabulary a rendered table colorizes |
+| `Status`, `Theme.StatusColor`, `RegisterStatus` | the status-keyword vocabulary a rendered table colorizes |
 | `Data`, `Capture`, `Panel` | capturing tables/panels/messages for a TUI consumer |
 | `chart.Chart`, `chart.Series`, `chart.Bar`, `chart.Bars`, `chart.Sparkline`, `chart.Plain` | chart descriptors + renderers (`chart` subpackage) |
 | `form.FieldsFromCommand`, `form.FieldsFromArgs`, `form.Options`, `form.Kind`, `form.ValidateScalar` | typed parameter forms (bool/enum/date/numeric/file/text area/note) built from a cobra command (`form` subpackage) |
@@ -48,7 +48,7 @@ var projectTable = termkit.Table[Project]{
 
 color := termkit.ColorEnabled(termkit.ColorAuto, false, false)
 rows := termkit.Rows(projects, projectTable)
-termkit.WriteTable(os.Stdout, projectTable.Headers, rows, color, projectTable.Sort)
+termkit.WriteTable(os.Stdout, projectTable.Headers, rows, color, projectTable.Sort, termkit.TokyoNight)
 ```
 
 `WriteTable` right-aligns numeric/duration columns, colorizes known status
@@ -64,8 +64,8 @@ descending) and `/` narrows its rows to the ones containing what you type.
 ## Charts
 
 Charts live in the `termkit/chart` subpackage so CLIs that don't chart never
-compile the charting libraries. Renderers read the active palette, so
-`SetPalette` recolors charts too, and the same descriptor serves both paths:
+compile the charting libraries. Renderers draw in the capability's `Theme`, so a
+different theme recolors charts too, and the same descriptor serves both paths:
 ntcharts for an art-capable terminal, asciigraph for pipes/CI.
 
 ```go
