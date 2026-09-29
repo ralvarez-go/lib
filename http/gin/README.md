@@ -19,6 +19,7 @@ copy. It lives in its own module so restkit stays free of any HTTP framework.
 | `Logger(cfg)` | One slog record per request; never logs the query string; optional `UserID` extractor. |
 | `Recovery(cfg)` | Panic to 500 problem with correlation id, stack in the log only. |
 | `MaxBodySize(n)` / `IsBodyTooLarge(err)` | Cap the request body. |
+| `Idempotency(cfg)` | `Idempotency-Key` handling over any `restkit/idempotency.Store` (for example `pgkit/idempotency`): replay with `Idempotency-Replayed: true`, 409 while in flight, 422 for a reused key with a different request, 5xx and panics release the key, store outage answers 503 without running the handler. Install after `RequestID` and auth. |
 | `Abort(c, status, message)` | Same body as `Err`, via `AbortWithStatusJSON`, for middleware. Does not log. |
 | `RegisterValidators()` | Configures gin's validator once: JSON-tag field names, `iso_date`, `gte_date=Field`. Safe to call concurrently. |
 | `FormatValidationErrors(err)` | `map[field]message`; a non-validation error becomes `{"_": err.Error()}`. |
