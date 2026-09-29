@@ -6,12 +6,15 @@ package pgtest
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	_ "github.com/jackc/pgx/v5/stdlib" // registers the "pgx" database/sql driver for NewDB
 	"github.com/testcontainers/testcontainers-go"
 	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
 	"github.com/testcontainers/testcontainers-go/wait"
@@ -29,7 +32,10 @@ var ErrImageRequired = errors.New("pgtest: Config.Image is required")
 type Config struct {
 	// Migrate, if set, is run with the container DSN after startup.
 	Migrate func(ctx context.Context, dsn string) error
-	// Image is the container image, e.g. "postgres:18-alpine". Required.
+	// Image is the container image, e.g. "postgres:18-alpine". Required. Any
+	// reference the container runtime accepts works, including one pinned by
+	// digest ("timescale/timescaledb:2.28.2-pg18@sha256:...") so a test run
+	// cannot drift onto a different build of the same tag.
 	Image string
 	// Database is the database name. Defaults to "test".
 	Database string
@@ -37,6 +43,10 @@ type Config struct {
 	User string
 	// Password is the superuser password. Defaults to "test".
 	Password string
+	// Extensions are created with CREATE EXTENSION IF NOT EXISTS ... CASCADE
+	// after the container is ready and before Migrate runs, for images that
+	// ship them, such as "timescaledb" or "postgis". The image must provide each.
+	Extensions []string
 	// StartupTimeout bounds the wait for readiness. Defaults to 30s.
 	StartupTimeout time.Duration
 }
@@ -95,6 +105,11 @@ func Start(ctx context.Context, cfg Config) (dsn string, stop func(context.Conte
 		_ = stop(context.WithoutCancel(ctx))
 		return "", nil, fmt.Errorf("pgtest: connection string: %w", err)
 	}
+	if err := createExtensions(ctx, dsn, cfg.Extensions); err != nil {
+		_ = stop(context.WithoutCancel(ctx))
+
+		return "", nil, err
+	}
 	if cfg.Migrate != nil {
 		if err := cfg.Migrate(ctx, dsn); err != nil {
 			_ = stop(context.WithoutCancel(ctx))
@@ -104,6 +119,30 @@ func Start(ctx context.Context, cfg Config) (dsn string, stop func(context.Conte
 	}
 
 	return dsn, stop, nil
+}
+
+// createExtensions runs CREATE EXTENSION IF NOT EXISTS for each name over one
+// short-lived connection. The names come from test code, and are quoted anyway.
+func createExtensions(ctx context.Context, dsn string, names []string) error {
+	if len(names) == 0 {
+		return nil
+	}
+	conn, err := pgx.Connect(ctx, dsn)
+	if err != nil {
+		return fmt.Errorf("pgtest: connect to create extensions: %w", err)
+	}
+	defer conn.Close(context.WithoutCancel(ctx))
+
+	for _, name := range names {
+		if _, err := conn.Exec(
+			ctx,
+			"CREATE EXTENSION IF NOT EXISTS "+pgx.Identifier{name}.Sanitize()+" CASCADE",
+		); err != nil {
+			return fmt.Errorf("pgtest: create extension %q: %w", name, err)
+		}
+	}
+
+	return nil
 }
 
 // StartContainer is Start for a single test: the container is torn down via
@@ -158,4 +197,25 @@ func NewPool(tb testing.TB, cfg Config) *pgxpool.Pool {
 	tb.Cleanup(pool.Close)
 
 	return pool
+}
+
+// NewDB calls StartContainer and returns a database/sql handle connected to the
+// container through the pgx driver, for code that takes a *sql.DB, such as a
+// store built on database/sql or a goose provider. The handle is closed
+// automatically via tb.Cleanup.
+func NewDB(tb testing.TB, cfg Config) *sql.DB {
+	tb.Helper()
+
+	dsn := StartContainer(tb, cfg)
+
+	db, err := sql.Open("pgx", dsn)
+	if err != nil {
+		tb.Fatalf("open sql.DB: %v", err)
+	}
+	tb.Cleanup(func() { _ = db.Close() })
+	if err := db.PingContext(context.Background()); err != nil {
+		tb.Fatalf("ping sql.DB: %v", err)
+	}
+
+	return db
 }
