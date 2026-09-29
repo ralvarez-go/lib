@@ -3,7 +3,9 @@
 // retry whether to replay it, wait, or reject a key reused with a different
 // body.
 //
-// Apply Schema with your migration tool before use. The store needs no
+// Create the table before use, either by running the embedded goose migration
+// (Migrations, with MigrationsTable as its version table) through pgkit/migrate,
+// or by applying Schema with your own migration tool. The store needs no
 // generated code and no extension; it works on any supported Postgres.
 package idempotency
 
@@ -15,7 +17,8 @@ import (
 	"log/slog"
 	"time"
 
-	_ "embed" // for Schema
+	"embed"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -72,11 +75,35 @@ DELETE FROM idempotency_keys
  WHERE idempotency_key = $1 AND owner = $2 AND route = $3 AND token = $4
    AND status = 'pending'`
 
-// Schema is the SQL that creates the idempotency_keys table. It is idempotent
-// (IF NOT EXISTS), so it can be run from a migration or a test setup.
+const (
+	// MigrationsDir is the directory of Migrations that holds the .sql files.
+	MigrationsDir = "migrations"
+	// MigrationsTable is the goose version table for Migrations, kept apart from
+	// the consumer's own history.
+	MigrationsTable = "idempotency_schema_version"
+
+	schemaFile = MigrationsDir + "/00001_create_idempotency_keys.sql"
+)
+
+// Migrations holds the goose migration that creates the idempotency_keys
+// table, under MigrationsDir. Run it with pgkit/migrate:
 //
-//go:embed schema.sql
-var Schema string
+//	migrate.Up(ctx, db, migrate.Config{
+//		FS: idempotency.Migrations, Dir: idempotency.MigrationsDir,
+//		TableName: idempotency.MigrationsTable,
+//	})
+//
+// The table is created IF NOT EXISTS, so running it against a database whose
+// table came from an earlier copy of Schema changes nothing; its Down step
+// still drops the table.
+//
+//go:embed migrations/*.sql
+var Migrations embed.FS
+
+// Schema is the SQL that creates the idempotency_keys table: the Up section of
+// the embedded migration. It is idempotent (IF NOT EXISTS), so it can be run
+// from a migration tool or a test setup.
+var Schema = upSection() //nolint:gochecknoglobals // derived once from the embedded migration
 
 // ErrLostClaim means the claim no longer owns its key: it completed or was
 // released already, or it timed out and another request took the key over.
@@ -266,4 +293,16 @@ func (s *Store) RunCleanup(ctx context.Context, cfg CleanupConfig) {
 			}
 		}
 	}
+}
+
+// upSection returns the Up half of the embedded migration, without goose's
+// annotations, so Schema and the migration cannot drift apart.
+func upSection() string {
+	raw, err := Migrations.ReadFile(schemaFile)
+	if err != nil {
+		panic("idempotency: embedded migration missing: " + err.Error())
+	}
+	up, _, _ := strings.Cut(string(raw), "-- +goose Down")
+
+	return strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(up), "-- +goose Up")) + "\n"
 }

@@ -1,3 +1,4 @@
+-- +goose Up
 -- Idempotency records, scoped per (idempotency_key, owner, route): the same key
 -- from two owners, or reused on two routes, must not collide. token fences a
 -- claim so a slow request cannot overwrite the request that replaced it.
@@ -18,3 +19,6 @@ CREATE TABLE IF NOT EXISTS idempotency_keys (
 );
 
 CREATE INDEX IF NOT EXISTS idempotency_keys_created_idx ON idempotency_keys (created_at);
+
+-- +goose Down
+DROP TABLE IF EXISTS idempotency_keys;

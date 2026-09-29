@@ -10,7 +10,7 @@ helper.
 |---|---|
 | `pgkit` (root) | conversion helpers and `RunInTx` (commit, or roll back on error or panic, even after the context is cancelled), nullable-value helpers (`OptText`, `TextPtr`, `Timestamptz`, `OptTimestamptz`, `TimePtr`); depends on pgx and shopspring/decimal only, never testcontainers |
 | `migrate` | embedded goose migrations per module (`Up`, `Down`, `Version`, `Status`, `UpDSN`) with its own version table, so several modules can migrate one database; the only package importing goose |
-| `idempotency` | Postgres store for `Idempotency-Key`: `Reserve` / `Complete` / `Release` with fenced claims, takeover of abandoned pending claims, `RunCleanup`; apply `idempotency.Schema` in a migration |
+| `idempotency` | Postgres store for `Idempotency-Key`: `Reserve` / `Complete` / `Release` with fenced claims, takeover of abandoned pending claims, `RunCleanup`; create the table with the embedded goose migration (`idempotency.Migrations`, run through `migrate`) or apply `idempotency.Schema` yourself |
 | `pgtest` | throwaway Postgres container for integration tests (`StartContainer` per test, `Start` for a shared `TestMain` container); the only package importing testcontainers |
 
 ## pgkit
