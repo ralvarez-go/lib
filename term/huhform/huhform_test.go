@@ -274,3 +274,18 @@ func TestValuesOmitsSecrets(t *testing.T) {
 		t.Fatal("Values must omit secret fields")
 	}
 }
+
+func TestSuggestionsAttachToTextInputs(t *testing.T) {
+	t.Parallel()
+
+	static := &form.Field{Name: "profile", Label: "--profile", Kind: form.KindText, Suggestions: []string{"work", "home"}}
+	if _, ok := New([]*form.Field{static}, time.Now()).build(static).(*huh.Input); !ok {
+		t.Fatal("a suggested text field should build a *huh.Input")
+	}
+
+	dynamic := &form.Field{Name: "issue", Label: "--issue", Kind: form.KindText,
+		SuggestFunc: func() []string { return []string{"#1"} }}
+	if _, ok := New([]*form.Field{dynamic}, time.Now()).build(dynamic).(*huh.Input); !ok {
+		t.Fatal("a field with a SuggestFunc should build a *huh.Input")
+	}
+}

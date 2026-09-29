@@ -208,11 +208,25 @@ func (f *Form) build(field *form.Field) huh.Field {
 		value := f.textSeed(field)
 		f.texts[field.Name] = &value
 
-		return huh.NewInput().
+		return withSuggestions(huh.NewInput().
 			Title(f.title(field)).
 			Description(f.description(field)).
 			Value(&value).
-			Validate(f.validator(field))
+			Validate(f.validator(field)), field, &value)
+	}
+}
+
+// withSuggestions attaches a field's autocomplete values to a text input,
+// preferring the dynamic func (re-evaluated as the value changes) over the
+// static list.
+func withSuggestions(input *huh.Input, field *form.Field, value *string) *huh.Input {
+	switch {
+	case field.SuggestFunc != nil:
+		return input.SuggestionsFunc(field.SuggestFunc, value)
+	case len(field.Suggestions) > 0:
+		return input.Suggestions(field.Suggestions)
+	default:
+		return input
 	}
 }
 

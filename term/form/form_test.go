@@ -335,3 +335,31 @@ func TestFileFlagInfersFileKind(t *testing.T) {
 		t.Fatalf("KindFile.String() = %q, want file", KindFile.String())
 	}
 }
+
+func TestOptionsSuggestFeedsFields(t *testing.T) {
+	t.Parallel()
+
+	cmd := &cobra.Command{Use: "x"}
+	cmd.Flags().String("profile", "", "which profile")
+	cmd.Flags().String("count", "", "how many")
+
+	opts := Options{Suggest: func(flag string) []string {
+		if flag == "profile" {
+			return []string{"work", "home"}
+		}
+
+		return nil
+	}}
+	for _, field := range opts.FieldsFromCommand(cmd) {
+		switch field.Name {
+		case "profile":
+			if len(field.Suggestions) != 2 || field.Suggestions[0] != "work" {
+				t.Fatalf("profile suggestions = %v", field.Suggestions)
+			}
+		case "count":
+			if field.Suggestions != nil {
+				t.Fatalf("count suggestions = %v, want none", field.Suggestions)
+			}
+		}
+	}
+}

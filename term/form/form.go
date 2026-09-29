@@ -46,8 +46,13 @@ type (
 		// a flag; Variadic lets it take several whitespace-separated values.
 		Positional bool
 		Variadic   bool
-		boolDef    bool
-		boolVal    bool
+		// Suggestions are static autocomplete values for a text field.
+		Suggestions []string
+		// SuggestFunc, when set, returns autocomplete values for the field;
+		// the renderer re-evaluates it, so it can be API-backed.
+		SuggestFunc func() []string
+		boolDef     bool
+		boolVal     bool
 	}
 
 	// Options extends how flags are inferred into fields. Its zero value is the
@@ -61,6 +66,9 @@ type (
 		DateNames []string
 		// FileNames are extra flag names (lowercase, exact) that hold a path.
 		FileNames []string
+		// Suggest, when set, returns the autocomplete values for a flag name,
+		// assigned to each field's Suggestions.
+		Suggest func(flag string) []string
 	}
 
 	// Model is the bubbletea form: nav, typed widgets, validation, and argv.
@@ -305,6 +313,9 @@ func (o Options) FromFlag(flag *pflag.Flag, required bool) *Field {
 		Kind:     o.kindFor(flag),
 		Required: required,
 		def:      defaultString(flag),
+	}
+	if o.Suggest != nil {
+		field.Suggestions = o.Suggest(flag.Name)
 	}
 
 	switch field.Kind {
