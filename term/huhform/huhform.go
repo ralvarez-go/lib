@@ -48,6 +48,9 @@ type Options struct {
 	// FilterThreshold is how many options an enum needs before its select
 	// becomes type-to-filter (8).
 	FilterThreshold int
+	// HideStep, when set and true for a step's title, hides that step's group
+	// so irrelevant fields drop out as other values change.
+	HideStep func(step string) bool
 }
 
 const (
@@ -100,14 +103,71 @@ func NewWith(fields []*form.Field, now time.Time, opts Options) *Form {
 // Reset keeps what the user typed. The widgets are rebuilt rather than reused
 // because a huh form that has completed cannot be returned to editing.
 func (f *Form) rebuild() {
-	huhFields := make([]huh.Field, 0, len(f.fields))
-	for _, field := range f.fields {
-		huhFields = append(huhFields, f.build(field))
-	}
-	f.Form = huh.NewForm(huh.NewGroup(huhFields...)).WithTheme(f.opts.Theme)
+	f.Form = huh.NewForm(f.buildGroups()...).WithTheme(f.opts.Theme)
 	if f.opts.Keys != nil {
 		f.Form = f.Form.WithKeyMap(KeyMap(*f.opts.Keys))
 	}
+}
+
+// buildGroups turns the fields into huh groups: consecutive fields that share a
+// Step become one group (titled with the step), and a field with a Hidden func
+// gets its own group so it can be shown or hidden independently. Options.
+// HideStep, when set, hides a whole step's group.
+func (f *Form) buildGroups() []*huh.Group {
+	var groups []*huh.Group
+	var pending []huh.Field
+	step := ""
+
+	flush := func() {
+		if len(pending) == 0 {
+			return
+		}
+		group := huh.NewGroup(pending...)
+		if step != "" {
+			group = group.Title(step)
+		}
+		if hide := f.hideStep(step); hide != nil {
+			group = group.WithHideFunc(hide)
+		}
+		groups = append(groups, group)
+		pending = nil
+	}
+
+	for _, field := range f.fields {
+		huhField := f.build(field)
+		if field.Hidden != nil {
+			flush()
+			group := huh.NewGroup(huhField).WithHideFunc(field.Hidden)
+			if field.Step != "" {
+				group = group.Title(field.Step)
+			}
+			groups = append(groups, group)
+			step = ""
+
+			continue
+		}
+		if field.Step != step {
+			flush()
+			step = field.Step
+		}
+		pending = append(pending, huhField)
+	}
+	flush()
+
+	if len(groups) == 0 {
+		return []*huh.Group{huh.NewGroup()}
+	}
+
+	return groups
+}
+
+// hideStep is Options.HideStep as a WithHideFunc, or nil when unset.
+func (f *Form) hideStep(step string) func() bool {
+	if f.opts.HideStep == nil {
+		return nil
+	}
+
+	return func() bool { return f.opts.HideStep(step) }
 }
 
 // SetError records a server-side validation error against the field named name

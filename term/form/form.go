@@ -51,8 +51,14 @@ type (
 		// SuggestFunc, when set, returns autocomplete values for the field;
 		// the renderer re-evaluates it, so it can be API-backed.
 		SuggestFunc func() []string
-		boolDef     bool
-		boolVal     bool
+		// Step is the wizard step the field belongs to; the renderer shows
+		// each step as its own group, and consecutive fields share one.
+		Step string
+		// Hidden, when set, lets the field be shown or hidden on its own as
+		// other values change.
+		Hidden  func() bool
+		boolDef bool
+		boolVal bool
 	}
 
 	// Options extends how flags are inferred into fields. Its zero value is the
@@ -69,6 +75,9 @@ type (
 		// Suggest, when set, returns the autocomplete values for a flag name,
 		// assigned to each field's Suggestions.
 		Suggest func(flag string) []string
+		// Steps maps a flag name to its wizard step, assigned to each field's
+		// Step.
+		Steps map[string]string
 	}
 
 	// Model is the bubbletea form: nav, typed widgets, validation, and argv.
@@ -317,6 +326,7 @@ func (o Options) FromFlag(flag *pflag.Flag, required bool) *Field {
 	if o.Suggest != nil {
 		field.Suggestions = o.Suggest(flag.Name)
 	}
+	field.Step = o.Steps[flag.Name]
 
 	switch field.Kind {
 	case KindBool:

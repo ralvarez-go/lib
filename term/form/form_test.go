@@ -363,3 +363,18 @@ func TestOptionsSuggestFeedsFields(t *testing.T) {
 		}
 	}
 }
+
+func TestOptionsStepsAssignSteps(t *testing.T) {
+	t.Parallel()
+
+	cmd := &cobra.Command{Use: "x"}
+	cmd.Flags().String("from", "", "start")
+	cmd.Flags().String("to", "", "end")
+
+	opts := Options{Steps: map[string]string{"from": "Range", "to": "Range"}}
+	for _, field := range opts.FieldsFromCommand(cmd) {
+		if field.Step != "Range" {
+			t.Fatalf("%s step = %q, want Range", field.Name, field.Step)
+		}
+	}
+}

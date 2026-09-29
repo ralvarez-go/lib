@@ -289,3 +289,37 @@ func TestSuggestionsAttachToTextInputs(t *testing.T) {
 		t.Fatal("a field with a SuggestFunc should build a *huh.Input")
 	}
 }
+
+func TestStepsBecomeGroups(t *testing.T) {
+	t.Parallel()
+
+	fields := []*form.Field{
+		{Name: "from", Label: "--from", Kind: form.KindText, Step: "Range"},
+		{Name: "to", Label: "--to", Kind: form.KindText, Step: "Range"},
+		{Name: "format", Label: "--format", Kind: form.KindText, Step: "Format"},
+		{Name: "plain", Label: "--plain", Kind: form.KindText},
+	}
+	f := NewWith(fields, time.Now(), Options{HideStep: func(string) bool { return false }})
+	if got := len(f.buildGroups()); got != 3 {
+		t.Fatalf("buildGroups = %d groups, want 3", got)
+	}
+
+	single := &form.Field{Name: "x", Label: "--x", Kind: form.KindText}
+	if got := len(New([]*form.Field{single}, time.Now()).buildGroups()); got != 1 {
+		t.Fatalf("a step-less form should have 1 group, got %d", got)
+	}
+}
+
+func TestHiddenFieldGetsItsOwnGroup(t *testing.T) {
+	t.Parallel()
+
+	fields := []*form.Field{
+		{Name: "a", Label: "--a", Kind: form.KindText, Step: "Range"},
+		{Name: "b", Label: "--b", Kind: form.KindText, Step: "Range", Hidden: func() bool { return true }},
+		{Name: "c", Label: "--c", Kind: form.KindText, Step: "Range"},
+	}
+	f := New(fields, time.Now())
+	if got := len(f.buildGroups()); got != 3 {
+		t.Fatalf("a hidden field should split the group, got %d groups", got)
+	}
+}
