@@ -225,3 +225,18 @@ func TestWriteTableStyledHeaderless(t *testing.T) {
 		t.Fatalf("headerless output %q missing cells", out)
 	}
 }
+
+func TestMatchHeaderAndColumnIndex(t *testing.T) {
+	t.Parallel()
+
+	header := []string{"ID", "Duration", "Status"}
+	if got, ok := termkit.MatchHeader(header, "duration"); !ok || got != "Duration" {
+		t.Fatalf("MatchHeader(duration) = %q, %v, want Duration", got, ok)
+	}
+	if idx, ok := termkit.ColumnIndex(header, "STATUS"); !ok || idx != 2 {
+		t.Fatalf("ColumnIndex(STATUS) = %d, %v, want 2", idx, ok)
+	}
+	if _, ok := termkit.ColumnIndex(header, "nope"); ok {
+		t.Fatal("ColumnIndex should reject an unknown header")
+	}
+}

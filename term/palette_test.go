@@ -3,6 +3,8 @@ package termkit_test
 import (
 	"testing"
 
+	"github.com/charmbracelet/lipgloss"
+
 	"github.com/ralvarezdev/termkit"
 )
 
@@ -57,5 +59,31 @@ func TestSetPaletteRebuildsMarks(t *testing.T) {
 	}
 	if got, want := termkit.SuccessMark, termkit.SuccessStyle.Render("✓"); got != want {
 		t.Fatalf("SuccessMark = %q, want SuccessStyle.Render(\"✓\") = %q", got, want)
+	}
+}
+
+func TestPaletteForAndPalettes(t *testing.T) {
+	t.Parallel()
+
+	if p, ok := termkit.PaletteFor("tokyonight"); !ok || p != termkit.TokyoNight {
+		t.Fatalf("PaletteFor(tokyonight) = %v, %v", p, ok)
+	}
+	if _, ok := termkit.PaletteFor("nope"); ok {
+		t.Fatal("PaletteFor should reject an unknown name")
+	}
+	if got := termkit.Palettes(); len(got) != 2 {
+		t.Fatalf("Palettes() has %d entries, want 2", len(got))
+	}
+}
+
+func TestAdaptiveHex(t *testing.T) {
+	t.Parallel()
+
+	c := lipgloss.AdaptiveColor{Light: "#111111", Dark: "#222222"}
+	if got := termkit.AdaptiveHex(c, true); got != "#222222" {
+		t.Fatalf("AdaptiveHex(dark) = %q, want #222222", got)
+	}
+	if got := termkit.AdaptiveHex(c, false); got != "#111111" {
+		t.Fatalf("AdaptiveHex(light) = %q, want #111111", got)
 	}
 }

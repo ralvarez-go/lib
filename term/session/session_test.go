@@ -752,3 +752,14 @@ func TestPagingKeysAreRebindable(t *testing.T) {
 		t.Fatalf("prev page keys = %v, want [ctrl+p]", got)
 	}
 }
+
+func TestToastKindString(t *testing.T) {
+	t.Parallel()
+
+	cases := map[toastKind]string{toastSuccess: "success", toastError: "error"}
+	for kind, want := range cases {
+		if got := kind.String(); got != want {
+			t.Errorf("toastKind(%d).String() = %q, want %q", kind, got, want)
+		}
+	}
+}

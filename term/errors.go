@@ -14,6 +14,13 @@ type FieldError struct {
 	Field string
 }
 
+// NewFieldError marks err as caused by the form field named field (a flag name
+// or a positional's form name, "arg:id" — both match form.Field.Name), so a
+// session shows it on that field instead of dropping back to the picker.
+func NewFieldError(field string, err error) *FieldError {
+	return &FieldError{Field: field, Err: err}
+}
+
 // Error implements error, reporting the underlying message.
 func (e *FieldError) Error() string {
 	switch {

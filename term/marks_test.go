@@ -86,3 +86,14 @@ func TestMarksAreNonEmpty(t *testing.T) {
 		}
 	}
 }
+
+func TestDividerN(t *testing.T) {
+	t.Parallel()
+
+	if got := termkit.Width(termkit.DividerN(10)); got != 10 {
+		t.Fatalf("DividerN(10) width = %d, want 10", got)
+	}
+	if got := termkit.DividerN(0); got != "" {
+		t.Fatalf("DividerN(0) = %q, want empty", got)
+	}
+}

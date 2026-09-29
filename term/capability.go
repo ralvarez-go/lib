@@ -1,7 +1,9 @@
 package termkit
 
 import (
+	"fmt"
 	"os"
+	"strings"
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/term"
@@ -26,21 +28,75 @@ func IsTTY() bool {
 	return (fi.Mode() & os.ModeCharDevice) != 0
 }
 
-// ColorEnabled resolves whether color output should be active. mode is "auto",
-// "always", or "never"; noColor/forceColor come from the caller's config (which
-// centralizes NO_COLOR/FORCE_COLOR detection).
-func ColorEnabled(mode string, noColor, forceColor bool) bool {
+// ColorMode decides whether color output is active: auto follows the terminal,
+// always forces it on, never forces it off.
+type ColorMode int
+
+const (
+	// ColorAuto enables color when stdout is a terminal (or forceColor is set).
+	ColorAuto ColorMode = iota
+
+	// ColorAlways enables color unconditionally (unless noColor is set).
+	ColorAlways
+
+	// ColorNever disables color.
+	ColorNever
+)
+
+// String returns the mode's config spelling.
+func (m ColorMode) String() string {
+	switch m {
+	case ColorAlways:
+		return "always"
+	case ColorNever:
+		return "never"
+	default:
+		return "auto"
+	}
+}
+
+// ParseColorMode maps "auto", "always", or "never" (case-insensitive; "" is
+// auto) to a ColorMode. Anything else is an error.
+func ParseColorMode(mode string) (ColorMode, error) {
+	switch strings.ToLower(strings.TrimSpace(mode)) {
+	case "", "auto":
+		return ColorAuto, nil
+	case "always":
+		return ColorAlways, nil
+	case "never":
+		return ColorNever, nil
+	default:
+		return ColorAuto, fmt.Errorf("unknown color mode %q", mode)
+	}
+}
+
+// Enabled reports whether color output should be active: noColor wins over
+// everything, ColorAlways/ColorNever force the answer, and ColorAuto follows
+// forceColor and the terminal.
+func (m ColorMode) Enabled(noColor, forceColor bool) bool {
 	if noColor {
 		return false
 	}
-	switch mode {
-	case "always":
+	switch m {
+	case ColorAlways:
 		return true
-	case "never":
+	case ColorNever:
 		return false
-	default: // auto
+	default:
 		return forceColor || IsTTY()
 	}
+}
+
+// ColorEnabled resolves whether color output should be active. mode is "auto",
+// "always", or "never" (an unknown mode is treated as "auto");
+// noColor/forceColor come from the caller's config (which centralizes
+// NO_COLOR/FORCE_COLOR detection). Prefer ParseColorMode + ColorMode.Enabled.
+func ColorEnabled(mode string, noColor, forceColor bool) bool {
+	parsed, err := ParseColorMode(mode)
+	if err != nil {
+		parsed = ColorAuto
+	}
+	return parsed.Enabled(noColor, forceColor)
 }
 
 // NewCapability builds a Capability for the current process. color is the
@@ -73,6 +129,26 @@ func (c Capability) Accent(text string, bold bool) string {
 // Muted paints secondary text.
 func (c Capability) Muted(text string) string {
 	return c.Paint(text, lipgloss.NewStyle().Foreground(ColorMuted))
+}
+
+// Bold paints text in bold.
+func (c Capability) Bold(text string) string {
+	return c.Paint(text, lipgloss.NewStyle().Bold(true))
+}
+
+// Success paints text in the success color.
+func (c Capability) Success(text string) string {
+	return c.Paint(text, lipgloss.NewStyle().Foreground(ColorSuccess))
+}
+
+// Warning paints text in the warning color.
+func (c Capability) Warning(text string) string {
+	return c.Paint(text, lipgloss.NewStyle().Foreground(ColorWarning))
+}
+
+// Danger paints text in the danger color.
+func (c Capability) Danger(text string) string {
+	return c.Paint(text, lipgloss.NewStyle().Foreground(ColorDanger))
 }
 
 // Center places block in the middle of width columns, as a unit, so a

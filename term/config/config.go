@@ -71,12 +71,6 @@ type (
 // Key is the conventional viper key holding a Settings block.
 const Key = "termkit"
 
-// palettes are the names a config file may use.
-var palettes = map[string]termkit.Palette{
-	"tokyonight": termkit.TokyoNight,
-	"catppuccin": termkit.Catppuccin,
-}
-
 // Load reads the Settings block at key (Key when empty) from v. A missing block
 // yields zero Settings.
 func Load(v *viper.Viper, key string) (Settings, error) {
@@ -110,7 +104,7 @@ func (s Settings) Apply(cfg *session.Config) error {
 	}
 
 	if s.Palette != "" {
-		palette, ok := palettes[s.Palette]
+		palette, ok := termkit.PaletteFor(s.Palette)
 		if !ok {
 			return fmt.Errorf("unknown palette %q", s.Palette)
 		}
@@ -125,33 +119,28 @@ func (s Settings) Apply(cfg *session.Config) error {
 
 // apply copies the set session fields onto cfg.
 func (s SessionSettings) apply(cfg *session.Config) {
-	setString(&cfg.PickerTitle, s.PickerTitle)
-	setString(&cfg.ConfirmPrompt, s.ConfirmPrompt)
-	setInt(&cfg.ListWidth, s.ListWidth)
-	setInt(&cfg.ListHeight, s.ListHeight)
-	setInt(&cfg.MaxRecent, s.MaxRecent)
+	setIfSet(&cfg.PickerTitle, s.PickerTitle, "")
+	setIfSet(&cfg.ConfirmPrompt, s.ConfirmPrompt, "")
+	setIfSet(&cfg.ListWidth, s.ListWidth, 0)
+	setIfSet(&cfg.ListHeight, s.ListHeight, 0)
+	setIfSet(&cfg.MaxRecent, s.MaxRecent, 0)
 	cfg.DisableMouse = cfg.DisableMouse || s.DisableMouse
 	cfg.Accessible = cfg.Accessible || s.Accessible
 }
 
 // apply copies the set form fields onto cfg.
 func (f FormSettings) apply(cfg *session.Config) {
-	setString(&cfg.Form.NoneLabel, f.NoneLabel)
-	setString(&cfg.Form.Redacted, f.Redacted)
-	setString(&cfg.Form.DateHint, f.DateHint)
-	setInt(&cfg.Form.FilterThreshold, f.FilterThreshold)
-	cfg.Fields.SecretNames = append(cfg.Fields.SecretNames, f.SecretNames...)
-	cfg.Fields.DateNames = append(cfg.Fields.DateNames, f.DateNames...)
+	setIfSet(&cfg.Form.NoneLabel, f.NoneLabel, "")
+	setIfSet(&cfg.Form.Redacted, f.Redacted, "")
+	setIfSet(&cfg.Form.DateHint, f.DateHint, "")
+	setIfSet(&cfg.Form.FilterThreshold, f.FilterThreshold, 0)
+	cfg.Fields = cfg.Fields.WithSecretNames(f.SecretNames...).WithDateNames(f.DateNames...)
 }
 
-func setString(dst *string, value string) {
-	if value != "" {
-		*dst = value
-	}
-}
-
-func setInt(dst *int, value int) {
-	if value > 0 {
+// setIfSet writes value onto dst unless it equals zero, so an unset config
+// field leaves the consumer's own default alone.
+func setIfSet[T comparable](dst *T, value, zero T) {
+	if value != zero {
 		*dst = value
 	}
 }

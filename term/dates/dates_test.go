@@ -115,3 +115,22 @@ func TestSentinels(t *testing.T) {
 		t.Fatalf("Parse(\"not-a-date\") error = %v, want ErrInvalidDate", err)
 	}
 }
+
+func TestParseUnitAndFormat(t *testing.T) {
+	t.Parallel()
+
+	if unit, ok := ParseUnit("Months"); !ok || unit != Month {
+		t.Fatalf("ParseUnit(Months) = %v, %v, want Month", unit, ok)
+	}
+	if _, ok := ParseUnit("fortnight"); ok {
+		t.Fatal("ParseUnit should reject an unknown unit")
+	}
+
+	day := time.Date(2026, time.September, 29, 0, 0, 0, 0, time.Local)
+	if got := Format(day); got != "2026-09-29" {
+		t.Fatalf("Format = %q, want 2026-09-29", got)
+	}
+	if got := Today(); got.Hour() != 0 || got.Minute() != 0 || got.Second() != 0 {
+		t.Fatalf("Today = %v, want local midnight", got)
+	}
+}

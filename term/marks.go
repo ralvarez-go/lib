@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"io"
 	"strings"
-
-	"github.com/charmbracelet/lipgloss"
 )
 
 const (
@@ -47,8 +45,16 @@ func rebuildMarks() {
 }
 
 // Divider returns a muted horizontal rule DividerWidth characters wide.
-func Divider() string {
-	return MutedStyle.Render(strings.Repeat("─", DividerWidth))
+func Divider() string { return DividerN(DividerWidth) }
+
+// DividerN returns a muted horizontal rule n characters wide, or "" when n is
+// not positive.
+func DividerN(n int) string {
+	if n <= 0 {
+		return ""
+	}
+
+	return MutedStyle.Render(strings.Repeat("─", n))
 }
 
 // WriteHeader writes a bold title line followed by a Divider.
@@ -73,7 +79,7 @@ func WriteSectionHeader(w io.Writer, title, subtitle string) {
 // ColorDanger; a nil err renders muted with "— ok".
 func (c Capability) LastRunLine(name string, err error) string {
 	if err != nil {
-		return c.Paint(fmt.Sprintf("last run: %s — %s", name, err), lipgloss.NewStyle().Foreground(ColorDanger))
+		return c.Danger(fmt.Sprintf("last run: %s — %s", name, err))
 	}
 	return c.Muted(fmt.Sprintf("last run: %s — ok", name))
 }

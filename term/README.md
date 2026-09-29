@@ -18,20 +18,20 @@ Single package `termkit`.
 
 | API | Owns |
 |---|---|
-| `Palette`, `TokyoNight`, `Catppuccin`, `SetPalette` | named adaptive palettes (light/dark) |
+| `Palette`, `TokyoNight`, `Catppuccin`, `PaletteFor`, `Palettes`, `SetPalette`, `AdaptiveHex` | named adaptive palettes (light/dark) |
 | `ColorAccent`…`ColorMuted`, `TitleStyle`…`MutedStyle`, `SuccessMark`…`ArrowMark` | the active palette's colors, styles, and status marks |
-| `IsTTY`, `ColorEnabled(mode, noColor, forceColor)`, `IsNarrow`/`NarrowWidth` | terminal/color capability and the narrow-layout threshold |
-| `StripANSI`, `Width`, `PadRight`, `MaxWidth`, `IsNarrow` | ANSI-aware text helpers |
+| `IsTTY`, `ColorMode`/`ParseColorMode`/`ColorEnabled(mode, noColor, forceColor)`, `Capability.Paint`/`Accent`/`Muted`/`Bold`/`Success`/`Warning`/`Danger` | terminal/color capability and palette-aware text painting |
+| `IsNarrow`/`NarrowWidth`, `StripANSI`, `Width`, `PadRight`/`PadLeft`, `Truncate`, `Wrap`, `MaxWidth` | ANSI-aware text helpers and the narrow-layout threshold |
 | `KeyMap`, `Label`, `BindingKeys` | rebindable keys and their compact labels |
-| `Table[T]`, `Sort`, `Rows`, `WriteTable`, `SortRows` | generic table descriptor + renderer |
+| `Table[T]`, `Sort`, `Rows`, `WriteTable`, `SortRows`, `MatchHeader`/`ColumnIndex` | generic table descriptor + renderer |
 | `Status`, `StatusColor`, `RegisterStatus` | the status-keyword vocabulary a rendered table colorizes |
 | `Data`, `Capture`, `Panel` | capturing tables/panels/messages for a TUI consumer |
 | `chart.Chart`, `chart.Series`, `chart.Bar`, `chart.Bars`, `chart.Sparkline`, `chart.Plain` | chart descriptors + renderers (`chart` subpackage) |
-| `form.FieldsFromCommand`, `form.Model`, `form.Kind`, `form.ValidateScalar` | typed parameter forms (bool/enum/date/numeric) built from a cobra command (`form` subpackage) |
+| `form.FieldsFromCommand`, `form.FieldsFromArgs`, `form.Options`, `form.Kind`, `form.ValidateScalar` | typed parameter forms (bool/enum/date/numeric) built from a cobra command (`form` subpackage) |
 | `huhform.New` | renders termkit fields with charmbracelet/huh (`huhform` subpackage) |
-| `session.New`, `session.RunFunc`, `session.Model.Run(ctx, accessible)`, `termkit.FieldError` | the shared picker → form → result shell over a cobra tree (`session` subpackage) |
+| `session.New`, `session.RunFunc`, `session.Model.Run(ctx, accessible)`, `termkit.FieldError`/`NewFieldError` | the shared picker → form → result shell over a cobra tree (`session` subpackage) |
 | `markdown.Render` | renders Markdown to ANSI for help/about text, styled from the active palette (`markdown` subpackage) |
-| `dates.Parse`, `dates.ParseAny`, `dates.Layout`, `dates.ErrInvalidDate`, `dates.ErrEmptyDate` | absolute + relative date parsing (`dates` subpackage) |
+| `dates.Parse`, `dates.ParseAny`, `dates.Format`, `dates.Unit`, `dates.Layout`, `dates.ErrInvalidDate`, `dates.ErrEmptyDate` | absolute + relative date parsing (`dates` subpackage) |
 | `history.Open`, `history.DefaultPath` | optional JSON store for `session.History` (`history` subpackage) |
 
 ## Usage

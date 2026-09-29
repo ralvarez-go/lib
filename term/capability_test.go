@@ -78,3 +78,62 @@ func TestCapabilityCenter(t *testing.T) {
 		t.Fatalf("Center(%q) = %q, want it to contain the block", "ab", got)
 	}
 }
+
+func TestColorModeParseAndEnabled(t *testing.T) {
+	t.Parallel()
+
+	for _, spelling := range []string{"auto", "AUTO", "", " always ", "never"} {
+		if _, err := termkit.ParseColorMode(spelling); err != nil {
+			t.Errorf("ParseColorMode(%q) = %v, want nil", spelling, err)
+		}
+	}
+	if _, err := termkit.ParseColorMode("sometimes"); err == nil {
+		t.Error("ParseColorMode(sometimes) should fail")
+	}
+
+	cases := []struct {
+		mode       termkit.ColorMode
+		noColor    bool
+		forceColor bool
+		want       bool
+	}{
+		{termkit.ColorAlways, false, false, true},
+		{termkit.ColorAlways, true, false, false},
+		{termkit.ColorNever, false, true, false},
+		{termkit.ColorAuto, true, true, false},
+	}
+	for _, c := range cases {
+		if got := c.mode.Enabled(c.noColor, c.forceColor); got != c.want {
+			t.Errorf("%v.Enabled(noColor=%v, force=%v) = %v, want %v",
+				c.mode, c.noColor, c.forceColor, got, c.want)
+		}
+	}
+	if got := termkit.ColorAuto.String(); got != "auto" {
+		t.Fatalf("ColorAuto.String() = %q, want auto", got)
+	}
+	// The string shim keeps an unknown mode as auto, so forceColor still wins.
+	if !termkit.ColorEnabled("sometimes", false, true) {
+		t.Error("ColorEnabled should treat an unknown mode as auto")
+	}
+}
+
+func TestCapabilityColorHelpers(t *testing.T) {
+	t.Parallel()
+
+	on := termkit.Capability{Color: true}
+	for name, got := range map[string]string{
+		"Bold":    on.Bold("x"),
+		"Success": on.Success("x"),
+		"Warning": on.Warning("x"),
+		"Danger":  on.Danger("x"),
+	} {
+		if got == "x" {
+			t.Errorf("%s with Color=true = %q, want styled output", name, got)
+		}
+	}
+
+	off := termkit.Capability{Color: false}
+	if got := off.Danger("x"); got != "x" {
+		t.Fatalf("Danger with Color=false = %q, want unstyled %q", got, "x")
+	}
+}

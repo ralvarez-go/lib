@@ -1,6 +1,7 @@
 package termkit_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/ralvarezdev/termkit"
@@ -33,5 +34,41 @@ func TestMaxWidthAndWidth(t *testing.T) {
 	}
 	if got := termkit.MaxWidth(nil); got != 0 {
 		t.Fatalf("MaxWidth(nil) = %d, want 0", got)
+	}
+}
+
+func TestPadLeft(t *testing.T) {
+	t.Parallel()
+
+	if got := termkit.PadLeft("ab", 5); got != "   ab" {
+		t.Fatalf("PadLeft(ab, 5) = %q, want \"   ab\"", got)
+	}
+	if got := termkit.PadLeft("abcdef", 3); got != "abcdef" {
+		t.Fatalf("PadLeft should not truncate, got %q", got)
+	}
+}
+
+func TestTruncate(t *testing.T) {
+	t.Parallel()
+
+	got := termkit.Truncate("hello", 4)
+	if termkit.Width(got) != 4 || !strings.HasSuffix(got, "…") {
+		t.Fatalf("Truncate(hello, 4) = %q, want a 4-wide ellipsized string", got)
+	}
+	if got := termkit.Truncate("hi", 4); got != "hi" {
+		t.Fatalf("Truncate should leave a short string alone, got %q", got)
+	}
+	if got := termkit.Truncate("hello", 0); got != "" {
+		t.Fatalf("Truncate(hello, 0) = %q, want empty", got)
+	}
+}
+
+func TestWrap(t *testing.T) {
+	t.Parallel()
+
+	for _, line := range strings.Split(termkit.Wrap("one two three", 7), "\n") {
+		if termkit.Width(line) > 7 {
+			t.Fatalf("Wrap line %q exceeds 7 columns", line)
+		}
 	}
 }

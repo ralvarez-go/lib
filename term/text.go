@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 )
 
 // NarrowWidth is the terminal width (in columns) below which termkit's screens
@@ -42,4 +43,38 @@ func Width(s string) int {
 // its longer hints.
 func IsNarrow(width int) bool {
 	return width < NarrowWidth
+}
+
+// PadLeft pads s on the left with spaces to visual width n, ANSI-aware.
+func PadLeft(s string, n int) string {
+	w := lipgloss.Width(s)
+	if w >= n {
+		return s
+	}
+
+	return strings.Repeat(" ", n-w) + s
+}
+
+// Truncate shortens s to at most n visual columns, ANSI-aware, ending a
+// shortened string with an ellipsis. A string already within n is unchanged,
+// and a non-positive n yields "".
+func Truncate(s string, n int) string {
+	if n <= 0 {
+		return ""
+	}
+	if lipgloss.Width(s) <= n {
+		return s
+	}
+
+	return ansi.Truncate(s, n, "…")
+}
+
+// Wrap word-wraps s to n visual columns, ANSI-aware, keeping existing line
+// breaks. A non-positive n leaves s unchanged.
+func Wrap(s string, n int) string {
+	if n <= 0 {
+		return s
+	}
+
+	return ansi.Wordwrap(s, n, "")
 }

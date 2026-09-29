@@ -287,3 +287,15 @@ func TestViewHintsCollapseWhenNarrow(t *testing.T) {
 		t.Fatalf("narrow form footer missing the compact hint:\n%s", view)
 	}
 }
+
+func TestOptionsBuilders(t *testing.T) {
+	t.Parallel()
+
+	opts := Options{}.WithSecretNames("pin").WithDateNames("run-on")
+	if len(opts.SecretNames) != 1 || opts.SecretNames[0] != "pin" {
+		t.Fatalf("WithSecretNames = %v, want [pin]", opts.SecretNames)
+	}
+	if len(opts.DateNames) != 1 || opts.DateNames[0] != "run-on" {
+		t.Fatalf("WithDateNames = %v, want [run-on]", opts.DateNames)
+	}
+}

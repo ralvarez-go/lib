@@ -170,6 +170,20 @@ func NewAt(title, subtitle string, fields []*Field, now time.Time) *Model {
 	return m
 }
 
+// WithSecretNames returns o with names added to the secret name fragments.
+func (o Options) WithSecretNames(names ...string) Options {
+	o.SecretNames = append(o.SecretNames, names...)
+
+	return o
+}
+
+// WithDateNames returns o with names added to the date flag names.
+func (o Options) WithDateNames(names ...string) Options {
+	o.DateNames = append(o.DateNames, names...)
+
+	return o
+}
+
 // FieldsFromCommand builds a form field for each of cmd's own flags, inferring
 // the kind from the flag's type, name, and usage.
 func FieldsFromCommand(cmd *cobra.Command) []*Field { return Options{}.FieldsFromCommand(cmd) }

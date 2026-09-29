@@ -526,6 +526,18 @@ func (d groupDelegate) startsGroup(m list.Model, index int, group string) bool {
 // Init implements tea.Model.
 func (m *Model) Init() tea.Cmd { return nil }
 
+// String returns the toast kind's name, for debugging.
+func (k toastKind) String() string {
+	switch k {
+	case toastSuccess:
+		return "success"
+	case toastError:
+		return "error"
+	default:
+		return "toast(" + strconv.Itoa(int(k)) + ")"
+	}
+}
+
 // Update implements tea.Model.
 //
 //nolint:ireturn // required by the tea.Model interface this method implements

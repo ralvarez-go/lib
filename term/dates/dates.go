@@ -16,13 +16,20 @@ import (
 const (
 	// Layout is the canonical wire/display format.
 	Layout = "2006-01-02"
+)
 
-	// Units accepted by offset expressions ("-1m", "2w", "30d", "1q", "1y").
-	unitDay     = "d"
-	unitWeek    = "w"
-	unitMonth   = "m"
-	unitQuarter = "q"
-	unitYear    = "y"
+// Unit is a calendar unit a relative expression offsets or bounds by, as
+// accepted in expressions like "-1m", "2w", "30d", "1q", "1y".
+type Unit string
+
+const (
+	// Day, Week, Month, Quarter, and Year are the units relative expressions
+	// accept.
+	Day     Unit = "d"
+	Week    Unit = "w"
+	Month   Unit = "m"
+	Quarter Unit = "q"
+	Year    Unit = "y"
 )
 
 var (
@@ -109,7 +116,7 @@ func ParseAny(s string, base time.Time) (time.Time, error) {
 			amount = -amount
 		}
 
-		return addUnit(now, amount, match[3]), nil
+		return addUnit(now, amount, Unit(match[3])), nil
 	}
 
 	return Parse(s)
@@ -137,29 +144,29 @@ func parseBoundary(s string, now time.Time) (time.Time, bool) {
 // cutUnit strips prefix and normalizes the trailing unit word; ok is false when
 // the remainder isn't a unit, so e.g. "last friday" falls through to the
 // weekday parser.
-func cutUnit(s, prefix string) (string, bool) {
+func cutUnit(s, prefix string) (Unit, bool) {
 	rest, found := strings.CutPrefix(s, prefix)
 	if !found {
 		return "", false
 	}
 
-	return normalizeUnit(rest)
+	return ParseUnit(rest)
 }
 
-// normalizeUnit maps a singular or plural unit word (or shorthand) to its
-// offset code.
-func normalizeUnit(word string) (string, bool) {
-	switch strings.TrimSpace(word) {
-	case "day", "days", unitDay:
-		return unitDay, true
-	case "week", "weeks", unitWeek:
-		return unitWeek, true
-	case "month", "months", unitMonth:
-		return unitMonth, true
-	case "quarter", "quarters", unitQuarter:
-		return unitQuarter, true
-	case "year", "years", unitYear:
-		return unitYear, true
+// ParseUnit maps a singular or plural unit word (or its shorthand code) to its
+// Unit.
+func ParseUnit(word string) (Unit, bool) {
+	switch strings.ToLower(strings.TrimSpace(word)) {
+	case "day", "days", "d":
+		return Day, true
+	case "week", "weeks", "w":
+		return Week, true
+	case "month", "months", "m":
+		return Month, true
+	case "quarter", "quarters", "q":
+		return Quarter, true
+	case "year", "years", "y":
+		return Year, true
 	default:
 		return "", false
 	}
@@ -201,24 +208,24 @@ func parseWeekday(s string, now time.Time) (time.Time, bool) {
 }
 
 // startOf returns the first day of now's day/week/month/quarter/year.
-func startOf(now time.Time, unit string) time.Time {
+func startOf(now time.Time, unit Unit) time.Time {
 	switch unit {
-	case unitDay:
+	case Day:
 		return now
-	case unitWeek:
+	case Week:
 		weekday := int(now.Weekday())
 		if weekday == 0 {
 			weekday = 7 // ISO: Sunday is 7
 		}
 
 		return now.AddDate(0, 0, -(weekday - 1))
-	case unitMonth:
+	case Month:
 		return time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.Local)
-	case unitQuarter:
+	case Quarter:
 		month := time.Month((int(now.Month())-1)/3*3 + 1)
 
 		return time.Date(now.Year(), month, 1, 0, 0, 0, 0, time.Local)
-	case unitYear:
+	case Year:
 		return time.Date(now.Year(), time.January, 1, 0, 0, 0, 0, time.Local)
 	default:
 		return now
@@ -226,20 +233,20 @@ func startOf(now time.Time, unit string) time.Time {
 }
 
 // endOf returns the last day of the unit that starts at start.
-func endOf(start time.Time, unit string) time.Time {
+func endOf(start time.Time, unit Unit) time.Time {
 	return addUnit(start, 1, unit).AddDate(0, 0, -1)
 }
 
-// addUnit shifts t by n units ("d","w","m","q","y").
-func addUnit(t time.Time, n int, unit string) time.Time {
+// addUnit shifts t by n units.
+func addUnit(t time.Time, n int, unit Unit) time.Time {
 	switch unit {
-	case unitWeek:
+	case Week:
 		return t.AddDate(0, 0, 7*n)
-	case unitMonth:
+	case Month:
 		return t.AddDate(0, n, 0)
-	case unitQuarter:
+	case Quarter:
 		return t.AddDate(0, 3*n, 0)
-	case unitYear:
+	case Year:
 		return t.AddDate(n, 0, 0)
 	default: // day
 		return t.AddDate(0, 0, n)
@@ -250,3 +257,9 @@ func addUnit(t time.Time, n int, unit string) time.Time {
 func midnight(t time.Time) time.Time {
 	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.Local)
 }
+
+// Format renders t in the canonical Layout.
+func Format(t time.Time) string { return t.Format(Layout) }
+
+// Today returns the current date at local midnight.
+func Today() time.Time { return midnight(time.Now()) }

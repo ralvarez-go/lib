@@ -118,7 +118,7 @@ func WriteTableStyled(w io.Writer, header []string, rows [][]any, color bool, so
 	}
 
 	if sort != nil {
-		if col, ok := matchHeader(header, sort.Column); ok {
+		if col, ok := ColumnIndex(header, sort.Column); ok {
 			// go-pretty resolves SortBy.Name by an exact, case-sensitive match
 			// against the header text as actually appended — which is always
 			// upper-cased above, unlike header/sort.Column here — so Number
@@ -126,7 +126,7 @@ func WriteTableStyled(w io.Writer, header []string, rows [][]any, color bool, so
 			// entirely; it also still works in Headerless mode, where no
 			// header row exists for Name to match against at all.
 			t.SortBy([]table.SortBy{
-				{Number: slices.Index(header, col) + 1, CustomLess: sortLess(sort.Desc)},
+				{Number: col + 1, CustomLess: sortLess(sort.Desc)},
 			})
 		}
 	}
@@ -156,12 +156,8 @@ func SortRows(header []string, rows [][]any, sort *Sort) [][]any {
 	if sort == nil {
 		return rows
 	}
-	col, ok := matchHeader(header, sort.Column)
+	idx, ok := ColumnIndex(header, sort.Column)
 	if !ok {
-		return rows
-	}
-	idx := slices.Index(header, col)
-	if idx < 0 {
 		return rows
 	}
 	out := slices.Clone(rows)
@@ -276,16 +272,28 @@ func colorizeRow(row []any, colorOn bool) []any {
 	return out
 }
 
-// matchHeader finds header's entry matching name case-insensitively, since a
-// --sort flag's value comes from a user typing e.g. "duration" against a
-// header rendered as "Duration".
-func matchHeader(header []string, name string) (string, bool) {
-	for _, h := range header {
+// MatchHeader returns header's entry that equals name case-insensitively, and
+// whether one was found — a --sort flag's value comes from a user typing e.g.
+// "duration" against a header rendered as "Duration".
+func MatchHeader(header []string, name string) (string, bool) {
+	idx, ok := ColumnIndex(header, name)
+	if !ok {
+		return "", false
+	}
+
+	return header[idx], true
+}
+
+// ColumnIndex returns the index of the header that equals name
+// case-insensitively, and whether one was found.
+func ColumnIndex(header []string, name string) (int, bool) {
+	for i, h := range header {
 		if strings.EqualFold(h, name) {
-			return h, true
+			return i, true
 		}
 	}
-	return "", false
+
+	return -1, false
 }
 
 func cellKey(row []any, idx int) string {

@@ -60,3 +60,13 @@ func TestFieldErrorsIgnoresOtherErrors(t *testing.T) {
 		t.Fatalf("nil = %+v, want nil", got)
 	}
 }
+
+func TestNewFieldError(t *testing.T) {
+	t.Parallel()
+
+	cause := errors.New("bad value")
+	fieldErr := NewFieldError("profile", cause)
+	if fieldErr.Field != "profile" || !errors.Is(fieldErr, cause) {
+		t.Fatalf("NewFieldError = %+v, want it to carry field and cause", fieldErr)
+	}
+}

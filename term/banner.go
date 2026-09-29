@@ -87,7 +87,7 @@ func (c Capability) wordmarkBlock(spec BannerSpec) string {
 		rows[i] = c.gradientRow(spec, row, i)
 	}
 
-	line := c.Accent(spec.BrandGlyph+" ", false) + c.Paint(spec.Tagline, lipgloss.NewStyle().Bold(true))
+	line := c.Accent(spec.BrandGlyph+" ", false) + c.Bold(spec.Tagline)
 
 	return lipgloss.JoinVertical(lipgloss.Center, strings.Join(rows, "\n"), line)
 }

@@ -13,7 +13,6 @@ import (
 	"github.com/charmbracelet/glamour"
 	"github.com/charmbracelet/glamour/ansi"
 	"github.com/charmbracelet/glamour/styles"
-	"github.com/charmbracelet/lipgloss"
 
 	"github.com/ralvarezdev/termkit"
 )
@@ -54,17 +53,17 @@ func Render(src string, width int) string {
 // accent, info, brand, and muted colors. Only the pointer fields are replaced,
 // never the pointed-to values, so the shared global config is not mutated.
 func style() ansi.StyleConfig {
-	dark := lipgloss.HasDarkBackground()
+	dark := termkit.HasDarkBackground()
 
 	cfg := styles.DarkStyleConfig
 	if !dark {
 		cfg = styles.LightStyleConfig
 	}
 
-	accent := hex(termkit.ColorAccent, dark)
-	info := hex(termkit.ColorInfo, dark)
-	brand := hex(termkit.ColorBrand, dark)
-	muted := hex(termkit.ColorMuted, dark)
+	accent := termkit.AdaptiveHex(termkit.ColorAccent, dark)
+	info := termkit.AdaptiveHex(termkit.ColorInfo, dark)
+	brand := termkit.AdaptiveHex(termkit.ColorBrand, dark)
+	muted := termkit.AdaptiveHex(termkit.ColorMuted, dark)
 
 	cfg.Heading.Color = &accent
 	cfg.Link.Color = &info
@@ -82,13 +81,4 @@ func style() ansi.StyleConfig {
 	}
 
 	return cfg
-}
-
-// hex resolves an adaptive palette color for the given background.
-func hex(c lipgloss.AdaptiveColor, dark bool) string {
-	if dark {
-		return c.Dark
-	}
-
-	return c.Light
 }

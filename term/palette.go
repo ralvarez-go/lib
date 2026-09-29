@@ -131,3 +131,39 @@ func SetPalette(p Palette) {
 
 	rebuildMarks()
 }
+
+// PaletteFor returns the built-in palette named name ("tokyonight",
+// "catppuccin") and whether name is known. It is the one place a config string
+// resolves to a Palette.
+func PaletteFor(name string) (Palette, bool) {
+	switch name {
+	case "tokyonight":
+		return TokyoNight, true
+	case "catppuccin":
+		return Catppuccin, true
+	default:
+		return Palette{}, false
+	}
+}
+
+// Palettes returns a copy of the built-in palette registry, keyed by the name a
+// config file uses.
+func Palettes() map[string]Palette {
+	return map[string]Palette{
+		"tokyonight": TokyoNight,
+		"catppuccin": Catppuccin,
+	}
+}
+
+// HasDarkBackground reports whether the terminal's background is dark.
+func HasDarkBackground() bool { return lipgloss.HasDarkBackground() }
+
+// AdaptiveHex resolves c to the hex value for a dark or light background, for
+// renderers that take concrete colors (e.g. a glamour style).
+func AdaptiveHex(c lipgloss.AdaptiveColor, dark bool) string {
+	if dark {
+		return c.Dark
+	}
+
+	return c.Light
+}
