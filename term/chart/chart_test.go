@@ -94,3 +94,35 @@ func TestSparklineRenders(t *testing.T) {
 		t.Fatalf("Sparkline with no values = %q, want empty", out)
 	}
 }
+
+func TestBarChartRendersWithTitle(t *testing.T) {
+	t.Parallel()
+
+	chart := BarChart{Title: "Spend", Bars: []Bar{{Label: "a", Value: 3}, {Label: "b", Value: 5}}}
+	out := chart.Render(40, 10, art(false))
+	if !strings.HasPrefix(out, "Spend\n") {
+		t.Fatalf("Render should lead with the title row, got %q", out)
+	}
+	if got := Bars(chart.Bars, 40, 10, art(false)); strings.Contains(got, "Spend") || got == "" {
+		t.Fatal("Bars should render the same chart without a title")
+	}
+	if out := (BarChart{Title: "x"}).Render(40, 10, art(false)); out != "" {
+		t.Fatalf("no bars = %q, want empty", out)
+	}
+}
+
+func TestSparkRenders(t *testing.T) {
+	t.Parallel()
+
+	spark := Spark{Values: []float64{0, 1, 2, 1, 0, 3}}
+	out := spark.Render(20, art(false))
+	if strings.TrimSpace(out) == "" {
+		t.Fatal("Render returned empty for valid input")
+	}
+	if out != Sparkline(spark.Values, 20, art(false)) {
+		t.Fatal("Sparkline should match Spark.Render")
+	}
+	if got := spark.Render(20, termkit.Capability{}); got != "" {
+		t.Fatalf("no art = %q, want empty", got)
+	}
+}

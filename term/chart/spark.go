@@ -6,15 +6,25 @@ import (
 	"github.com/ralvarezdev/termkit"
 )
 
-// Sparkline renders values as a single-row sparkline width columns wide, using
-// ntcharts and the accent color. It returns "" when there are no values, when
-// width is too small, or when cap.Art is false.
+// Spark is a series of bare values, rendered as a one-row sparkline.
+type Spark struct {
+	Values []float64
+}
+
+// Sparkline renders values as a sparkline; it is Spark{Values: values}.Render.
 func Sparkline(values []float64, width int, capa termkit.Capability) string {
-	if len(values) == 0 || width < minChartDim || !capa.Art {
+	return Spark{Values: values}.Render(width, capa)
+}
+
+// Render draws s as a single-row sparkline width columns wide, using ntcharts
+// and the theme's accent color. It returns "" when there are no values, when
+// width is too small, or when capa.Art is false.
+func (s Spark) Render(width int, capa termkit.Capability) string {
+	if len(s.Values) == 0 || width < minChartDim || !capa.Art {
 		return ""
 	}
 	m := sparkline.New(width, 1, sparkline.WithStyle(SeriesStyle(0, capa)))
-	m.PushAll(values)
+	m.PushAll(s.Values)
 	m.Draw()
 	return m.View()
 }

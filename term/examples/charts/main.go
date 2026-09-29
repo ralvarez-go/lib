@@ -52,19 +52,19 @@ func main() {
 	fmt.Println()
 	fmt.Println(capa.Theme.TitleStyle().Render("termkit/chart — bars"))
 	fmt.Println()
-	fmt.Println(chart.Bars([]chart.Bar{
+	fmt.Println(chart.BarChart{Bars: []chart.Bar{
 		{Label: "Housing", Value: 1450},
 		{Label: "Food", Value: 620},
 		{Label: "Transport", Value: 310},
 		{Label: "Utilities", Value: 180},
 		{Label: "Fun", Value: 240},
-	}, capa.Width, 11, capa))
+	}}.Render(capa.Width, 11, capa))
 
 	fmt.Println()
 	fmt.Println(capa.Theme.TitleStyle().Render("termkit/chart — sparkline"))
 	fmt.Println()
-	fmt.Println("  balance  " + chart.Sparkline([]float64{3, 4, 4, 6, 5, 7, 9, 8, 11, 10, 13, 15}, capa.Width-10, capa))
-	fmt.Println("  spend    " + chart.Sparkline([]float64{9, 2, 5, 3, 8, 4, 6, 2, 7, 5, 3, 6}, capa.Width-10, capa))
+	fmt.Println("  balance  " + chart.Spark{Values: []float64{3, 4, 4, 6, 5, 7, 9, 8, 11, 10, 13, 15}}.Render(capa.Width-10, capa))
+	fmt.Println("  spend    " + chart.Spark{Values: []float64{9, 2, 5, 3, 8, 4, 6, 2, 7, 5, 3, 6}}.Render(capa.Width-10, capa))
 
 	fmt.Println()
 	fmt.Println(capa.Theme.TitleStyle().Render("termkit/chart — plain fallback (non-art terminals, pipes, CI)"))

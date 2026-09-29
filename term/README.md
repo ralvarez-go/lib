@@ -26,7 +26,7 @@ Single package `termkit`.
 | `Table[T]`, `TableLayout`, `Sort`, `Rows`, `WriteTable`, `SortRows`, `MatchHeader`/`ColumnIndex` | generic table descriptor + renderer |
 | `Status`, `Theme.StatusColor`, `RegisterStatus` | the status-keyword vocabulary a rendered table colorizes |
 | `Data`, `Capture`, `Panel` | capturing tables/panels/messages for a TUI consumer |
-| `chart.Chart`, `chart.Series`, `chart.Bar`, `chart.Bars`, `chart.Sparkline`, `chart.Plain` | chart descriptors + renderers (`chart` subpackage) |
+| `chart.Chart`, `chart.Series`, `chart.BarChart`/`chart.Bar`, `chart.Spark`, `chart.Plain` (`chart.Bars`/`chart.Sparkline` wrap the descriptors) | chart descriptors + renderers (`chart` subpackage) |
 | `form.FieldsFromCommand`, `form.FieldsFromArgs`, `form.Options`, `form.Kind`, `form.ValidateScalar` | typed parameter forms (bool/enum/date/numeric/file/text area/note) built from a cobra command (`form` subpackage) |
 | `huhform.New` | renders termkit fields with charmbracelet/huh (`huhform` subpackage) |
 | `session.New`, `session.RunFunc`, `session.Model.Run(ctx, accessible)`, `termkit.FieldError`/`NewFieldError` | the shared picker → form → result shell over a cobra tree (`session` subpackage) |
@@ -85,8 +85,8 @@ if line := c.Line(cap.Width, 12, cap); line != "" {
     fmt.Println(c.Plain(cap.Width, cap)) // non-art fallback
 }
 
-fmt.Println(chart.Bars([]chart.Bar{{Label: "Jan", Value: 10}}, 40, 10, cap))
-fmt.Println(chart.Sparkline([]float64{1, 3, 2, 5, 4}, 30, cap))
+fmt.Println(chart.BarChart{Title: "Spend", Bars: []chart.Bar{{Label: "Jan", Value: 10}}}.Render(40, 10, cap))
+fmt.Println(chart.Spark{Values: []float64{1, 3, 2, 5, 4}}.Render(30, cap))
 ```
 
 See `docs/charts-scope.md` for the design and out-of-scope items.
