@@ -448,3 +448,26 @@ func TestLegacyModelResolvesMultiSelectAsCommaText(t *testing.T) {
 		t.Fatal("an unknown option should fail validation")
 	}
 }
+
+func TestFieldsFromCommandSkipsExcludedFlags(t *testing.T) {
+	t.Parallel()
+
+	cmd := &cobra.Command{Use: "report"}
+	cmd.Flags().String("name", "", "report name")
+	cmd.Flags().String("output", "", "format: table|json")
+	termkit.ExcludeFormFlags(cmd, "output")
+
+	fields := FieldsFromCommand(cmd)
+	if len(fields) != 1 || fields[0].Name != "name" {
+		t.Fatalf("fields = %v, want just name", fieldNames(fields))
+	}
+}
+
+func fieldNames(fields []*Field) []string {
+	names := make([]string, len(fields))
+	for i, f := range fields {
+		names[i] = f.Name
+	}
+
+	return names
+}

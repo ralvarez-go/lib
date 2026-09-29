@@ -76,3 +76,21 @@ func TestResetFlags(t *testing.T) {
 		t.Fatal("ResetFlags should reset the command's context to context.Background()")
 	}
 }
+
+func TestExcludeFormFlagsAccumulate(t *testing.T) {
+	t.Parallel()
+
+	cmd := &cobra.Command{Use: "report"}
+	cmd.Flags().String("output", "", "format")
+	cmd.Flags().String("start", "", "start time")
+
+	termkit.ExcludeFormFlags(cmd, "output")
+	termkit.ExcludeFormFlags(cmd, "start", "output")
+
+	if !termkit.FormExcluded(cmd, "output") || !termkit.FormExcluded(cmd, "start") {
+		t.Fatal("both excluded flags should report as excluded")
+	}
+	if termkit.FormExcluded(cmd, "name") {
+		t.Fatal("an unlisted flag must not report as excluded")
+	}
+}

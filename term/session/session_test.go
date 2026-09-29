@@ -1281,3 +1281,23 @@ func TestCancelingADestructiveRowActionKeepsTheSource(t *testing.T) {
 		t.Fatalf("second action = %v, want confirm; the source was lost", m.screen)
 	}
 }
+
+// TestFinishShowsARawResult pins that a capture's raw payload reaches the
+// result screen, instead of every consumer re-adding it as a message.
+func TestFinishShowsARawResult(t *testing.T) {
+	t.Parallel()
+
+	m := testSession(t, leaf("report"))
+	m.crumb = "app report"
+	capture := &termkit.Capture{}
+	capture.SetRaw(`{"total":8}`)
+
+	m.finish(runMsg{capture: capture})
+
+	if m.screen != screenResult {
+		t.Fatalf("screen = %v, want result", m.screen)
+	}
+	if view := termkit.StripANSI(m.View()); !strings.Contains(view, `{"total":8}`) {
+		t.Fatalf("raw payload missing from the result:\n%s", view)
+	}
+}

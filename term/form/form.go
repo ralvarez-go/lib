@@ -277,7 +277,7 @@ func FieldsFromCommand(cmd *cobra.Command) []*Field { return Options{}.FieldsFro
 func (o Options) FieldsFromCommand(cmd *cobra.Command) []*Field {
 	var fields []*Field
 	cmd.NonInheritedFlags().VisitAll(func(flag *pflag.Flag) {
-		if flag.Name == "help" || flag.Hidden || flag.Deprecated != "" {
+		if flag.Name == "help" || flag.Hidden || flag.Deprecated != "" || termkit.FormExcluded(cmd, flag.Name) {
 			return
 		}
 		fields = append(fields, o.FromFlag(flag, isRequired(flag)))

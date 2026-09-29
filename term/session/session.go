@@ -1010,6 +1010,7 @@ func (m *Model) finish(msg runMsg) (tea.Model, tea.Cmd) {
 		Breadcrumb: m.crumb,
 		Messages:   msg.capture.Messages(),
 		Tables:     msg.capture.Tables(),
+		Raw:        msg.capture.Raw(),
 	}, m.width, m.height)
 	m.result.SetKeys(m.keys)
 	m.result.SetTheme(m.colors)

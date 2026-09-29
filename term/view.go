@@ -2,6 +2,9 @@ package termkit
 
 import (
 	"context"
+	"slices"
+	"sort"
+	"strings"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
@@ -16,6 +19,10 @@ const viewAnnotation = "termkit:view"
 
 // destructiveAnnotation marks a command as changing state.
 const destructiveAnnotation = "termkit:destructive"
+
+// formExcludeAnnotation lists a command's flags that a session form omits,
+// while leaving them available on the command line and in --help.
+const formExcludeAnnotation = "termkit:form-excluded"
 
 // MarkTableView flags cmd as safe to render inside a TUI: read-only and
 // non-interactive, so a session can run it in-process and render its
@@ -44,6 +51,43 @@ func MarkDestructive(cmd *cobra.Command) {
 // IsDestructive reports whether cmd was marked with MarkDestructive.
 func IsDestructive(cmd *cobra.Command) bool {
 	return cmd != nil && cmd.Annotations[destructiveAnnotation] == "true"
+}
+
+// ExcludeFormFlags marks cmd's named flags as omitted from a form built for
+// it — a flag a form cannot express (e.g. --output, or a time like --start),
+// without hiding it from the command line or --help. It is safe to call more
+// than once; names accumulate.
+func ExcludeFormFlags(cmd *cobra.Command, names ...string) {
+	if cmd == nil || len(names) == 0 {
+		return
+	}
+	if cmd.Annotations == nil {
+		cmd.Annotations = map[string]string{}
+	}
+	set := map[string]bool{}
+	for n := range strings.FieldsSeq(cmd.Annotations[formExcludeAnnotation]) {
+		set[n] = true
+	}
+	for _, n := range names {
+		if n != "" {
+			set[n] = true
+		}
+	}
+	ordered := make([]string, 0, len(set))
+	for n := range set {
+		ordered = append(ordered, n)
+	}
+	sort.Strings(ordered)
+	cmd.Annotations[formExcludeAnnotation] = strings.Join(ordered, " ")
+}
+
+// FormExcluded reports whether cmd's flag name was marked with
+// ExcludeFormFlags.
+func FormExcluded(cmd *cobra.Command, name string) bool {
+	if cmd == nil || name == "" {
+		return false
+	}
+	return slices.Contains(strings.Fields(cmd.Annotations[formExcludeAnnotation]), name)
 }
 
 // WithCapture returns a context carrying c, so a command's own print helpers
