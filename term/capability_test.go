@@ -133,3 +133,15 @@ func TestCapabilityColorHelpers(t *testing.T) {
 		t.Fatalf("Danger with Color=false = %q, want unstyled %q", got, "x")
 	}
 }
+
+func TestIsDumbTerminal(t *testing.T) {
+	t.Setenv("TERM", "dumb")
+	if !termkit.IsDumbTerminal() {
+		t.Fatal("TERM=dumb should report a dumb terminal")
+	}
+
+	t.Setenv("TERM", "xterm-256color")
+	if termkit.IsDumbTerminal() {
+		t.Fatal("a real terminal must not report as dumb")
+	}
+}

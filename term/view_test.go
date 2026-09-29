@@ -94,3 +94,26 @@ func TestExcludeFormFlagsAccumulate(t *testing.T) {
 		t.Fatal("an unlisted flag must not report as excluded")
 	}
 }
+
+// TestResetFlagsForRestoresTheContext pins that ResetFlagsFor resets a flag and
+// points the command at the given context in one call, unlike ResetFlags alone.
+func TestResetFlagsForRestoresTheContext(t *testing.T) {
+	t.Parallel()
+
+	cmd := &cobra.Command{Use: "report"}
+	cmd.Flags().String("by", "monthly", "granularity")
+	if err := cmd.Flags().Set("by", "weekly"); err != nil {
+		t.Fatal(err)
+	}
+
+	type runKey struct{}
+	ctx := context.WithValue(context.Background(), runKey{}, "run")
+	termkit.ResetFlagsFor(ctx, cmd)
+
+	if got, _ := cmd.Flags().GetString("by"); got != "monthly" {
+		t.Fatalf("--by = %q, want the default after reset", got)
+	}
+	if cmd.Context() != ctx {
+		t.Fatal("ResetFlagsFor must restore the context")
+	}
+}

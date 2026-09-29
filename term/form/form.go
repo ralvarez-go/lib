@@ -72,6 +72,9 @@ type (
 		SecretNames []string
 		// DateNames are extra flag names (lowercase, exact) that hold a date.
 		DateNames []string
+		// DateTimeNames are extra flag names (lowercase, exact) that hold a
+		// date and time in DateTimeLayout.
+		DateTimeNames []string
 		// FileNames are extra flag names (lowercase, exact) that hold a path.
 		FileNames []string
 		// TextAreaNames are extra flag names (lowercase, exact) that hold
@@ -144,6 +147,9 @@ const (
 	// and contributes nothing to argv.
 	KindNote
 
+	// KindDateTime is a date and time in the DateTimeLayout ("2006-01-02T15:04").
+	KindDateTime
+
 	// KindMultiSelect is several values picked from a fixed set (Options); it
 	// resolves to a repeated flag, --name=a --name=b.
 	KindMultiSelect
@@ -155,6 +161,9 @@ const (
 	minInputWidth     = 20
 	widthMargin       = 8
 	formHintWidth     = 48
+
+	// DateTimeLayout is the date-and-time text a KindDateTime field expects.
+	DateTimeLayout = "2006-01-02T15:04"
 )
 
 var (
@@ -215,6 +224,8 @@ func (k Kind) String() string {
 		return "note"
 	case KindMultiSelect:
 		return "multiselect"
+	case KindDateTime:
+		return "datetime"
 	default:
 		return "kind(" + strconv.Itoa(int(k)) + ")"
 	}
@@ -244,6 +255,13 @@ func (o Options) WithSecretNames(names ...string) Options {
 // WithDateNames returns o with names added to the date flag names.
 func (o Options) WithDateNames(names ...string) Options {
 	o.DateNames = append(o.DateNames, names...)
+
+	return o
+}
+
+// WithDateTimeNames returns o with names added to the date-and-time flag names.
+func (o Options) WithDateTimeNames(names ...string) Options {
+	o.DateTimeNames = append(o.DateTimeNames, names...)
 
 	return o
 }
@@ -425,6 +443,9 @@ func (o Options) kindFor(flag *pflag.Flag) Kind {
 	if o.isFileName(flag.Name) {
 		return KindFile
 	}
+	if o.isDateTimeFlag(flag.Name, flag.Usage) {
+		return KindDateTime
+	}
 	if o.isDateFlag(flag.Name, flag.Usage) {
 		return KindDate
 	}
@@ -487,6 +508,17 @@ func (o Options) isFileName(name string) bool {
 	lower := strings.ToLower(name)
 
 	return fileFlagNames[lower] || slices.Contains(o.FileNames, lower)
+}
+
+// isDateTimeFlag reports whether a string flag holds a date and time. A usage
+// that spells the time layout ("2006-01-02T15:04") wins over a date-ish name
+// such as --start, which would otherwise infer KindDate.
+func (o Options) isDateTimeFlag(name, usage string) bool {
+	if slices.Contains(o.DateTimeNames, strings.ToLower(name)) {
+		return true
+	}
+
+	return strings.Contains(usage, "15:04")
 }
 
 // isDateFlag reports whether a string flag holds a date: its name is date-ish,
@@ -779,6 +811,10 @@ func (f *Field) validate(now time.Time) error {
 	case KindDate:
 		if _, err := dates.ParseAny(value, now); err != nil {
 			return fmt.Errorf("%s: %w", f.Label, err)
+		}
+	case KindDateTime:
+		if _, err := time.Parse(DateTimeLayout, value); err != nil {
+			return fmt.Errorf("%s: expected YYYY-MM-DDTHH:MM", f.Label)
 		}
 	case KindEnum:
 		if !slices.Contains(f.Options, value) {

@@ -8,6 +8,7 @@
 package huhform
 
 import (
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -392,6 +393,13 @@ func (f *Form) validator(field *form.Field) func(string) error {
 		if field.Kind == form.KindDate {
 			if _, err := dates.ParseAny(value, f.now); err != nil {
 				return fmt.Errorf("date: %w", err)
+			}
+
+			return nil
+		}
+		if field.Kind == form.KindDateTime {
+			if _, err := time.Parse(form.DateTimeLayout, value); err != nil {
+				return errors.New("expected YYYY-MM-DDTHH:MM")
 			}
 
 			return nil

@@ -30,6 +30,12 @@ func IsTTY() bool {
 	return (fi.Mode() & os.ModeCharDevice) != 0
 }
 
+// IsDumbTerminal reports whether the terminal declares itself dumb (TERM=dumb),
+// which means it can render no ANSI at all.
+func IsDumbTerminal() bool {
+	return os.Getenv("TERM") == "dumb"
+}
+
 // ColorMode decides whether color output is active: auto follows the terminal,
 // always forces it on, never forces it off.
 type ColorMode int

@@ -113,10 +113,23 @@ func CaptureFromContext(ctx context.Context) *Capture {
 	return c
 }
 
+// ResetFlagsFor resets cmd's flags and points it at ctx, so an in-process run
+// starts from a clean slate with the caller's capture and progress context.
+// ResetFlags alone clears the command's context, so a caller that forgets to
+// restore one silently drops a session's capture; prefer this helper.
+func ResetFlagsFor(ctx context.Context, cmd *cobra.Command) {
+	//nolint:contextcheck // ResetFlags clears the context on purpose; ctx is restored below
+	ResetFlags(cmd)
+	if ctx != nil {
+		cmd.SetContext(ctx)
+	}
+}
+
 // ResetFlags puts cmd's own flags back to their defaults. cobra keeps flag
 // values between Execute calls in one process, so without this a second
 // in-process run of the same command would silently reuse the first run's
-// values (or stay stuck printing help after a --help run).
+// values (or stay stuck printing help after a --help run). It also clears the
+// command's context; use ResetFlagsFor to restore one in the same call.
 func ResetFlags(cmd *cobra.Command) {
 	// Reset a context left by a previous run so the current context (with or
 	// without a capture) applies to this command again.

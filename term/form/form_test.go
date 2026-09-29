@@ -471,3 +471,47 @@ func fieldNames(fields []*Field) []string {
 
 	return names
 }
+
+// TestDateTimeFlagInfersAndValidates pins that a usage spelling the time
+// layout makes a date-ish flag a KindDateTime, that its value is validated as
+// a date and time, and that it is not normalized to a bare date in argv.
+func TestDateTimeFlagInfersAndValidates(t *testing.T) {
+	t.Parallel()
+
+	now := time.Date(2026, 9, 29, 12, 0, 0, 0, time.UTC)
+	cmd := &cobra.Command{Use: "entries"}
+	cmd.Flags().String("start", "", "new start time (2006-01-02T15:04)")
+	cmd.Flags().String("from", "", "date: YYYY-MM-DD")
+
+	fields := FieldsFromCommand(cmd)
+	byName := map[string]*Field{}
+	for _, f := range fields {
+		byName[f.Name] = f
+	}
+
+	start, ok := byName["start"]
+	if !ok {
+		t.Fatal("start field missing")
+	}
+	if start.Kind != KindDateTime {
+		t.Fatalf("--start kind = %v, want datetime", start.Kind)
+	}
+	if byName["from"].Kind != KindDate {
+		t.Fatalf("--from kind = %v, want date", byName["from"].Kind)
+	}
+
+	start.input.SetValue("2026-09-01T09:30")
+	if err := start.validate(now); err != nil {
+		t.Fatalf("valid datetime rejected: %v", err)
+	}
+	start.input.SetValue("2026-09-01")
+	if err := start.validate(now); err == nil {
+		t.Fatal("a bare date should be rejected as a datetime")
+	}
+
+	start.input.SetValue("2026-09-01T09:30")
+	m := NewAt("t", "", fields, now)
+	if got := strings.Join(m.Argv(nil), " "); got != "--start=2026-09-01T09:30" {
+		t.Fatalf("argv = %q, want the datetime kept unchanged", got)
+	}
+}
