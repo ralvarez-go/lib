@@ -48,7 +48,7 @@ type (
 	// help line. Pressing Key reports a RowActionMsg instead of ResultView
 	// handling it itself, so the caller decides what the action does. Key must
 	// not collide with the result view's own keys (Close, NextPage, PrevPage,
-	// Sort) or the scrolling keys the active table/viewport consumes.
+	// Sort, Filter) or the scrolling keys the active table/viewport consumes.
 	RowAction struct {
 		Key   string
 		Label string

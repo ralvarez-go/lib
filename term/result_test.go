@@ -336,3 +336,109 @@ func TestResultViewHelpCollapsesWhenNarrow(t *testing.T) {
 		t.Fatalf("narrow help should keep the key tokens:\n%s", view)
 	}
 }
+
+// TestResultViewSortKeepsIDsAlignedAcrossCycles pins that re-sorting starts
+// from the original row/ID order, not the previous permutation.
+func TestResultViewSortKeepsIDsAlignedAcrossCycles(t *testing.T) {
+	t.Parallel()
+
+	v := NewResultView(Result{Breadcrumb: "b", Tables: []Data{{
+		Headers: []string{"N"},
+		Rows:    [][]any{{"b"}, {"a"}, {"c"}},
+		IDs:     []string{"ib", "ia", "ic"},
+		Actions: []RowAction{{Key: "i", Label: "install"}},
+	}}}, 80, 20)
+
+	v.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("s")}) // a, b, c
+	v.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("s")}) // c, b, a
+	v.Update(tea.KeyMsg{Type: tea.KeyDown})                      // row 1 = b
+
+	_, cmd := v.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("i")})
+	if cmd == nil {
+		t.Fatal("action key should return a command")
+	}
+	msg, ok := cmd().(RowActionMsg)
+	if !ok || msg.ID != "ib" {
+		t.Fatalf("RowActionMsg = %+v (ok=%v), want the b row (ib)", msg, ok)
+	}
+}
+
+func TestResultViewFiltersRows(t *testing.T) {
+	t.Parallel()
+
+	v := NewResultView(Result{Breadcrumb: "b", Tables: []Data{{
+		Headers: []string{"N"},
+		Rows:    [][]any{{"alpha"}, {"beta"}, {"gamma"}},
+	}}}, 80, 20)
+
+	v.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("/")})
+	for _, r := range "al" {
+		v.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{r}})
+	}
+
+	view := v.View()
+	if !strings.Contains(view, "alpha") || strings.Contains(view, "beta") || strings.Contains(view, "gamma") {
+		t.Fatalf("filter should narrow to alpha:\n%s", view)
+	}
+	if !v.filtering {
+		t.Fatal("typing should keep the filter input open")
+	}
+
+	v.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if v.filtering {
+		t.Fatal("enter should apply and close the filter input")
+	}
+	if view := v.View(); !strings.Contains(view, "filter: al") {
+		t.Fatalf("applied filter should be noted in the help:\n%s", view)
+	}
+
+	v.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("/")})
+	v.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	if view := v.View(); strings.Contains(view, "filter:") || !strings.Contains(view, "beta") {
+		t.Fatalf("esc should clear the filter and restore the rows:\n%s", view)
+	}
+}
+
+func TestResultViewFilterSyncsRowActions(t *testing.T) {
+	t.Parallel()
+
+	v := NewResultView(Result{Breadcrumb: "b", Tables: []Data{{
+		Headers: []string{"N"},
+		Rows:    [][]any{{"beta"}, {"alpha"}, {"gamma"}},
+		IDs:     []string{"ib", "ia", "ig"},
+		Actions: []RowAction{{Key: "i", Label: "install"}},
+	}}}, 80, 20)
+
+	v.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("/")})
+	for _, r := range "alpha" {
+		v.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{r}})
+	}
+	v.Update(tea.KeyMsg{Type: tea.KeyEnter})
+
+	_, cmd := v.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("i")})
+	if cmd == nil {
+		t.Fatal("action key should return a command")
+	}
+	msg, ok := cmd().(RowActionMsg)
+	if !ok || msg.ID != "ia" {
+		t.Fatalf("RowActionMsg = %+v (ok=%v), want the alpha row (ia)", msg, ok)
+	}
+}
+
+func TestResultViewFilterEscClearsWithoutClosing(t *testing.T) {
+	t.Parallel()
+
+	v := NewResultView(Result{Breadcrumb: "b", Tables: []Data{{
+		Headers: []string{"N"}, Rows: [][]any{{"x"}},
+	}}}, 80, 20)
+
+	v.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("/")})
+	v.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+	if v.Closed() {
+		t.Fatal("esc in the filter should clear it, not close the view")
+	}
+	if v.filtering {
+		t.Fatal("esc should leave filter mode")
+	}
+}

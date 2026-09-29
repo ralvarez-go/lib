@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/bubbles/table"
+	"github.com/charmbracelet/bubbles/textinput"
 	"github.com/charmbracelet/bubbles/viewport"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -31,10 +32,12 @@ type (
 	resultPage struct {
 		panel    Panel
 		title    string
+		query    string
 		headers  []string
 		rows     [][]any
 		actions  []RowAction
 		ids      []string
+		viewIDs  []string
 		table    table.Model
 		sortCol  int
 		sortDesc bool
@@ -50,11 +53,13 @@ type (
 		messages   []string
 		pages      []resultPage
 		raw        viewport.Model
+		input      textinput.Model
 		active     int
 		width      int
 		height     int
 		hasRaw     bool
 		closed     bool
+		filtering  bool
 	}
 )
 
@@ -99,6 +104,11 @@ func NewResultView(result Result, width, height int) *ResultView {
 		width:      width,
 		height:     height,
 	}
+	v.input = textinput.New()
+	v.input.Prompt = "/ "
+	v.input.Placeholder = "filter"
+	v.input.CharLimit = 64
+	v.input.Width = max(1, width-2)
 
 	if len(result.Tables) > 0 {
 		multi := len(result.Tables) > 1
@@ -125,6 +135,7 @@ func NewResultView(result Result, width, height int) *ResultView {
 				),
 				actions: data.Actions,
 				ids:     data.IDs,
+				viewIDs: data.IDs,
 				sortCol: -1,
 			}
 		}
@@ -248,9 +259,18 @@ func (v *ResultView) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 
 	if key, ok := msg.(tea.KeyMsg); ok {
+		if v.filtering {
+			return v.updateFilter(key)
+		}
 		if cmd, handled := v.handleKey(key.String()); handled {
 			return v, cmd
 		}
+	}
+	if v.filtering {
+		var blink tea.Cmd
+		v.input, blink = v.input.Update(msg)
+
+		return v, blink
 	}
 
 	switch {
@@ -292,6 +312,10 @@ func (v *ResultView) handleKey(key string) (cmd tea.Cmd, handled bool) {
 			v.cycleSort()
 			return nil, true
 		}
+	case Matches(v.keys.Filter, key):
+		if page := v.activePage(); page.isTable() {
+			return v.startFilter(), true
+		}
 	}
 
 	if v.hasPages() {
@@ -322,23 +346,109 @@ func (v *ResultView) cycleSort() {
 			page.sortCol = -1
 		}
 	}
-	v.applySort(page)
+	v.refresh(page)
 }
 
-// applySort rebuilds page's table from its stored rows under the current sort,
-// keeping row IDs aligned, and re-titles the sorted column with an arrow.
-func (v *ResultView) applySort(page *resultPage) {
+// refresh rebuilds page's table from its stored rows: the filter narrows them,
+// then the sort orders them, keeping row IDs aligned. The sorted column is
+// re-titled with an arrow.
+func (v *ResultView) refresh(page *resultPage) {
 	rows, ids := page.rows, page.ids
+	if len(ids) != len(rows) {
+		ids = nil
+	}
+	rows, ids = filterRows(rows, ids, page.query)
 	if page.sortCol >= 0 && page.sortCol < len(page.headers) {
 		order := sortOrder(page.headers, rows, page.sortCol, page.sortDesc)
 		rows = permuteRows(rows, order)
-		if len(ids) == len(order) {
+		if ids != nil {
 			ids = permuteStrings(ids, order)
 		}
 	}
 	page.table.SetRows(buildRows(rows))
 	page.table.SetColumns(buildColumns(page.titledData(), v.width))
-	page.ids = ids
+	page.viewIDs = ids
+}
+
+// startFilter focuses the filter input, seeded with the page's current query.
+func (v *ResultView) startFilter() tea.Cmd {
+	v.filtering = true
+	v.input.SetValue(v.pages[v.active].query)
+	v.input.CursorEnd()
+
+	return v.input.Focus()
+}
+
+// clearFilter drops the active page's query and restores all of its rows.
+func (v *ResultView) clearFilter() {
+	page := &v.pages[v.active]
+	page.query = ""
+	v.input.SetValue("")
+	v.refresh(page)
+}
+
+// updateFilter handles keys while the filter input is focused: enter applies
+// (leaving the input open with the query kept), esc clears it, and every other
+// key edits the query, narrowing the table as it types. Only esc clears, so a
+// query may contain letters that other screens bind (q, s).
+//
+//nolint:ireturn // required by the tea.Model interface this method hands into
+func (v *ResultView) updateFilter(key tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch pressed := key.String(); pressed {
+	case "enter":
+		v.filtering = false
+
+		return v, nil
+	case "esc":
+		v.clearFilter()
+		v.filtering = false
+
+		return v, nil
+	}
+
+	page := &v.pages[v.active]
+	var cmd tea.Cmd
+	v.input, cmd = v.input.Update(key)
+	page.query = v.input.Value()
+	v.refresh(page)
+
+	return v, cmd
+}
+
+// filterRows keeps the rows with a cell containing query (case-insensitive),
+// alongside their IDs when ids is aligned with rows.
+func filterRows(rows [][]any, ids []string, query string) (kept [][]any, keptIDs []string) {
+	q := strings.ToLower(strings.TrimSpace(query))
+	if q == "" {
+		return rows, ids
+	}
+
+	kept = make([][]any, 0, len(rows))
+	if ids != nil {
+		keptIDs = make([]string, 0, len(rows))
+	}
+	for i, row := range rows {
+		if !rowMatches(row, q) {
+			continue
+		}
+		kept = append(kept, row)
+		if keptIDs != nil {
+			keptIDs = append(keptIDs, ids[i])
+		}
+	}
+
+	return kept, keptIDs
+}
+
+// rowMatches reports whether any cell contains the lower-cased query.
+func rowMatches(row []any, lowerQuery string) bool {
+	for _, cell := range row {
+		if strings.Contains(strings.ToLower(stripANSI(fmt.Sprint(cell))), lowerQuery) {
+			return true
+		}
+	}
+
+	return false
 }
 
 // titledData is the page's headers with a sort arrow on the sorted column, so
@@ -433,6 +543,11 @@ func (v *ResultView) View() string {
 		b.WriteByte('\n')
 	}
 
+	if v.filtering {
+		b.WriteString(v.input.View())
+		b.WriteByte('\n')
+	}
+
 	b.WriteString(MutedStyle.Render(v.help()))
 	return b.String()
 }
@@ -467,6 +582,10 @@ func (v *ResultView) tabLine() string {
 // help returns the key-hint line: the scroll hint, a Tab hint when there is
 // more than one page, the active table's RowActions, and the escape hint.
 func (v *ResultView) help() string {
+	if v.filtering {
+		return "(enter apply · esc clear)"
+	}
+
 	page := v.activePage()
 	narrow := IsNarrow(v.width)
 	parts := []string{"↑/↓ scroll"}
@@ -487,7 +606,11 @@ func (v *ResultView) help() string {
 		add(Label(v.keys.NextPage), "next page")
 	}
 	if v.hasPages() && page.isTable() {
+		add(Label(v.keys.Filter), "filter")
 		add(Label(v.keys.Sort), page.sortLabel())
+		if page.query != "" {
+			parts = append(parts, "filter: "+page.query)
+		}
 		for _, a := range page.actions {
 			add(a.Key, a.Label)
 		}
@@ -512,8 +635,8 @@ func (v *ResultView) matchAction(key string) (RowActionMsg, bool) {
 		}
 		row := page.table.Cursor()
 		var id string
-		if row < len(page.ids) {
-			id = page.ids[row]
+		if row < len(page.viewIDs) {
+			id = page.viewIDs[row]
 		}
 		return RowActionMsg{Table: v.active, Row: row, ID: id, Key: a.Key}, true
 	}
@@ -541,6 +664,7 @@ func (v *ResultView) contentHeight(height int, tabLine bool) int {
 // state.
 func (v *ResultView) resize(width, height int) {
 	v.width, v.height = width, height
+	v.input.Width = max(1, width-2)
 	multi := len(v.pages) > 1
 	switch {
 	case v.hasPages():
