@@ -19,14 +19,16 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+
+	contract "github.com/ralvarezdev/restkit/idempotency"
 )
 
-// Record states.
+// Record states, re-exported from the shared contract.
 const (
 	// StatusPending means a request holds the key and has not finished.
-	StatusPending Status = "pending"
+	StatusPending = contract.StatusPending
 	// StatusCompleted means the response is stored and can be replayed.
-	StatusCompleted Status = "completed"
+	StatusCompleted = contract.StatusCompleted
 )
 
 const (
@@ -78,10 +80,14 @@ var Schema string
 
 // ErrLostClaim means the claim no longer owns its key: it completed or was
 // released already, or it timed out and another request took the key over.
-var ErrLostClaim = errors.New("idempotency: claim lost")
+// It is the shared contract's error, so errors.Is works across packages.
+var ErrLostClaim = contract.ErrLostClaim
+
+// Store implements the shared contract.
+var _ contract.Store[Claim] = (*Store)(nil)
 
 // Status is the state of a stored idempotency record.
-type Status string
+type Status = contract.Status
 
 // DB is the subset of *pgxpool.Pool, *pgx.Conn and pgx.Tx the store uses.
 type DB interface {
@@ -113,13 +119,7 @@ type Claim struct {
 }
 
 // Record describes an earlier attempt that holds the key.
-type Record struct {
-	Status              Status
-	RequestHash         string
-	ResponseContentType string
-	ResponseBody        []byte
-	ResponseStatus      int
-}
+type Record = contract.Record
 
 // CleanupConfig tunes RunCleanup. The zero value is usable.
 type CleanupConfig struct {
