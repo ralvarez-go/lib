@@ -16,7 +16,8 @@ Extracted from finance-platform's MCP server, with the tool-result and auth help
 | `ToolError[T](msg, errs...)` / `ToolSuccess(data, msg)` | Build the `(*mcp.CallToolResult, ToolOutput[T], error)` a handler returns. `ToolError` sets `IsError`; `T`'s `String` must cope with its zero value. |
 | `BearerToken(req)` | The bearer token from the tool call's HTTP `Authorization` header, so a capability token never has to be a JSON argument the model can see. |
 | `RequireAPIKey(key, next)` | `http.Handler` gate for the MCP endpoint: 401 with `WWW-Authenticate: Bearer` unless `Authorization: Bearer <key>` matches, compared in constant time whatever the length. An empty key is `ErrEmptyAPIKey`. |
-| `Callers[V]` / `NewCallers[V]()` | Concurrency-safe per-caller state keyed by the verified `TokenInfo.UserID`; `Get(ctx)` and `Set(ctx, v)`. A ctx with no verified caller shares one key. |
+| `RecoverWith(cfg)` | Same as `RecoverMiddleware` but logs through `cfg.Logger` (`*slog.Logger`, default `slog.Default()`) with the panic value and `debug.Stack()`. |
+| `Callers[V]` / `NewCallers[V]()` | Concurrency-safe per-caller state keyed by the verified `TokenInfo.UserID`; `Get(ctx)`, `Set(ctx, v)` and `Delete(ctx)`. A ctx with no verified caller shares one key. |
 
 ## Usage
 

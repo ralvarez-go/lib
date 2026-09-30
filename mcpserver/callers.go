@@ -51,3 +51,12 @@ func (s *Callers[V]) Set(ctx context.Context, v V) {
 
 	s.state[callerKey(ctx)] = v
 }
+
+// Delete removes ctx's caller's value, so a caller that logs out or whose
+// session ends does not leave state behind. It is a no-op when none was set.
+func (s *Callers[V]) Delete(ctx context.Context) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	delete(s.state, callerKey(ctx))
+}

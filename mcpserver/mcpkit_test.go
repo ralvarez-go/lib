@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -213,4 +214,54 @@ func TestCallers_ConcurrentUse(t *testing.T) {
 		}()
 	}
 	wg.Wait()
+}
+
+func TestCallers_Delete(t *testing.T) {
+	t.Parallel()
+	c := mcpkit.NewCallers[string]()
+
+	c.Delete(ctxForCaller(t, "user-1")) // no-op when unset
+	c.Set(ctxForCaller(t, "user-1"), "a")
+	c.Set(ctxForCaller(t, "user-2"), "b")
+	c.Delete(ctxForCaller(t, "user-1"))
+
+	if _, ok := c.Get(ctxForCaller(t, "user-1")); ok {
+		t.Error("user-1 still set after Delete")
+	}
+	if v, ok := c.Get(ctxForCaller(t, "user-2")); !ok || v != "b" {
+		t.Errorf("user-2 = (%q, %v), want b, true", v, ok)
+	}
+}
+
+func TestRecoverWith_LogsStackAndHidesIt(t *testing.T) {
+	t.Parallel()
+
+	var buf strings.Builder
+	logger := slog.New(slog.NewTextHandler(&buf, nil))
+	handler := mcpkit.RecoverWith(mcpkit.RecoverConfig{Logger: logger})(
+		func(context.Context, string, mcp.Request) (mcp.Result, error) { panic("kaboom") },
+	)
+
+	_, err := handler(context.Background(), "tools/call", nil)
+	if err == nil || strings.Contains(err.Error(), "kaboom") {
+		t.Fatalf("err = %v, want generic error without the panic value", err)
+	}
+	for _, want := range []string{"kaboom", "tools/call", "stack=", "goroutine"} {
+		if !strings.Contains(buf.String(), want) {
+			t.Errorf("log missing %q: %s", want, buf.String())
+		}
+	}
+}
+
+func TestRecoverWith_NilLoggerAndPassthrough(t *testing.T) {
+	t.Parallel()
+
+	want := &mcp.ListToolsResult{}
+	handler := mcpkit.RecoverWith(mcpkit.RecoverConfig{})(
+		func(context.Context, string, mcp.Request) (mcp.Result, error) { return want, nil },
+	)
+	got, err := handler(context.Background(), "tools/list", nil)
+	if err != nil || got != want {
+		t.Fatalf("got (%v, %v)", got, err)
+	}
 }
