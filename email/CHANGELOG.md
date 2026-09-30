@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-09-30
+
+Note: `logger.NewMailer` now accepts variadic options (`...Option`). Calls are
+source-compatible; only code that stores the function under its old exact type
+`func(*slog.Logger) *Mailer` needs a wrapper.
+
 ### Security
 
 - `smtp`: `TLSAuto` with credentials no longer authenticates over an unencrypted connection.
