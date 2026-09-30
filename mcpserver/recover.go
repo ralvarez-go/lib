@@ -1,6 +1,6 @@
 // Package mcpkit holds the small helpers an MCP server built on the official
-// go-sdk needs and the SDK does not provide: panic recovery, delegated
-// backend token verification and per-caller state.
+// go-sdk needs and the SDK does not provide: panic recovery, agent-safe error
+// messages, delegated backend token verification and per-caller state.
 package mcpkit
 
 import (
