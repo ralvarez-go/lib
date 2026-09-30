@@ -65,6 +65,41 @@ func TimePtr(t pgtype.Timestamptz) *time.Time {
 	return &v
 }
 
+// Date converts t to a non-NULL pgtype.Date. A zero time is kept as a valid
+// value; use OptDate to express NULL.
+func Date(t time.Time) pgtype.Date {
+	return pgtype.Date{Time: t, Valid: true}
+}
+
+// OptDate converts an optional time to a nullable pgtype.Date: nil is NULL.
+func OptDate(t *time.Time) pgtype.Date {
+	if t == nil {
+		return pgtype.Date{}
+	}
+
+	return Date(*t)
+}
+
+// DatePtr converts a nullable pgtype.Date back to an optional time: NULL is
+// nil.
+func DatePtr(d pgtype.Date) *time.Time {
+	if !d.Valid {
+		return nil
+	}
+	v := d.Time
+
+	return &v
+}
+
+// DateVal converts a pgtype.Date to a time, with NULL as the zero time.
+func DateVal(d pgtype.Date) time.Time {
+	if !d.Valid {
+		return time.Time{}
+	}
+
+	return d.Time
+}
+
 // UUID parses s (a UUID string, or "" for no value) into a nullable pgtype.UUID
 // for INSERT/UPDATE/WHERE params. An empty or malformed string yields the zero
 // value (Valid: false).

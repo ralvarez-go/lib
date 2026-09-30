@@ -1,0 +1,84 @@
+# Changelog
+
+All notable changes to this project are documented in this file. The format
+follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
+project adheres to [Semantic Versioning](https://semver.org/).
+
+## [0.7.0] - 2026-09-30
+
+### Added
+
+- `pgerr.IsRestrictViolation`, completing the predicates for the existing
+  `pgerr.RestrictViolation` (23001) constant.
+- `pgkit.Date`, `pgkit.OptDate`, `pgkit.DatePtr` and `pgkit.DateVal`:
+  `pgtype.Date` conversion helpers.
+
+### Changed
+
+- Bump the `restkit` requirement to v0.10.0.
+
+## [0.6.1] - 2026-09-30
+
+### Changed
+
+- Require Go 1.27.1 and golangci-lint 2.14.0.
+
+## [0.6.0] - 2026-09-30
+
+### Added
+
+- `pgerr`: classify Postgres errors by SQLSTATE.
+- `RunInSQLTx` for `database/sql`.
+- Typed-UUID helpers `UUIDOf`, `OptUUIDOf` and `UUIDPtr`.
+
+### Changed
+
+- `pgtest` defaults `Image` to `postgres:18-alpine`.
+
+## [0.5.0] - 2026-09-29
+
+### Added
+
+- `pgmetrics`: export pgx pool statistics as Prometheus metrics.
+- `pgtest` `Extensions` and `NewDB`.
+
+## [0.4.0] - 2026-09-29
+
+### Added
+
+- `idempotency` ships its schema as an embedded goose migration.
+
+## [0.3.0] - 2026-09-29
+
+### Added
+
+- `migrate`, `pgtest.Start` and the nullable-value helpers.
+
+## [0.2.1] - 2026-09-29
+
+### Changed
+
+- Bump moby/go-archive to v0.3.0.
+
+## [0.2.0] - 2026-09-29
+
+### Changed
+
+- `idempotency` uses the shared restkit contract.
+
+## [0.1.0] - 2026-09-29
+
+### Added
+
+- Conversion helpers, `pgtest` container helper, `RunInTx` and the
+  idempotency store.
+
+[0.7.0]: https://github.com/ralvarezdev/pgkit/compare/v0.6.1...v0.7.0
+[0.6.1]: https://github.com/ralvarezdev/pgkit/compare/v0.6.0...v0.6.1
+[0.6.0]: https://github.com/ralvarezdev/pgkit/compare/v0.5.0...v0.6.0
+[0.5.0]: https://github.com/ralvarezdev/pgkit/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/ralvarezdev/pgkit/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/ralvarezdev/pgkit/compare/v0.2.1...v0.3.0
+[0.2.1]: https://github.com/ralvarezdev/pgkit/compare/v0.2.0...v0.2.1
+[0.2.0]: https://github.com/ralvarezdev/pgkit/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/ralvarezdev/pgkit/releases/tag/v0.1.0

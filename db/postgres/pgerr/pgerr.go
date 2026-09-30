@@ -39,3 +39,8 @@ func IsUniqueViolation(err error) bool {
 func IsForeignKeyViolation(err error) bool {
 	return HasCode(err, ForeignKeyViolation)
 }
+
+// IsRestrictViolation reports whether err is a RESTRICT foreign-key violation.
+func IsRestrictViolation(err error) bool {
+	return HasCode(err, RestrictViolation)
+}

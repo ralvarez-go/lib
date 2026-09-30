@@ -47,3 +47,16 @@ func TestPredicates(t *testing.T) {
 		})
 	}
 }
+
+func TestIsRestrictViolation(t *testing.T) {
+	t.Parallel()
+	if !pgerr.IsRestrictViolation(fmt.Errorf("delete: %w", &pgconn.PgError{Code: pgerr.RestrictViolation})) {
+		t.Error("wrapped 23001 not detected")
+	}
+	if pgerr.IsRestrictViolation(&pgconn.PgError{Code: pgerr.ForeignKeyViolation}) {
+		t.Error("23503 misclassified as restrict")
+	}
+	if pgerr.IsRestrictViolation(nil) {
+		t.Error("nil misclassified")
+	}
+}

@@ -194,3 +194,30 @@ func TestUUIDPtr(t *testing.T) {
 		t.Fatalf("UUIDPtr = %v, want %v", got, id)
 	}
 }
+
+func TestDateHelpers(t *testing.T) {
+	t.Parallel()
+	day := time.Date(2026, 9, 30, 0, 0, 0, 0, time.UTC)
+
+	if d := pgkit.Date(day); !d.Valid || !d.Time.Equal(day) {
+		t.Errorf("Date = %+v", d)
+	}
+	if d := pgkit.OptDate(nil); d.Valid {
+		t.Errorf("OptDate(nil) = %+v, want NULL", d)
+	}
+	if d := pgkit.OptDate(&day); !d.Valid || !d.Time.Equal(day) {
+		t.Errorf("OptDate = %+v", d)
+	}
+	if pgkit.DatePtr(pgtype.Date{}) != nil {
+		t.Error("DatePtr(NULL) != nil")
+	}
+	if got := pgkit.DatePtr(pgkit.Date(day)); got == nil || !got.Equal(day) {
+		t.Errorf("DatePtr = %v", got)
+	}
+	if got := pgkit.DateVal(pgtype.Date{}); !got.IsZero() {
+		t.Errorf("DateVal(NULL) = %v, want zero", got)
+	}
+	if got := pgkit.DateVal(pgkit.Date(day)); !got.Equal(day) {
+		t.Errorf("DateVal = %v", got)
+	}
+}
