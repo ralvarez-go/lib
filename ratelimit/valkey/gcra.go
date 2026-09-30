@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"strconv"
-	"time"
 
 	"github.com/valkey-io/valkey-go"
 
@@ -88,35 +87,5 @@ func NewGCRA(client valkey.Client, cfg ratelimit.Config) (*GCRALimiter, error) {
 // Allow implements ratelimit.Limiter.
 func (l *GCRALimiter) Allow(ctx context.Context, key string) (ratelimit.Result, error) {
 	resp := l.script.Exec(ctx, l.client, []string{gcraKeyPrefix + key}, []string{l.rate, l.burst})
-	fields, err := resp.ToArray()
-	if err != nil {
-		return ratelimit.Result{}, fmt.Errorf("valkey: allow: %w", err)
-	}
-
-	allowed, err := fields[0].ToInt64()
-	if err != nil {
-		return ratelimit.Result{}, fmt.Errorf("valkey: parse allowed: %w", err)
-	}
-	remaining, err := fields[1].ToString()
-	if err != nil {
-		return ratelimit.Result{}, fmt.Errorf("valkey: parse remaining: %w", err)
-	}
-	remainingInt, err := strconv.Atoi(remaining)
-	if err != nil {
-		return ratelimit.Result{}, fmt.Errorf("valkey: parse remaining: %w", err)
-	}
-	retryAfter, err := fields[2].ToString()
-	if err != nil {
-		return ratelimit.Result{}, fmt.Errorf("valkey: parse retry_after: %w", err)
-	}
-	retryAfterFloat, err := strconv.ParseFloat(retryAfter, 64)
-	if err != nil {
-		return ratelimit.Result{}, fmt.Errorf("valkey: parse retry_after: %w", err)
-	}
-
-	return ratelimit.Result{
-		Allowed:    allowed == 1,
-		Remaining:  remainingInt,
-		RetryAfter: time.Duration(retryAfterFloat * float64(time.Second)),
-	}, nil
+	return parseResult(resp)
 }

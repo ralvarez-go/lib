@@ -110,3 +110,57 @@ func TestNew_RejectsInvalidConfig(t *testing.T) {
 		t.Fatal("expected error for zero burst")
 	}
 }
+
+func TestLimiter_EvictsIdleKeys(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	limiter, err := New(ratelimit.Config{Rate: 1, Burst: 2}) // idle TTL 2s
+	if err != nil {
+		t.Fatalf("failed to construct limiter: %v", err)
+	}
+	clock := time.Now()
+	limiter.now = func() time.Time { return clock }
+
+	for _, k := range []string{"a", "b", "c"} {
+		if _, allowErr := limiter.Allow(ctx, k); allowErr != nil {
+			t.Fatalf("allow: %v", allowErr)
+		}
+	}
+	if got := len(limiter.buckets); got != 3 {
+		t.Fatalf("expected 3 buckets, got %d", got)
+	}
+
+	clock = clock.Add(3 * time.Second)
+	if _, allowErr := limiter.Allow(ctx, "d"); allowErr != nil {
+		t.Fatalf("allow: %v", allowErr)
+	}
+	if got := len(limiter.buckets); got != 1 {
+		t.Fatalf("expected idle keys evicted leaving 1 bucket, got %d", got)
+	}
+}
+
+func TestLimiter_EvictionKeepsActiveKeyState(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	limiter, err := New(ratelimit.Config{Rate: 1, Burst: 2})
+	if err != nil {
+		t.Fatalf("failed to construct limiter: %v", err)
+	}
+	clock := time.Now()
+	limiter.now = func() time.Time { return clock }
+
+	for range 2 {
+		limiter.Allow(ctx, "hot") //nolint:errcheck // memory never errors
+	}
+	clock = clock.Add(1500 * time.Millisecond) // < idle TTL; sweep must keep it
+	limiter.Allow(ctx, "hot")                  //nolint:errcheck // touched: 0.5 tokens left
+	limiter.Allow(ctx, "other")                //nolint:errcheck
+	clock = clock.Add(600 * time.Millisecond)  // sweep due; "hot" idle 600ms
+	result, _ := limiter.Allow(ctx, "hot")
+	if !result.Allowed {
+		t.Fatalf("expected hot key allowed after partial refill")
+	}
+	if result2, _ := limiter.Allow(ctx, "hot"); result2.Allowed {
+		t.Fatalf("hot key state was lost: second call should be denied")
+	}
+}

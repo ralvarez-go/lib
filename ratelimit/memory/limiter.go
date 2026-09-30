@@ -3,6 +3,11 @@
 // no shared store is configured — the same role internal/noop plays for
 // finance-platform's other ports. State is lost on restart and not shared
 // across processes; use valkey for a multi-instance deployment.
+//
+// Idle keys are evicted lazily: a bucket untouched for burst/rate seconds
+// has fully refilled, so it is indistinguishable from a brand-new one and
+// is dropped during a sweep piggybacked on Allow. No goroutine is started,
+// so there is nothing to Close.
 package memory
 
 import (
@@ -25,10 +30,13 @@ type bucket struct {
 // meant for (tests, single-instance fallback); a sharded lock isn't worth
 // the complexity here.
 type Limiter struct {
-	buckets map[string]*bucket
-	mu      sync.Mutex
-	rate    float64
-	burst   int
+	now       func() time.Time
+	lastSweep time.Time
+	buckets   map[string]*bucket
+	idleTTL   time.Duration
+	rate      float64
+	mu        sync.Mutex
+	burst     int
 }
 
 // New constructs a Limiter from cfg. Returns an error if cfg fails
@@ -41,15 +49,18 @@ func New(cfg ratelimit.Config) (*Limiter, error) {
 		rate:    cfg.Rate,
 		burst:   cfg.Burst,
 		buckets: make(map[string]*bucket),
+		now:     time.Now,
+		idleTTL: time.Duration(float64(cfg.Burst) / cfg.Rate * float64(time.Second)),
 	}, nil
 }
 
 // Allow implements ratelimit.Limiter.
 func (l *Limiter) Allow(_ context.Context, key string) (ratelimit.Result, error) {
-	now := time.Now()
-
 	l.mu.Lock()
 	defer l.mu.Unlock()
+
+	now := l.now()
+	l.sweep(now)
 
 	b, ok := l.buckets[key]
 	if !ok {
@@ -68,4 +79,23 @@ func (l *Limiter) Allow(_ context.Context, key string) (ratelimit.Result, error)
 
 	b.tokens--
 	return ratelimit.Result{Allowed: true, Remaining: int(b.tokens)}, nil
+}
+
+// sweep drops buckets idle for at least idleTTL (they have fully refilled,
+// so dropping them changes no decision). It runs at most once per idleTTL,
+// keeping Allow amortized O(1). Caller must hold l.mu.
+func (l *Limiter) sweep(now time.Time) {
+	if l.lastSweep.IsZero() {
+		l.lastSweep = now
+		return
+	}
+	if now.Sub(l.lastSweep) < l.idleTTL {
+		return
+	}
+	l.lastSweep = now
+	for k, b := range l.buckets {
+		if now.Sub(b.updatedAt) >= l.idleTTL {
+			delete(l.buckets, k)
+		}
+	}
 }

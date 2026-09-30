@@ -74,11 +74,17 @@ if !result.Allowed {
 }
 ```
 
+`ginkit.RateLimit` (in [`ginkit`](../ginkit)) is such a middleware: it wraps
+`Limiter.Allow` for Gin.
+
+`memory.Limiter` evicts idle keys lazily (a bucket untouched for
+`Burst/Rate` seconds has fully refilled and is dropped during a sweep on
+`Allow`), so its map stays bounded by the number of recently active keys.
+
 ## Testing
 
 `memory/` uses table-style unit tests with no external dependencies.
-`valkey/` uses [`internal/testhelper`](internal/testhelper) to spin up an
+`valkey/` uses the exported [`valkeytest/`](valkeytest) package to spin up an
 ephemeral Valkey container via testcontainers-go — no manual docker compose
-step required, same pattern as `identity/internal/testhelper` and
-`webpush/internal/testhelper`. Run `task test:valkey` (docker required) or
+step required (consumers can reuse it in their own tests). Run `task test:valkey` (docker required) or
 `task test` for both.

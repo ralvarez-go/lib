@@ -9,9 +9,7 @@ package valkey
 import (
 	"context"
 	"fmt"
-	"math"
 	"strconv"
-	"time"
 
 	"github.com/valkey-io/valkey-go"
 
@@ -88,35 +86,5 @@ func New(client valkey.Client, cfg ratelimit.Config) (*Limiter, error) {
 // Allow implements ratelimit.Limiter.
 func (l *Limiter) Allow(ctx context.Context, key string) (ratelimit.Result, error) {
 	resp := l.script.Exec(ctx, l.client, []string{keyPrefix + key}, []string{l.rate, l.burst})
-	fields, err := resp.ToArray()
-	if err != nil {
-		return ratelimit.Result{}, fmt.Errorf("valkey: allow: %w", err)
-	}
-
-	allowed, err := fields[0].ToInt64()
-	if err != nil {
-		return ratelimit.Result{}, fmt.Errorf("valkey: parse allowed: %w", err)
-	}
-	tokens, err := fields[1].ToString()
-	if err != nil {
-		return ratelimit.Result{}, fmt.Errorf("valkey: parse tokens: %w", err)
-	}
-	tokensFloat, err := strconv.ParseFloat(tokens, 64)
-	if err != nil {
-		return ratelimit.Result{}, fmt.Errorf("valkey: parse tokens: %w", err)
-	}
-	retryAfter, err := fields[2].ToString()
-	if err != nil {
-		return ratelimit.Result{}, fmt.Errorf("valkey: parse retry_after: %w", err)
-	}
-	retryAfterFloat, err := strconv.ParseFloat(retryAfter, 64)
-	if err != nil {
-		return ratelimit.Result{}, fmt.Errorf("valkey: parse retry_after: %w", err)
-	}
-
-	return ratelimit.Result{
-		Allowed:    allowed == 1,
-		Remaining:  int(math.Max(0, tokensFloat)),
-		RetryAfter: time.Duration(retryAfterFloat * float64(time.Second)),
-	}, nil
+	return parseResult(resp)
 }
