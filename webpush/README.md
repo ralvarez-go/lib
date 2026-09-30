@@ -45,9 +45,21 @@ _ = store.Save(ctx, webpush.Subscription{
 // as looking up an email address before calling email.Mailer.Send):
 subs, _ := store.FindByUserID(ctx, userID)
 for _, sub := range subs {
-    _ = sender.Send(ctx, sub, webpush.Notification{Title: "...", Body: "..."})
+    err := sender.Send(ctx, sub, webpush.Notification{Title: "...", Body: "..."})
+    if errors.Is(err, webpush.ErrSubscriptionGone) {
+        // The user unsubscribed or the browser expired it; it will never
+        // work again.
+        _ = store.DeleteByEndpoint(ctx, sub.Endpoint)
+    }
 }
 ```
+
+`Send` returns nil only once the push service has accepted the notification
+(any 2xx). A 404 or 410 returns an error wrapping `webpush.ErrSubscriptionGone`;
+any other status (a rejected VAPID token, a throttled or oversized send, a push
+service outage) returns an error carrying the status and the start of the
+response body. Earlier releases did not read the response at all, so a
+rejected send returned nil.
 
 There's no orchestrating "send to user" helper in this module — deciding who
 to notify and how to handle partial failures across a user's devices is

@@ -10,7 +10,9 @@ import (
 	"time"
 )
 
-// Sender delivers a notification to one subscription.
+// Sender delivers a notification to one subscription. It returns nil only once
+// the push service has accepted the notification, and an error wrapping
+// ErrSubscriptionGone when the service reports the subscription is gone.
 type Sender interface {
 	Send(ctx context.Context, sub Subscription, n Notification) error
 }
@@ -55,6 +57,12 @@ var (
 	ErrNoEndpoint = errors.New("webpush: subscription endpoint is required")
 	// ErrNoKeys is returned by Validate when Subscription.Auth or P256dh is empty.
 	ErrNoKeys = errors.New("webpush: subscription auth and p256dh keys are required")
+	// ErrSubscriptionGone is returned by a Sender when the push service says the
+	// subscription no longer exists (HTTP 404 or 410): the user unsubscribed, the
+	// browser expired it, or the endpoint was never valid. It will never
+	// succeed again, so the caller should drop it with
+	// SubscriptionStore.DeleteByEndpoint instead of retrying.
+	ErrSubscriptionGone = errors.New("webpush: subscription is gone")
 )
 
 // Validate checks that sub has the minimum fields required to send to it.

@@ -6,6 +6,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
+	"net/http"
 	"strings"
 
 	webpushgo "github.com/SherClockHolmes/webpush-go"
@@ -44,7 +46,9 @@ func New(cfg Config) *Sender {
 	return &Sender{cfg: cfg}
 }
 
-// Send implements webpush.Sender.
+// Send implements webpush.Sender. It returns nil only when the push service
+// accepts the notification (any 2xx). A 404 or 410 returns an error wrapping
+// webpush.ErrSubscriptionGone; any other status is an error carrying it.
 func (s *Sender) Send(ctx context.Context, sub webpush.Subscription, n webpush.Notification) error {
 	if err := sub.Validate(); err != nil {
 		return fmt.Errorf("validate subscription: %w", err)
@@ -68,7 +72,30 @@ func (s *Sender) Send(ctx context.Context, sub webpush.Subscription, n webpush.N
 		return fmt.Errorf("vapid: send: %w", err)
 	}
 	defer resp.Body.Close()
-	return nil
+	return checkStatus(resp)
+}
+
+// maxErrorBody caps how much of a push service's error body is read into the
+// error message. Those bodies are short diagnostics, never payloads.
+const maxErrorBody = 512
+
+// checkStatus turns the push service's answer into an error. webpush-go hands
+// back the response whatever its status, so without this a rejected send looks
+// like a delivered one.
+//
+// 404 and 410 both mean the subscription is gone: RFC 8030 specifies 410, but
+// FCM answers 404 for an unknown or expired registration.
+func checkStatus(resp *http.Response) error {
+	switch {
+	case resp.StatusCode >= http.StatusOK && resp.StatusCode < http.StatusMultipleChoices:
+		return nil
+	case resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusGone:
+		return fmt.Errorf("vapid: push service answered %d: %w", resp.StatusCode, webpush.ErrSubscriptionGone)
+	default:
+		// A failed read only leaves the message shorter.
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, maxErrorBody))
+		return fmt.Errorf("vapid: push service answered %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
+	}
 }
 
 // vapidSubscriber strips a leading "mailto:" from subscriber, if present.
