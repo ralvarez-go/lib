@@ -22,7 +22,11 @@ import (
 // returned by PushSubscription.toJSON() on the client, tolerating both
 // padded and unpadded input.
 func decodeKey(s string) ([]byte, error) {
-	return base64.RawURLEncoding.DecodeString(strings.TrimRight(s, "="))
+	b, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(s, "="))
+	if err != nil {
+		return nil, fmt.Errorf("postgres: decode base64url key: %w", err)
+	}
+	return b, nil
 }
 
 // Store implements webpush.SubscriptionStore backed by PostgreSQL.
