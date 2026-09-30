@@ -36,6 +36,10 @@ type OutputConfig struct {
 	// true. With Persistent it marks cmd itself; a session that builds forms
 	// for subcommands must exclude the inherited flag in its own code.
 	ExcludeForm *bool
+	// DefaultFormat is the static default when neither --output nor Default
+	// supplies one. Nil-equivalent (the empty format) means FormatTable. It is
+	// the flag's DefValue, so --help shows it.
+	DefaultFormat output.OutputFormat
 	// Formats is the base set the flag offers, before AddFlag's extras. Nil
 	// means BaseFormats. Set it to offer a narrower set (e.g. text|json).
 	Formats []output.OutputFormat
@@ -82,14 +86,14 @@ func (p *Printer) AddFlag(cmd *cobra.Command, extra ...output.OutputFormat) {
 	if p.cfg.Persistent {
 		flags = cmd.PersistentFlags()
 	}
-	flags.StringP(OutputFlag, outputShort, string(output.FormatTable), usage)
+	flags.StringP(OutputFlag, outputShort, string(p.defFormat()), usage)
 	if p.excludeForm() {
 		termkit.ExcludeFormFlags(cmd, OutputFlag)
 	}
 	_ = cmd.RegisterFlagCompletionFunc(
 		OutputFlag,
 		func(*cobra.Command, []string, string) ([]string, cobra.ShellCompDirective) {
-			return output.Names(append(slices.Clone(formats), output.FormatText)), cobra.ShellCompDirectiveNoFileComp
+			return completionNames(formats), cobra.ShellCompDirectiveNoFileComp
 		},
 	)
 
@@ -121,11 +125,7 @@ func (p *Printer) Format(cmd *cobra.Command) output.OutputFormat {
 		return p.defaultFormat(cmd)
 	}
 	if !flag.Changed {
-		if p.cfg.Default != nil {
-			return p.defaultFormat(cmd)
-		}
-
-		return output.FormatTable
+		return p.defaultFormat(cmd)
 	}
 	if raw := flag.Value.String(); raw != "" {
 		if format, err := output.Parse(raw); err == nil {
@@ -189,7 +189,17 @@ func (p *Printer) baseFormats() []output.OutputFormat {
 	return BaseFormats
 }
 
-// defaultFormat returns the configured Default, or FormatTable.
+// defFormat returns the flag's static default.
+func (p *Printer) defFormat() output.OutputFormat {
+	if p.cfg.DefaultFormat != "" {
+		return p.cfg.DefaultFormat
+	}
+
+	return output.FormatTable
+}
+
+// defaultFormat returns the format to use when --output is absent: the dynamic
+// Default, else the static DefaultFormat, else FormatTable.
 func (p *Printer) defaultFormat(cmd *cobra.Command) output.OutputFormat {
 	if p.cfg.Default != nil {
 		if format := p.cfg.Default(cmd); format != "" {
@@ -197,7 +207,23 @@ func (p *Printer) defaultFormat(cmd *cobra.Command) output.OutputFormat {
 		}
 	}
 
-	return output.FormatTable
+	return p.defFormat()
+}
+
+// completionNames returns the suggested --output values, in order, without
+// repeating a format that is already in formats.
+func completionNames(formats []output.OutputFormat) []string {
+	seen := make(map[output.OutputFormat]bool, len(formats)+1)
+	names := make([]string, 0, len(formats)+1)
+	for _, f := range append(slices.Clone(formats), output.FormatText) {
+		if seen[f] {
+			continue
+		}
+		seen[f] = true
+		names = append(names, f.String())
+	}
+
+	return names
 }
 
 // options returns the configured formatter options for cmd.

@@ -191,3 +191,21 @@ func TestAddFlagPersistentValidatesAfterPreRunE(t *testing.T) {
 		t.Error("RunE ran despite an invalid Default")
 	}
 }
+
+func TestAddFlagStaticDefault(t *testing.T) {
+	t.Parallel()
+
+	cmd := &cobra.Command{Use: "x"}
+	p := cli.NewPrinter(cli.OutputConfig{
+		Formats:       []output.OutputFormat{output.FormatText, output.FormatJSON},
+		DefaultFormat: output.FormatText,
+	})
+	p.AddFlag(cmd)
+
+	if got := cmd.Flags().Lookup(cli.OutputFlag).DefValue; got != string(output.FormatText) {
+		t.Errorf("DefValue = %q, want text", got)
+	}
+	if got := p.Format(cmd); got != output.FormatText {
+		t.Errorf("Format = %q, want text from DefaultFormat", got)
+	}
+}
