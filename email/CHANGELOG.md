@@ -7,11 +7,57 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- `smtp`: `TLSAuto` with credentials no longer authenticates over an unencrypted connection.
+  Previously a man in the middle stripping the `250 STARTTLS` capability made go-mail's
+  auto-discovery fall back to `SCRAM-SHA-*` / `CRAM-MD5` in cleartext, leaking an
+  offline-attackable transcript and then the message. `Send` now fails with the permanent
+  `smtp.ErrTLSRequired` before any `AUTH` byte is sent. `TLSNone` still allows cleartext
+  authentication explicitly; `TLSAuto` without credentials still sends in cleartext.
+- `smtp`: certificate verification failures and other configuration errors are now classified
+  permanent (see Fixed).
+
+### Added
+
+- `smtp.ErrTLSRequired`, `smtp.Config.Warnings()` (advisory strings; `Validate` is unchanged)
+  and `smtp.Config.Logger` (nil means `slog.Default()`); `smtp.NewMailer` logs a warning when
+  `TLSAuto` is used with credentials on a port other than 465.
+- `email.Message.MessageID`: optional stable `<id@domain>` Message-ID so retries of an
+  ambiguous failure (reset or timeout after the DATA terminator) can be deduplicated by
+  receivers; validated by `Message.Validate` (`email.ErrInvalidMessageID`). Zero keeps the
+  generated-per-send behaviour.
+- `email.ErrNonASCIIAddress`.
+- `logger.Option` and `logger.WithPreviewRunes` (zero keeps 200, negative disables the body
+  preview); `logger.NewMailer` takes optional options.
+
+### Changed
+
+- `email.NewAddress` converts an internationalized domain to IDNA punycode
+  (`a@bücher.de` becomes `a@xn--bcher-kva.de`) and rejects a non-ASCII local part with
+  `ErrNonASCIIAddress` (SMTPUTF8 is not supported). The root package now imports
+  `golang.org/x/net/idna`.
+- `logger` documentation now warns that the adapter logs subjects and body previews
+  (reset tokens, magic links) and is for local development only. Defaults are unchanged.
+
+### Fixed
+
+- `smtp` error classification: TLS/x509 certificate verification errors, "STARTTLS required
+  but not offered", "no supported authentication mechanism" and "plain auth not supported"
+  were reported transient and therefore retried forever; they are now permanent.
+- The `context.AfterFunc` that closes the connection on cancellation is now stopped after
+  the exchange.
+
+## [0.3.0] - 2026-09-30
+
 ### Added
 
 - `smtp.Config.Timeout` (zero means `smtp.DefaultTimeout`, 30s), `Config.LocalName`
   (EHLO name, zero means `localhost`), `Config.TLS` and `Config.TLSConfig`.
-- `smtp.TLSMode` with `TLSAuto` (zero value, previous behaviour), `TLSStartTLSRequired`,
+- `smtp.TLSMode` with `TLSAuto` (zero value, previous behaviour; **opportunistic and
+  downgradable**: an attacker who strips `STARTTLS` makes it fall back to plaintext, and with
+  credentials configured go-mail could then authenticate with SCRAM/CRAM-MD5 in cleartext,
+  which is fixed in the next release; use `TLSStartTLSRequired` in production), `TLSStartTLSRequired`,
   `TLSImplicit` and `TLSNone`.
 - `smtp.Config.Validate` and its sentinel errors (`ErrNoHost`, `ErrInvalidPort`, `ErrNoFrom`,
   `ErrNoCredentials`, `ErrInvalidTLSMode`, `ErrInvalidTimeout`).

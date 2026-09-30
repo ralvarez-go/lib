@@ -2,6 +2,13 @@ package smtp
 
 import (
 	"bytes"
+	"context"
+	"crypto/tls"
+	"crypto/x509"
+	"errors"
+	"fmt"
+	"net"
+	"net/textproto"
 	"testing"
 
 	gomail "github.com/wneessen/go-mail"
@@ -15,7 +22,7 @@ import (
 func testConfig(from email.Address) Config {
 	return Config{
 		TLSConfig: nil, From: from, Host: "", Username: "", Password: "",
-		LocalName: "", Port: 0, Timeout: 0, TLS: TLSAuto,
+		LocalName: "", Port: 0, Timeout: 0, TLS: TLSAuto, Logger: nil,
 	}
 }
 
@@ -43,14 +50,15 @@ func TestBuildMessage_Headers(t *testing.T) {
 	replyTo := mustTestAddr(t, "reply@example.com", "")
 
 	msg := email.Message{
-		ReplyTo: &replyTo,
-		From:    from,
-		Subject: "hi there",
-		HTML:    "",
-		Text:    "body",
-		To:      []email.Address{to},
-		CC:      []email.Address{cc},
-		BCC:     []email.Address{bcc},
+		MessageID: "",
+		ReplyTo:   &replyTo,
+		From:      from,
+		Subject:   "hi there",
+		HTML:      "",
+		Text:      "body",
+		To:        []email.Address{to},
+		CC:        []email.Address{cc},
+		BCC:       []email.Address{bcc},
 	}
 	gm := mustBuild(t, msg, testConfig(email.Address{}))
 
@@ -69,14 +77,15 @@ func TestBuildMessage_OmitsEmptyCCBCCReplyTo(t *testing.T) {
 	to := mustTestAddr(t, "to@example.com", "")
 
 	msg := email.Message{
-		ReplyTo: nil,
-		From:    from,
-		Subject: "",
-		HTML:    "",
-		Text:    "body",
-		To:      []email.Address{to},
-		CC:      nil,
-		BCC:     nil,
+		MessageID: "",
+		ReplyTo:   nil,
+		From:      from,
+		Subject:   "",
+		HTML:      "",
+		Text:      "body",
+		To:        []email.Address{to},
+		CC:        nil,
+		BCC:       nil,
 	}
 	gm := mustBuild(t, msg, testConfig(email.Address{}))
 
@@ -92,14 +101,15 @@ func TestBuildMessage_DefaultFromSubstitution(t *testing.T) {
 	to := mustTestAddr(t, "to@example.com", "")
 
 	msg := email.Message{
-		ReplyTo: nil,
-		From:    email.Address{},
-		Subject: "",
-		HTML:    "",
-		Text:    "body",
-		To:      []email.Address{to},
-		CC:      nil,
-		BCC:     nil,
+		MessageID: "",
+		ReplyTo:   nil,
+		From:      email.Address{},
+		Subject:   "",
+		HTML:      "",
+		Text:      "body",
+		To:        []email.Address{to},
+		CC:        nil,
+		BCC:       nil,
 	}
 	gm := mustBuild(t, msg, testConfig(defaultFrom))
 
@@ -114,14 +124,15 @@ func TestBuildMessage_ExplicitFromNotOverridden(t *testing.T) {
 	to := mustTestAddr(t, "to@example.com", "")
 
 	msg := email.Message{
-		ReplyTo: nil,
-		From:    explicitFrom,
-		Subject: "",
-		HTML:    "",
-		Text:    "body",
-		To:      []email.Address{to},
-		CC:      nil,
-		BCC:     nil,
+		MessageID: "",
+		ReplyTo:   nil,
+		From:      explicitFrom,
+		Subject:   "",
+		HTML:      "",
+		Text:      "body",
+		To:        []email.Address{to},
+		CC:        nil,
+		BCC:       nil,
 	}
 	gm := mustBuild(t, msg, testConfig(defaultFrom))
 
@@ -151,14 +162,15 @@ func TestBuildMessage_Body(t *testing.T) {
 			t.Parallel()
 
 			msg := email.Message{
-				ReplyTo: nil,
-				From:    from,
-				Subject: "",
-				HTML:    tt.html,
-				Text:    tt.text,
-				To:      []email.Address{to},
-				CC:      nil,
-				BCC:     nil,
+				MessageID: "",
+				ReplyTo:   nil,
+				From:      from,
+				Subject:   "",
+				HTML:      tt.html,
+				Text:      tt.text,
+				To:        []email.Address{to},
+				CC:        nil,
+				BCC:       nil,
 			}
 			gm := mustBuild(t, msg, testConfig(email.Address{}))
 
@@ -169,6 +181,49 @@ func TestBuildMessage_Body(t *testing.T) {
 
 			assert.Equal(t, tt.wantText, bytes.Contains(buf.Bytes(), []byte(mimeTextPlain)), raw)
 			assert.Equal(t, tt.wantHTML, bytes.Contains(buf.Bytes(), []byte(mimeTextHTML)), raw)
+		})
+	}
+}
+
+func TestIsPermanent_ConfigurationErrors(t *testing.T) {
+	t.Parallel()
+
+	unknownAuth := new(x509.UnknownAuthorityError)
+	verifyErr := new(tls.CertificateVerificationError)
+	verifyErr.Err = unknownAuth
+	hostErr := new(x509.HostnameError)
+	hostErr.Host = "h"
+	invalidErr := new(x509.CertificateInvalidError)
+	invalidErr.Reason = x509.Expired
+	textproto550, textproto450 := new(textproto.Error), new(textproto.Error)
+	textproto550.Code, textproto450.Code = 550, 450
+	opErr := new(net.OpError)
+	opErr.Op, opErr.Err = "dial", errors.New("refused")
+
+	tests := []struct {
+		err  error
+		name string
+		want bool
+	}{
+		{verifyErr, "tls verification", true},
+		{fmt.Errorf("dial: %w", verifyErr), "wrapped tls verification", true},
+		{*hostErr, "x509 hostname", true},
+		{*unknownAuth, "x509 unknown authority", true},
+		{*invalidErr, "x509 expired", true},
+		{fmt.Errorf("x: %w", ErrTLSRequired), "tls required", true},
+		{gomail.ErrNoSupportedAuthDiscovered, "no supported auth", true},
+		{gomail.ErrPlainAuthNotSupported, "plain auth not supported", true},
+		{textproto550, "550", true},
+		{textproto450, "450", false},
+		{context.DeadlineExceeded, "deadline", false},
+		{context.Canceled, "canceled", false},
+		{opErr, "net error", false},
+		{errors.New("boom"), "unknown", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			assert.Equal(t, tt.want, isPermanent(tt.err))
 		})
 	}
 }

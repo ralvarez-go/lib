@@ -92,14 +92,15 @@ func TestMessageValidate(t *testing.T) {
 			target: nil,
 			name:   "valid text only",
 			msg: email.Message{
-				ReplyTo: nil,
-				From:    from,
-				Subject: "hi",
-				HTML:    "",
-				Text:    "hello",
-				To:      []email.Address{to},
-				CC:      nil,
-				BCC:     nil,
+				MessageID: "",
+				ReplyTo:   nil,
+				From:      from,
+				Subject:   "hi",
+				HTML:      "",
+				Text:      "hello",
+				To:        []email.Address{to},
+				CC:        nil,
+				BCC:       nil,
 			},
 			wantErr: false,
 		},
@@ -107,14 +108,15 @@ func TestMessageValidate(t *testing.T) {
 			target: nil,
 			name:   "valid html only",
 			msg: email.Message{
-				ReplyTo: nil,
-				From:    from,
-				Subject: "hi",
-				HTML:    "<p>hi</p>",
-				Text:    "",
-				To:      []email.Address{to},
-				CC:      nil,
-				BCC:     nil,
+				MessageID: "",
+				ReplyTo:   nil,
+				From:      from,
+				Subject:   "hi",
+				HTML:      "<p>hi</p>",
+				Text:      "",
+				To:        []email.Address{to},
+				CC:        nil,
+				BCC:       nil,
 			},
 			wantErr: false,
 		},
@@ -122,14 +124,15 @@ func TestMessageValidate(t *testing.T) {
 			target: nil,
 			name:   "valid both",
 			msg: email.Message{
-				ReplyTo: nil,
-				From:    from,
-				Subject: "hi",
-				HTML:    "<p>hi</p>",
-				Text:    "hi",
-				To:      []email.Address{to},
-				CC:      nil,
-				BCC:     nil,
+				MessageID: "",
+				ReplyTo:   nil,
+				From:      from,
+				Subject:   "hi",
+				HTML:      "<p>hi</p>",
+				Text:      "hi",
+				To:        []email.Address{to},
+				CC:        nil,
+				BCC:       nil,
 			},
 			wantErr: false,
 		},
@@ -137,14 +140,15 @@ func TestMessageValidate(t *testing.T) {
 			target: email.ErrNoRecipients,
 			name:   "no recipients",
 			msg: email.Message{
-				ReplyTo: nil,
-				From:    from,
-				Subject: "hi",
-				HTML:    "",
-				Text:    "hello",
-				To:      nil,
-				CC:      nil,
-				BCC:     nil,
+				MessageID: "",
+				ReplyTo:   nil,
+				From:      from,
+				Subject:   "hi",
+				HTML:      "",
+				Text:      "hello",
+				To:        nil,
+				CC:        nil,
+				BCC:       nil,
 			},
 			wantErr: true,
 		},
@@ -152,14 +156,15 @@ func TestMessageValidate(t *testing.T) {
 			target: email.ErrNoBody,
 			name:   "no body",
 			msg: email.Message{
-				ReplyTo: nil,
-				From:    from,
-				Subject: "hi",
-				HTML:    "",
-				Text:    "",
-				To:      []email.Address{to},
-				CC:      nil,
-				BCC:     nil,
+				MessageID: "",
+				ReplyTo:   nil,
+				From:      from,
+				Subject:   "hi",
+				HTML:      "",
+				Text:      "",
+				To:        []email.Address{to},
+				CC:        nil,
+				BCC:       nil,
 			},
 			wantErr: true,
 		},
@@ -204,6 +209,82 @@ func TestNewAddress_StoresParsedAddress(t *testing.T) {
 			a, err := email.NewAddress(tt.addr, tt.dispName)
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, a.String())
+		})
+	}
+}
+
+func TestNewAddress_NonASCII(t *testing.T) {
+	t.Parallel()
+
+	t.Run("domain is converted to punycode", func(t *testing.T) {
+		t.Parallel()
+
+		a, err := email.NewAddress("a@bücher.de", "")
+		require.NoError(t, err)
+		assert.Equal(t, "<a@xn--bcher-kva.de>", a.String())
+	})
+
+	t.Run("already ASCII domain untouched", func(t *testing.T) {
+		t.Parallel()
+
+		a, err := email.NewAddress("a@xn--bcher-kva.de", "")
+		require.NoError(t, err)
+		assert.Equal(t, "<a@xn--bcher-kva.de>", a.String())
+	})
+
+	t.Run("non-ASCII local part is rejected", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := email.NewAddress("jörg@example.com", "")
+		require.ErrorIs(t, err, email.ErrNonASCIIAddress)
+	})
+
+	t.Run("unconvertible domain is rejected", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := email.NewAddress("a@exa\u200dmple\u00a0.com", "")
+		require.Error(t, err)
+	})
+
+	t.Run("non-ASCII display name is kept", func(t *testing.T) {
+		t.Parallel()
+
+		a, err := email.NewAddress("a@example.com", "Jörg")
+		require.NoError(t, err)
+		assert.NotContains(t, a.String(), "ö")
+	})
+}
+
+func TestMessageValidate_MessageID(t *testing.T) {
+	t.Parallel()
+
+	base := email.Message{Text: "x", To: []email.Address{mustAddr(t, addrRecv, "")}} //nolint:exhaustruct // partial
+	tests := []struct {
+		id      string
+		wantErr bool
+	}{
+		{"", false},
+		{"<abc.123@example.com>", false},
+		{"abc@example.com", true},
+		{"<abc@>", true},
+		{"<@example.com>", true},
+		{"<a@b>\r\nBcc: x@y.z", true},
+		{"<a b@example.com>", true},
+		{"<a@b@c>", true},
+		{"<a@exämple.com>", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.id, func(t *testing.T) {
+			t.Parallel()
+
+			msg := base
+			msg.MessageID = tt.id
+			err := msg.Validate()
+			if tt.wantErr {
+				require.ErrorIs(t, err, email.ErrInvalidMessageID)
+				return
+			}
+			require.NoError(t, err)
 		})
 	}
 }

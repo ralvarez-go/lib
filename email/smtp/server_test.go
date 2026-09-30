@@ -34,9 +34,11 @@ type scriptedServer struct {
 	Delays      map[string]time.Duration
 	RootCAs     *x509.CertPool
 	Greeting    string
+	AuthMechs   string
 	password    string
 	username    string
 	messages    []receivedMessage
+	authLines   []string
 	authed      []string
 	wg          sync.WaitGroup
 	mu          sync.Mutex
@@ -57,13 +59,14 @@ func newScriptedServer(t *testing.T, configure func(*scriptedServer)) *scriptedS
 
 	cert, pool := selfSignedCert(t)
 	srv := &scriptedServer{ //nolint:exhaustruct // runtime state is zero until Listen
-		Greeting: "220 scripted ESMTP ready",
-		Replies:  map[string]string{},
-		Delays:   map[string]time.Duration{},
-		RootCAs:  pool,
-		cert:     cert,
-		username: "user",
-		password: "secret",
+		Greeting:  "220 scripted ESMTP ready",
+		Replies:   map[string]string{},
+		Delays:    map[string]time.Duration{},
+		RootCAs:   pool,
+		cert:      cert,
+		AuthMechs: "PLAIN LOGIN",
+		username:  "user",
+		password:  "secret",
 	}
 	if configure != nil {
 		configure(srv)
@@ -107,6 +110,13 @@ func (s *scriptedServer) Authenticated() []string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return append([]string(nil), s.authed...)
+}
+
+// AuthCommands returns every AUTH command line received, whether or not it succeeded.
+func (s *scriptedServer) AuthCommands() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]string(nil), s.authLines...)
 }
 
 func (s *scriptedServer) SawTLS() bool {
@@ -172,7 +182,7 @@ func (s *scriptedServer) serve(conn net.Conn) {
 			if s.StartTLS && !isTLS {
 				lines = append(lines, "STARTTLS")
 			}
-			lines = append(lines, "AUTH PLAIN LOGIN")
+			lines = append(lines, "AUTH "+s.AuthMechs)
 			for i, l := range lines {
 				sep := "-"
 				if i == len(lines)-1 {
@@ -194,6 +204,9 @@ func (s *scriptedServer) serve(conn net.Conn) {
 			s.markTLS()
 		case "AUTH":
 			mech, initial, _ := strings.Cut(arg, " ")
+			s.mu.Lock()
+			s.authLines = append(s.authLines, line)
+			s.mu.Unlock()
 			if r := s.Replies["AUTH"]; r != "" {
 				say(r)
 				continue

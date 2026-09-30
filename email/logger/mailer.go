@@ -1,6 +1,11 @@
 // Package logger provides a Mailer that logs to slog instead of delivering.
 // It requires no network connection or credentials, making it suitable for
-// local development and staging environments.
+// local development.
+//
+// WARNING: this adapter is for local development only. It logs the subject and
+// a preview of the plain-text body, which in real flows contains secrets such
+// as password-reset tokens and magic links. Never use it where logs are
+// shipped or retained; lower the exposure with WithPreviewRunes(-1).
 package logger
 
 import (
@@ -23,23 +28,48 @@ const (
 
 // Mailer logs email metadata via slog. It satisfies email.Mailer.
 type Mailer struct {
-	log *slog.Logger
+	log     *slog.Logger
+	preview int
+}
+
+// Option customizes a Mailer.
+type Option func(*Mailer)
+
+// WithPreviewRunes sets how many runes of Message.Text are logged. Zero keeps
+// the default (200), a negative value disables the body preview entirely.
+func WithPreviewRunes(n int) Option {
+	return func(m *Mailer) { m.preview = n }
 }
 
 // NewMailer constructs a Mailer that emits structured log lines via log.
-func NewMailer(log *slog.Logger) *Mailer {
-	return &Mailer{log: log}
+func NewMailer(log *slog.Logger, opts ...Option) *Mailer {
+	m := &Mailer{log: log, preview: 0}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+func (m *Mailer) previewRunes() int {
+	if m.preview == 0 {
+		return textPreviewLen
+	}
+	return m.preview
 }
 
 // Send validates msg and logs its metadata. HTML is never logged in full to
-// avoid noisy output; Text is truncated to 200 characters (runes, never splitting a UTF-8 sequence). Unlike smtp,
-// msg.From is logged as-is — no default sender is substituted.
+// avoid noisy output; Text is truncated to 200 runes by default (see
+// WithPreviewRunes; never splitting a UTF-8 sequence). Unlike smtp, msg.From is logged as-is — no default sender is
+// substituted.
 func (m *Mailer) Send(ctx context.Context, msg email.Message) error {
 	if err := msg.Validate(); err != nil {
 		return fmt.Errorf("logger: validation failed: %w", err)
 	}
 
-	preview := truncateRunes(msg.Text, textPreviewLen)
+	preview := ""
+	if n := m.previewRunes(); n > 0 {
+		preview = truncateRunes(msg.Text, n)
+	}
 
 	tos := make([]string, len(msg.To))
 	for i, a := range msg.To {

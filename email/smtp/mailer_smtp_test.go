@@ -26,20 +26,22 @@ func cfgFor(t *testing.T, srv *scriptedServer, mode smtp.TLSMode) smtp.Config {
 		Port:      srv.Port(),
 		Timeout:   5 * time.Second,
 		TLS:       mode,
+		Logger:    nil,
 	}
 }
 
 func testMessage(t *testing.T) email.Message {
 	t.Helper()
 	return email.Message{
-		ReplyTo: nil,
-		From:    mustAddr(t, "sender@example.com", "Sender"),
-		Subject: "hello",
-		HTML:    "",
-		Text:    "body text",
-		To:      []email.Address{mustAddr(t, "to@example.com", "")},
-		CC:      nil,
-		BCC:     nil,
+		MessageID: "",
+		ReplyTo:   nil,
+		From:      mustAddr(t, "sender@example.com", "Sender"),
+		Subject:   "hello",
+		HTML:      "",
+		Text:      "body text",
+		To:        []email.Address{mustAddr(t, "to@example.com", "")},
+		CC:        nil,
+		BCC:       nil,
 	}
 }
 
@@ -319,6 +321,7 @@ func TestConfig_Validate(t *testing.T) {
 
 	from := mustAddr(t, addrDefaultFrom, "")
 	valid := smtp.Config{
+		Logger:    nil,
 		TLSConfig: nil, From: from, Host: "smtp.example.com", Username: "u", Password: "p",
 		LocalName: "", Port: 587, Timeout: 0, TLS: smtp.TLSStartTLSRequired,
 	}
@@ -363,6 +366,7 @@ func TestConfig_Validate_JoinsAllProblems(t *testing.T) {
 	t.Parallel()
 
 	err := smtp.Config{
+		Logger:    nil,
 		TLSConfig: nil, From: email.Address{}, Host: "", Username: "", Password: "",
 		LocalName: "", Port: 0, Timeout: 0, TLS: smtp.TLSAuto,
 	}.Validate()

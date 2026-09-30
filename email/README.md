@@ -12,7 +12,7 @@ delivery isn't a domain of any one app, it's infrastructure any service needs.
 | `email` (root) | `Mailer` interface, `Message`, validated `Address` (`NewAddress`), `Message.Validate` — no third-party imports |
 | `smtp/` | adapter: production delivery over SMTP (STARTTLS on 587 or implicit TLS on 465) via go-mail; `Config.From` is the default sender |
 | `memory/` | adapter: captures sent messages (`Sent`, `Reset`) for assertions in tests |
-| `logger/` | adapter: logs metadata via `slog` instead of delivering (local dev, staging); the text preview is cut to 200 runes |
+| `logger/` | adapter: logs metadata via `slog` instead of delivering (local dev, staging); **local development only: logs the subject and a text preview, which may contain secrets**; preview length configurable |
 
 The root package declares the port; a consumer wires whichever adapter fits
 its environment and depends only on `email.Mailer` elsewhere.
@@ -60,15 +60,26 @@ TLS modes (`smtp.TLSMode`):
 
 | Mode | Behaviour |
 |---|---|
-| `TLSAuto` (zero) | port 465 uses implicit TLS; any other port uses opportunistic STARTTLS and falls back to plaintext if the server does not offer it |
+| `TLSAuto` (zero) | port 465 uses implicit TLS; any other port uses opportunistic STARTTLS. Without credentials it falls back to plaintext if the server does not offer STARTTLS; **with credentials it refuses to authenticate unencrypted** and fails with the permanent `smtp.ErrTLSRequired` |
 | `TLSStartTLSRequired` | plaintext connect, then STARTTLS; `Send` fails if the server does not offer it |
 | `TLSImplicit` | TLS from the first byte (SMTPS), on any port |
 | `TLSNone` | no TLS at all; local development only |
 
 **Use `TLSStartTLSRequired` (port 587) or `TLSImplicit` (port 465) in production.**
-`TLSAuto` keeps the historical behaviour, which silently downgrades to plaintext
-when STARTTLS is stripped or unavailable. `PLAIN`/`LOGIN` authentication is only
-used over an encrypted connection, except with `TLSNone`.
+`TLSAuto` is opportunistic and downgradable: without credentials the message is
+sent in cleartext when STARTTLS is stripped or unavailable. Before this fix, with
+credentials a STARTTLS-stripping attacker also got a `SCRAM-SHA-*`/`CRAM-MD5`
+exchange in cleartext (an offline dictionary-attack transcript) followed by the
+message; now no `AUTH` byte is sent unless the connection is encrypted, and Send
+fails with the permanent `smtp.ErrTLSRequired`. `TLSNone` is the only mode that
+authenticates in cleartext, explicitly. `Config.Warnings()` returns advisory
+strings (e.g. `TLSAuto` with credentials on a non-465 port) and `NewMailer` logs
+them via `Config.Logger` (default `slog.Default()`).
+
+**Phase-5 consumers (finance):** set `TLS: smtp.TLSStartTLSRequired` for a
+submission port such as 587, or `TLS: smtp.TLSImplicit` for 465, and call
+`Config.Validate()` and `Config.Warnings()` at startup. Leaving the zero value
+works but logs a warning.
 
 `Config.Validate()` reports misconfiguration (host, port range, `From`,
 credentials unless `TLSNone`, TLS mode, negative timeout) as joined sentinel
@@ -92,6 +103,7 @@ validation errors (`ErrNoRecipients`, `ErrNoBody`) are returned unwrapped.
 |---|---|
 | SMTP 5xx reply (bad mailbox, rejected content, bad credentials) | permanent: do not retry |
 | SMTP 4xx reply | transient |
+| certificate verification failure, `ErrTLSRequired` (STARTTLS required but not offered), no supported / refused authentication mechanism (configuration errors) | permanent |
 | network errors, refused connections | transient |
 | context cancellation or deadline | transient |
 
@@ -106,12 +118,29 @@ if errors.As(err, &c) && !c.IsPermanent() {
 }
 ```
 
+## Retries and duplicate sends
+
+A connection reset or timeout after the DATA terminator is classified transient,
+but the server may already have accepted the message, so a blind retry can deliver
+a duplicate. Without `Message.MessageID` a fresh `Message-ID` is generated on every
+`Send`. Set `MessageID` (`<id@domain>`, no whitespace) once per logical message and
+reuse it on every retry so receivers can deduplicate. `Message.Validate` rejects a
+malformed one with `email.ErrInvalidMessageID`.
+
+## Addresses
+
+`email.NewAddress` does not support SMTPUTF8: an internationalized domain is converted
+to punycode (`a@bücher.de` becomes `a@xn--bcher-kva.de`) and a non-ASCII local part
+is rejected with `email.ErrNonASCIIAddress`.
+
 ## Other adapters
 
 - `memory.NewMailer()` records every message; `Sent()` returns a copy and
   `Reset()` clears it. Use it in unit tests.
-- `logger.NewMailer(*slog.Logger)` logs from, to, subject and a 200-rune text preview (at Info level)
-  via `slog` instead of delivering. Use it for local development and staging.
+- `logger.NewMailer(*slog.Logger, ...logger.Option)` logs from, to, subject and a 200-rune text
+  preview (at Info level) via `slog` instead of delivering. **Local development only: real
+  bodies contain reset tokens and magic links, and this adapter writes them to your logs.**
+  `logger.WithPreviewRunes(n)` changes the preview length; a negative `n` disables it.
 
 Both validate the message like `smtp` does and keep `Message.From` as given.
 

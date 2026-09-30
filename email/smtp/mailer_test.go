@@ -27,11 +27,22 @@ func TestMailer_Send_RejectsInvalidMessage(t *testing.T) {
 
 	from := mustAddr(t, addrDefaultFrom, "")
 	m := smtp.NewMailer(smtp.Config{
+		Logger:    nil,
 		TLSConfig: nil, From: from, Host: "127.0.0.1", Username: "", Password: "",
 		LocalName: "", Port: 25, Timeout: 0, TLS: smtp.TLSAuto,
 	})
 
-	msg := email.Message{ReplyTo: nil, From: from, Subject: "", HTML: "", Text: "body", To: nil, CC: nil, BCC: nil}
+	msg := email.Message{
+		ReplyTo:   nil,
+		From:      from,
+		Subject:   "",
+		HTML:      "",
+		Text:      "body",
+		To:        nil,
+		CC:        nil,
+		BCC:       nil,
+		MessageID: "",
+	}
 	err := m.Send(context.Background(), msg)
 	require.ErrorIs(t, err, email.ErrNoRecipients)
 }

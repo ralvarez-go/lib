@@ -1,6 +1,6 @@
 // Package email delivers email messages. It provides the Mailer interface,
 // the Message payload, and the Address value object shared by all adapters.
-// It has no external dependencies — only adapters may import third-party libs.
+// Its only third-party import is golang.org/x/net/idna, used by NewAddress.
 package email
 
 import (
@@ -8,6 +8,9 @@ import (
 	"errors"
 	"fmt"
 	"net/mail"
+	"strings"
+
+	"golang.org/x/net/idna"
 )
 
 // Mailer delivers email messages.
@@ -36,9 +39,19 @@ type Message struct {
 	Subject string
 	HTML    string
 	Text    string
-	To      []Address
-	CC      []Address
-	BCC     []Address
+	// MessageID optionally fixes the Message-ID header, in "<id@domain>" form
+	// with no whitespace or control characters. The zero value lets the
+	// adapter generate a fresh one on every Send.
+	//
+	// A Send that fails with a connection reset or timeout after the DATA
+	// terminator is ambiguous: the server may already have accepted the
+	// message. A retry of such a failure can then deliver a duplicate. Supply
+	// the same MessageID on every attempt of one logical message so receivers
+	// can deduplicate.
+	MessageID string
+	To        []Address
+	CC        []Address
+	BCC       []Address
 }
 
 // Classified is implemented by delivery errors that report whether retrying
@@ -57,6 +70,12 @@ var (
 	ErrNoRecipients = errors.New("email: To must contain at least one address")
 	// ErrNoBody is returned by Validate when both Message.HTML and Message.Text are empty.
 	ErrNoBody = errors.New("email: at least one of HTML or Text must be non-empty")
+	// ErrInvalidMessageID is returned by Validate when Message.MessageID is set but is
+	// not of the form "<id@domain>" or contains whitespace or control characters.
+	ErrInvalidMessageID = errors.New("email: MessageID must be of the form <id@domain> without whitespace")
+	// ErrNonASCIIAddress is returned by NewAddress when the local part is not ASCII
+	// (SMTPUTF8 is not supported) or the domain cannot be converted to ASCII (IDNA).
+	ErrNonASCIIAddress = errors.New("email: address must be ASCII (IDN domains become punycode)")
 )
 
 // NewAddress returns a validated Address or an error if addr is malformed.
@@ -64,6 +83,11 @@ var (
 // ("User <user@example.com>"); the parsed address is stored, never the raw
 // input. name, when non-empty, takes precedence over a display name embedded
 // in addr.
+//
+// SMTPUTF8 is not supported: a non-ASCII local part is rejected with
+// ErrNonASCIIAddress, and an internationalized domain ("bücher.de") is
+// converted to its IDNA punycode form ("xn--bcher-kva.de"), or rejected with
+// ErrNonASCIIAddress if it is not a valid IDN.
 func NewAddress(addr, name string) (Address, error) {
 	parsed, err := mail.ParseAddress(addr)
 	if err != nil {
@@ -72,7 +96,62 @@ func NewAddress(addr, name string) (Address, error) {
 	if name == "" {
 		name = parsed.Name
 	}
-	return Address{name: name, email: parsed.Address}, nil
+	ascii, err := toASCIIAddress(parsed.Address)
+	if err != nil {
+		return Address{}, err
+	}
+	return Address{name: name, email: ascii}, nil
+}
+
+// toASCIIAddress rejects a non-ASCII local part and converts a non-ASCII
+// domain to punycode.
+func toASCIIAddress(addr string) (string, error) {
+	at := strings.LastIndexByte(addr, '@')
+	local, domain := addr[:at], addr[at+1:]
+	if !isASCII(local) {
+		return "", fmt.Errorf("%w: non-ASCII local part in %q", ErrNonASCIIAddress, addr)
+	}
+	if isASCII(domain) {
+		return addr, nil
+	}
+	conv, err := idna.Lookup.ToASCII(domain)
+	if err != nil {
+		return "", fmt.Errorf("%w: domain %q: %w", ErrNonASCIIAddress, domain, err)
+	}
+	return local + "@" + conv, nil
+}
+
+const (
+	asciiLimit = 0x80
+	asciiDEL   = 0x7f
+)
+
+func isASCII(s string) bool {
+	for i := range len(s) {
+		if s[i] >= asciiLimit {
+			return false
+		}
+	}
+	return true
+}
+
+// validMessageID reports whether id is "<local@domain>" with printable ASCII
+// only, exactly one "@" and no angle brackets or spaces inside.
+func validMessageID(id string) bool {
+	inner, ok := strings.CutPrefix(id, "<")
+	if !ok {
+		return false
+	}
+	inner, ok = strings.CutSuffix(inner, ">")
+	if !ok || strings.ContainsFunc(inner, invalidMessageIDRune) {
+		return false
+	}
+	local, domain, ok := strings.Cut(inner, "@")
+	return ok && local != "" && domain != "" && !strings.Contains(domain, "@")
+}
+
+func invalidMessageIDRune(r rune) bool {
+	return r <= ' ' || r >= asciiDEL || r == '<' || r == '>'
 }
 
 // String returns the RFC 5322 formatted address ("Name <email>" or "email").
@@ -87,7 +166,8 @@ func (a Address) IsZero() bool {
 }
 
 // Validate checks that msg satisfies the minimum requirements for delivery.
-// It returns ErrNoRecipients and/or ErrNoBody as appropriate, joined via errors.Join.
+// It returns ErrNoRecipients, ErrNoBody and/or ErrInvalidMessageID as appropriate,
+// joined via errors.Join.
 func (m Message) Validate() error {
 	var errs []error
 	if len(m.To) == 0 {
@@ -95,6 +175,9 @@ func (m Message) Validate() error {
 	}
 	if m.HTML == "" && m.Text == "" {
 		errs = append(errs, ErrNoBody)
+	}
+	if m.MessageID != "" && !validMessageID(m.MessageID) {
+		errs = append(errs, ErrInvalidMessageID)
 	}
 	return errors.Join(errs...)
 }

@@ -1,15 +1,30 @@
 // Package smtp delivers email via SMTP for production use.
 // It connects using STARTTLS (port 587) or implicit TLS (port 465); see
 // Config.TLS for the available transport security modes.
+//
+// Error classification: a *SendError is permanent (email.Classified reports
+// IsPermanent) for SMTP 5xx replies and for configuration errors that a retry
+// cannot fix: TLS/x509 certificate verification failures, ErrTLSRequired
+// (STARTTLS not offered where encryption is required), and go-mail's "no
+// supported authentication mechanism" / plain-auth-refused errors. Network
+// errors, 4xx replies, and context cancellation or deadline are transient.
+//
+// A transient failure after the DATA terminator (reset, timeout) is
+// ambiguous: the server may have accepted the message. Set
+// email.Message.MessageID so retries can be deduplicated by receivers.
 package smtp
 
 import (
 	"context"
 	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net"
 	"net/textproto"
+	"strings"
+	"sync"
 	"time"
 
 	gomail "github.com/wneessen/go-mail"
@@ -23,7 +38,13 @@ type TLSMode int
 const (
 	// TLSAuto is the zero value. Port 465 uses implicit TLS; every other port
 	// uses opportunistic STARTTLS (upgrade when the server offers it, continue
-	// in plaintext otherwise). Prefer TLSStartTLSRequired in production.
+	// in plaintext otherwise) when no credentials are configured. When
+	// Username is set, encryption is required before authenticating: if the
+	// connection did not end up encrypted (for example a man in the middle
+	// stripped the STARTTLS capability) Send fails with ErrTLSRequired and no
+	// AUTH command is sent. Without credentials the message is sent in
+	// cleartext when STARTTLS is unavailable. Prefer TLSStartTLSRequired in
+	// production.
 	TLSAuto TLSMode = iota
 	// TLSStartTLSRequired connects in plaintext and requires a STARTTLS
 	// upgrade; Send fails if the server does not offer it.
@@ -37,6 +58,9 @@ const (
 
 // Config holds the SMTP connection parameters.
 type Config struct {
+	// Logger receives the NewMailer configuration warning. Nil means
+	// slog.Default().
+	Logger *slog.Logger
 	// TLSConfig optionally customizes TLS (root CAs, minimum version). When
 	// nil, system roots are used and ServerName is Host. When set and its
 	// ServerName is empty, Host is used. It is cloned; later mutation by the
@@ -75,6 +99,11 @@ type SendError struct {
 type Mailer struct {
 	cfg Config
 }
+
+// ErrTLSRequired is wrapped by the error returned from Send when encryption is
+// required (TLSStartTLSRequired, or TLSAuto with credentials) but the server
+// did not offer STARTTLS, so nothing sensitive was sent. It is permanent.
+var ErrTLSRequired = errors.New("smtp: STARTTLS required but not offered by the server")
 
 // Sentinel errors returned (joined) by Config.Validate.
 var (
@@ -140,6 +169,18 @@ func (c Config) Validate() error {
 	return errors.Join(errs...)
 }
 
+// Warnings returns advisory, non-fatal configuration notes; Validate is
+// unaffected. It currently recommends TLSStartTLSRequired when TLSAuto is used
+// with credentials on a port other than the implicit-TLS port 465.
+func (c Config) Warnings() []string {
+	if c.TLS == TLSAuto && c.Username != "" && c.Port != portImplicitTLS {
+		return []string{fmt.Sprintf(
+			"smtp: TLSAuto with credentials on port %d is opportunistic; "+
+				"use TLSStartTLSRequired (or TLSImplicit) in production", c.Port)}
+	}
+	return nil
+}
+
 // Error implements the error interface.
 func (e *SendError) Error() string {
 	return fmt.Sprintf("smtp: send failed: %v", e.Err)
@@ -162,8 +203,15 @@ func (e *SendError) Temporary() bool {
 }
 
 // NewMailer constructs a Mailer from cfg. No connection is opened until Send
-// is called.
+// is called. It logs each Config.Warnings entry at warn level.
 func NewMailer(cfg Config) *Mailer {
+	log := cfg.Logger
+	if log == nil {
+		log = slog.Default()
+	}
+	for _, w := range cfg.Warnings() {
+		log.Warn("smtp: insecure configuration", slog.String("advice", w))
+	}
 	return &Mailer{cfg: cfg}
 }
 
@@ -187,12 +235,15 @@ func (m *Mailer) Send(ctx context.Context, msg email.Message) error {
 	ctx, cancel := context.WithTimeout(ctx, m.timeout())
 	defer cancel()
 
-	client, err := newClient(ctx, m.cfg)
+	var guard connGuard
+	defer guard.release()
+	client, err := newClient(ctx, m.cfg, &guard)
 	if err != nil {
 		return fmt.Errorf("smtp: configure client: %w", err)
 	}
 
 	if err := client.DialAndSendWithContext(ctx, gm); err != nil {
+		err = classifyTransportError(err)
 		if ctxErr := ctx.Err(); ctxErr != nil && !errors.Is(err, ctxErr) {
 			err = errors.Join(err, ctxErr)
 		}
@@ -212,7 +263,7 @@ func (m *Mailer) timeout() time.Duration {
 // closed as soon as ctx is done, which is what makes cancellation and the
 // overall deadline effective while the SMTP exchange is in progress (go-mail
 // itself only honors ctx while dialing).
-func newClient(ctx context.Context, cfg Config) (*gomail.Client, error) {
+func newClient(ctx context.Context, cfg Config, guard *connGuard) (*gomail.Client, error) {
 	timeout := DefaultTimeout
 	if cfg.Timeout != 0 {
 		timeout = cfg.Timeout
@@ -229,7 +280,7 @@ func newClient(ctx context.Context, cfg Config) (*gomail.Client, error) {
 		gomail.WithTimeout(timeout),
 		gomail.WithHELO(localName),
 		gomail.WithTLSConfig(tlsCfg),
-		gomail.WithDialContextFunc(dialer(ctx, implicit, tlsCfg)),
+		gomail.WithDialContextFunc(dialer(ctx, implicit, tlsCfg, guard)),
 		gomail.WithTLSPolicy(tlsPolicy(cfg, implicit)),
 	}
 	if cfg.Username != "" {
@@ -261,12 +312,14 @@ func tlsConfig(cfg Config) *tls.Config {
 
 // tlsPolicy maps cfg to a go-mail STARTTLS policy. With a custom dial function
 // go-mail cannot tell an implicit-TLS connection is already encrypted, so
-// implicit TLS is expressed as "no STARTTLS".
+// implicit TLS is expressed as "no STARTTLS". TLSAuto with credentials is
+// mandatory STARTTLS: authenticating (even with SCRAM or CRAM-MD5) over an
+// unencrypted link would leak an offline-attackable transcript.
 func tlsPolicy(cfg Config, implicit bool) gomail.TLSPolicy {
 	switch {
 	case implicit, cfg.TLS == TLSNone:
 		return gomail.NoTLS
-	case cfg.TLS == TLSStartTLSRequired:
+	case cfg.TLS == TLSStartTLSRequired, cfg.TLS == TLSAuto && cfg.Username != "":
 		return gomail.TLSMandatory
 	default:
 		return gomail.TLSOpportunistic
@@ -291,10 +344,32 @@ func authOption(cfg Config, implicit bool) gomail.Option {
 	}
 }
 
+// connGuard tracks the context.AfterFunc registrations that close dialed
+// connections, so they can be stopped once the exchange is over.
+type connGuard struct {
+	stops []func() bool
+	mu    sync.Mutex
+}
+
+func (g *connGuard) add(stop func() bool) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.stops = append(g.stops, stop)
+}
+
+func (g *connGuard) release() {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	for _, stop := range g.stops {
+		stop()
+	}
+	g.stops = nil
+}
+
 // dialer returns a go-mail dial function that optionally wraps the connection
 // in TLS and closes it once ctx is done. The returned conn is left unwrapped so
 // the SMTP client still recognizes a *tls.Conn.
-func dialer(ctx context.Context, implicit bool, tlsCfg *tls.Config) gomail.DialContextFunc {
+func dialer(ctx context.Context, implicit bool, tlsCfg *tls.Config, guard *connGuard) gomail.DialContextFunc {
 	return func(dialCtx context.Context, network, addr string) (net.Conn, error) {
 		var (
 			nd   net.Dialer
@@ -309,7 +384,7 @@ func dialer(ctx context.Context, implicit bool, tlsCfg *tls.Config) gomail.DialC
 		if err != nil {
 			return nil, fmt.Errorf("dial %s: %w", addr, err)
 		}
-		context.AfterFunc(ctx, func() { _ = conn.Close() })
+		guard.add(context.AfterFunc(ctx, func() { _ = conn.Close() }))
 		return conn, nil
 	}
 }
@@ -346,6 +421,9 @@ func buildMessage(msg email.Message, cfg Config) (*gomail.Msg, error) {
 			return nil, fmt.Errorf("%s: %w", h.header, err)
 		}
 	}
+	if msg.MessageID != "" {
+		gm.SetMessageIDWithValue(strings.TrimSuffix(strings.TrimPrefix(msg.MessageID, "<"), ">"))
+	}
 	gm.Subject(msg.Subject)
 	setBody(gm, msg)
 
@@ -372,11 +450,26 @@ func toStrings(addrs []email.Address) []string {
 	return s
 }
 
-// isPermanent reports whether err is an SMTP 5xx reply. Everything else —
-// 4xx replies, network errors, context errors — is transient.
+// classifyTransportError wraps go-mail's untyped "STARTTLS mandatory but not
+// supported" failure with ErrTLSRequired so callers and isPermanent can match it.
+func classifyTransportError(err error) error {
+	if strings.Contains(err.Error(), "does not support STARTTLS") {
+		return fmt.Errorf("%w: %w", ErrTLSRequired, err)
+	}
+	return err
+}
+
+// isPermanent reports whether retrying err cannot succeed. Permanent: SMTP 5xx
+// replies and configuration errors (certificate verification failures,
+// ErrTLSRequired, no supported or refused authentication mechanism).
+// Everything else (4xx replies, network errors, context errors, unknown
+// errors) is transient.
 func isPermanent(err error) bool {
 	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 		return false
+	}
+	if isConfigurationError(err) {
+		return true
 	}
 	if _, ok := errors.AsType[net.Error](err); ok {
 		return false
@@ -388,4 +481,32 @@ func isPermanent(err error) bool {
 		return se.ErrorCode() >= smtpPermanentThreshold
 	}
 	return false
+}
+
+func isConfigurationError(err error) bool {
+	for _, target := range []error{
+		ErrTLSRequired, gomail.ErrNoSupportedAuthDiscovered,
+		gomail.ErrPlainAuthNotSupported, gomail.ErrNoPreferredAuthMechanism,
+	} {
+		if errors.Is(err, target) {
+			return true
+		}
+	}
+	if _, ok := errors.AsType[*tls.CertificateVerificationError](err); ok {
+		return true
+	}
+	if _, ok := errors.AsType[x509.UnknownAuthorityError](err); ok {
+		return true
+	}
+	if _, ok := errors.AsType[x509.HostnameError](err); ok {
+		return true
+	}
+	if _, ok := errors.AsType[x509.CertificateInvalidError](err); ok {
+		return true
+	}
+	if _, ok := errors.AsType[x509.ConstraintViolationError](err); ok {
+		return true
+	}
+	_, ok := errors.AsType[x509.InsecureAlgorithmError](err)
+	return ok
 }
