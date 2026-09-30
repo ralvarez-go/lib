@@ -4,6 +4,15 @@ All notable changes to this project are documented in this file. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- `httpx.RequireBearer` now matches the `Bearer` auth-scheme case-insensitively
+  (RFC 9110) and tolerates any whitespace between scheme and token, matching
+  `ginkit.RequireBearer`. It still fails closed; only the first `Authorization`
+  header is consulted.
+
 ## [0.10.0] - 2026-09-30
 
 ### Added

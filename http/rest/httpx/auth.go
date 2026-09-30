@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	bearerPrefix    = "Bearer "
+	bearerScheme    = "Bearer"
 	bearerChallenge = "Bearer"
 	bearerDetail    = "missing or invalid bearer token"
 )
@@ -24,12 +24,16 @@ const (
 // secret fails closed: every request is rejected, including one carrying an
 // empty "Authorization: Bearer " header. A rejected request gets a 401
 // problem+json response with a "WWW-Authenticate: Bearer" challenge.
+//
+// The auth-scheme is matched case-insensitively (RFC 9110) and any run of
+// whitespace may separate it from the token. Only the first Authorization
+// header is consulted; further ones are ignored.
 func RequireBearer(secret string) func(http.Handler) http.Handler {
 	want := sha256.Sum256([]byte(secret))
 
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			token, ok := strings.CutPrefix(r.Header.Get("Authorization"), bearerPrefix)
+			token, ok := bearerToken(r.Header.Get("Authorization"))
 			got := sha256.Sum256([]byte(token))
 			if secret == "" || !ok || subtle.ConstantTimeCompare(got[:], want[:]) != 1 {
 				w.Header().Set("WWW-Authenticate", bearerChallenge)
@@ -40,4 +44,15 @@ func RequireBearer(secret string) func(http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 		})
 	}
+}
+
+// bearerToken extracts the token from an Authorization header value of the
+// form "<Bearer, any case> <token>". It reports false for any other shape.
+func bearerToken(header string) (string, bool) {
+	fields := strings.Fields(header)
+	if len(fields) != 2 || !strings.EqualFold(fields[0], bearerScheme) {
+		return "", false
+	}
+
+	return fields[1], true
 }
