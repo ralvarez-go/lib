@@ -1,6 +1,6 @@
 module github.com/ralvarezdev/ratelimit
 
-go 1.26.4
+go 1.27.1
 
 require (
 	github.com/google/uuid v1.6.0
