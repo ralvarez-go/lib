@@ -51,6 +51,31 @@ type Result struct {
 	// Remaining is the number of tokens left in the bucket after this
 	// call, rounded down. Never negative.
 	Remaining int
+	// Limit is the bucket capacity (Config.Burst) the decision was made
+	// against. Zero means unknown.
+	Limit int
+	// Reset is how long until the key's bucket or quota is fully
+	// replenished, measured after this call. Zero means unknown (or
+	// already full).
+	Reset time.Duration
 	// Allowed reports whether the call consumed a token and should proceed.
 	Allowed bool
+}
+
+// Policy describes a limiter's quota: at most Quota requests may be spent
+// in one burst, and a spent bucket fully refills within Window.
+type Policy struct {
+	// Quota is the bucket capacity (Config.Burst).
+	Quota int
+	// Window is the time to refill an empty bucket (Burst / Rate).
+	Window time.Duration
+}
+
+// Policy returns the quota and window implied by c.
+func (c Config) Policy() Policy {
+	var w time.Duration
+	if c.Rate > 0 {
+		w = time.Duration(float64(c.Burst) / c.Rate * float64(time.Second))
+	}
+	return Policy{Quota: c.Burst, Window: w}
 }

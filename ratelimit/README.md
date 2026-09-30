@@ -74,6 +74,13 @@ if !result.Allowed {
 }
 ```
 
+Every `Result` also carries `Limit` (the bucket capacity, `Config.Burst`) and
+`Reset` (time until the key's bucket is fully replenished, measured after the
+call). Zero means unknown; replies from older Valkey scripts without a reset
+field decode with `Reset == 0`. Each limiter exposes `Policy()` returning
+`ratelimit.Policy{Quota, Window}` (`Config.Policy()` computes the same), where
+`Window` is `Burst/Rate`, the time to refill an empty bucket.
+
 `ginkit.RateLimit` (in [`ginkit`](../ginkit)) is such a middleware: it wraps
 `Limiter.Allow` for Gin.
 

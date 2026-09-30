@@ -22,7 +22,7 @@ const gcraKeyPrefix = "ratelimit:gcra:"
 // ARGV[1] = rate (requests/second)
 // ARGV[2] = burst (max requests admitted in a single instant)
 //
-// Returns {allowed (0/1), remaining (string), retry_after seconds (string)}.
+// Returns {allowed (0/1), remaining (string), retry_after seconds (string), reset seconds (string)}.
 const gcraScript = `
 local key = KEYS[1]
 local rate = tonumber(ARGV[1])
@@ -44,7 +44,7 @@ local allow_at = new_tat - burst_offset
 
 if allow_at > now then
 	local retry_after = allow_at - now
-	return {0, "0", tostring(retry_after)}
+	return {0, "0", tostring(retry_after), tostring(math.max(0, tat - now))}
 end
 
 local ttl = math.ceil(burst_offset + emission_interval) + 1
@@ -55,7 +55,7 @@ if remaining > burst - 1 then
 	remaining = burst - 1
 end
 
-return {1, tostring(remaining), "0"}
+return {1, tostring(remaining), "0", tostring(math.max(0, new_tat - now))}
 `
 
 // GCRALimiter implements ratelimit.Limiter backed by Valkey using GCRA. It
@@ -68,6 +68,7 @@ type GCRALimiter struct {
 	script *valkey.Lua
 	rate   string
 	burst  string
+	policy ratelimit.Policy
 }
 
 // NewGCRA constructs a GCRALimiter from cfg. Returns an error if cfg fails
@@ -81,11 +82,15 @@ func NewGCRA(client valkey.Client, cfg ratelimit.Config) (*GCRALimiter, error) {
 		script: valkey.NewLuaScript(gcraScript),
 		rate:   strconv.FormatFloat(cfg.Rate, 'f', -1, 64),
 		burst:  strconv.Itoa(cfg.Burst),
+		policy: cfg.Policy(),
 	}, nil
 }
+
+// Policy returns the limiter's quota and refill window.
+func (l *GCRALimiter) Policy() ratelimit.Policy { return l.policy }
 
 // Allow implements ratelimit.Limiter.
 func (l *GCRALimiter) Allow(ctx context.Context, key string) (ratelimit.Result, error) {
 	resp := l.script.Exec(ctx, l.client, []string{gcraKeyPrefix + key}, []string{l.rate, l.burst})
-	return parseResult(resp)
+	return parseResult(resp, l.policy.Quota)
 }

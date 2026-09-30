@@ -105,3 +105,21 @@ func TestGCRALimiter_KeysAreIndependent(t *testing.T) {
 		t.Fatal("expected independent key to have its own bucket")
 	}
 }
+
+func TestGCRALimiter_LimitResetPolicy(t *testing.T) {
+	t.Parallel()
+	limiter, err := NewGCRA(testClient, ratelimit.Config{Rate: 1, Burst: 4})
+	if err != nil {
+		t.Fatalf("construct: %v", err)
+	}
+	if p := limiter.Policy(); p.Quota != 4 || p.Window != 4*time.Second {
+		t.Fatalf("policy = %+v", p)
+	}
+	result, err := limiter.Allow(context.Background(), uuid.New().String())
+	if err != nil {
+		t.Fatalf("allow: %v", err)
+	}
+	if result.Limit != 4 || result.Reset <= 0 || result.Reset > 4*time.Second {
+		t.Fatalf("limit/reset = %d/%v", result.Limit, result.Reset)
+	}
+}

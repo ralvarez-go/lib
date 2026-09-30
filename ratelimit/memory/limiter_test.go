@@ -164,3 +164,18 @@ func TestLimiter_EvictionKeepsActiveKeyState(t *testing.T) {
 		t.Fatalf("hot key state was lost: second call should be denied")
 	}
 }
+
+func TestLimiter_LimitResetPolicy(t *testing.T) {
+	t.Parallel()
+	l, err := New(ratelimit.Config{Rate: 2, Burst: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p := l.Policy(); p.Quota != 4 || p.Window != 2*time.Second {
+		t.Fatalf("policy = %+v", p)
+	}
+	res, _ := l.Allow(context.Background(), "k")
+	if res.Limit != 4 || res.Reset < 400*time.Millisecond || res.Reset > 600*time.Millisecond {
+		t.Fatalf("limit/reset = %d/%v", res.Limit, res.Reset)
+	}
+}

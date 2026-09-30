@@ -35,6 +35,7 @@ type Limiter struct {
 	buckets   map[string]*bucket
 	idleTTL   time.Duration
 	rate      float64
+	policy    ratelimit.Policy
 	mu        sync.Mutex
 	burst     int
 }
@@ -47,12 +48,16 @@ func New(cfg ratelimit.Config) (*Limiter, error) {
 	}
 	return &Limiter{
 		rate:    cfg.Rate,
+		policy:  cfg.Policy(),
 		burst:   cfg.Burst,
 		buckets: make(map[string]*bucket),
 		now:     time.Now,
 		idleTTL: time.Duration(float64(cfg.Burst) / cfg.Rate * float64(time.Second)),
 	}, nil
 }
+
+// Policy returns the limiter's quota and refill window.
+func (l *Limiter) Policy() ratelimit.Policy { return l.policy }
 
 // Allow implements ratelimit.Limiter.
 func (l *Limiter) Allow(_ context.Context, key string) (ratelimit.Result, error) {
@@ -74,11 +79,22 @@ func (l *Limiter) Allow(_ context.Context, key string) (ratelimit.Result, error)
 
 	if b.tokens < 1 {
 		retryAfter := time.Duration((1 - b.tokens) / l.rate * float64(time.Second))
-		return ratelimit.Result{Allowed: false, Remaining: 0, RetryAfter: retryAfter}, nil
+		return ratelimit.Result{
+			Allowed:    false,
+			Remaining:  0,
+			RetryAfter: retryAfter,
+			Limit:      l.burst,
+			Reset:      l.resetIn(b.tokens),
+		}, nil
 	}
 
 	b.tokens--
-	return ratelimit.Result{Allowed: true, Remaining: int(b.tokens)}, nil
+	return ratelimit.Result{Allowed: true, Remaining: int(b.tokens), Limit: l.burst, Reset: l.resetIn(b.tokens)}, nil
+}
+
+// resetIn is the time for a bucket holding tokens to refill to burst.
+func (l *Limiter) resetIn(tokens float64) time.Duration {
+	return time.Duration((float64(l.burst) - tokens) / l.rate * float64(time.Second))
 }
 
 // sweep drops buckets idle for at least idleTTL (they have fully refilled,

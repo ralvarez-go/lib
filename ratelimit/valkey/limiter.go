@@ -24,7 +24,8 @@ const keyPrefix = "ratelimit:"
 // ARGV[1] = rate (tokens/second)
 // ARGV[2] = burst (bucket capacity)
 //
-// Returns {allowed (0/1), tokens remaining (string), retry_after seconds (string)}.
+// Returns {allowed (0/1), tokens remaining (string), retry_after seconds (string),
+// reset seconds (string)}.
 const tokenBucketScript = `
 local key = KEYS[1]
 local rate = tonumber(ARGV[1])
@@ -57,7 +58,9 @@ local ttl = math.ceil(burst / rate) + 1
 redis.call("HSET", key, "tokens", tostring(tokens), "ts", tostring(now))
 redis.call("EXPIRE", key, ttl)
 
-return {allowed, tostring(tokens), tostring(retry_after)}
+local reset = (burst - tokens) / rate
+
+return {allowed, tostring(tokens), tostring(retry_after), tostring(reset)}
 `
 
 // Limiter implements ratelimit.Limiter backed by Valkey, sharing rate-limit
@@ -67,6 +70,7 @@ type Limiter struct {
 	script *valkey.Lua
 	rate   string
 	burst  string
+	policy ratelimit.Policy
 }
 
 // New constructs a Limiter from cfg. Returns an error if cfg fails
@@ -80,11 +84,15 @@ func New(client valkey.Client, cfg ratelimit.Config) (*Limiter, error) {
 		script: valkey.NewLuaScript(tokenBucketScript),
 		rate:   strconv.FormatFloat(cfg.Rate, 'f', -1, 64),
 		burst:  strconv.Itoa(cfg.Burst),
+		policy: cfg.Policy(),
 	}, nil
 }
+
+// Policy returns the limiter's quota and refill window.
+func (l *Limiter) Policy() ratelimit.Policy { return l.policy }
 
 // Allow implements ratelimit.Limiter.
 func (l *Limiter) Allow(ctx context.Context, key string) (ratelimit.Result, error) {
 	resp := l.script.Exec(ctx, l.client, []string{keyPrefix + key}, []string{l.rate, l.burst})
-	return parseResult(resp)
+	return parseResult(resp, l.policy.Quota)
 }

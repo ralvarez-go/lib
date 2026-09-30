@@ -12,13 +12,16 @@ import (
 )
 
 // replyFields is the number of elements in the script reply:
-// {allowed, remaining, retry_after}.
+// {allowed, remaining, retry_after}. A fourth element, reset, is optional.
 const replyFields = 3
 
 // parseResult decodes the {allowed, remaining, retry_after} reply shared by
 // the token-bucket and GCRA scripts. remaining may be fractional (token
 // bucket) and is rounded down; it is never negative.
-func parseResult(resp valkey.ValkeyResult) (ratelimit.Result, error) {
+// An optional fourth element (reset seconds) is decoded when present and
+// well-formed and ignored otherwise, so older three-element replies keep
+// working. limit is stamped into Result.Limit.
+func parseResult(resp valkey.ValkeyResult, limit int) (ratelimit.Result, error) {
 	fields, err := resp.ToArray()
 	if err != nil {
 		return ratelimit.Result{}, fmt.Errorf("valkey: allow: %w", err)
@@ -40,7 +43,16 @@ func parseResult(resp valkey.ValkeyResult) (ratelimit.Result, error) {
 		return ratelimit.Result{}, err
 	}
 
+	var reset time.Duration
+	if len(fields) > replyFields {
+		if f, err := parseFloatField(fields[replyFields], "reset"); err == nil && f > 0 {
+			reset = time.Duration(f * float64(time.Second))
+		}
+	}
+
 	return ratelimit.Result{
+		Limit:      limit,
+		Reset:      reset,
 		Allowed:    allowed == 1,
 		Remaining:  int(math.Max(0, remaining)),
 		RetryAfter: time.Duration(retryAfter * float64(time.Second)),
