@@ -31,15 +31,16 @@ type OutputFormat string
 // Println record their data instead of writing, so the interactive session can
 // render it inside the TUI.
 type Formatter struct {
-	out         io.Writer
-	capability  *termkit.Capability
-	capture     *termkit.Capture
-	format      OutputFormat
-	layout      termkit.TableLayout
-	chartWidth  int
-	chartHeight int
-	quiet       bool
-	wrote       bool
+	out          io.Writer
+	capability   *termkit.Capability
+	capture      *termkit.Capture
+	format       OutputFormat
+	captureTitle string
+	layout       termkit.TableLayout
+	chartWidth   int
+	chartHeight  int
+	quiet        bool
+	wrote        bool
 }
 
 // Options tunes a Formatter beyond its format: the color mode, an explicit
@@ -180,6 +181,12 @@ func (f *Formatter) SetChartSize(minWidth, height int) {
 	f.chartHeight = height
 }
 
+// SetCaptureTitle labels the tables a capture records, e.g. the tab a
+// multi-table result view shows. An explicit Table.Title overrides it.
+func (f *Formatter) SetCaptureTitle(title string) {
+	f.captureTitle = title
+}
+
 // SetLayout sets how tables are framed: TableBoxed (the default),
 // TableBorderless, or TableHeaderless. It is ignored for machine formats and
 // for a capture, whose table the session renders.
@@ -313,6 +320,9 @@ func (f *Formatter) tableLayout(
 	}
 	if f.capture != nil {
 		rows, ids = sortRowsAndIDs(header, rows, ids, sort)
+		if title == "" {
+			title = f.captureTitle
+		}
 		f.capture.AddTable(termkit.Data{Title: title, Headers: header, Rows: rows, IDs: ids, Actions: actions})
 		return
 	}
