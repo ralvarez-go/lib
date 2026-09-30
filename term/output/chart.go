@@ -14,6 +14,7 @@ import (
 type chartPanel struct {
 	title  string
 	series []chart.Series
+	fit    chart.Fit
 	capa   termkit.Capability
 }
 
@@ -32,10 +33,16 @@ type barPanel struct {
 // without corrupting machine-readable output. The bool reports whether a chart
 // was written to the writer (false under a capture, where it becomes a page).
 func (f *Formatter) Chart(title string, series []chart.Series) bool {
+	return f.ChartWith(title, series, chart.FitStretch)
+}
+
+// ChartWith is Chart with an explicit fit: chart.FitNatural plots one point per
+// column instead of stretching a short series across the full width.
+func (f *Formatter) ChartWith(title string, series []chart.Series, fit chart.Fit) bool {
 	if len(series) == 0 || !f.TableMode() || !f.capability.Art {
 		return false
 	}
-	panel := &chartPanel{title: title, series: series, capa: *f.capability}
+	panel := &chartPanel{title: title, series: series, fit: fit, capa: *f.capability}
 	if f.capture != nil {
 		f.capture.AddPanel(panel)
 		return false
@@ -74,7 +81,7 @@ func (p *chartPanel) Title() string { return p.title }
 
 // View implements termkit.Panel.
 func (p *chartPanel) View(width, height int) string {
-	return chart.Chart{Series: p.series}.Line(width, height, p.capa)
+	return chart.Chart{Series: p.series, Fit: p.fit}.Line(width, height, p.capa)
 }
 
 // Title implements termkit.Panel.

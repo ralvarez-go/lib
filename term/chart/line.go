@@ -18,6 +18,10 @@ const (
 	// yRangePadding widens the computed Y range by this fraction of the data's
 	// span, so the extremes don't sit flush against the top/bottom axis.
 	yRangePadding = 0.05
+
+	// minStretchPoints is the fewest points a series needs to be stretched:
+	// interpolation needs two ends.
+	minStretchPoints = 2
 )
 
 // Line renders c as a multi-series line chart width columns wide and height
@@ -49,6 +53,9 @@ func (c Chart) Line(width, height int, capa termkit.Capability) string {
 	}
 
 	m := streamlinechart.New(width, chartHeight, opts...)
+	if c.Fit == FitStretch {
+		series = stretch(series, m.GraphWidth())
+	}
 	for i, s := range series {
 		for _, v := range s.Values {
 			m.PushDataSet(dataSetName(i), v)
@@ -84,4 +91,55 @@ func valueRange(series []Series) (lo, hi float64) {
 // (names are neither unique nor shown by the renderer).
 func dataSetName(i int) string {
 	return fmt.Sprintf("series-%d", i)
+}
+
+// stretch resamples series to span graphWidth columns, by linear interpolation,
+// when the longest one has fewer points: the chart plots one value per column,
+// so a short series would otherwise fill only a sliver of the width. One
+// factor applies to every series, so their points stay aligned; a series that
+// is already as wide as the plot, or a plot too narrow to stretch into, is
+// left as is.
+func stretch(series []Series, graphWidth int) []Series {
+	longest := 0
+	for _, s := range series {
+		longest = max(longest, len(s.Values))
+	}
+	if longest < minStretchPoints || graphWidth <= longest {
+		return series
+	}
+
+	out := make([]Series, len(series))
+	for i, s := range series {
+		out[i] = s
+		if len(s.Values) < minStretchPoints {
+			continue
+		}
+		n := (len(s.Values)-1)*(graphWidth-1)/(longest-1) + 1
+		out[i].Values = resample(s.Values, n)
+	}
+
+	return out
+}
+
+// resample returns n points spread evenly over values, interpolating linearly
+// between neighbors; the first and last points are kept exactly.
+func resample(values []float64, n int) []float64 {
+	if n <= len(values) || len(values) < minStretchPoints {
+		return values
+	}
+
+	out := make([]float64, n)
+	step := float64(len(values)-1) / float64(n-1)
+	for i := range out {
+		pos := float64(i) * step
+		lo := int(pos)
+		if lo >= len(values)-1 {
+			out[i] = values[len(values)-1]
+			continue
+		}
+		frac := pos - float64(lo)
+		out[i] = values[lo] + (values[lo+1]-values[lo])*frac
+	}
+
+	return out
 }

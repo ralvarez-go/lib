@@ -1,5 +1,18 @@
 package chart
 
+// Fit is how a line chart lays out a series that has fewer points than the
+// plot has columns.
+type Fit int
+
+const (
+	// FitStretch resamples the series to span the full plot width (the
+	// default), so a short series does not fill only a sliver of it.
+	FitStretch Fit = iota
+	// FitNatural plots one point per column, leaving the rest of the width
+	// empty; use it when the X axis is a real scale, not just an ordering.
+	FitNatural
+)
+
 type (
 	// Series is one named line in a line chart. Values are plotted in order,
 	// oldest/leftmost first, with the X axis being each value's position in the
@@ -15,6 +28,9 @@ type (
 	Chart struct {
 		Title  string
 		Series []Series
+		// Fit says how a series shorter than the plot is laid out; the zero
+		// value stretches it across the full width.
+		Fit Fit
 	}
 
 	// Bar is one labeled bar in a bar chart. Negative values are drawn as zero,
