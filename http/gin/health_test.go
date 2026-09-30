@@ -99,3 +99,24 @@ func TestQueryPageSize(t *testing.T) {
 		t.Fatalf("QueryPageNumber = %d, want the 1 default", got)
 	}
 }
+
+// pageCtx returns a fresh gin context for a URL, since gin caches parsed query
+// values per context.
+func pageCtx(rawURL string) *gin.Context {
+	gin.SetMode(gin.TestMode)
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c.Request = httptest.NewRequestWithContext(context.Background(), http.MethodGet, rawURL, http.NoBody)
+
+	return c
+}
+
+func TestQueryPageStrict(t *testing.T) {
+	t.Parallel()
+
+	if _, err := ginkit.QueryPageSizeStrict(pageCtx("/x?limit=999"), "limit", 20, 100); err == nil {
+		t.Error("over-max page size: want an error")
+	}
+	if got, err := ginkit.QueryPageSizeStrict(pageCtx("/x?limit=20"), "limit", 20, 100); err != nil || got != 20 {
+		t.Errorf("valid page size = %d, %v; want 20, nil", got, err)
+	}
+}

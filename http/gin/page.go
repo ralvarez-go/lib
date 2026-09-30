@@ -1,6 +1,8 @@
 package ginkit
 
 import (
+	"fmt"
+
 	"github.com/gin-gonic/gin"
 
 	"github.com/ralvarezdev/restkit"
@@ -17,4 +19,26 @@ func QueryPageSize(c *gin.Context, name string, def, maxSize int) int {
 // with def for a missing, malformed, or sub-1 value. See restkit.PageNumber.
 func QueryPageNumber(c *gin.Context, name string, def int) int {
 	return restkit.PageNumber(c.Query(name), def)
+}
+
+// QueryPageSizeStrict reads the named query parameter as a page size, rejecting
+// a malformed or out-of-range value. See restkit.PageSizeStrict.
+func QueryPageSizeStrict(c *gin.Context, name string, def, maxSize int) (int, error) {
+	n, err := restkit.PageSizeStrict(c.Query(name), def, maxSize)
+	if err != nil {
+		return 0, fmt.Errorf("query %s: %w", name, err)
+	}
+
+	return n, nil
+}
+
+// QueryPageNumberStrict reads the named query parameter as a 1-based page
+// number, rejecting a malformed or sub-1 value. See restkit.PageNumberStrict.
+func QueryPageNumberStrict(c *gin.Context, name string, def int) (int, error) {
+	n, err := restkit.PageNumberStrict(c.Query(name), def)
+	if err != nil {
+		return 0, fmt.Errorf("query %s: %w", name, err)
+	}
+
+	return n, nil
 }
