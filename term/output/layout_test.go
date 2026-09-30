@@ -2,6 +2,7 @@ package output_test
 
 import (
 	"bytes"
+	"io"
 	"strings"
 	"testing"
 
@@ -52,5 +53,41 @@ func TestTableLayout(t *testing.T) {
 	}()
 	if strings.Contains(strings.ToUpper(headerless), "NAME") {
 		t.Fatalf("headerless table = %q, want no header row", headerless)
+	}
+}
+
+func TestRenderHonorsLayout(t *testing.T) {
+	t.Parallel()
+
+	type row struct{ Name string }
+	items := []row{{"caveman"}}
+
+	var buf bytes.Buffer
+	f := output.NewWithOptions(&buf, output.FormatTable, output.Options{NoColor: true})
+	err := output.Render(f, items, output.Table[row]{
+		Headers:    []string{"Name"},
+		Borderless: true,
+		Row:        func(r row) []any { return []any{r.Name} },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.ContainsAny(buf.String(), "\u250c\u2502\u2514") {
+		t.Fatalf("Render with Borderless = %q, want no box", buf.String())
+	}
+}
+
+func TestJSONCapturedAsRaw(t *testing.T) {
+	t.Parallel()
+
+	f := output.New(io.Discard, output.FormatJSON, "never", true, false)
+	capture := &termkit.Capture{}
+	f.SetCapture(capture)
+
+	if err := f.JSON(map[string]int{"a": 1}); err != nil {
+		t.Fatal(err)
+	}
+	if got := capture.Raw(); !strings.Contains(got, `"a": 1`) {
+		t.Fatalf("captured raw = %q, want the JSON payload", got)
 	}
 }

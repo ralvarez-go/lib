@@ -24,8 +24,8 @@ type Table[T any] struct {
 // table renders one row per item). Errors are wrapped as "render output".
 func Render[T any](f *Formatter, items []T, t Table[T]) error {
 	if err := f.Auto(items, func(out *Formatter) {
-		out.table(
-			t.Headers, termkit.Rows(items, termkitTable(t)), rowIDs(items, t), t.Actions,
+		out.tableLayout(
+			rowLayout(t), t.Headers, termkit.Rows(items, termkitTable(t)), rowIDs(items, t), t.Actions,
 			tableSortOpt(t.Sort)...)
 	}); err != nil {
 		return fmt.Errorf("render output: %w", err)
@@ -37,8 +37,8 @@ func Render[T any](f *Formatter, items []T, t Table[T]) error {
 // by t.Row, while JSON/YAML encode the item itself.
 func RenderOne[T any](f *Formatter, item T, t Table[T]) error {
 	if err := f.Auto(item, func(out *Formatter) {
-		out.table(
-			t.Headers, termkit.Rows([]T{item}, termkitTable(t)), rowIDs([]T{item}, t), t.Actions,
+		out.tableLayout(
+			rowLayout(t), t.Headers, termkit.Rows([]T{item}, termkitTable(t)), rowIDs([]T{item}, t), t.Actions,
 			tableSortOpt(t.Sort)...)
 	}); err != nil {
 		return fmt.Errorf("render output: %w", err)
@@ -70,18 +70,18 @@ func RenderRowsWith(
 
 // termkitTable narrows a Table to the termkit.Table the row builder needs.
 func termkitTable[T any](t Table[T]) termkit.Table[T] {
-	layout := termkit.TableBoxed
+	return termkit.Table[T]{Row: t.Row}
+}
+
+// rowLayout maps a Table's framing flags to a termkit layout.
+func rowLayout[T any](t Table[T]) termkit.TableLayout {
 	switch {
 	case t.Headerless:
-		layout = termkit.TableHeaderless
+		return termkit.TableHeaderless
 	case t.Borderless:
-		layout = termkit.TableBorderless
-	}
-	return termkit.Table[T]{
-		Headers: t.Headers,
-		Row:     t.Row,
-		Sort:    t.Sort,
-		Layout:  layout,
+		return termkit.TableBorderless
+	default:
+		return termkit.TableBoxed
 	}
 }
 

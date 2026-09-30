@@ -209,12 +209,20 @@ func (f *Formatter) ColorOn() bool {
 	return f.capability.Color
 }
 
-// JSON writes v as indented JSON to the formatter's writer.
+// JSON writes v as indented JSON to the formatter's writer. Under a capture it
+// records the payload as the result's raw viewport instead of writing, so an
+// interactive session can show -o json.
 func (f *Formatter) JSON(v any) error {
-	enc := json.NewEncoder(f.out)
-	enc.SetIndent("", jsonIndent)
-	if err := enc.Encode(v); err != nil {
+	data, err := json.MarshalIndent(v, "", jsonIndent)
+	if err != nil {
 		return fmt.Errorf("encode JSON: %w", err)
+	}
+	if f.capture != nil {
+		f.capture.SetRaw(string(data))
+		return nil
+	}
+	if _, err := f.out.Write(append(data, '\n')); err != nil {
+		return fmt.Errorf("write JSON: %w", err)
 	}
 	return nil
 }
@@ -286,6 +294,15 @@ func (f *Formatter) Auto(v any, tableFn func(*Formatter)) error {
 func (f *Formatter) table(
 	header []string, rows [][]any, ids []string, actions []termkit.RowAction, sortBy ...termkit.Sort,
 ) {
+	f.tableLayout(f.layout, header, rows, ids, actions, sortBy...)
+}
+
+// tableLayout is table with an explicit frame, so a caller (see Render) can
+// pick a layout per table instead of the formatter-wide one.
+func (f *Formatter) tableLayout(
+	layout termkit.TableLayout, header []string, rows [][]any,
+	ids []string, actions []termkit.RowAction, sortBy ...termkit.Sort,
+) {
 	var sort *termkit.Sort
 	if len(sortBy) > 0 {
 		sort = &sortBy[0]
@@ -299,7 +316,7 @@ func (f *Formatter) table(
 		f.capture.AddTable(termkit.Data{Headers: header, Rows: rows, IDs: ids, Actions: actions})
 		return
 	}
-	termkit.WriteTableStyled(f.out, header, rows, f.capability.Color, sort, f.layout, f.capability.ActiveTheme())
+	termkit.WriteTableStyled(f.out, header, rows, f.capability.Color, sort, layout, f.capability.ActiveTheme())
 }
 
 // writeCSV writes header and rows as RFC 4180 CSV.
