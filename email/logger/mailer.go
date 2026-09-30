@@ -32,17 +32,14 @@ func NewMailer(log *slog.Logger) *Mailer {
 }
 
 // Send validates msg and logs its metadata. HTML is never logged in full to
-// avoid noisy output; Text is truncated to 200 characters. Unlike smtp,
+// avoid noisy output; Text is truncated to 200 characters (runes, never splitting a UTF-8 sequence). Unlike smtp,
 // msg.From is logged as-is — no default sender is substituted.
 func (m *Mailer) Send(ctx context.Context, msg email.Message) error {
 	if err := msg.Validate(); err != nil {
 		return fmt.Errorf("logger: validation failed: %w", err)
 	}
 
-	preview := msg.Text
-	if len(preview) > textPreviewLen {
-		preview = preview[:textPreviewLen] + textPreviewEllipsis
-	}
+	preview := truncateRunes(msg.Text, textPreviewLen)
 
 	tos := make([]string, len(msg.To))
 	for i, a := range msg.To {
@@ -56,4 +53,20 @@ func (m *Mailer) Send(ctx context.Context, msg email.Message) error {
 		slog.String(logKeyTextPreview, preview),
 	)
 	return nil
+}
+
+// truncateRunes returns s cut to at most n runes, with an ellipsis appended
+// when anything was dropped.
+func truncateRunes(s string, n int) string {
+	if len(s) <= n { // fewer bytes than n implies fewer runes
+		return s
+	}
+	count := 0
+	for i := range s {
+		if count == n {
+			return s[:i] + textPreviewEllipsis
+		}
+		count++
+	}
+	return s
 }
