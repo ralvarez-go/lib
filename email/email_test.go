@@ -181,3 +181,29 @@ func TestMessageValidate(t *testing.T) {
 		})
 	}
 }
+
+func TestNewAddress_StoresParsedAddress(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		addr     string
+		dispName string
+		want     string
+	}{
+		{"name-addr uses parsed name", "Foo Bar <foo@example.com>", "", `"Foo Bar" <foo@example.com>`},
+		{"explicit name wins", "Foo Bar <foo@example.com>", "Other", `"Other" <foo@example.com>`},
+		{"angle-bracketed bare", "<foo@example.com>", "", "<foo@example.com>"},
+		{"bare with name", "foo@example.com", "Foo", `"Foo" <foo@example.com>`},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			a, err := email.NewAddress(tt.addr, tt.dispName)
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, a.String())
+		})
+	}
+}

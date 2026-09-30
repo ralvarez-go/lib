@@ -4,11 +4,27 @@ import (
 	"bytes"
 	"testing"
 
+	gomail "github.com/wneessen/go-mail"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ralvarezdev/email"
 )
+
+func testConfig(from email.Address) Config {
+	return Config{
+		TLSConfig: nil, From: from, Host: "", Username: "", Password: "",
+		LocalName: "", Port: 0, Timeout: 0, TLS: TLSAuto,
+	}
+}
+
+func mustBuild(t *testing.T, msg email.Message, cfg Config) *gomail.Msg {
+	t.Helper()
+	gm, err := buildMessage(msg, cfg)
+	require.NoError(t, err)
+	return gm
+}
 
 func mustTestAddr(t *testing.T, addr, name string) email.Address {
 	t.Helper()
@@ -36,14 +52,14 @@ func TestBuildMessage_Headers(t *testing.T) {
 		CC:      []email.Address{cc},
 		BCC:     []email.Address{bcc},
 	}
-	gm := buildMessage(msg, Config{From: email.Address{}, Host: "", Username: "", Password: "", Port: 0})
+	gm := mustBuild(t, msg, testConfig(email.Address{}))
 
-	assert.Equal(t, []string{from.String()}, gm.GetHeader(headerFrom))
-	assert.Equal(t, []string{to.String()}, gm.GetHeader(headerTo))
-	assert.Equal(t, []string{cc.String()}, gm.GetHeader(headerCC))
-	assert.Equal(t, []string{bcc.String()}, gm.GetHeader(headerBCC))
-	assert.Equal(t, []string{replyTo.String()}, gm.GetHeader(headerReplyTo))
-	assert.Equal(t, []string{"hi there"}, gm.GetHeader(headerSubject))
+	assert.Equal(t, []string{from.String()}, gm.GetAddrHeaderString(gomail.HeaderFrom))
+	assert.Equal(t, []string{to.String()}, gm.GetAddrHeaderString(gomail.HeaderTo))
+	assert.Equal(t, []string{cc.String()}, gm.GetAddrHeaderString(gomail.HeaderCc))
+	assert.Equal(t, []string{bcc.String()}, gm.GetAddrHeaderString(gomail.HeaderBcc))
+	assert.Equal(t, []string{replyTo.String()}, gm.GetAddrHeaderString(gomail.HeaderReplyTo))
+	assert.Equal(t, []string{"hi there"}, gm.GetGenHeader(gomail.HeaderSubject))
 }
 
 func TestBuildMessage_OmitsEmptyCCBCCReplyTo(t *testing.T) {
@@ -62,11 +78,11 @@ func TestBuildMessage_OmitsEmptyCCBCCReplyTo(t *testing.T) {
 		CC:      nil,
 		BCC:     nil,
 	}
-	gm := buildMessage(msg, Config{From: email.Address{}, Host: "", Username: "", Password: "", Port: 0})
+	gm := mustBuild(t, msg, testConfig(email.Address{}))
 
-	assert.Empty(t, gm.GetHeader(headerCC))
-	assert.Empty(t, gm.GetHeader(headerBCC))
-	assert.Empty(t, gm.GetHeader(headerReplyTo))
+	assert.Empty(t, gm.GetAddrHeaderString(gomail.HeaderCc))
+	assert.Empty(t, gm.GetAddrHeaderString(gomail.HeaderBcc))
+	assert.Empty(t, gm.GetAddrHeaderString(gomail.HeaderReplyTo))
 }
 
 func TestBuildMessage_DefaultFromSubstitution(t *testing.T) {
@@ -85,9 +101,9 @@ func TestBuildMessage_DefaultFromSubstitution(t *testing.T) {
 		CC:      nil,
 		BCC:     nil,
 	}
-	gm := buildMessage(msg, Config{From: defaultFrom, Host: "", Username: "", Password: "", Port: 0})
+	gm := mustBuild(t, msg, testConfig(defaultFrom))
 
-	assert.Equal(t, []string{defaultFrom.String()}, gm.GetHeader(headerFrom))
+	assert.Equal(t, []string{defaultFrom.String()}, gm.GetAddrHeaderString(gomail.HeaderFrom))
 }
 
 func TestBuildMessage_ExplicitFromNotOverridden(t *testing.T) {
@@ -107,9 +123,9 @@ func TestBuildMessage_ExplicitFromNotOverridden(t *testing.T) {
 		CC:      nil,
 		BCC:     nil,
 	}
-	gm := buildMessage(msg, Config{From: defaultFrom, Host: "", Username: "", Password: "", Port: 0})
+	gm := mustBuild(t, msg, testConfig(defaultFrom))
 
-	assert.Equal(t, []string{explicitFrom.String()}, gm.GetHeader(headerFrom))
+	assert.Equal(t, []string{explicitFrom.String()}, gm.GetAddrHeaderString(gomail.HeaderFrom))
 }
 
 func TestBuildMessage_Body(t *testing.T) {
@@ -144,7 +160,7 @@ func TestBuildMessage_Body(t *testing.T) {
 				CC:      nil,
 				BCC:     nil,
 			}
-			gm := buildMessage(msg, Config{From: email.Address{}, Host: "", Username: "", Password: "", Port: 0})
+			gm := mustBuild(t, msg, testConfig(email.Address{}))
 
 			var buf bytes.Buffer
 			_, err := gm.WriteTo(&buf)

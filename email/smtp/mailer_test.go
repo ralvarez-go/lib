@@ -26,7 +26,10 @@ func TestMailer_Send_RejectsInvalidMessage(t *testing.T) {
 	t.Parallel()
 
 	from := mustAddr(t, addrDefaultFrom, "")
-	m := smtp.NewMailer(smtp.Config{From: from, Host: "127.0.0.1", Username: "", Password: "", Port: 25})
+	m := smtp.NewMailer(smtp.Config{
+		TLSConfig: nil, From: from, Host: "127.0.0.1", Username: "", Password: "",
+		LocalName: "", Port: 25, Timeout: 0, TLS: smtp.TLSAuto,
+	})
 
 	msg := email.Message{ReplyTo: nil, From: from, Subject: "", HTML: "", Text: "body", To: nil, CC: nil, BCC: nil}
 	err := m.Send(context.Background(), msg)

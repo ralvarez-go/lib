@@ -41,6 +41,17 @@ type Message struct {
 	BCC     []Address
 }
 
+// Classified is implemented by delivery errors that report whether retrying
+// the same message can succeed. smtp.SendError implements it; consumers can
+// depend on this interface instead of a concrete adapter error type:
+//
+//	var c email.Classified
+//	if errors.As(err, &c) && !c.IsPermanent() { /* retry with backoff */ }
+type Classified interface {
+	// IsPermanent reports whether the failure is permanent and must not be retried.
+	IsPermanent() bool
+}
+
 var (
 	// ErrNoRecipients is returned by Validate when Message.To is empty.
 	ErrNoRecipients = errors.New("email: To must contain at least one address")
@@ -49,11 +60,19 @@ var (
 )
 
 // NewAddress returns a validated Address or an error if addr is malformed.
+// addr may be a bare address ("user@example.com") or an RFC 5322 name-addr
+// ("User <user@example.com>"); the parsed address is stored, never the raw
+// input. name, when non-empty, takes precedence over a display name embedded
+// in addr.
 func NewAddress(addr, name string) (Address, error) {
-	if _, err := mail.ParseAddress(addr); err != nil {
+	parsed, err := mail.ParseAddress(addr)
+	if err != nil {
 		return Address{}, fmt.Errorf("invalid email address %q: %w", addr, err)
 	}
-	return Address{name: name, email: addr}, nil
+	if name == "" {
+		name = parsed.Name
+	}
+	return Address{name: name, email: parsed.Address}, nil
 }
 
 // String returns the RFC 5322 formatted address ("Name <email>" or "email").
