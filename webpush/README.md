@@ -21,6 +21,7 @@ identity"); the same reasoning applies here.
 |---|---|
 | `webpush` (root) | `Sender`/`SubscriptionStore` ports, `Subscription`/`Notification` types — no third-party imports |
 | `vapid/` | adapter: `Sender` via `github.com/SherClockHolmes/webpush-go`, authenticated with a VAPID keypair |
+| `cmd/vapidgen` | prints a new VAPID keypair |
 | `postgres/` | adapter: `SubscriptionStore` via sqlc-generated code (`postgres/db/`) over `pgx` — same pattern as `identity/auth/postgres` |
 
 ## Quick start
@@ -41,30 +42,75 @@ _ = store.Save(ctx, webpush.Subscription{
     P256dh:   body.Keys.P256dh,
 })
 
-// Send (looking up the recipient's subscriptions is the caller's job, same
-// as looking up an email address before calling email.Mailer.Send):
-subs, _ := store.FindByUserID(ctx, userID)
-for _, sub := range subs {
-    err := sender.Send(ctx, sub, webpush.Notification{Title: "...", Body: "..."})
-    if errors.Is(err, webpush.ErrSubscriptionGone) {
-        // The user unsubscribed or the browser expired it; it will never
-        // work again.
-        _ = store.DeleteByEndpoint(ctx, sub.Endpoint)
+// Send to everything a user has registered (load, send, prune):
+res, err := webpush.Notify(ctx, store, sender, userID, webpush.Notification{Title: "...", Body: "..."})
+// err is set only if the subscriptions could not be loaded; res.Outcomes has
+// one entry per subscription, res.Sent()/Pruned()/Failed() summarise them.
+```
+
+`Send` returns nil only once the push service has accepted the notification
+(any 2xx). Every failure is a `*webpush.SendError` (same shape as `email`'s
+`smtp.SendError`, but in the root package so one check works for any adapter):
+
+```go
+var se *webpush.SendError
+if errors.As(err, &se) {
+    switch {
+    case errors.Is(err, webpush.ErrSubscriptionGone): // 404/410: drop the subscription
+    case se.Permanent():                              // 400/401/403/413, bad endpoint: do not retry
+    case se.Temporary():                              // network, 429, 5xx: retry after se.RetryAfter
     }
 }
 ```
 
-`Send` returns nil only once the push service has accepted the notification
-(any 2xx). A 404 or 410 returns an error wrapping `webpush.ErrSubscriptionGone`;
-any other status (a rejected VAPID token, a throttled or oversized send, a push
-service outage) returns an error carrying the status and the start of the
-response body. Earlier releases did not read the response at all, so a
-rejected send returned nil.
+`SendError.StatusCode` is the push service's status (0 before an answer),
+`RetryAfter` is parsed from `Retry-After` (seconds or HTTP-date) on 429 and 503.
+Other statuses carry the start of the response body in the message. Earlier
+releases did not read the response at all, so a rejected send returned nil.
 
-There's no orchestrating "send to user" helper in this module — deciding who
-to notify and how to handle partial failures across a user's devices is
-app-specific, the same way `email` doesn't wrap "look up this user's address
-and mail them."
+`webpush.Notify` only loads, sends and prunes (bounded concurrency via
+`webpush.NotifyConfig{Concurrency: n}.Notify`, default 4; it prunes through
+`UserEndpointDeleter` when the store has it). Deciding who to notify and what
+to do about failed sends stays with the application.
+
+### Endpoint safety
+
+Endpoints are supplied by browsers, i.e. by users, so the `vapid` sender treats
+them as untrusted (SSRF):
+
+- `Subscription.Validate` requires an `https` URL with a host and no credentials.
+- The default HTTP client refuses, at dial time on the resolved address (so DNS
+  rebinding cannot bypass it), loopback, private, link-local, multicast,
+  unspecified and CGNAT addresses (`webpush.ErrEndpointForbidden`), never
+  follows redirects, ignores proxy environment variables and times out after
+  `Config.Timeout` (default 10s).
+- `Config.AllowedHosts` optionally restricts endpoints to hosts and their
+  subdomains (`"fcm.googleapis.com"`); empty allows any public host.
+- Notifications whose JSON exceeds `webpush.MaxPayloadSize` (3993 bytes, the
+  plaintext that fits RFC 8030's 4096-byte body after RFC 8291 overhead) are
+  rejected before sending (`webpush.ErrPayloadTooLarge`).
+- `Config.AllowPrivateNetworks` turns the address guard off, for tests and local
+  development only. `Config.HTTPClient` replaces the default client entirely,
+  guard included.
+
+### Keys and the frontend
+
+`vapid.GenerateKeys()` (or `go run github.com/ralvarezdev/webpush/cmd/vapidgen`)
+creates a keypair; `sender.PublicKey()` returns the value the frontend passes
+as `applicationServerKey`.
+
+### Subscription ownership
+
+The endpoint URL identifies one browser registration and is unique across
+users. `Save` upserts on it: if a different user logs in on the same browser
+and subscribes, the row is transferred to them (newest login owns the
+endpoint), and the keys, `UserAgent` and `ExpiresAt` are replaced by the new
+values (unset clears). Use `DeleteByUserAndEndpoint` (prune, unsubscribe
+handlers) rather than `DeleteByEndpoint` when the caller has a user, so a stale
+delete cannot remove an endpoint someone else just took over, and
+`DeleteByUserID` on account deletion. Both are optional interfaces
+(`webpush.UserEndpointDeleter`, `webpush.UserDeleter`) the Postgres store
+implements; `SubscriptionStore` itself is unchanged.
 
 ## Postgres schema
 
@@ -84,9 +130,11 @@ CREATE TABLE push_subscriptions (
     id         uuid        PRIMARY KEY DEFAULT uuidv7(),
     user_id    uuid        NOT NULL,
     endpoint   text        NOT NULL UNIQUE,
-    auth       text        NOT NULL,
-    p256dh     text        NOT NULL,
-    created_at timestamptz NOT NULL DEFAULT now()
+    auth       bytea       NOT NULL,
+    p256dh     bytea       NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    user_agent text,         -- migration 004, nullable
+    expires_at timestamptz   -- migration 004, nullable
 );
 CREATE INDEX push_subscriptions_user_idx ON push_subscriptions (user_id);
 ```

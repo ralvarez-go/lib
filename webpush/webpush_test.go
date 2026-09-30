@@ -48,6 +48,42 @@ func TestSubscriptionValidate(t *testing.T) {
 			wantErr: []error{webpush.ErrNoKeys},
 		},
 		{
+			name: "http endpoint",
+			sub: webpush.Subscription{
+				Endpoint: "http://example.com/push/1",
+				Auth:     "auth",
+				P256dh:   "p256dh",
+			},
+			wantErr: []error{webpush.ErrInvalidEndpoint},
+		},
+		{
+			name: "no host",
+			sub: webpush.Subscription{
+				Endpoint: "https:///push",
+				Auth:     "auth",
+				P256dh:   "p256dh",
+			},
+			wantErr: []error{webpush.ErrInvalidEndpoint},
+		},
+		{
+			name: "embedded credentials",
+			sub: webpush.Subscription{
+				Endpoint: "https://user:pw@example.com/push",
+				Auth:     "auth",
+				P256dh:   "p256dh",
+			},
+			wantErr: []error{webpush.ErrInvalidEndpoint},
+		},
+		{
+			name: "relative",
+			sub: webpush.Subscription{
+				Endpoint: "/push/1",
+				Auth:     "auth",
+				P256dh:   "p256dh",
+			},
+			wantErr: []error{webpush.ErrInvalidEndpoint},
+		},
+		{
 			name:    "missing everything",
 			sub:     webpush.Subscription{},
 			wantErr: []error{webpush.ErrNoEndpoint, webpush.ErrNoKeys},

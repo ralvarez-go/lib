@@ -3,6 +3,7 @@ package postgres_test
 import (
 	"context"
 	"encoding/base64"
+	"errors"
 	"log"
 	"os"
 	"testing"
@@ -261,5 +262,135 @@ func TestStoreSubscriptionTimestamp(t *testing.T) {
 	if subs[0].CreatedAt.Before(beforeSave) || subs[0].CreatedAt.After(afterSave.Add(1*time.Second)) {
 		t.Errorf("expected created_at between %v and %v, got %v",
 			beforeSave, afterSave.Add(1*time.Second), subs[0].CreatedAt)
+	}
+}
+
+func TestStoreMetadataRoundTrip(t *testing.T) {
+	t.Parallel()
+	store := postgres.NewStore(testPool)
+	ctx := context.Background()
+
+	userID := uuid.New().String()
+	endpoint := "https://example.com/push/" + uuid.New().String()
+	expires := time.Now().Add(24 * time.Hour).UTC().Truncate(time.Millisecond)
+
+	sub := webpush.Subscription{
+		UserID: userID, Endpoint: endpoint, Auth: encKey("a"), P256dh: encKey("p"),
+		UserAgent: "Mozilla/5.0 test", ExpiresAt: expires,
+	}
+	if err := store.Save(ctx, sub); err != nil {
+		t.Fatalf("Save: %v", err)
+	}
+	subs, err := store.FindByUserID(ctx, userID)
+	if err != nil || len(subs) != 1 {
+		t.Fatalf("FindByUserID = %v, %v", subs, err)
+	}
+	if subs[0].UserAgent != sub.UserAgent {
+		t.Errorf("UserAgent = %q, want %q", subs[0].UserAgent, sub.UserAgent)
+	}
+	if !subs[0].ExpiresAt.Equal(expires) {
+		t.Errorf("ExpiresAt = %v, want %v", subs[0].ExpiresAt, expires)
+	}
+
+	// Saving again with the metadata unset clears it.
+	sub.UserAgent, sub.ExpiresAt = "", time.Time{}
+	if err = store.Save(ctx, sub); err != nil {
+		t.Fatalf("Save again: %v", err)
+	}
+	subs, _ = store.FindByUserID(ctx, userID)
+	if subs[0].UserAgent != "" || !subs[0].ExpiresAt.IsZero() {
+		t.Errorf("metadata not cleared: %+v", subs[0])
+	}
+}
+
+func TestStoreSaveTransfersEndpointToNewestUser(t *testing.T) {
+	t.Parallel()
+	store := postgres.NewStore(testPool)
+	ctx := context.Background()
+
+	first, second := uuid.New().String(), uuid.New().String()
+	endpoint := "https://example.com/push/" + uuid.New().String()
+	sub := webpush.Subscription{UserID: first, Endpoint: endpoint, Auth: encKey("a"), P256dh: encKey("p")}
+	if err := store.Save(ctx, sub); err != nil {
+		t.Fatalf("Save first: %v", err)
+	}
+	sub.UserID = second
+	if err := store.Save(ctx, sub); err != nil {
+		t.Fatalf("Save second: %v", err)
+	}
+
+	if got, _ := store.FindByUserID(ctx, first); len(got) != 0 {
+		t.Errorf("previous owner still has %d subscriptions, want 0", len(got))
+	}
+	if got, _ := store.FindByUserID(ctx, second); len(got) != 1 {
+		t.Errorf("newest user has %d subscriptions, want 1", len(got))
+	}
+}
+
+func TestStoreDeleteByUserAndEndpoint(t *testing.T) {
+	t.Parallel()
+	store := postgres.NewStore(testPool)
+	ctx := context.Background()
+
+	owner, other := uuid.New().String(), uuid.New().String()
+	endpoint := "https://example.com/push/" + uuid.New().String()
+	if err := store.Save(ctx, webpush.Subscription{
+		UserID: owner, Endpoint: endpoint, Auth: encKey("a"), P256dh: encKey("p"),
+	}); err != nil {
+		t.Fatalf("Save: %v", err)
+	}
+
+	// Another user's delete must not touch the owner's row.
+	if err := store.DeleteByUserAndEndpoint(ctx, other, endpoint); err != nil {
+		t.Fatalf("DeleteByUserAndEndpoint(other): %v", err)
+	}
+	if got, _ := store.FindByUserID(ctx, owner); len(got) != 1 {
+		t.Fatalf("owner has %d subscriptions after a foreign delete, want 1", len(got))
+	}
+
+	if err := store.DeleteByUserAndEndpoint(ctx, owner, endpoint); err != nil {
+		t.Fatalf("DeleteByUserAndEndpoint(owner): %v", err)
+	}
+	if got, _ := store.FindByUserID(ctx, owner); len(got) != 0 {
+		t.Errorf("owner has %d subscriptions after delete, want 0", len(got))
+	}
+}
+
+func TestStoreDeleteByUserID(t *testing.T) {
+	t.Parallel()
+	store := postgres.NewStore(testPool)
+	ctx := context.Background()
+
+	userID, other := uuid.New().String(), uuid.New().String()
+	for _, uid := range []string{userID, userID, other} {
+		if err := store.Save(ctx, webpush.Subscription{
+			UserID: uid, Endpoint: "https://example.com/push/" + uuid.New().String(),
+			Auth: encKey("a"), P256dh: encKey("p"),
+		}); err != nil {
+			t.Fatalf("Save: %v", err)
+		}
+	}
+
+	if err := store.DeleteByUserID(ctx, userID); err != nil {
+		t.Fatalf("DeleteByUserID: %v", err)
+	}
+	if got, _ := store.FindByUserID(ctx, userID); len(got) != 0 {
+		t.Errorf("user has %d subscriptions, want 0", len(got))
+	}
+	if got, _ := store.FindByUserID(ctx, other); len(got) != 1 {
+		t.Errorf("other user has %d subscriptions, want 1", len(got))
+	}
+}
+
+func TestStoreSaveRejectsNonHTTPSEndpoint(t *testing.T) {
+	t.Parallel()
+	store := postgres.NewStore(testPool)
+
+	err := store.Save(context.Background(), webpush.Subscription{
+		UserID: uuid.New().String(), Endpoint: "http://example.com/push",
+		Auth: encKey("a"), P256dh: encKey("p"),
+	})
+	if !errors.Is(err, webpush.ErrInvalidEndpoint) {
+		t.Errorf("Save = %v, want ErrInvalidEndpoint", err)
 	}
 }

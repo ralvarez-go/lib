@@ -15,4 +15,6 @@ type PushSubscription struct {
 	Auth      []byte
 	P256dh    []byte
 	CreatedAt pgtype.Timestamptz
+	UserAgent pgtype.Text
+	ExpiresAt pgtype.Timestamptz
 }

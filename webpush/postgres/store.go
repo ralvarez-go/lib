@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/ralvarezdev/webpush"
@@ -29,7 +30,15 @@ func decodeKey(s string) ([]byte, error) {
 	return b, nil
 }
 
-// Store implements webpush.SubscriptionStore backed by PostgreSQL.
+// Compile-time checks that Store provides the ports and optional capabilities.
+var (
+	_ webpush.SubscriptionStore   = (*Store)(nil)
+	_ webpush.UserEndpointDeleter = (*Store)(nil)
+	_ webpush.UserDeleter         = (*Store)(nil)
+)
+
+// Store implements webpush.SubscriptionStore backed by PostgreSQL, plus the
+// optional webpush.UserEndpointDeleter and webpush.UserDeleter.
 type Store struct {
 	q *db.Queries
 }
@@ -40,8 +49,14 @@ func NewStore(pool *pgxpool.Pool) *Store {
 }
 
 // Save implements webpush.SubscriptionStore. Assigns a fresh UUID v7 on
-// first insert; on an existing endpoint it updates the keys in place and
-// leaves the stored id untouched.
+// first insert.
+//
+// The endpoint identifies a browser registration, so it is unique across all
+// users: saving an endpoint that already exists (ON CONFLICT (endpoint))
+// transfers it to sub.UserID — the newest login owns it, so a shared browser
+// notifies whoever signed in last, never the previous user. The keys,
+// UserAgent and ExpiresAt are replaced by sub's (unset values clear the
+// stored ones); the stored id and created_at are kept.
 func (s *Store) Save(ctx context.Context, sub webpush.Subscription) error {
 	if err := sub.Validate(); err != nil {
 		return fmt.Errorf("postgres: %w", err)
@@ -62,11 +77,13 @@ func (s *Store) Save(ctx context.Context, sub webpush.Subscription) error {
 	}
 
 	if err := s.q.SaveSubscription(ctx, db.SaveSubscriptionParams{
-		ID:       id.String(),
-		UserID:   sub.UserID,
-		Endpoint: sub.Endpoint,
-		Auth:     auth,
-		P256dh:   p256dh,
+		ID:        id.String(),
+		UserID:    sub.UserID,
+		Endpoint:  sub.Endpoint,
+		Auth:      auth,
+		P256dh:    p256dh,
+		UserAgent: pgtype.Text{String: sub.UserAgent, Valid: sub.UserAgent != ""},
+		ExpiresAt: pgtype.Timestamptz{Time: sub.ExpiresAt, Valid: !sub.ExpiresAt.IsZero()},
 	}); err != nil {
 		return fmt.Errorf("postgres: save subscription: %w", err)
 	}
@@ -88,6 +105,8 @@ func (s *Store) FindByUserID(ctx context.Context, userID string) ([]webpush.Subs
 			Auth:      base64.RawURLEncoding.EncodeToString(r.Auth),
 			P256dh:    base64.RawURLEncoding.EncodeToString(r.P256dh),
 			CreatedAt: r.CreatedAt.Time,
+			UserAgent: r.UserAgent.String,
+			ExpiresAt: r.ExpiresAt.Time,
 		}
 	}
 	return subs, nil
@@ -97,6 +116,26 @@ func (s *Store) FindByUserID(ctx context.Context, userID string) ([]webpush.Subs
 func (s *Store) DeleteByEndpoint(ctx context.Context, endpoint string) error {
 	if err := s.q.DeleteSubscriptionByEndpoint(ctx, endpoint); err != nil {
 		return fmt.Errorf("postgres: delete subscription: %w", err)
+	}
+	return nil
+}
+
+// DeleteByUserAndEndpoint implements webpush.UserEndpointDeleter. A subscription
+// that is missing, or owned by another user, is left alone and is not an error.
+func (s *Store) DeleteByUserAndEndpoint(ctx context.Context, userID, endpoint string) error {
+	if err := s.q.DeleteSubscriptionByUserAndEndpoint(ctx, db.DeleteSubscriptionByUserAndEndpointParams{
+		UserID:   userID,
+		Endpoint: endpoint,
+	}); err != nil {
+		return fmt.Errorf("postgres: delete user subscription: %w", err)
+	}
+	return nil
+}
+
+// DeleteByUserID implements webpush.UserDeleter.
+func (s *Store) DeleteByUserID(ctx context.Context, userID string) error {
+	if err := s.q.DeleteSubscriptionsByUserID(ctx, userID); err != nil {
+		return fmt.Errorf("postgres: delete user subscriptions: %w", err)
 	}
 	return nil
 }

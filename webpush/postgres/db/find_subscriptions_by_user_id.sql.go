@@ -10,7 +10,7 @@ import (
 )
 
 const findSubscriptionsByUserID = `-- name: FindSubscriptionsByUserID :many
-SELECT id, user_id, endpoint, auth, p256dh, created_at
+SELECT id, user_id, endpoint, auth, p256dh, created_at, user_agent, expires_at
   FROM push_subscriptions
  WHERE user_id = $1
  ORDER BY created_at
@@ -32,6 +32,8 @@ func (q *Queries) FindSubscriptionsByUserID(ctx context.Context, userID string) 
 			&i.Auth,
 			&i.P256dh,
 			&i.CreatedAt,
+			&i.UserAgent,
+			&i.ExpiresAt,
 		); err != nil {
 			return nil, err
 		}

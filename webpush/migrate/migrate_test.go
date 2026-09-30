@@ -6,45 +6,29 @@ import (
 	"testing"
 
 	_ "github.com/jackc/pgx/v5/stdlib" // sql.Open("pgx", ...) driver
-	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
+
+	"github.com/ralvarezdev/pgkit/pgtest"
 
 	"github.com/ralvarezdev/webpush/migrate"
 )
 
-const (
-	containerImage    = "postgres:18-alpine"
-	containerUser     = "testuser"
-	containerPassword = "testpass"
-	containerDatabase = "migrate_test"
-)
-
-// startDB launches a fresh, unmigrated Postgres container and returns an open
-// *sql.DB against it. Unlike internal/testhelper, it does not apply webpush's
-// schema up front — these tests exercise Up/Down/Version/Status themselves.
+// startDB launches a fresh, unmigrated Postgres container with pgtest's
+// defaults and returns an open *sql.DB against it. Unlike internal/testhelper,
+// it does not apply webpush's schema up front — these tests exercise
+// Up/Down/Version/Status themselves.
 func startDB(t *testing.T) *sql.DB {
 	t.Helper()
 	ctx := context.Background()
 
-	pgContainer, err := tcpostgres.Run(ctx,
-		containerImage,
-		tcpostgres.WithDatabase(containerDatabase),
-		tcpostgres.WithUsername(containerUser),
-		tcpostgres.WithPassword(containerPassword),
-		tcpostgres.BasicWaitStrategies(),
-	)
+	dsn, stop, err := pgtest.Start(ctx, pgtest.Config{})
 	if err != nil {
 		t.Fatalf("start postgres container: %v", err)
 	}
 	t.Cleanup(func() {
-		if terminateErr := pgContainer.Terminate(context.Background()); terminateErr != nil {
-			t.Errorf("terminate container: %v", terminateErr)
+		if stopErr := stop(context.Background()); stopErr != nil {
+			t.Errorf("terminate container: %v", stopErr)
 		}
 	})
-
-	dsn, err := pgContainer.ConnectionString(ctx, "sslmode=disable")
-	if err != nil {
-		t.Fatalf("get connection string: %v", err)
-	}
 
 	db, err := sql.Open("pgx", dsn)
 	if err != nil {

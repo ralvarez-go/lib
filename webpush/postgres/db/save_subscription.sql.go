@@ -7,22 +7,35 @@ package db
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const saveSubscription = `-- name: SaveSubscription :exec
-INSERT INTO push_subscriptions (id, user_id, endpoint, auth, p256dh)
-VALUES ($1, $2, $3, $4, $5)
-ON CONFLICT (endpoint) DO UPDATE SET user_id = EXCLUDED.user_id, auth = EXCLUDED.auth, p256dh = EXCLUDED.p256dh
+INSERT INTO push_subscriptions (id, user_id, endpoint, auth, p256dh, user_agent, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+ON CONFLICT (endpoint) DO UPDATE SET
+    user_id    = EXCLUDED.user_id,
+    auth       = EXCLUDED.auth,
+    p256dh     = EXCLUDED.p256dh,
+    user_agent = EXCLUDED.user_agent,
+    expires_at = EXCLUDED.expires_at
 `
 
 type SaveSubscriptionParams struct {
-	ID       string
-	UserID   string
-	Endpoint string
-	Auth     []byte
-	P256dh   []byte
+	ID        string
+	UserID    string
+	Endpoint  string
+	Auth      []byte
+	P256dh    []byte
+	UserAgent pgtype.Text
+	ExpiresAt pgtype.Timestamptz
 }
 
+// The endpoint is the identity of a browser registration, so a conflict means
+// the same browser subscribed again, possibly after a different user logged
+// in: the newest save takes ownership of the row and replaces its keys and
+// metadata (an unset user_agent / expires_at clears the stored value).
 func (q *Queries) SaveSubscription(ctx context.Context, arg SaveSubscriptionParams) error {
 	_, err := q.db.Exec(ctx, saveSubscription,
 		arg.ID,
@@ -30,6 +43,8 @@ func (q *Queries) SaveSubscription(ctx context.Context, arg SaveSubscriptionPara
 		arg.Endpoint,
 		arg.Auth,
 		arg.P256dh,
+		arg.UserAgent,
+		arg.ExpiresAt,
 	)
 	return err
 }
