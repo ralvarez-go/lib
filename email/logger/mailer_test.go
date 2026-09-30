@@ -48,7 +48,17 @@ func TestMailer_SendTruncatesMultibyteTextOnRuneBoundary(t *testing.T) {
 	}
 	// 3-byte runes: byte 200 falls mid-rune.
 	text := strings.Repeat("€", 300)
-	if err := m.Send(context.Background(), email.Message{To: []email.Address{to}, Text: text}); err != nil {
+	msg := email.Message{
+		ReplyTo: nil,
+		From:    email.Address{},
+		Subject: "",
+		HTML:    "",
+		Text:    text,
+		To:      []email.Address{to},
+		CC:      nil,
+		BCC:     nil,
+	}
+	if err := m.Send(context.Background(), msg); err != nil {
 		t.Fatalf("send: %v", err)
 	}
 	want := strings.Repeat("€", textPreviewLen) + textPreviewEllipsis
