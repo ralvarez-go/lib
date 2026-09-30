@@ -21,13 +21,13 @@ func TestResampleInterpolatesAndKeepsEnds(t *testing.T) {
 	}
 }
 
-func TestStretchFillsWidthAndKeepsSeriesAligned(t *testing.T) {
+func TestFitSeriesFillsWidthAndKeepsSeriesAligned(t *testing.T) {
 	t.Parallel()
 
 	long := Series{Name: "long", Values: []float64{1, 2, 3, 4, 5}}
 	short := Series{Name: "short", Values: []float64{1, 2, 3}}
 
-	got := stretch([]Series{long, short}, 41)
+	got := fitSeries([]Series{long, short}, 41)
 	if n := len(got[0].Values); n != 41 {
 		t.Errorf("longest series has %d points, want 41", n)
 	}
@@ -40,16 +40,38 @@ func TestStretchFillsWidthAndKeepsSeriesAligned(t *testing.T) {
 	}
 }
 
-func TestStretchLeavesWideOrTinySeriesAlone(t *testing.T) {
+func TestFitSeriesDownsamplesLongSeries(t *testing.T) {
+	t.Parallel()
+
+	values := make([]float64, 100)
+	for i := range values {
+		values[i] = float64(i)
+	}
+
+	got := fitSeries([]Series{{Values: values}}, 41)
+	if n := len(got[0].Values); n != 41 {
+		t.Fatalf("downsampled series has %d points, want 41", n)
+	}
+	if got[0].Values[0] != 0 || got[0].Values[40] != 99 {
+		t.Errorf("downsample must keep both ends, got %v..%v", got[0].Values[0], got[0].Values[40])
+	}
+	// A middle point is sampled from the original span, not just the newest
+	// values (which is what the renderer would otherwise keep).
+	if got[0].Values[20] < 40 || got[0].Values[20] > 60 {
+		t.Errorf("middle sample = %v, want a value near the middle of 0..99", got[0].Values[20])
+	}
+}
+
+func TestFitSeriesLeavesMatchingOrTinySeriesAlone(t *testing.T) {
 	t.Parallel()
 
 	wide := []Series{{Values: []float64{1, 2, 3, 4}}}
-	if got := stretch(wide, 4); len(got[0].Values) != 4 {
+	if got := fitSeries(wide, 4); len(got[0].Values) != 4 {
 		t.Errorf("a series as wide as the plot changed: %v", got[0].Values)
 	}
 
 	single := []Series{{Values: []float64{7}}}
-	if got := stretch(single, 40); len(got[0].Values) != 1 {
+	if got := fitSeries(single, 40); len(got[0].Values) != 1 {
 		t.Errorf("a single point changed: %v", got[0].Values)
 	}
 }

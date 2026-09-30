@@ -19,7 +19,7 @@ const (
 	// span, so the extremes don't sit flush against the top/bottom axis.
 	yRangePadding = 0.05
 
-	// minStretchPoints is the fewest points a series needs to be stretched:
+	// minStretchPoints is the fewest points a series needs to be resampled:
 	// interpolation needs two ends.
 	minStretchPoints = 2
 )
@@ -54,7 +54,7 @@ func (c Chart) Line(width, height int, capa termkit.Capability) string {
 
 	m := streamlinechart.New(width, chartHeight, opts...)
 	if c.Fit == FitStretch {
-		series = stretch(series, m.GraphWidth())
+		series = fitSeries(series, m.GraphWidth())
 	}
 	for i, s := range series {
 		for _, v := range s.Values {
@@ -93,18 +93,20 @@ func dataSetName(i int) string {
 	return fmt.Sprintf("series-%d", i)
 }
 
-// stretch resamples series to span graphWidth columns, by linear interpolation,
-// when the longest one has fewer points: the chart plots one value per column,
-// so a short series would otherwise fill only a sliver of the width. One
-// factor applies to every series, so their points stay aligned; a series that
-// is already as wide as the plot, or a plot too narrow to stretch into, is
-// left as is.
-func stretch(series []Series, graphWidth int) []Series {
+// fitSeries resamples series to span graphWidth columns by linear
+// interpolation, in either direction: a series shorter than the plot is
+// stretched to fill the width (the chart plots one value per column, so a
+// short series would otherwise fill only a sliver), and a series longer than
+// the plot is downsampled so its whole history shows instead of the renderer
+// keeping only the newest columns. One factor applies to every series, so
+// their points stay aligned; a series that already matches the plot width, a
+// single-point series, or a plot too narrow to fit into is left as is.
+func fitSeries(series []Series, graphWidth int) []Series {
 	longest := 0
 	for _, s := range series {
 		longest = max(longest, len(s.Values))
 	}
-	if longest < minStretchPoints || graphWidth <= longest {
+	if longest < minStretchPoints || graphWidth < minChartDim {
 		return series
 	}
 
@@ -115,16 +117,23 @@ func stretch(series []Series, graphWidth int) []Series {
 			continue
 		}
 		n := (len(s.Values)-1)*(graphWidth-1)/(longest-1) + 1
-		out[i].Values = resample(s.Values, n)
+		// A series much shorter than the longest can round down to one column
+		// when the plot is narrower than the data; keep at least its two ends.
+		n = max(n, minStretchPoints)
+		if n != len(s.Values) {
+			out[i].Values = resample(s.Values, n)
+		}
 	}
 
 	return out
 }
 
 // resample returns n points spread evenly over values, interpolating linearly
-// between neighbors; the first and last points are kept exactly.
+// between neighbors; the first and last points are kept exactly. n may be
+// larger (upsample) or smaller (downsample) than len(values); a series already
+// n points long, or too short to interpolate, is returned unchanged.
 func resample(values []float64, n int) []float64 {
-	if n <= len(values) || len(values) < minStretchPoints {
+	if n == len(values) || n < 1 || len(values) < minStretchPoints {
 		return values
 	}
 
