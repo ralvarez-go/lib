@@ -13,6 +13,12 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
+// RecoverConfig configures RecoverWith.
+type RecoverConfig struct {
+	// Logger receives the panic record. Nil means slog.Default().
+	Logger *slog.Logger
+}
+
 // RecoverMiddleware converts a panic in any request handler (a tool call,
 // but also initialize/list, etc.) into a JSON-RPC error response instead of
 // crashing the whole process — one buggy tool call must not take down every
@@ -29,12 +35,6 @@ func RecoverMiddleware(next mcp.MethodHandler) mcp.MethodHandler {
 
 		return next(ctx, method, req)
 	}
-}
-
-// RecoverConfig configures RecoverWith.
-type RecoverConfig struct {
-	// Logger receives the panic record. Nil means slog.Default().
-	Logger *slog.Logger
 }
 
 // RecoverWith is RecoverMiddleware with structured logging: the panic value,
