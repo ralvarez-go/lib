@@ -22,6 +22,8 @@ type fakeLimiter struct {
 	result ratelimit.Result
 }
 
+type policyLimiter struct{ fakeLimiter }
+
 func (f fakeLimiter) Allow(_ context.Context, _ string) (ratelimit.Result, error) {
 	return f.result, f.err
 }
@@ -114,5 +116,66 @@ func TestRateLimit_LimiterError_FailsOpen(t *testing.T) {
 
 	if rec.Code != http.StatusOK || *calls != 1 {
 		t.Errorf("status = %d, calls = %d, want 200 and 1", rec.Code, *calls)
+	}
+}
+
+func (policyLimiter) Policy() ratelimit.Policy {
+	return ratelimit.Policy{Quota: 10, Window: 1500 * time.Millisecond}
+}
+
+func rateRouter(l ratelimit.Limiter, opts ginkit.RateLimitOptions) *gin.Engine {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	r.Use(ginkit.RateLimitWith(l, constKey, opts))
+	r.GET("/x", func(c *gin.Context) { c.Status(http.StatusOK) })
+
+	return r
+}
+
+func TestRateLimitWith_HeadersAllowed(t *testing.T) {
+	t.Parallel()
+	l := policyLimiter{fakeLimiter{result: ratelimit.Result{
+		Allowed: true, Limit: 10, Remaining: 7, Reset: 2500 * time.Millisecond,
+	}}}
+	rec := doRateLimitRequest(rateRouter(l, ginkit.RateLimitOptions{Headers: true}))
+	if got := rec.Header().Get("RateLimit-Policy"); got != `"default";q=10;w=2` {
+		t.Fatalf("RateLimit-Policy = %q", got)
+	}
+	if got := rec.Header().Get("RateLimit"); got != `"default";r=7;t=3` {
+		t.Fatalf("RateLimit = %q", got)
+	}
+}
+
+func TestRateLimitWith_HeadersDenied(t *testing.T) {
+	t.Parallel()
+	l := fakeLimiter{result: ratelimit.Result{
+		Limit: 5, Reset: 4 * time.Second, RetryAfter: 1200 * time.Millisecond,
+	}}
+	rec := doRateLimitRequest(rateRouter(l, ginkit.RateLimitOptions{Headers: true, PolicyName: "burst"}))
+	if rec.Code != http.StatusTooManyRequests {
+		t.Fatalf("status = %d", rec.Code)
+	}
+	if got := rec.Header().Get("RateLimit-Policy"); got != `"burst";q=5` {
+		t.Fatalf("RateLimit-Policy = %q", got)
+	}
+	if got := rec.Header().Get("RateLimit"); got != `"burst";r=0;t=4` {
+		t.Fatalf("RateLimit = %q", got)
+	}
+	if got := rec.Header().Get("Retry-After"); got != "2" {
+		t.Fatalf("Retry-After = %q", got)
+	}
+}
+
+func TestRateLimitWith_HeadersOffOrUnknownLimit(t *testing.T) {
+	t.Parallel()
+	allowed := fakeLimiter{result: ratelimit.Result{Allowed: true, Limit: 10, Remaining: 1}}
+	rec := doRateLimitRequest(rateRouter(allowed, ginkit.RateLimitOptions{}))
+	if rec.Header().Get("RateLimit") != "" || rec.Header().Get("RateLimit-Policy") != "" {
+		t.Fatal("headers set while disabled")
+	}
+	unknown := fakeLimiter{result: ratelimit.Result{Allowed: true}}
+	rec = doRateLimitRequest(rateRouter(unknown, ginkit.RateLimitOptions{Headers: true}))
+	if rec.Header().Get("RateLimit") != "" {
+		t.Fatal("headers set with unknown limit")
 	}
 }

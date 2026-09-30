@@ -30,6 +30,8 @@ copy. It lives in its own module so restkit stays free of any HTTP framework.
 | `RegisterValidators()` | Configures gin's validator once: wire field names (json, then form/uri tag), `iso_date`, `gte_date=Field`. Safe to call concurrently. |
 | `FormatValidationErrors(err)` | `map[path]message`, keyed by the full wire path below the bound struct (`first_name`, `addr.zipCode`, `items[0].name`), names verbatim; `ValidationProblemList` turns these into JSON Pointers (`/items/0/name`); a non-validation error becomes `{"_": err.Error()}`. |
 | `RateLimit(limiter, key)` | Middleware gating requests by `key(c)`. |
+| `RateLimitWith(limiter, key, RateLimitOptions)` | `RateLimit` plus optional `RateLimit` / `RateLimit-Policy` headers (draft -11, see below). Off by default. |
+| `RequireBearer(secret)` | Shared-secret gate: `Authorization: Bearer <secret>`, constant-time compare, 401 problem with `WWW-Authenticate: Bearer`. An empty secret returns `ErrEmptyBearerSecret` and a handler that 401s everything (fail closed). |
 
 ## Usage
 
@@ -61,6 +63,13 @@ api.Use(ginkit.RateLimit(limiter, func(c *gin.Context) (string, bool) {
   just returns.
 - A denied request gets `429 {"data":null,"message":"too many requests","status":429}` and a
   `Retry-After` header rounded **up** to whole seconds, so a client that honours it never retries early.
+- `RateLimitWith(l, key, RateLimitOptions{Headers: true, PolicyName: "default"})` also sets, on both
+  allowed and 429 responses, the headers of
+  [draft-ietf-httpapi-ratelimit-headers](https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/)
+  (draft -11; an Internet-Draft, not an RFC, so the format may still change):
+  `RateLimit-Policy: "default";q=<limit>;w=<window seconds>` and
+  `RateLimit: "default";r=<remaining>;t=<reset seconds, rounded up>`. They need `Result.Limit > 0`
+  (ratelimit v0.4.0+); `w` is added when the limiter has a `Policy()` method. 429 keeps `Retry-After`.
 - If the limiter itself errors, the request is let through and a warning is logged: a limiter outage
   should not take the API down.
 
