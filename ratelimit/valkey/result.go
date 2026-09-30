@@ -11,6 +11,10 @@ import (
 	"github.com/ralvarezdev/ratelimit"
 )
 
+// replyFields is the number of elements in the script reply:
+// {allowed, remaining, retry_after}.
+const replyFields = 3
+
 // parseResult decodes the {allowed, remaining, retry_after} reply shared by
 // the token-bucket and GCRA scripts. remaining may be fractional (token
 // bucket) and is rounded down; it is never negative.
@@ -19,7 +23,7 @@ func parseResult(resp valkey.ValkeyResult) (ratelimit.Result, error) {
 	if err != nil {
 		return ratelimit.Result{}, fmt.Errorf("valkey: allow: %w", err)
 	}
-	if len(fields) < 3 {
+	if len(fields) < replyFields {
 		return ratelimit.Result{}, fmt.Errorf("valkey: allow: unexpected reply length %d", len(fields))
 	}
 
