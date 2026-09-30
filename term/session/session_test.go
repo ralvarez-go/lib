@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -1330,5 +1331,52 @@ func TestFailedRunWithOutputShowsTheResult(t *testing.T) {
 	}
 	if m.toast.kind != toastError || !strings.Contains(m.toast.text, "boom") {
 		t.Fatalf("toast = %+v, want an error toast", m.toast)
+	}
+}
+
+func TestCommandsDescendsIntoRunnableParents(t *testing.T) {
+	t.Parallel()
+
+	root := &cobra.Command{Use: "app"}
+	catalog := leaf("catalog")
+	catalog.AddCommand(leaf("bundles"), leaf("bundle"))
+	root.AddCommand(catalog)
+
+	runnable := func(*cobra.Command) bool { return true }
+
+	found := commands(root, runnable)
+	names := make([]string, 0, len(found))
+	for _, cmd := range found {
+		names = append(names, cmd.Name())
+	}
+	if want := []string{"catalog", "bundle", "bundles"}; !slices.Equal(names, want) {
+		t.Fatalf("commands = %v, want %v", names, want)
+	}
+
+	items := buildItems(root, runnable)
+	paths := make([]string, 0, len(items))
+	for _, it := range items {
+		paths = append(paths, it.path)
+	}
+	if want := []string{"catalog", "catalog bundle", "catalog bundles"}; !slices.Equal(paths, want) {
+		t.Fatalf("paths = %v, want %v", paths, want)
+	}
+}
+
+func TestBuildItemsKeepsRunnableParentAndOnlyChild(t *testing.T) {
+	t.Parallel()
+
+	root := &cobra.Command{Use: "app"}
+	parent := leaf("catalog")
+	parent.AddCommand(leaf("bundles"))
+	root.AddCommand(parent)
+
+	items := buildItems(root, func(*cobra.Command) bool { return true })
+	paths := make([]string, 0, len(items))
+	for _, it := range items {
+		paths = append(paths, it.path)
+	}
+	if want := []string{"catalog", "catalog bundles"}; !slices.Equal(paths, want) {
+		t.Fatalf("paths = %v, want %v (the only child must not collapse onto its runnable parent)", paths, want)
 	}
 }

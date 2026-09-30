@@ -454,7 +454,9 @@ func (m *Model) bindContext(ctx context.Context) {
 }
 
 // commands collects the runnable commands in root's subtree, in order,
-// recursing through groups (which aren't runnable themselves).
+// recursing through groups (which aren't runnable themselves) and through
+// runnable commands that have subcommands of their own, so a view like
+// "catalog" and its "catalog bundles" both appear.
 func commands(root *cobra.Command, runnable func(*cobra.Command) bool) []*cobra.Command {
 	var found []*cobra.Command
 	var walk func(cmd *cobra.Command)
@@ -463,7 +465,7 @@ func commands(root *cobra.Command, runnable func(*cobra.Command) bool) []*cobra.
 			if child.Hidden || child.Deprecated != "" {
 				continue
 			}
-			if child.RunE == nil && child.Run == nil {
+			if isGroup(child) {
 				walk(child)
 
 				continue
@@ -471,6 +473,7 @@ func commands(root *cobra.Command, runnable func(*cobra.Command) bool) []*cobra.
 			if runnable(child) {
 				found = append(found, child)
 			}
+			walk(child)
 		}
 	}
 	walk(root)
@@ -556,12 +559,20 @@ func collapsedPath(root, cmd *cobra.Command, runnable func(*cobra.Command) bool)
 		chain = append([]*cobra.Command{c}, chain...)
 	}
 	for _, c := range chain[:max(0, len(chain)-1)] {
-		if len(commands(c, runnable)) == 1 {
+		// A runnable ancestor is an entry of its own: collapsing onto it would
+		// list the same path twice.
+		if isGroup(c) && len(commands(c, runnable)) == 1 {
 			return pathBelow(root, c)
 		}
 	}
 
 	return pathBelow(root, cmd)
+}
+
+// isGroup reports whether cmd only groups subcommands and has no action of its
+// own.
+func isGroup(cmd *cobra.Command) bool {
+	return cmd.RunE == nil && cmd.Run == nil
 }
 
 // pathBelow is cmd's path after root ("report cashflow").
