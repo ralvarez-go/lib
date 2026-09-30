@@ -16,23 +16,38 @@ import (
 	"github.com/ralvarezdev/termkit/output"
 )
 
-// OutputConfig configures a Printer.
+// OutputConfig configures a Printer. The zero value gives the common case:
+// a local --output flag over BaseFormats, defaulting to table.
 type OutputConfig struct {
+	// Default returns the format when --output was not given, e.g. from a
+	// config file. Nil means FormatTable. It runs per command, so it can read
+	// state a PersistentPreRunE loaded or force a format under a capture.
+	Default func(cmd *cobra.Command) output.OutputFormat
+	// Usage overrides the flag's usage text. Nil builds the default from the
+	// command's formats.
+	Usage func(formats []output.OutputFormat) string
 	// Options returns the formatter options for a command (palette, color
 	// mode, chart sizing). Nil means zero Options.
 	Options func(cmd *cobra.Command) output.Options
 	// Errorf builds the error returned for a --output value the command does
-	// not support. Nil builds a plain error. allowed is the command's set,
-	// BaseFormats plus whatever AddFlag added.
+	// not support. Nil builds a plain error. allowed is the command's set.
 	Errorf func(cmd *cobra.Command, value string, allowed []output.OutputFormat) error
-	// ExcludeForm excludes the flag from a generated session form, so a form
-	// cannot offer a format a session renders as pages. Nil means true.
+	// ExcludeForm excludes the flag from a generated session form. Nil means
+	// true. With Persistent it marks cmd itself; a session that builds forms
+	// for subcommands must exclude the inherited flag in its own code.
 	ExcludeForm *bool
+	// Formats is the base set the flag offers, before AddFlag's extras. Nil
+	// means BaseFormats. Set it to offer a narrower set (e.g. text|json).
+	Formats []output.OutputFormat
+	// Persistent registers the flag on cmd's persistent flags, so every
+	// subcommand inherits it, and validates from cmd's PersistentPreRunE
+	// (after any existing one, which may load the config Default reads).
+	Persistent bool
 }
 
 // Printer owns one --output configuration and resolves a command's Formatter.
-// It keeps no per-command state, so one Printer can be shared by every command
-// in a binary.
+// It keeps no per-command mutable state, so one Printer can be shared by every
+// command in a binary.
 type Printer struct{ cfg OutputConfig }
 
 // formatterKey is the context key WithFormatter and FormatterFromContext share.
@@ -45,22 +60,29 @@ const (
 	outputShort = "o"
 )
 
-// BaseFormats are the formats every --output flag accepts. A command adds
-// output.FormatCSV and/or output.FormatChart through AddFlag.
+// BaseFormats are the formats every --output flag accepts unless OutputConfig
+// .Formats overrides them. A command adds output.FormatCSV and/or
+// output.FormatChart through AddFlag.
 var BaseFormats = []output.OutputFormat{output.FormatTable, output.FormatJSON, output.FormatYAML}
 
 // NewPrinter returns a Printer for cfg.
 func NewPrinter(cfg OutputConfig) *Printer { return &Printer{cfg: cfg} }
 
 // AddFlag registers --output/-o on cmd. extra lists the formats this command
-// supports on top of BaseFormats. A value outside that set — except the legacy
-// "text" spelling of table — is rejected before the command runs.
+// supports on top of the configured base set. A value outside that set — except
+// the legacy "text" spelling of table — is rejected before the command runs.
 func (p *Printer) AddFlag(cmd *cobra.Command, extra ...output.OutputFormat) {
-	formats := append(slices.Clone(BaseFormats), extra...)
-	cmd.Flags().StringP(
-		OutputFlag, outputShort, string(output.FormatTable),
-		"output format: "+strings.Join(output.Names(formats), "|"),
-	)
+	formats := append(slices.Clone(p.baseFormats()), extra...)
+	usage := "output format: " + strings.Join(output.Names(formats), "|")
+	if p.cfg.Usage != nil {
+		usage = p.cfg.Usage(formats)
+	}
+
+	flags := cmd.Flags()
+	if p.cfg.Persistent {
+		flags = cmd.PersistentFlags()
+	}
+	flags.StringP(OutputFlag, outputShort, string(output.FormatTable), usage)
 	if p.excludeForm() {
 		termkit.ExcludeFormFlags(cmd, OutputFlag)
 	}
@@ -71,31 +93,47 @@ func (p *Printer) AddFlag(cmd *cobra.Command, extra ...output.OutputFormat) {
 		},
 	)
 
-	prev := cmd.PreRunE
-	cmd.PreRunE = func(cmd *cobra.Command, args []string) error {
-		if err := p.check(cmd, formats); err != nil {
-			return err
-		}
-		if prev != nil {
-			return prev(cmd, args)
-		}
+	// Validate after any existing PreRunE/PersistentPreRunE: when the flag is
+	// persistent, that hook may load the config Default reads.
+	validate := func(prev func(*cobra.Command, []string) error) func(*cobra.Command, []string) error {
+		return func(cmd *cobra.Command, args []string) error {
+			if prev != nil {
+				if err := prev(cmd, args); err != nil {
+					return err
+				}
+			}
 
-		return nil
+			return p.check(cmd, formats)
+		}
+	}
+	if p.cfg.Persistent {
+		cmd.PersistentPreRunE = validate(cmd.PersistentPreRunE)
+	} else {
+		cmd.PreRunE = validate(cmd.PreRunE)
 	}
 }
 
-// Format returns the format selected for cmd, or FormatTable when unset.
+// Format returns the format selected for cmd: the flag when given, else the
+// configured Default, else FormatTable.
 func (p *Printer) Format(cmd *cobra.Command) output.OutputFormat {
-	raw, ok := outputValue(cmd)
-	if !ok {
+	flag := cmd.Flags().Lookup(OutputFlag)
+	if flag == nil {
+		return p.defaultFormat(cmd)
+	}
+	if !flag.Changed {
+		if p.cfg.Default != nil {
+			return p.defaultFormat(cmd)
+		}
+
 		return output.FormatTable
 	}
-	format, err := output.Parse(raw)
-	if err != nil {
-		return output.FormatTable
+	if raw := flag.Value.String(); raw != "" {
+		if format, err := output.Parse(raw); err == nil {
+			return format
+		}
 	}
 
-	return format
+	return p.defaultFormat(cmd)
 }
 
 // FormatterFor returns the formatter for cmd: the one a session stored in the
@@ -142,14 +180,24 @@ func WithFormatter(ctx context.Context, f *output.Formatter) context.Context {
 	return context.WithValue(ctx, formatterKey{}, f)
 }
 
-// outputValue returns the current --output value and whether cmd has the flag.
-func outputValue(cmd *cobra.Command) (string, bool) {
-	flag := cmd.Flags().Lookup(OutputFlag)
-	if flag == nil {
-		return "", false
+// baseFormats returns the configured base set, or BaseFormats.
+func (p *Printer) baseFormats() []output.OutputFormat {
+	if len(p.cfg.Formats) > 0 {
+		return p.cfg.Formats
 	}
 
-	return flag.Value.String(), true
+	return BaseFormats
+}
+
+// defaultFormat returns the configured Default, or FormatTable.
+func (p *Printer) defaultFormat(cmd *cobra.Command) output.OutputFormat {
+	if p.cfg.Default != nil {
+		if format := p.cfg.Default(cmd); format != "" {
+			return format
+		}
+	}
+
+	return output.FormatTable
 }
 
 // options returns the configured formatter options for cmd.
@@ -168,19 +216,37 @@ func (p *Printer) excludeForm() bool {
 
 // check rejects a --output value cmd does not support.
 func (p *Printer) check(cmd *cobra.Command, formats []output.OutputFormat) error {
-	raw, ok := outputValue(cmd)
-	if !ok {
+	flag := cmd.Flags().Lookup(OutputFlag)
+	if flag == nil {
 		return nil
 	}
-	switch format := output.OutputFormat(raw); {
-	case raw == "" || format == output.FormatText || slices.Contains(formats, format):
+	if !flag.Changed && p.cfg.Default != nil {
+		format := p.defaultFormat(cmd)
+		if slices.Contains(formats, format) {
+			return nil
+		}
+
+		return p.errorf(cmd, format.String(), formats)
+	}
+	raw := flag.Value.String()
+	if raw == "" {
 		return nil
-	case p.cfg.Errorf != nil:
+	}
+	if format := output.OutputFormat(raw); format == output.FormatText || slices.Contains(formats, format) {
+		return nil
+	}
+
+	return p.errorf(cmd, raw, formats)
+}
+
+// errorf builds the "unsupported format" error, via the configured Errorf.
+func (p *Printer) errorf(cmd *cobra.Command, raw string, formats []output.OutputFormat) error {
+	if p.cfg.Errorf != nil {
 		return p.cfg.Errorf(cmd, raw, formats)
-	default:
-		return fmt.Errorf(
-			"unknown --output format %q for %q (want %s)",
-			raw, cmd.CommandPath(), strings.Join(output.Names(formats), "|"),
-		)
 	}
+
+	return fmt.Errorf(
+		"unknown --output format %q for %q (want %s)",
+		raw, cmd.CommandPath(), strings.Join(output.Names(formats), "|"),
+	)
 }
