@@ -8,7 +8,10 @@ import (
 func TestConfigWithDefaults(t *testing.T) {
 	t.Parallel()
 
-	got := Config{Image: "postgres:18-alpine"}.withDefaults()
+	got := Config{}.withDefaults()
+	if got.Image != "postgres:18-alpine" {
+		t.Fatalf("Image = %q, want postgres:18-alpine", got.Image)
+	}
 	if got.Database != "test" || got.User != "test" || got.Password != "test" {
 		t.Fatalf("credentials not defaulted: %+v", got)
 	}

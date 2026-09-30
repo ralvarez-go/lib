@@ -11,13 +11,6 @@ import (
 	"github.com/ralvarezdev/pgkit/pgtest"
 )
 
-func TestStart_requiresImage(t *testing.T) {
-	t.Parallel()
-	if _, _, err := pgtest.Start(t.Context(), pgtest.Config{}); !errors.Is(err, pgtest.ErrImageRequired) {
-		t.Fatalf("err = %v, want ErrImageRequired", err)
-	}
-}
-
 func TestStart_runsMigrateAndStops(t *testing.T) {
 	t.Parallel()
 	if testing.Short() {

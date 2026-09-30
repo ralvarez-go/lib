@@ -21,18 +21,22 @@ import (
 )
 
 const (
+	defaultImage          = "postgres:18-alpine"
 	defaultCredential     = "test"
 	defaultStartupTimeout = 30 * time.Second
 )
 
-// ErrImageRequired is returned by Start when Config.Image is empty.
+// ErrImageRequired was returned by Start when Config.Image was empty.
+//
+// Deprecated: Image now defaults to postgres:18-alpine, so nothing returns
+// this error. It is kept so existing errors.Is checks still compile.
 var ErrImageRequired = errors.New("pgtest: Config.Image is required")
 
 // Config configures a test Postgres container.
 type Config struct {
 	// Migrate, if set, is run with the container DSN after startup.
 	Migrate func(ctx context.Context, dsn string) error
-	// Image is the container image, e.g. "postgres:18-alpine". Required. Any
+	// Image is the container image, e.g. "postgres:18-alpine". Defaults to that. Any
 	// reference the container runtime accepts works, including one pinned by
 	// digest ("timescale/timescaledb:2.28.2-pg18@sha256:...") so a test run
 	// cannot drift onto a different build of the same tag.
@@ -53,6 +57,9 @@ type Config struct {
 
 // withDefaults returns a copy of c with empty optional fields filled in.
 func (c Config) withDefaults() Config {
+	if c.Image == "" {
+		c.Image = defaultImage
+	}
 	if c.Database == "" {
 		c.Database = defaultCredential
 	}
@@ -76,9 +83,6 @@ func (c Config) withDefaults() Config {
 // skips: the caller decides what an error means (for example, exit 0 when
 // Docker is missing).
 func Start(ctx context.Context, cfg Config) (dsn string, stop func(context.Context) error, err error) {
-	if cfg.Image == "" {
-		return "", nil, ErrImageRequired
-	}
 	cfg = cfg.withDefaults()
 
 	container, err := tcpostgres.Run(ctx, cfg.Image,
@@ -147,15 +151,12 @@ func createExtensions(ctx context.Context, dsn string, names []string) error {
 
 // StartContainer is Start for a single test: the container is torn down via
 // tb.Cleanup. It skips the test in -short mode or if the container cannot
-// start (Docker unavailable), and fails it if Image is empty or Migrate
+// start (Docker unavailable), and fails it if Migrate
 // returns an error. Accepts testing.TB so it can also be called from
 // benchmarks.
 func StartContainer(tb testing.TB, cfg Config) string {
 	tb.Helper()
 
-	if cfg.Image == "" {
-		tb.Fatal("pgtest: Config.Image is required")
-	}
 	if testing.Short() {
 		tb.Skip("skipping Postgres-container integration test in -short mode")
 	}
