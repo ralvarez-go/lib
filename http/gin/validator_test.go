@@ -18,6 +18,23 @@ type dates struct {
 	Size  int    `json:"per_page"   binding:"min=1,max=10"`
 }
 
+type lineItem struct {
+	Name string `json:"name" binding:"required"`
+}
+
+type camelNested struct {
+	FirstName string `json:"firstName" binding:"required"`
+	Addr      struct {
+		ZipCode string `json:"zipCode" binding:"required"`
+	} `json:"addr"`
+	Items   []lineItem `json:"items"     binding:"dive"`
+	PerPage int        `                 binding:"min=1"    form:"per_page"`
+}
+
+type badParam struct {
+	End string `json:"end" binding:"gte_date=Nope"`
+}
+
 // TestRegisterValidators_ConcurrentCallsAreSafe guards the shared gin
 // validator: RegisterValidators mutates a process-global instance, so
 // concurrent calls must not race. Run under -race to be meaningful.
@@ -82,19 +99,6 @@ func TestFormatValidationErrors_PlainError(t *testing.T) {
 	}
 }
 
-type lineItem struct {
-	Name string `json:"name" binding:"required"`
-}
-
-type camelNested struct {
-	FirstName string     `json:"firstName" binding:"required"`
-	Items     []lineItem `json:"items"     binding:"dive"`
-	Addr      struct {
-		ZipCode string `json:"zipCode" binding:"required"`
-	} `json:"addr"`
-	PerPage int `form:"per_page" binding:"min=1"`
-}
-
 func TestFormatValidationErrors_camelCaseAndNested(t *testing.T) {
 	t.Parallel()
 	ginkit.RegisterValidators()
@@ -136,10 +140,6 @@ func TestValidationProblemList_nestedPointers(t *testing.T) {
 			t.Errorf("missing pointer %s in %s", ptr, s)
 		}
 	}
-}
-
-type badParam struct {
-	End string `json:"end" binding:"gte_date=Nope"`
 }
 
 func TestGTEDate_missingParamFieldFailsClosed(t *testing.T) {
