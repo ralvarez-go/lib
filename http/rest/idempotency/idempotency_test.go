@@ -9,14 +9,15 @@ import (
 	"github.com/ralvarezdev/restkit/idempotency"
 )
 
+// Compile-time check that memStore satisfies the Store contract.
+var _ idempotency.Store[memClaim] = (*memStore)(nil)
+
 type memClaim struct{ key string }
 
 // memStore is a minimal in-memory Store used to exercise the contract.
 type memStore struct {
 	recs map[string]*idempotency.Record
 }
-
-var _ idempotency.Store[memClaim] = (*memStore)(nil)
 
 func (s *memStore) Reserve(_ context.Context, key, owner, route, hash string) (memClaim, *idempotency.Record, error) {
 	id := owner + "|" + route + "|" + key
@@ -83,7 +84,8 @@ func TestStoreContract(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, rec, _ = s.Reserve(ctx, "k", "u", "POST /x", "h1")
-	if rec == nil || rec.Status != idempotency.StatusCompleted || rec.ResponseStatus != 201 || string(rec.ResponseBody) != "{}" {
+	if rec == nil || rec.Status != idempotency.StatusCompleted || rec.ResponseStatus != 201 ||
+		string(rec.ResponseBody) != "{}" {
 		t.Fatalf("replay record = %+v", rec)
 	}
 	if err := s.Complete(ctx, claim, 200, "", nil); !errors.Is(err, idempotency.ErrLostClaim) {
