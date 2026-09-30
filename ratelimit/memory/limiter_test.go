@@ -150,12 +150,12 @@ func TestLimiter_EvictionKeepsActiveKeyState(t *testing.T) {
 	limiter.now = func() time.Time { return clock }
 
 	for range 2 {
-		limiter.Allow(ctx, "hot") //nolint:errcheck // memory never errors
+		limiter.Allow(ctx, "hot")
 	}
 	clock = clock.Add(1500 * time.Millisecond) // < idle TTL; sweep must keep it
-	limiter.Allow(ctx, "hot")                  //nolint:errcheck // touched: 0.5 tokens left
-	limiter.Allow(ctx, "other")                //nolint:errcheck
-	clock = clock.Add(600 * time.Millisecond)  // sweep due; "hot" idle 600ms
+	limiter.Allow(ctx, "hot")
+	limiter.Allow(ctx, "other")
+	clock = clock.Add(600 * time.Millisecond) // sweep due; "hot" idle 600ms
 	result, _ := limiter.Allow(ctx, "hot")
 	if !result.Allowed {
 		t.Fatalf("expected hot key allowed after partial refill")
