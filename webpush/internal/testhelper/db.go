@@ -1,5 +1,5 @@
 // Package testhelper starts an ephemeral Postgres container for webpush's
-// integration tests via testcontainers-go, applies webpush's schema, and
+// integration tests via pgkit's pgtest package, applies webpush's schema, and
 // hands back a ready-to-use connection pool. No external database or manual
 // docker compose step is required to run the tests.
 package testhelper
@@ -28,11 +28,7 @@ type Container struct {
 // from TestMain after m.Run()) to tear it down.
 func StartContainer(ctx context.Context) (*Container, error) {
 	dsn, stop, err := pgtest.Start(ctx, pgtest.Config{
-		Image:    "postgres:18-alpine",
-		Database: "webpush_test",
-		User:     "testuser",
-		Password: "testpass",
-		Migrate:  applyMigrations,
+		Migrate: applyMigrations,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("start postgres container: %w", err)
