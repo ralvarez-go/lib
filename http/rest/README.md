@@ -21,6 +21,14 @@ HTTP framework adapter (see `ginkit`) and any client can share one wire contract
 `Meta` field names are **camelCase** on purpose, unlike the snake_case bodies: existing clients depend
 on it. `response_test.go` pins the exact bytes.
 
+`Meta`'s int fields use `omitempty`, so a zero `total`, `page`, `perPage`, `totalPages` or `offset` is
+omitted from the JSON; clients must treat a missing number as zero.
+
+`NewOffsetMeta` is overflow-safe: `offset` is never negative (page below 1 gives 0) and saturates at
+`math.MaxInt`. The lenient parsers (`PageSize`, `PageNumber`) fall back to the default on a bad value, and
+`PageSize` clamps a size above `maxSize`; the strict parsers (`PageSizeStrict`, `PageNumberStrict`) return
+an error for malformed, sub-1 and over-max values.
+
 ## Usage
 
 ```go

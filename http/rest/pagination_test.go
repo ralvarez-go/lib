@@ -91,3 +91,17 @@ func TestPageNumberStrict(t *testing.T) {
 		}
 	}
 }
+
+func TestPageSize_overMax_lenientClampsStrictRejects(t *testing.T) {
+	t.Parallel()
+
+	if got := restkit.PageSize("500", 20, 100); got != 100 {
+		t.Errorf("PageSize over max = %d, want clamp to 100", got)
+	}
+	if got := restkit.PageSize("99999999999999999999", 20, 100); got != 20 {
+		t.Errorf("PageSize overflowing int = %d, want default 20", got)
+	}
+	if _, err := restkit.PageSizeStrict("500", 20, 100); err == nil {
+		t.Error("PageSizeStrict over max: want an error")
+	}
+}

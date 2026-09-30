@@ -2,6 +2,7 @@ package restkit_test
 
 import (
 	"encoding/json"
+	"math"
 	"testing"
 
 	"github.com/ralvarezdev/restkit"
@@ -72,5 +73,46 @@ func TestNewOffsetMeta_zeroPerPage(t *testing.T) {
 	m := restkit.NewOffsetMeta(10, 1, 0)
 	if m.TotalPages != 0 {
 		t.Fatalf("TotalPages = %d, want 0", m.TotalPages)
+	}
+}
+
+func TestNewOffsetMeta_guards(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name                  string
+		total, page, perPage  int
+		wantOffset, wantPages int
+	}{
+		{"normal", 25, 2, 10, 10, 3},
+		{"exact", 20, 1, 10, 0, 2},
+		{"page zero", 5, 0, 10, 0, 1},
+		{"negative page", 5, -3, 10, 0, 1},
+		{"zero perPage", 5, 2, 0, 0, 0},
+		{"negative total", -5, 1, 10, 0, 0},
+		{"overflow", 1, math.MaxInt, 100, math.MaxInt, 1},
+		{"max total", math.MaxInt, 1, 10, 0, math.MaxInt/10 + 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			m := restkit.NewOffsetMeta(tt.total, tt.page, tt.perPage)
+			if m.Offset != tt.wantOffset || m.TotalPages != tt.wantPages {
+				t.Fatalf("got offset=%d pages=%d, want %d %d", m.Offset, m.TotalPages, tt.wantOffset, tt.wantPages)
+			}
+		})
+	}
+}
+
+func TestMeta_zeroIntsOmitted(t *testing.T) {
+	t.Parallel()
+
+	b, err := json.Marshal(restkit.NewOffsetMeta(0, 0, 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(b) != "{}" {
+		t.Fatalf("got %s, want {}", b)
 	}
 }
