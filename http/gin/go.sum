@@ -59,6 +59,8 @@ github.com/ralvarezdev/ratelimit v0.2.1 h1:Vx67bkAYzqXD3TB7/RDiW3tuyTRJqT8X/hEYs
 github.com/ralvarezdev/ratelimit v0.2.1/go.mod h1:iFFA8qvMmIry3TJ9N5NkYTeODO2MjM5Ma7HyTi6S51g=
 github.com/ralvarezdev/restkit v0.6.0 h1:RVLn7f2yI1y4dP2AYm9l4Yu1xR5eIan1Co7KjbIAW1s=
 github.com/ralvarezdev/restkit v0.6.0/go.mod h1:RCisxn6dG3exM+FhxSX4kSUvZlntrt4MD21uQZElOjc=
+github.com/ralvarezdev/restkit v0.8.0 h1:b9ey/W9HJjK050GiTVr1mdhhfNS3jLJiAJQ0unoDWyw=
+github.com/ralvarezdev/restkit v0.8.0/go.mod h1:RCisxn6dG3exM+FhxSX4kSUvZlntrt4MD21uQZElOjc=
 github.com/stretchr/objx v0.1.0/go.mod h1:HFkY916IF+rwdDfMAkV7OtwuqBVzrE8GR6GFx+wExME=
 github.com/stretchr/objx v0.4.0/go.mod h1:YvHI0jy2hoMjB+UWwv71VJQ9isScKT/TqJzVSSt89Yw=
 github.com/stretchr/objx v0.5.0/go.mod h1:Yh+to48EsGEfYuaHDzXPcE3xhTkx73EhmCGUpEOglKo=
