@@ -21,9 +21,6 @@ type Table[T any] struct {
 	ID         func(T) string
 	Borderless bool
 	Headerless bool
-	// Row projects one item into a row; ID names it for row actions.
-	Row func(T) []any
-	ID  func(T) string
 }
 
 // Render writes items via the formatter's format (JSON/YAML encode items;
