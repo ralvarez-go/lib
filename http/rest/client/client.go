@@ -88,6 +88,17 @@ func (e *APIError) Error() string {
 	return fmt.Sprintf("api: %d: %s", e.Status, e.Message)
 }
 
+// DebugString returns a fuller description than Error for debug mode: the
+// public message plus any per-field failures. It satisfies mcpkit.DetailError,
+// so a tool can show Error() to an agent by default and this when debugging.
+func (e *APIError) DebugString() string {
+	if len(e.Fields) == 0 {
+		return e.Error()
+	}
+
+	return fmt.Sprintf("%s fields=%v", e.Error(), e.Fields)
+}
+
 // Send issues a request and returns the raw response; the caller closes the
 // body. path must not contain a query string: url.JoinPath percent-encodes
 // "?", so pass query separately. body, when non-nil, is sent as JSON.

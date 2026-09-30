@@ -34,6 +34,28 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
+func TestAPIErrorDebugString(t *testing.T) {
+	t.Parallel()
+
+	withFields := &client.APIError{
+		Status:  422,
+		Message: "validation failed",
+		Fields:  map[string]string{"amount": "must be positive"},
+	}
+	if got, want := withFields.Error(), "api: 422: validation failed"; got != want {
+		t.Errorf("Error() = %q, want %q", got, want)
+	}
+	if got, want := withFields.DebugString(),
+		"api: 422: validation failed fields=map[amount:must be positive]"; got != want {
+		t.Errorf("DebugString() = %q, want %q", got, want)
+	}
+
+	noFields := &client.APIError{Status: 500, Message: "boom"}
+	if got, want := noFields.DebugString(), noFields.Error(); got != want {
+		t.Errorf("DebugString() without fields = %q, want Error() %q", got, want)
+	}
+}
+
 func TestNew_requiresBaseURL(t *testing.T) {
 	t.Parallel()
 
