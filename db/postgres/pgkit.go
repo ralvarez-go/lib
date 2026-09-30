@@ -99,6 +99,34 @@ func OptUUID(s *string) pgtype.UUID {
 	return UUID(*s)
 }
 
+// UUIDOf converts a typed UUID (any [16]byte-based type, such as
+// github.com/google/uuid.UUID) to a valid pgtype.UUID. Generic so pgkit does
+// not import a UUID package.
+func UUIDOf[T ~[16]byte](u T) pgtype.UUID {
+	return pgtype.UUID{Bytes: u, Valid: true}
+}
+
+// OptUUIDOf converts an optional typed UUID to a nullable pgtype.UUID: nil is
+// NULL. See UUIDOf.
+func OptUUIDOf[T ~[16]byte](u *T) pgtype.UUID {
+	if u == nil {
+		return pgtype.UUID{}
+	}
+
+	return UUIDOf(*u)
+}
+
+// UUIDPtr converts a nullable pgtype.UUID back to an optional typed UUID:
+// NULL is nil. The type argument is explicit, e.g. UUIDPtr[uuid.UUID](u).
+func UUIDPtr[T ~[16]byte](u pgtype.UUID) *T {
+	if !u.Valid {
+		return nil
+	}
+	v := T(u.Bytes)
+
+	return &v
+}
+
 // NullDecimal wraps d in a decimal.NullDecimal for INSERT/UPDATE params.
 // Valid when d is non-zero.
 func NullDecimal(d decimal.Decimal) decimal.NullDecimal {

@@ -15,6 +15,8 @@ import (
 
 const sampleUUID = "0190a5b2-7c1e-7d3a-9f4b-1234567890ab"
 
+type fakeUUID [16]byte
+
 func TestText(t *testing.T) {
 	t.Parallel()
 
@@ -158,5 +160,37 @@ func TestTimestamptzHelpers(t *testing.T) {
 	}
 	if p := pgkit.TimePtr(pgtype.Timestamptz{}); p != nil {
 		t.Fatalf("TimePtr(NULL) = %v, want nil", *p)
+	}
+}
+
+func TestUUIDOf(t *testing.T) {
+	t.Parallel()
+	id := fakeUUID{1, 2, 3}
+	got := pgkit.UUIDOf(id)
+	if !got.Valid || got.Bytes != [16]byte(id) {
+		t.Fatalf("UUIDOf = %+v", got)
+	}
+}
+
+func TestOptUUIDOf(t *testing.T) {
+	t.Parallel()
+	if got := pgkit.OptUUIDOf[fakeUUID](nil); got.Valid {
+		t.Fatalf("nil -> %+v, want NULL", got)
+	}
+	id := fakeUUID{9}
+	if got := pgkit.OptUUIDOf(&id); !got.Valid || got.Bytes != [16]byte(id) {
+		t.Fatalf("OptUUIDOf = %+v", got)
+	}
+}
+
+func TestUUIDPtr(t *testing.T) {
+	t.Parallel()
+	if got := pgkit.UUIDPtr[fakeUUID](pgtype.UUID{}); got != nil {
+		t.Fatalf("NULL -> %v, want nil", got)
+	}
+	id := fakeUUID{7}
+	got := pgkit.UUIDPtr[fakeUUID](pgkit.UUIDOf(id))
+	if got == nil || *got != id {
+		t.Fatalf("UUIDPtr = %v, want %v", got, id)
 	}
 }
