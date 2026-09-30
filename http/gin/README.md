@@ -65,7 +65,7 @@ api.Use(ginkit.RateLimit(limiter, func(c *gin.Context) (string, bool) {
 
 ## Out of scope
 
-ETag and cache middleware. `restkit/etag` has the ETag encoding and comparison; the handler decides what to send.
+A general ETag or cache middleware. `NotModified` is the conditional-GET helper; `restkit/etag` has the ETag encoding and comparison, and the handler decides what tag and `Cache-Control` to send.
 
 ## Development
 

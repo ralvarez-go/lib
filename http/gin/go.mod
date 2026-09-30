@@ -6,7 +6,7 @@ require (
 	github.com/gin-contrib/cors v1.7.9
 	github.com/gin-gonic/gin v1.12.0
 	github.com/go-playground/validator/v10 v10.30.3
-	github.com/ralvarezdev/ratelimit v0.2.1
+	github.com/ralvarezdev/ratelimit v0.3.0
 	github.com/ralvarezdev/restkit v0.9.0
 )
 
