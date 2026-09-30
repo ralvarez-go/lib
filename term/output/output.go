@@ -255,7 +255,7 @@ func (f *Formatter) Println(msg string) {
 // keywords are colorized when color output is active, and an optional sort
 // reorders rows by one column.
 func (f *Formatter) Table(header []string, rows [][]any, sortBy ...termkit.Sort) {
-	f.table(header, rows, nil, nil, sortBy...)
+	f.table("", header, rows, nil, nil, sortBy...)
 }
 
 // Auto dispatches to JSON, YAML, CSV, or tableFn depending on the configured
@@ -292,15 +292,15 @@ func (f *Formatter) Auto(v any, tableFn func(*Formatter)) error {
 // table renders one table: recorded into the capture under the interactive
 // session, as CSV for -o csv, and written as text otherwise.
 func (f *Formatter) table(
-	header []string, rows [][]any, ids []string, actions []termkit.RowAction, sortBy ...termkit.Sort,
+	title string, header []string, rows [][]any, ids []string, actions []termkit.RowAction, sortBy ...termkit.Sort,
 ) {
-	f.tableLayout(f.layout, header, rows, ids, actions, sortBy...)
+	f.tableLayout(f.layout, title, header, rows, ids, actions, sortBy...)
 }
 
 // tableLayout is table with an explicit frame, so a caller (see Render) can
 // pick a layout per table instead of the formatter-wide one.
 func (f *Formatter) tableLayout(
-	layout termkit.TableLayout, header []string, rows [][]any,
+	layout termkit.TableLayout, title string, header []string, rows [][]any,
 	ids []string, actions []termkit.RowAction, sortBy ...termkit.Sort,
 ) {
 	var sort *termkit.Sort
@@ -313,7 +313,7 @@ func (f *Formatter) tableLayout(
 	}
 	if f.capture != nil {
 		rows, ids = sortRowsAndIDs(header, rows, ids, sort)
-		f.capture.AddTable(termkit.Data{Headers: header, Rows: rows, IDs: ids, Actions: actions})
+		f.capture.AddTable(termkit.Data{Title: title, Headers: header, Rows: rows, IDs: ids, Actions: actions})
 		return
 	}
 	termkit.WriteTableStyled(f.out, header, rows, f.capability.Color, sort, layout, f.capability.ActiveTheme())

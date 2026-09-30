@@ -91,3 +91,24 @@ func TestJSONCapturedAsRaw(t *testing.T) {
 		t.Fatalf("captured raw = %q, want the JSON payload", got)
 	}
 }
+
+func TestRenderSetsCaptureTitle(t *testing.T) {
+	t.Parallel()
+
+	type row struct{ Name string }
+	capture := &termkit.Capture{}
+	f := output.New(io.Discard, output.FormatTable, "never", true, false)
+	f.SetCapture(capture)
+
+	err := output.Render(f, []row{{"caveman"}}, output.Table[row]{
+		Title:   "Project",
+		Headers: []string{"Name"},
+		Row:     func(r row) []any { return []any{r.Name} },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tables := capture.Tables(); len(tables) != 1 || tables[0].Title != "Project" {
+		t.Fatalf("captured tables = %+v, want Title=Project", capture.Tables())
+	}
+}

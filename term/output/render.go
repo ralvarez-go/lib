@@ -11,13 +11,19 @@ import (
 // ID names each item for row actions and Actions lists the keybindings offered
 // for the selected row (both only consulted under a capture).
 type Table[T any] struct {
-	Headers    []string
-	Actions    []termkit.RowAction
+	Headers []string
+	Actions []termkit.RowAction
+	// Title labels the captured table (only consulted under a capture), e.g.
+	// the tab a multi-table result view shows.
+	Title      string
 	Sort       *termkit.Sort
-	Borderless bool
-	Headerless bool
 	Row        func(T) []any
 	ID         func(T) string
+	Borderless bool
+	Headerless bool
+	// Row projects one item into a row; ID names it for row actions.
+	Row func(T) []any
+	ID  func(T) string
 }
 
 // Render writes items via the formatter's format (JSON/YAML encode items;
@@ -25,7 +31,7 @@ type Table[T any] struct {
 func Render[T any](f *Formatter, items []T, t Table[T]) error {
 	if err := f.Auto(items, func(out *Formatter) {
 		out.tableLayout(
-			rowLayout(t), t.Headers, termkit.Rows(items, termkitTable(t)), rowIDs(items, t), t.Actions,
+			rowLayout(t), t.Title, t.Headers, termkit.Rows(items, termkitTable(t)), rowIDs(items, t), t.Actions,
 			tableSortOpt(t.Sort)...)
 	}); err != nil {
 		return fmt.Errorf("render output: %w", err)
@@ -38,7 +44,7 @@ func Render[T any](f *Formatter, items []T, t Table[T]) error {
 func RenderOne[T any](f *Formatter, item T, t Table[T]) error {
 	if err := f.Auto(item, func(out *Formatter) {
 		out.tableLayout(
-			rowLayout(t), t.Headers, termkit.Rows([]T{item}, termkitTable(t)), rowIDs([]T{item}, t), t.Actions,
+			rowLayout(t), t.Title, t.Headers, termkit.Rows([]T{item}, termkitTable(t)), rowIDs([]T{item}, t), t.Actions,
 			tableSortOpt(t.Sort)...)
 	}); err != nil {
 		return fmt.Errorf("render output: %w", err)
@@ -61,7 +67,7 @@ func RenderRowsWith(
 	ids []string, actions []termkit.RowAction, sortBy ...termkit.Sort,
 ) error {
 	if err := f.Auto(v, func(out *Formatter) {
-		out.table(headers, rows, ids, actions, sortBy...)
+		out.table("", headers, rows, ids, actions, sortBy...)
 	}); err != nil {
 		return fmt.Errorf("render output: %w", err)
 	}
