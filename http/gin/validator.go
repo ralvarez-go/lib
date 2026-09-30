@@ -51,15 +51,8 @@ func registerValidators() {
 		return
 	}
 
-	// Use json tag names so validation error keys match what the client sends.
-	v.RegisterTagNameFunc(func(fld reflect.StructField) string {
-		name, _, _ := strings.Cut(fld.Tag.Get("json"), ",")
-		if name == "-" {
-			return fld.Name
-		}
-
-		return name
-	})
+	// Use wire names so validation error keys match what the client sends.
+	v.RegisterTagNameFunc(wireName)
 
 	// iso_date validates that a string parses as a YYYY-MM-DD date.
 	_ = v.RegisterValidation(tagISODate, func(fl validator.FieldLevel) bool {
@@ -79,7 +72,13 @@ func registerValidators() {
 		if end == "" {
 			return true
 		}
-		start := fl.Parent().FieldByName(fl.Param()).String()
+		// A param naming a missing or non-string field is a misconfigured
+		// tag: fail closed instead of comparing against a placeholder.
+		param := reflect.Indirect(fl.Parent()).FieldByName(fl.Param())
+		if !param.IsValid() || param.Kind() != reflect.String {
+			return false
+		}
+		start := param.String()
 		if start == "" {
 			return true
 		}
@@ -88,10 +87,30 @@ func registerValidators() {
 	})
 }
 
+// wireName is the validator tag-name function: the json name when the field
+// has one, else its form or uri name (query and path binding), else the Go
+// field name in snake case. The json name is used verbatim, so camelCase tags
+// stay camelCase.
+func wireName(fld reflect.StructField) string {
+	for _, key := range []string{"json", "form", "uri"} {
+		name, _, _ := strings.Cut(fld.Tag.Get(key), ",")
+		if name != "" && name != "-" {
+			return name
+		}
+	}
+
+	return toSnakeCase(fld.Name)
+}
+
 // FormatValidationErrors converts a validator.ValidationErrors value into a
-// map of field name to human readable message, suitable for Response.Errors.
+// map of field path to human readable message, suitable for Response.Errors.
 // Any other error yields a single "_" entry with its text.
-// Keys are converted to snake case to match JSON field names.
+//
+// Keys are the wire names (see RegisterValidators) of the full path from the
+// bound struct, e.g. "first_name", "addr.zipCode" or "items[0].name", so
+// nested and indexed fields never collide. Wire names are used verbatim: a
+// json tag "firstName" stays "firstName". RegisterValidators must have run
+// for wire names to apply.
 func FormatValidationErrors(err error) map[string]string {
 	var ve validator.ValidationErrors
 	if !errors.As(err, &ve) {
@@ -100,10 +119,19 @@ func FormatValidationErrors(err error) map[string]string {
 
 	out := make(map[string]string, len(ve))
 	for _, e := range ve {
-		out[toSnakeCase(e.Field())] = validationMessage(e)
+		out[fieldPath(e)] = validationMessage(e)
 	}
 
 	return out
+}
+
+// fieldPath is the error's namespace without the root struct name.
+func fieldPath(e validator.FieldError) string {
+	if _, path, ok := strings.Cut(e.Namespace(), "."); ok {
+		return path
+	}
+
+	return e.Field()
 }
 
 // toSnakeCase converts PascalCase field names to snake case, e.g. PerPage becomes per_page.

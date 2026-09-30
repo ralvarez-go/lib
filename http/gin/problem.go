@@ -3,6 +3,7 @@ package ginkit
 import (
 	"net/http"
 	"sort"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 
@@ -45,7 +46,7 @@ func ValidationProblem(err error, status int) problem.Problem {
 
 // ValidationProblemList is ValidationProblem with the "errors" extension in
 // list form: one {pointer, title} entry per field, sorted by pointer, where
-// pointer is a JSON Pointer such as "/first_name".
+// pointer is a JSON Pointer such as "/first_name" or "/items/0/name".
 func ValidationProblemList(err error, status int) problem.Problem {
 	if IsBodyTooLarge(err) {
 		return problem.FromStatus(http.StatusRequestEntityTooLarge, msgBodyTooLarge)
@@ -54,9 +55,17 @@ func ValidationProblemList(err error, status int) problem.Problem {
 	fields := FormatValidationErrors(err)
 	list := make([]problem.FieldError, 0, len(fields))
 	for name, msg := range fields {
-		list = append(list, problem.FieldError{Pointer: "/" + name, Title: msg})
+		list = append(list, problem.FieldError{Pointer: jsonPointer(name), Title: msg})
 	}
 	sort.Slice(list, func(i, j int) bool { return list[i].Pointer < list[j].Pointer })
 
 	return problem.FromStatus(status, MsgValidationFailed).WithFieldErrors(list)
+}
+
+// jsonPointer converts a field path such as "items[0].name" into the JSON
+// Pointer "/items/0/name".
+func jsonPointer(path string) string {
+	path = strings.NewReplacer("].", "/", "[", "/", "]", "", ".", "/").Replace(path)
+
+	return "/" + path
 }

@@ -2,6 +2,7 @@ package ginkit_test
 
 import (
 	"errors"
+	"strings"
 	"sync"
 	"testing"
 
@@ -78,5 +79,77 @@ func TestFormatValidationErrors_PlainError(t *testing.T) {
 	got := ginkit.FormatValidationErrors(errors.New("boom"))
 	if len(got) != 1 || got["_"] != "boom" {
 		t.Errorf("errors = %v", got)
+	}
+}
+
+type lineItem struct {
+	Name string `json:"name" binding:"required"`
+}
+
+type camelNested struct {
+	FirstName string     `json:"firstName" binding:"required"`
+	Items     []lineItem `json:"items"     binding:"dive"`
+	Addr      struct {
+		ZipCode string `json:"zipCode" binding:"required"`
+	} `json:"addr"`
+	PerPage int `form:"per_page" binding:"min=1"`
+}
+
+func TestFormatValidationErrors_camelCaseAndNested(t *testing.T) {
+	t.Parallel()
+	ginkit.RegisterValidators()
+
+	err := binding.Validator.ValidateStruct(&camelNested{
+		Items: []lineItem{{Name: "ok"}, {}, {}},
+	})
+	got := ginkit.FormatValidationErrors(err)
+	want := map[string]string{
+		"firstName":     "required",
+		"items[1].name": "required",
+		"items[2].name": "required",
+		"addr.zipCode":  "required",
+		"per_page":      "must be at least 1",
+	}
+	if len(got) != len(want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	for k, v := range want {
+		if got[k] != v {
+			t.Errorf("got[%q] = %q, want %q (all: %v)", k, got[k], v, got)
+		}
+	}
+}
+
+func TestValidationProblemList_nestedPointers(t *testing.T) {
+	t.Parallel()
+	ginkit.RegisterValidators()
+
+	err := binding.Validator.ValidateStruct(&camelNested{Items: []lineItem{{}}, PerPage: 1})
+	p := ginkit.ValidationProblemList(err, 422)
+	b, mErr := p.MarshalJSON()
+	if mErr != nil {
+		t.Fatal(mErr)
+	}
+	s := string(b)
+	for _, ptr := range []string{`"/addr/zipCode"`, `"/firstName"`, `"/items/0/name"`} {
+		if !strings.Contains(s, ptr) {
+			t.Errorf("missing pointer %s in %s", ptr, s)
+		}
+	}
+}
+
+type badParam struct {
+	End string `json:"end" binding:"gte_date=Nope"`
+}
+
+func TestGTEDate_missingParamFieldFailsClosed(t *testing.T) {
+	t.Parallel()
+	ginkit.RegisterValidators()
+
+	if err := binding.Validator.ValidateStruct(&badParam{End: "2020-01-01"}); err == nil {
+		t.Fatal("gte_date with a missing param field must not pass silently")
+	}
+	if err := binding.Validator.ValidateStruct(&badParam{}); err != nil {
+		t.Fatalf("empty value still skipped: %v", err)
 	}
 }

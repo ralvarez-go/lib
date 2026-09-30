@@ -10,9 +10,10 @@ copy. It lives in its own module so restkit stays free of any HTTP framework.
 | `OK(c, data)` | 200 with `restkit.Response[T]`. |
 | `OKList(c, data, meta)` | 200 with `meta` (see `restkit.NewCursorMeta` / `NewOffsetMeta`). |
 | `OKMessage(c, data, message)` | 200 with a message. |
-| `Err(c, status, message)` | Error body `{"data":null,"message":...,"status":...}`; statuses >= 500 are logged with `slog.Error`. |
+| `Err(c, status, message)` | Error body `{"data":null,"message":...,"status":...}`; statuses >= 500 are logged with `slog.Error`, with `request_id` when `RequestID()` is installed. |
+| `ValidationStatus(c, err, status)` | `Validation` with a caller-chosen status (for example 422); `Validation` is `ValidationStatus` with 400. |
 | `Validation(c, err)` | 400 `validation failed` with the `errors` field map from `FormatValidationErrors`; 413 `request body too large` when the bind failed on a `MaxBodySize` cap. |
-| `Problem(c, p)` | RFC 9457 body (`application/problem+json`) with status `p.Status`. |
+| `Problem(c, p)` | RFC 9457 body (`application/problem+json`) with status `p.Status` (zero becomes 500). |
 | `AbortProblem(c, p)` | Like `Problem`, but aborts and stamps `instance` and `correlation_id`. |
 | `ValidationProblem(err, status)` / `ValidationProblemList` | Problem for a failed bind: `errors` as a field map or a `{pointer,title}` list; 413 for an oversized body. |
 | `RequestID()` / `CorrelationID(c)` | `X-Request-Id` middleware (validates inbound ids), shared with `restkit/httpx`. |
@@ -26,8 +27,8 @@ copy. It lives in its own module so restkit stays free of any HTTP framework.
 | `RequireOrigin(origins)` | Optional CSRF-style gate for cookie-authenticated browser APIs: 403 problem unless `Origin` is listed. Also rejects requests with no `Origin`. |
 | `testkit` (subpackage) | Test helpers: `NewRequest`, `WithBearer`, `WithHeader`, `Serve`, `DecodeJSON[T]`, `DecodeProblem`. |
 | `Abort(c, status, message)` | Same body as `Err`, via `AbortWithStatusJSON`, for middleware. Does not log. |
-| `RegisterValidators()` | Configures gin's validator once: JSON-tag field names, `iso_date`, `gte_date=Field`. Safe to call concurrently. |
-| `FormatValidationErrors(err)` | `map[field]message`; a non-validation error becomes `{"_": err.Error()}`. |
+| `RegisterValidators()` | Configures gin's validator once: wire field names (json, then form/uri tag), `iso_date`, `gte_date=Field`. Safe to call concurrently. |
+| `FormatValidationErrors(err)` | `map[path]message`, keyed by the full wire path below the bound struct (`first_name`, `addr.zipCode`, `items[0].name`), names verbatim; `ValidationProblemList` turns these into JSON Pointers (`/items/0/name`); a non-validation error becomes `{"_": err.Error()}`. |
 | `RateLimit(limiter, key)` | Middleware gating requests by `key(c)`. |
 
 ## Usage
@@ -73,3 +74,14 @@ A general ETag or cache middleware. `NotModified` is the conditional-GET helper;
 go test -race ./...
 golangci-lint run ./...
 ```
+
+## Two error families
+
+- **Envelope errors** (`Err`, `Validation`, `ValidationStatus`, `Abort`, `RecoveryWith`) write
+  `restkit.Response` bodies: `{"data":null,"message":...,"errors":{...},"status":...}`. Choose them for an API
+  whose clients already consume the envelope.
+- **Problem errors** (`Problem`, `AbortProblem`, `ValidationProblem`, `ValidationProblemList`, `Recovery`)
+  write RFC 9457 `application/problem+json`. Choose them for new APIs; `AbortProblem` also stamps `instance` and
+  the correlation id.
+
+Pick one family per API and use it everywhere, middleware included.

@@ -152,3 +152,18 @@ func TestValidation_oversizedBodyIs413(t *testing.T) {
 	assertResponse(t, rec, http.StatusRequestEntityTooLarge,
 		`{"data":null,"message":"request body too large","status":413}`)
 }
+
+func TestValidationStatus_custom(t *testing.T) {
+	t.Parallel()
+	rec := serve(t, func(c *gin.Context) { ginkit.ValidationStatus(c, errors.New("bad"), 422) })
+	assertResponse(t, rec, 422,
+		`{"data":null,"errors":{"_":"bad"},"message":"validation failed","status":422}`)
+}
+
+func TestProblem_zeroStatusIs500(t *testing.T) {
+	t.Parallel()
+	rec := serve(t, func(c *gin.Context) { ginkit.Problem(c, problem.Problem{Title: "x"}) })
+	if rec.Code != 500 || !strings.Contains(rec.Body.String(), `"status":500`) {
+		t.Fatalf("got %d %s", rec.Code, rec.Body.String())
+	}
+}

@@ -35,15 +35,19 @@ func OKMessage[T any](c *gin.Context, data T, message string) {
 }
 
 // Err writes an error response with the given status and message. Statuses of
-// 500 and above are logged with slog.Error.
+// 500 and above are logged with slog.Error, including the request id when the
+// RequestID middleware is installed.
 func Err(c *gin.Context, status int, message string) {
 	if status >= http.StatusInternalServerError {
-		slog.Error(
-			"request failed",
+		attrs := []any{
 			"method", c.Request.Method,
 			"path", c.Request.URL.Path,
 			"error", message,
-		)
+		}
+		if id := CorrelationID(c); id != "" {
+			attrs = append(attrs, "request_id", id)
+		}
+		slog.Error("request failed", attrs...)
 	}
 	c.JSON(status, errorBody(status, message))
 }
@@ -53,21 +57,32 @@ func Err(c *gin.Context, status int, message string) {
 // instead, with no Errors map: the request was refused before it could be
 // validated.
 func Validation(c *gin.Context, err error) {
+	ValidationStatus(c, err, http.StatusBadRequest)
+}
+
+// ValidationStatus is Validation with the validation status chosen by the
+// caller, e.g. 422 for APIs that use it. The 413 for an oversized body is
+// unchanged.
+func ValidationStatus(c *gin.Context, err error, status int) {
 	if IsBodyTooLarge(err) {
 		c.JSON(http.StatusRequestEntityTooLarge, errorBody(http.StatusRequestEntityTooLarge, msgBodyTooLarge))
 
 		return
 	}
-	c.JSON(http.StatusBadRequest, restkit.Response[any]{
-		Status:  http.StatusBadRequest,
+	c.JSON(status, restkit.Response[any]{
+		Status:  status,
 		Message: MsgValidationFailed,
 		Errors:  FormatValidationErrors(err),
 	})
 }
 
 // Problem writes p as an RFC 9457 problem details body with the
-// application/problem+json content type and status p.Status.
+// application/problem+json content type and status p.Status. A zero Status
+// becomes 500, as in AbortProblem.
 func Problem(c *gin.Context, p problem.Problem) {
+	if p.Status == 0 {
+		p.Status = http.StatusInternalServerError
+	}
 	c.Render(p.Status, problemRender{p: p})
 }
 
