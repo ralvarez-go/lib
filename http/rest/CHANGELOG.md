@@ -1,0 +1,102 @@
+# Changelog
+
+All notable changes to this project are documented in this file. The format
+follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
+project adheres to [Semantic Versioning](https://semver.org/).
+
+## [0.10.0] - 2026-09-30
+
+### Added
+
+- `httpx.RequireBearer`: net/http middleware gating a handler behind a static
+  bearer secret (constant-time, 401 problem+json with `WWW-Authenticate:
+  Bearer`, empty secret fails closed).
+
+## [0.9.2] - 2026-09-30
+
+### Changed
+
+- Require Go 1.27.1 and golangci-lint 2.14.0.
+
+## [0.9.1] - 2026-09-30
+
+### Fixed
+
+- `NewOffsetMeta` guards against overflow and a negative offset.
+
+## [0.9.0] - 2026-09-30
+
+### Added
+
+- Strict page and page-size parsers.
+
+## [0.8.0] - 2026-09-30
+
+### Added
+
+- `httpx` health and readiness handlers and page-param parsing.
+
+## [0.7.0] - 2026-09-30
+
+### Added
+
+- `client.APIError.DebugString` for detail-error adapters.
+
+## [0.6.0] - 2026-09-29
+
+### Added
+
+- `httpx.Config.PanicWriter` to shape the recovered-panic response.
+- `etag.Weak`, a weak ETag hashed from a response's inputs.
+
+## [0.5.0] - 2026-09-29
+
+### Added
+
+- Cursor codec lets a service keep its own separator.
+- Weak ETags from a last-modified time.
+
+## [0.4.1] - 2026-09-29
+
+### Changed
+
+- Order `idempotency` declarations for decorder.
+
+## [0.4.0] - 2026-09-29
+
+### Added
+
+- `idempotency` store contract shared by ginkit and pgkit.
+
+## [0.3.0] - 2026-09-29
+
+### Added
+
+- `httpx`, the net/http adapter (problem responses, request id, recovery).
+
+## [0.2.0] - 2026-09-29
+
+### Added
+
+- `problem`: correlation id, status catalog, 5xx redaction and field-error
+  lists.
+
+## [0.1.0] - 2026-09-29
+
+### Added
+
+- REST envelope, cursor codec, problem details and client core.
+
+[0.10.0]: https://github.com/ralvarezdev/restkit/compare/v0.9.2...v0.10.0
+[0.9.2]: https://github.com/ralvarezdev/restkit/compare/v0.9.1...v0.9.2
+[0.9.1]: https://github.com/ralvarezdev/restkit/compare/v0.9.0...v0.9.1
+[0.9.0]: https://github.com/ralvarezdev/restkit/compare/v0.8.0...v0.9.0
+[0.8.0]: https://github.com/ralvarezdev/restkit/compare/v0.7.0...v0.8.0
+[0.7.0]: https://github.com/ralvarezdev/restkit/compare/v0.6.0...v0.7.0
+[0.6.0]: https://github.com/ralvarezdev/restkit/compare/v0.5.0...v0.6.0
+[0.5.0]: https://github.com/ralvarezdev/restkit/compare/v0.4.1...v0.5.0
+[0.4.1]: https://github.com/ralvarezdev/restkit/compare/v0.4.0...v0.4.1
+[0.4.0]: https://github.com/ralvarezdev/restkit/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/ralvarezdev/restkit/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/ralvarezdev/restkit/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/ralvarezdev/restkit/releases/tag/v0.1.0
