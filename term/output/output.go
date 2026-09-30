@@ -35,6 +35,7 @@ type Formatter struct {
 	capability  *termkit.Capability
 	capture     *termkit.Capture
 	format      OutputFormat
+	layout      termkit.TableLayout
 	chartWidth  int
 	chartHeight int
 	quiet       bool
@@ -42,8 +43,8 @@ type Formatter struct {
 }
 
 // Options tunes a Formatter beyond its format: the color mode, an explicit
-// palette, and chart sizing. Zero values pick the defaults (auto color,
-// TokyoNight, and a 40x10 chart).
+// palette, the table framing, and chart sizing. Zero values pick the defaults
+// (auto color, TokyoNight, a boxed table, and a 40x10 chart).
 type Options struct {
 	ColorMode   string
 	Theme       termkit.Theme
@@ -51,6 +52,9 @@ type Options struct {
 	ForceColor  bool
 	ChartWidth  int
 	ChartHeight int
+	// Layout frames table output: TableBoxed (zero value), TableBorderless, or
+	// TableHeaderless. It has no effect on machine formats or a capture.
+	Layout termkit.TableLayout
 }
 
 // The supported output formats. FormatText is the legacy spelling of
@@ -152,6 +156,8 @@ func NewWithOptions(out io.Writer, format OutputFormat, opts Options) *Formatter
 	if opts.ChartWidth > 0 || opts.ChartHeight > 0 {
 		f.SetChartSize(opts.ChartWidth, opts.ChartHeight)
 	}
+	f.SetLayout(opts.Layout)
+
 	return f
 }
 
@@ -172,6 +178,13 @@ func (f *Formatter) SetTheme(theme termkit.Theme) {
 func (f *Formatter) SetChartSize(minWidth, height int) {
 	f.chartWidth = minWidth
 	f.chartHeight = height
+}
+
+// SetLayout sets how tables are framed: TableBoxed (the default),
+// TableBorderless, or TableHeaderless. It is ignored for machine formats and
+// for a capture, whose table the session renders.
+func (f *Formatter) SetLayout(layout termkit.TableLayout) {
+	f.layout = layout
 }
 
 // Format returns the configured output format.
@@ -286,7 +299,7 @@ func (f *Formatter) table(
 		f.capture.AddTable(termkit.Data{Headers: header, Rows: rows, IDs: ids, Actions: actions})
 		return
 	}
-	termkit.WriteTable(f.out, header, rows, f.capability.Color, sort, f.capability.ActiveTheme())
+	termkit.WriteTableStyled(f.out, header, rows, f.capability.Color, sort, f.layout, f.capability.ActiveTheme())
 }
 
 // writeCSV writes header and rows as RFC 4180 CSV.
