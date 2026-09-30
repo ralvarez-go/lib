@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"reflect"
 	"slices"
 	"strings"
@@ -21,6 +22,12 @@ import (
 type fakeHistory struct {
 	recent   []string
 	recorded []string
+}
+
+// fakePrefs is both a Prefill and a ThemeStore.
+type fakePrefs struct {
+	values map[string]map[string]string
+	theme  string
 }
 
 func leaf(use string) *cobra.Command {
@@ -438,17 +445,9 @@ func TestPlainCommandSkipsConfirm(t *testing.T) {
 func (f *fakeHistory) Recent() []string   { return f.recent }
 func (f *fakeHistory) Record(path string) { f.recorded = append(f.recorded, path) }
 
-// fakePrefs is both a Prefill and a ThemeStore.
-type fakePrefs struct {
-	values map[string]map[string]string
-	theme  string
-}
-
 func (f *fakePrefs) Values(command string) map[string]string {
 	out := make(map[string]string)
-	for field, value := range f.values[command] {
-		out[field] = value
-	}
+	maps.Copy(out, f.values[command])
 
 	return out
 }

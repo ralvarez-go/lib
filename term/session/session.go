@@ -63,67 +63,27 @@ type (
 
 	// Config configures a session.
 	Config struct {
-		// History, when set, orders the picker recently-used-first and is told
-		// about every command the session runs. Nil keeps tree order.
-		History History
-		// Root is the cobra root whose subtree is listed.
-		Root *cobra.Command
-		// Run executes a selected command and returns its capture. Required.
-		Run RunFunc
-		// Runnable decides which commands the picker offers. Nil means
-		// termkit.IsTableView (read-only commands marked with MarkTableView).
-		Runnable func(*cobra.Command) bool
-		// RowAction dispatches the result view's row actions (a captured
-		// table's Data.Actions): a pressed key is resolved to a target command
-		// and run through the same Run and result paging as a picked command.
-		// Nil leaves the fired keys inert.
-		RowAction RowAction
-		// Title is the picker's title (usually the binary name).
-		Title string
-		// Help is extra Markdown shown above the generated key table in the
-		// `?` overlay (e.g. a short "about" section). Optional.
-		Help string
-		// Keys rebinds the session's keys, the result view's, and the forms'
-		// (nil means termkit.DefaultKeyMap).
-		Keys *termkit.KeyMap
-		// PickerTitle replaces the picker's heading (default "<Title> — pick a
-		// command").
-		PickerTitle string
-		// ConfirmPrompt is the destructive-command question, with one %s for
-		// the command line (default "Run %s?").
+		History       History
+		Theme         ThemeStore
+		Prefill       Prefill
+		Keys          *termkit.KeyMap
+		Root          *cobra.Command
+		Run           RunFunc
+		Runnable      func(*cobra.Command) bool
+		RowAction     RowAction
+		Colors        termkit.Theme
+		Title         string
 		ConfirmPrompt string
-		// Fields extends flag→field inference (extra secret and date names).
-		Fields form.Options
-		// Form tunes the huh forms (theme, labels, filter threshold). Its Keys
-		// default to the session's Keys.
-		Form huhform.Options
-		// ListWidth and ListHeight size the picker before the terminal reports
-		// its size (defaults 60 × 16).
-		ListWidth  int
-		ListHeight int
-		// MaxRecent caps how many recently used commands float to the top
-		// (zero means all of them).
-		MaxRecent int
-		// DisableMouse turns off mouse support.
-		DisableMouse bool
-		// Accessible renders huh forms in accessible mode and skips the
-		// alternate screen. It is a default: Run's accessible argument may
-		// also enable it.
-		Accessible bool
-		// Prefill, when set, remembers each command's field values between
-		// runs and seeds the form with them. Secrets are never stored. The
-		// session does no I/O; termkit/prefs is an optional file store.
-		Prefill Prefill
-		// Colors is the theme the session draws in (default TokyoNight). It
-		// also colors the forms and the result view, overriding Form.Colors.
-		Colors termkit.Theme
-		// Theme, when set, remembers the theme a user picks from the theme
-		// screen (Keys.Theme) and applies the stored one when the session is
-		// built, in place of Colors.
-		Theme ThemeStore
-		// Themes names the themes the theme screen offers (default: every
-		// built-in theme, sorted).
-		Themes []string
+		PickerTitle   string
+		Help          string
+		Fields        form.Options
+		Themes        []string
+		Form          huhform.Options
+		ListWidth     int
+		ListHeight    int
+		MaxRecent     int
+		DisableMouse  bool
+		Accessible    bool
 	}
 
 	// History remembers which commands a user ran, so the picker can float
@@ -167,8 +127,9 @@ type (
 	// groupDelegate renders the picker with real section headers: the first
 	// visible item of each cobra group is preceded by its group title, every
 	// other item by a blank line, so each item occupies groupItemHeight rows.
-	groupDelegate struct {
+	groupDelegate struct { //nolint:govet // fieldalignment wants colors first (8 bytes), but embeddedstructfieldcheck requires the embedded field first
 		list.DefaultDelegate
+
 		colors termkit.Theme
 	}
 
@@ -176,10 +137,10 @@ type (
 	// command may report from any goroutine, so every field is read and written
 	// under the mutex (the UI renders from the event loop).
 	runProgress struct {
-		mu    sync.Mutex
+		label string
 		done  int
 		total int
-		label string
+		mu    sync.Mutex
 	}
 
 	// screen is which of the session's screens is showing.
@@ -208,37 +169,37 @@ type (
 
 	// Model is the whole interactive session.
 	Model struct {
-		colors       termkit.Theme
 		list         list.Model
-		keys         termkit.KeyMap
-		formOpts     huhform.Options
 		fieldOpts    form.Options
-		prompt       string
+		prefill      Prefill
 		history      History
+		resultErr    error
+		theme        ThemeStore
+		root         *cobra.Command
 		rowAction    RowAction
 		run          RunFunc
-		root         *cobra.Command
 		target       *cobra.Command
 		capture      *termkit.Capture
-		rowArgv      []string
-		lastArgv     []string
+		result       *termkit.ResultView
 		resultSource *cobra.Command
 		form         *huhform.Form
-		result       *termkit.ResultView
-		resultErr    error
+		formOpts     huhform.Options
+		colors       termkit.Theme
+		progress     runProgress
+		prompt       string
 		title        string
 		crumb        string
 		helpText     string
-		toast        toast
-		prefill      Prefill
-		theme        ThemeStore
-		themes       []string
 		themeName    string
-		themeCursor  int
-		progress     runProgress
-		bar          progress.Model
+		keys         termkit.KeyMap
+		rowArgv      []string
+		lastArgv     []string
+		themes       []string
 		spin         spinner.Model
+		toast        toast
+		bar          progress.Model
 		width        int
+		themeCursor  int
 		height       int
 		toastSeq     int
 		screen       screen
@@ -337,7 +298,12 @@ func New(cfg Config) *Model {
 	}
 
 	colors := cfg.Colors.OrDefault()
-	l := list.New(items, newGroupDelegate(colors), orDefault(cfg.ListWidth, listWidth), orDefault(cfg.ListHeight, listHeight))
+	l := list.New(
+		items,
+		newGroupDelegate(colors),
+		orDefault(cfg.ListWidth, listWidth),
+		orDefault(cfg.ListHeight, listHeight),
+	)
 	l.Title = cfg.PickerTitle
 	if l.Title == "" {
 		l.Title = cfg.Title + " — pick a command"
@@ -1222,7 +1188,9 @@ func (m *Model) updateTheme(press tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case termkit.Matches(m.keys.ListDown, press.String()):
 		m.themeCursor = (m.themeCursor + 1) % len(m.themes)
 	case termkit.Matches(m.keys.Open, press.String()):
-		return m, m.applyTheme(m.themes[m.themeCursor])
+		cmd := m.applyTheme(m.themes[m.themeCursor])
+
+		return m, cmd
 	case termkit.Matches(m.keys.Close, press.String()):
 		m.screen = screenPicker
 	}

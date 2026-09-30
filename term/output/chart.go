@@ -14,8 +14,8 @@ import (
 type chartPanel struct {
 	title  string
 	series []chart.Series
-	fit    chart.Fit
 	capa   termkit.Capability
+	fit    chart.Fit
 }
 
 // barPanel is chartPanel's bar-chart counterpart.

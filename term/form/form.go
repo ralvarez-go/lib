@@ -34,39 +34,45 @@ type (
 	// Field is one prompt: the flag it resolves to, how it's shown, and its
 	// current value.
 	Field struct {
-		Name     string
-		Label    string
-		Help     string
-		def      string
-		Options  []string
-		input    textinput.Model
-		Kind     Kind
-		Required bool
+		// SuggestFunc, when set, returns autocomplete values for the field;
+		// the renderer re-evaluates it, so it can be API-backed.
+		SuggestFunc func() []string
+		// Hidden, when set, lets the field be shown or hidden on its own as
+		// other values change.
+		Hidden func() bool
+		Label  string
+		Help   string
+		def    string
+		Name   string
+		// Step is the wizard step the field belongs to; the renderer shows
+		// each step as its own group, and consecutive fields share one.
+		Step    string
+		Options []string
+		// Suggestions are static autocomplete values for a text field.
+		Suggestions []string
+		// defSelected is a multi-select's default selection.
+		defSelected []string
+		input       textinput.Model
+		Kind        Kind
 		// Positional marks a field that resolves to a positional argument, not
 		// a flag; Variadic lets it take several whitespace-separated values.
 		Positional bool
 		Variadic   bool
-		// Suggestions are static autocomplete values for a text field.
-		Suggestions []string
-		// SuggestFunc, when set, returns autocomplete values for the field;
-		// the renderer re-evaluates it, so it can be API-backed.
-		SuggestFunc func() []string
-		// Step is the wizard step the field belongs to; the renderer shows
-		// each step as its own group, and consecutive fields share one.
-		Step string
-		// Hidden, when set, lets the field be shown or hidden on its own as
-		// other values change.
-		Hidden func() bool
-		// defSelected is a multi-select's default selection.
-		defSelected []string
-		boolDef     bool
-		boolVal     bool
+		Required   bool
+		boolDef    bool
+		boolVal    bool
 	}
 
 	// Options extends how flags are inferred into fields. Its zero value is the
 	// package default; the lists add to the built-in hints, they don't replace
 	// them.
 	Options struct {
+		// Suggest, when set, returns the autocomplete values for a flag name,
+		// assigned to each field's Suggestions.
+		Suggest func(flag string) []string
+		// Steps maps a flag name to its wizard step, assigned to each field's
+		// Step.
+		Steps map[string]string
 		// SecretNames are extra name fragments that mark a string flag as a
 		// secret (matched case-insensitively, as substrings): "pin", "otp".
 		SecretNames []string
@@ -85,12 +91,6 @@ type (
 		// multi-select only when its name is listed and its usage names the
 		// choices ("a|b|c").
 		MultiNames []string
-		// Suggest, when set, returns the autocomplete values for a flag name,
-		// assigned to each field's Suggestions.
-		Suggest func(flag string) []string
-		// Steps maps a flag name to its wizard step, assigned to each field's
-		// Step.
-		Steps map[string]string
 	}
 
 	// Model is the bubbletea form: nav, typed widgets, validation, and argv.
@@ -239,7 +239,14 @@ func New(title, subtitle string, fields []*Field) *Model {
 // NewAt is New with an explicit "now", so date resolution is deterministic in
 // tests.
 func NewAt(title, subtitle string, fields []*Field, now time.Time) *Model {
-	m := &Model{title: title, subtitle: subtitle, fields: fields, now: now, keys: termkit.DefaultKeyMap(), theme: termkit.TokyoNight}
+	m := &Model{
+		title:    title,
+		subtitle: subtitle,
+		fields:   fields,
+		now:      now,
+		keys:     termkit.DefaultKeyMap(),
+		theme:    termkit.TokyoNight,
+	}
 	m.focus()
 
 	return m

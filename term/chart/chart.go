@@ -4,18 +4,6 @@ package chart
 // plot has columns.
 type Fit int
 
-const (
-	// FitStretch resamples the series to span the full plot width (the
-	// default): a short series is stretched so it does not fill only a sliver,
-	// and a series longer than the plot is downsampled so its whole history
-	// shows instead of only the newest columns.
-	FitStretch Fit = iota
-	// FitNatural plots one point per column, leaving the rest of the width
-	// empty (and showing only the newest points when the series is longer than
-	// the plot); use it when the X axis is a real scale, not just an ordering.
-	FitNatural
-)
-
 type (
 	// Series is one named line in a line chart. Values are plotted in order,
 	// oldest/leftmost first, with the X axis being each value's position in the
@@ -42,6 +30,18 @@ type (
 		Label string
 		Value float64
 	}
+)
+
+const (
+	// FitStretch resamples the series to span the full plot width (the
+	// default): a short series is stretched so it does not fill only a sliver,
+	// and a series longer than the plot is downsampled so its whole history
+	// shows instead of only the newest columns.
+	FitStretch Fit = iota
+	// FitNatural plots one point per column, leaving the rest of the width
+	// empty (and showing only the newest points when the series is longer than
+	// the plot); use it when the X axis is a real scale, not just an ordering.
+	FitNatural
 )
 
 // nonEmptySeries returns the series that actually carry values, preserving

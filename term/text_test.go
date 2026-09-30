@@ -66,7 +66,7 @@ func TestTruncate(t *testing.T) {
 func TestWrap(t *testing.T) {
 	t.Parallel()
 
-	for _, line := range strings.Split(termkit.Wrap("one two three", 7), "\n") {
+	for line := range strings.SplitSeq(termkit.Wrap("one two three", 7), "\n") {
 		if termkit.Width(line) > 7 {
 			t.Fatalf("Wrap line %q exceeds 7 columns", line)
 		}

@@ -21,16 +21,16 @@ type (
 	ProgressFunc func(done, total int, label string)
 )
 
+// progressKey is the private context key under which a session carries the
+// Progress to the command being run in-process.
+type progressKey struct{}
+
 // Report implements Progress.
 func (f ProgressFunc) Report(done, total int, label string) {
 	if f != nil {
 		f(done, total, label)
 	}
 }
-
-// progressKey is the private context key under which a session carries the
-// Progress to the command being run in-process.
-type progressKey struct{}
 
 // WithProgress returns a context carrying p, so a command's own code can report
 // progress. A nil p leaves the context unchanged.
@@ -44,6 +44,8 @@ func WithProgress(ctx context.Context, p Progress) context.Context {
 
 // ProgressFromContext returns the progress reporter stored by WithProgress, or
 // nil when none is present (a normal CLI run).
+//
+//nolint:ireturn // Progress is the public reporter interface; nil means none present
 func ProgressFromContext(ctx context.Context) Progress {
 	if ctx == nil {
 		return nil

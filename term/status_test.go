@@ -1,6 +1,9 @@
 package termkit
 
-import "testing"
+import (
+	"maps"
+	"testing"
+)
 
 func TestStatusColorDefaults(t *testing.T) {
 	t.Parallel()
@@ -53,11 +56,11 @@ func TestStatusString(t *testing.T) {
 // TestRegisterStatusExtends pins the extension point. It is deliberately not
 // parallel: it mutates the process-wide registry, restoring it before it
 // returns (parallel tests resume only after every serial test has finished).
+//
+//nolint:paralleltest // mutates the process-wide registry; see above
 func TestRegisterStatusExtends(t *testing.T) {
 	saved := make(map[string]Status, len(statusKeywords))
-	for keyword, status := range statusKeywords {
-		saved[keyword] = status
-	}
+	maps.Copy(saved, statusKeywords)
 	t.Cleanup(func() { statusKeywords = saved })
 
 	RegisterStatus("Merged", StatusSuccess)

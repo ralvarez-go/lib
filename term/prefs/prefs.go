@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"sync"
@@ -20,17 +21,17 @@ type (
 	// value entered per command field, saved atomically. Its zero value is not
 	// usable; call Open.
 	Store struct {
-		path string
-		err  error
 		data file
+		err  error
+		path string
 		mu   sync.Mutex
 	}
 
 	// file is the on-disk shape: a struct, not a map, so fields can be added
 	// later without a migration. Values is keyed by command path, then field.
 	file struct {
-		Theme  string                       `json:"theme,omitempty"`
 		Values map[string]map[string]string `json:"values,omitempty"`
+		Theme  string                       `json:"theme,omitempty"`
 	}
 )
 
@@ -82,9 +83,7 @@ func (s *Store) Values(command string) map[string]string {
 	defer s.mu.Unlock()
 
 	out := make(map[string]string, len(s.data.Values[command]))
-	for field, value := range s.data.Values[command] {
-		out[field] = value
-	}
+	maps.Copy(out, s.data.Values[command])
 
 	return out
 }

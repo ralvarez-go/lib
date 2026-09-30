@@ -29,8 +29,8 @@ func TestSetThemeAndValuesPersist(t *testing.T) {
 	store.SetTheme("catppuccin")
 	store.SetValue("app sync", "from", "2026-01-01")
 	store.SetValue("app sync", "to", "+1w")
-	if err := store.Err(); err != nil {
-		t.Fatalf("save: %v", err)
+	if saveErr := store.Err(); saveErr != nil {
+		t.Fatalf("save: %v", saveErr)
 	}
 
 	reopened, err := Open(path)

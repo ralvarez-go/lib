@@ -279,7 +279,12 @@ func TestValuesOmitsSecrets(t *testing.T) {
 func TestSuggestionsAttachToTextInputs(t *testing.T) {
 	t.Parallel()
 
-	static := &form.Field{Name: "profile", Label: "--profile", Kind: form.KindText, Suggestions: []string{"work", "home"}}
+	static := &form.Field{
+		Name:        "profile",
+		Label:       "--profile",
+		Kind:        form.KindText,
+		Suggestions: []string{"work", "home"},
+	}
 	if _, ok := New([]*form.Field{static}, time.Now()).build(static).(*huh.Input); !ok {
 		t.Fatal("a suggested text field should build a *huh.Input")
 	}

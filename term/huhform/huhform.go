@@ -24,7 +24,6 @@ import (
 // Form is a huh form built from termkit fields, plus the values and the
 // resolution back to argv.
 type Form struct {
-	opts   Options
 	now    time.Time
 	Form   *huh.Form
 	texts  map[string]*string
@@ -32,6 +31,7 @@ type Form struct {
 	multis map[string]*[]string
 	errs   map[string]error
 	fields []*form.Field
+	opts   Options
 }
 
 // Options tunes a form. Its zero value is the package default: every field left
@@ -39,10 +39,13 @@ type Form struct {
 type Options struct {
 	// Keys rebinds the form's navigation keys (default termkit.DefaultKeyMap).
 	Keys *termkit.KeyMap
-	// Colors is the termkit theme the form is drawn in (default TokyoNight).
-	Colors termkit.Theme
 	// Theme replaces the huh theme derived from Colors.
 	Theme *huh.Theme
+	// HideStep, when set and true for a step's title, hides that step's group
+	// so irrelevant fields drop out as other values change.
+	HideStep func(step string) bool
+	// Colors is the termkit theme the form is drawn in (default TokyoNight).
+	Colors termkit.Theme
 	// NoneLabel is the "leave unset" choice of an optional enum ("(none)").
 	NoneLabel string
 	// Redacted replaces a secret's value where argv is displayed ("***").
@@ -52,9 +55,6 @@ type Options struct {
 	// FilterThreshold is how many options an enum needs before its select
 	// becomes type-to-filter (8).
 	FilterThreshold int
-	// HideStep, when set and true for a step's title, hides that step's group
-	// so irrelevant fields drop out as other values change.
-	HideStep func(step string) bool
 	// TextLines is how many lines a text-area field renders (5).
 	TextLines int
 }

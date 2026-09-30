@@ -11,14 +11,14 @@ import (
 // ID names each item for row actions and Actions lists the keybindings offered
 // for the selected row (both only consulted under a capture).
 type Table[T any] struct {
-	Headers []string
-	Actions []termkit.RowAction
+	Sort *termkit.Sort
+	Row  func(T) []any
+	ID   func(T) string
 	// Title labels the captured table (only consulted under a capture), e.g.
 	// the tab a multi-table result view shows.
 	Title      string
-	Sort       *termkit.Sort
-	Row        func(T) []any
-	ID         func(T) string
+	Headers    []string
+	Actions    []termkit.RowAction
 	Borderless bool
 	Headerless bool
 }

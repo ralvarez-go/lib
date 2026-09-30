@@ -197,7 +197,15 @@ func TestWriteTableStyledBorderless(t *testing.T) {
 	t.Parallel()
 
 	var buf bytes.Buffer
-	termkit.WriteTableStyled(&buf, []string{"ID", "Name"}, [][]any{{7, "seven"}}, false, nil, termkit.TableBorderless, termkit.TokyoNight)
+	termkit.WriteTableStyled(
+		&buf,
+		[]string{"ID", "Name"},
+		[][]any{{7, "seven"}},
+		false,
+		nil,
+		termkit.TableBorderless,
+		termkit.TokyoNight,
+	)
 	out := buf.String()
 	for _, want := range []string{"ID", "NAME", "seven"} {
 		if !strings.Contains(out, want) {
@@ -216,7 +224,15 @@ func TestWriteTableStyledHeaderless(t *testing.T) {
 	t.Parallel()
 
 	var buf bytes.Buffer
-	termkit.WriteTableStyled(&buf, []string{"ID", "Name"}, [][]any{{7, "seven"}}, false, nil, termkit.TableHeaderless, termkit.TokyoNight)
+	termkit.WriteTableStyled(
+		&buf,
+		[]string{"ID", "Name"},
+		[][]any{{7, "seven"}},
+		false,
+		nil,
+		termkit.TableHeaderless,
+		termkit.TokyoNight,
+	)
 	out := buf.String()
 	if strings.Contains(out, "ID") || strings.Contains(out, "NAME") {
 		t.Fatalf("headerless output %q should not contain header text", out)

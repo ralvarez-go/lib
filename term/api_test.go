@@ -27,7 +27,14 @@ func TestWriteTableAndSortRowsExternal(t *testing.T) {
 	t.Parallel()
 
 	var buf bytes.Buffer
-	termkit.WriteTable(&buf, []string{"Name", "Status"}, [][]any{{"beta", "failed"}, {"alpha", "ok"}}, false, nil, termkit.TokyoNight)
+	termkit.WriteTable(
+		&buf,
+		[]string{"Name", "Status"},
+		[][]any{{"beta", "failed"}, {"alpha", "ok"}},
+		false,
+		nil,
+		termkit.TokyoNight,
+	)
 	if out := buf.String(); !strings.Contains(out, "NAME") || !strings.Contains(out, "alpha") {
 		t.Fatalf("WriteTable output missing header/cell:\n%s", out)
 	}

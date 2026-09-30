@@ -49,18 +49,6 @@ const (
 	TableHeaderless
 )
 
-// String returns the layout's name, for debugging.
-func (l TableLayout) String() string {
-	switch l {
-	case TableBorderless:
-		return "borderless"
-	case TableHeaderless:
-		return "headerless"
-	default:
-		return "boxed"
-	}
-}
-
 // minutesPerHour converts the "h" token of a duration string ("8h") to minutes.
 const minutesPerHour = 60
 
@@ -81,6 +69,18 @@ var (
 	// output ("8h", "15min", "8h 20min", "0min") — the shapes worth right-aligning.
 	numericColumnPattern = regexp.MustCompile(`^-?\d+(\.\d+)?$|^\d+h( \d+min)?$|^\d+min$`)
 )
+
+// String returns the layout's name, for debugging.
+func (l TableLayout) String() string {
+	switch l {
+	case TableBorderless:
+		return "borderless"
+	case TableHeaderless:
+		return "headerless"
+	default:
+		return "boxed"
+	}
+}
 
 // Rows projects items into table rows via t.Row.
 func Rows[T any](items []T, t Table[T]) [][]any {
@@ -106,7 +106,15 @@ func WriteTable(w io.Writer, header []string, rows [][]any, color bool, sort *So
 // column titles (e.g. a name + description menu). header is still required
 // with TableHeaderless — its length fixes the column count — but its text is
 // never rendered. theme colors the header and status cells (zero: TokyoNight).
-func WriteTableStyled(w io.Writer, header []string, rows [][]any, color bool, sort *Sort, layout TableLayout, theme Theme) {
+func WriteTableStyled(
+	w io.Writer,
+	header []string,
+	rows [][]any,
+	color bool,
+	sort *Sort,
+	layout TableLayout,
+	theme Theme,
+) {
 	theme = theme.OrDefault()
 	t := table.NewWriter()
 	t.SetOutputMirror(w)

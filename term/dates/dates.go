@@ -13,6 +13,10 @@ import (
 	"time"
 )
 
+// Unit is a calendar unit a relative expression offsets or bounds by, as
+// accepted in expressions like "-1m", "2w", "30d", "1q", "1y".
+type Unit string
+
 const (
 	// Layout is the canonical wire/display format.
 	Layout = "2006-01-02"
@@ -20,10 +24,6 @@ const (
 	// DaysPerWeek is the number of days in an ISO week.
 	DaysPerWeek = 7
 )
-
-// Unit is a calendar unit a relative expression offsets or bounds by, as
-// accepted in expressions like "-1m", "2w", "30d", "1q", "1y".
-type Unit string
 
 const (
 	// Day, Week, Month, Quarter, and Year are the units relative expressions

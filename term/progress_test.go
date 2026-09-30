@@ -13,13 +13,14 @@ func TestProgressContextRoundTrip(t *testing.T) {
 	if termkit.ProgressFromContext(context.Background()) != nil {
 		t.Fatal("a bare context should carry no progress")
 	}
-	if termkit.ProgressFromContext(nil) != nil {
+	if termkit.ProgressFromContext(nil) != nil { //nolint:staticcheck // SA1012: a nil context is the case under test
 		t.Fatal("a nil context should carry no progress")
 	}
 
 	var got struct {
-		done, total int
-		label       string
+		label string
+		done  int
+		total int
 	}
 	var reporter termkit.Progress = termkit.ProgressFunc(func(done, total int, label string) {
 		got.done, got.total, got.label = done, total, label

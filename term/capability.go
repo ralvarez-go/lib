@@ -21,21 +21,6 @@ type Capability struct {
 	Width int
 }
 
-// IsTTY reports whether os.Stdout is an interactive terminal.
-func IsTTY() bool {
-	fi, err := os.Stdout.Stat()
-	if err != nil {
-		return false
-	}
-	return (fi.Mode() & os.ModeCharDevice) != 0
-}
-
-// IsDumbTerminal reports whether the terminal declares itself dumb (TERM=dumb),
-// which means it can render no ANSI at all.
-func IsDumbTerminal() bool {
-	return os.Getenv("TERM") == "dumb"
-}
-
 // ColorMode decides whether color output is active: auto follows the terminal,
 // always forces it on, never forces it off.
 type ColorMode int
@@ -50,6 +35,21 @@ const (
 	// ColorNever disables color.
 	ColorNever
 )
+
+// IsTTY reports whether os.Stdout is an interactive terminal.
+func IsTTY() bool {
+	fi, err := os.Stdout.Stat()
+	if err != nil {
+		return false
+	}
+	return (fi.Mode() & os.ModeCharDevice) != 0
+}
+
+// IsDumbTerminal reports whether the terminal declares itself dumb (TERM=dumb),
+// which means it can render no ANSI at all.
+func IsDumbTerminal() bool {
+	return os.Getenv("TERM") == "dumb"
+}
 
 // String returns the mode's config spelling.
 func (m ColorMode) String() string {
