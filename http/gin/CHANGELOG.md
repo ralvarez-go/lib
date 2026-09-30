@@ -5,6 +5,34 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `RateLimitOptions.FailClosed`: reject with 503 and `Retry-After` when the
+  limiter errors, instead of failing open (default unchanged). For login and
+  other brute-force-sensitive routes.
+- `MaxValidationErrors` (100): cap on the failures reported by
+  `FormatValidationErrors` and `ValidationProblemList`.
+
+### Fixed
+
+- `RequireBearer` compares SHA-256 digests of the presented and expected
+  secrets, so the secret's length no longer leaks through early return.
+- `RateLimit`/`RateLimitWith`: a key function that returned `ok=false` without
+  aborting used to let the request through; it now aborts with a 500 problem.
+- `RateLimitOptions.PolicyName` is rendered as a valid RFC 8941 sf-string
+  (printable ASCII, `"` and `\` escaped); names with other bytes fall back to
+  `"default"` instead of emitting `\x00`/`\u` escapes.
+- `ValidationProblemList` JSON Pointers escape `~` as `~0` and `/` as `~1` per
+  RFC 6901 and split bracket indexes/map keys from dotted names unambiguously.
+- Validation error output is capped at `MaxValidationErrors` entries.
+
+### Documentation
+
+- `FormatValidationErrors` keys are dotted paths, not JSON Pointers, and are
+  ambiguous for map keys or json names containing `.`, `[` or `]`.
+
 ## [0.10.0] - 2026-09-30
 
 ### Added

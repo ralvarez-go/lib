@@ -1,6 +1,7 @@
 package ginkit_test
 
 import (
+	"encoding/json"
 	"errors"
 	"strings"
 	"sync"
@@ -29,6 +30,14 @@ type camelNested struct {
 	} `json:"addr"`
 	Items   []lineItem `json:"items"     binding:"dive"`
 	PerPage int        `                 binding:"min=1"    form:"per_page"`
+}
+
+type mapHolder struct {
+	Tags map[string]lineItem `json:"tags" binding:"dive"`
+}
+
+type manyItems struct {
+	Items []lineItem `json:"items" binding:"dive"`
 }
 
 type badParam struct {
@@ -151,5 +160,59 @@ func TestGTEDate_missingParamFieldFailsClosed(t *testing.T) {
 	}
 	if err := binding.Validator.ValidateStruct(&badParam{}); err != nil {
 		t.Fatalf("empty value still skipped: %v", err)
+	}
+}
+
+func pointersOf(t *testing.T, err error) []string {
+	t.Helper()
+	p := ginkit.ValidationProblemList(err, 422)
+	b, mErr := p.MarshalJSON()
+	if mErr != nil {
+		t.Fatal(mErr)
+	}
+	var doc struct {
+		Errors []struct {
+			Pointer string `json:"pointer"`
+		} `json:"errors"`
+	}
+	if uErr := json.Unmarshal(b, &doc); uErr != nil {
+		t.Fatal(uErr)
+	}
+	out := make([]string, 0, len(doc.Errors))
+	for _, e := range doc.Errors {
+		out = append(out, e.Pointer)
+	}
+
+	return out
+}
+
+func TestValidationProblemList_escapesMapKeys(t *testing.T) {
+	t.Parallel()
+	ginkit.RegisterValidators()
+
+	err := binding.Validator.ValidateStruct(&mapHolder{Tags: map[string]lineItem{
+		"a/b":   {},
+		"c~d":   {},
+		"e.f":   {},
+		"g[0]h": {},
+	}})
+	got := strings.Join(pointersOf(t, err), " ")
+	for _, want := range []string{"/tags/a~1b/name", "/tags/c~0d/name", "/tags/e.f/name", "/tags/g[0]h/name"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in %s", want, got)
+		}
+	}
+}
+
+func TestValidationErrors_CappedAtMax(t *testing.T) {
+	t.Parallel()
+	ginkit.RegisterValidators()
+
+	err := binding.Validator.ValidateStruct(&manyItems{Items: make([]lineItem, ginkit.MaxValidationErrors*3)})
+	if got := len(ginkit.FormatValidationErrors(err)); got != ginkit.MaxValidationErrors {
+		t.Errorf("FormatValidationErrors len = %d, want %d", got, ginkit.MaxValidationErrors)
+	}
+	if got := len(pointersOf(t, err)); got != ginkit.MaxValidationErrors {
+		t.Errorf("ValidationProblemList len = %d, want %d", got, ginkit.MaxValidationErrors)
 	}
 }

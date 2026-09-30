@@ -1,6 +1,7 @@
 package ginkit
 
 import (
+	"crypto/sha256"
 	"crypto/subtle"
 	"errors"
 	"net/http"
@@ -24,7 +25,8 @@ var ErrEmptyBearerSecret = errors.New("ginkit: bearer secret must not be empty")
 
 // RequireBearer gates requests behind a shared secret presented as
 // "Authorization: Bearer <secret>" (the scheme is matched case-insensitively).
-// The comparison is constant-time (crypto/subtle). A missing, malformed or
+// The comparison is constant-time (crypto/subtle) over SHA-256 digests, so
+// neither the secret's content nor its length leaks through response time. A missing, malformed or
 // wrong credential is answered with a 401 problem and a
 // "WWW-Authenticate: Bearer" header; the request is aborted.
 //
@@ -37,11 +39,12 @@ func RequireBearer(secret string) (gin.HandlerFunc, error) {
 		//nolint:nilnil // deliberate: the handler is a fail-closed stand-in
 		return denyBearer, ErrEmptyBearerSecret
 	}
-	want := []byte(secret)
+	want := sha256.Sum256([]byte(secret))
 
 	return func(c *gin.Context) {
 		token, ok := bearerToken(c.GetHeader(headerAuthorization))
-		if !ok || subtle.ConstantTimeCompare([]byte(token), want) != 1 {
+		got := sha256.Sum256([]byte(token))
+		if !ok || subtle.ConstantTimeCompare(got[:], want[:]) != 1 {
 			denyBearer(c)
 
 			return

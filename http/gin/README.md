@@ -28,9 +28,9 @@ copy. It lives in its own module so restkit stays free of any HTTP framework.
 | `testkit` (subpackage) | Test helpers: `NewRequest`, `WithBearer`, `WithHeader`, `Serve`, `DecodeJSON[T]`, `DecodeProblem`. |
 | `Abort(c, status, message)` | Same body as `Err`, via `AbortWithStatusJSON`, for middleware. Does not log. |
 | `RegisterValidators()` | Configures gin's validator once: wire field names (json, then form/uri tag), `iso_date`, `gte_date=Field`. Safe to call concurrently. |
-| `FormatValidationErrors(err)` | `map[path]message`, keyed by the full wire path below the bound struct (`first_name`, `addr.zipCode`, `items[0].name`), names verbatim; `ValidationProblemList` turns these into JSON Pointers (`/items/0/name`); a non-validation error becomes `{"_": err.Error()}`. |
+| `FormatValidationErrors(err)` | `map[path]message`, keyed by the full wire path below the bound struct (`first_name`, `addr.zipCode`, `items[0].name`), names verbatim; `ValidationProblemList` turns these into JSON Pointers (`/items/0/name`); a non-validation error becomes `{"_": err.Error()}`. Keys are dotted paths, not JSON Pointers, ambiguous for map keys/json names containing `.`; at most `MaxValidationErrors` (100) entries. Pointers are RFC 6901-escaped. |
 | `RateLimit(limiter, key)` | Middleware gating requests by `key(c)`. |
-| `RateLimitWith(limiter, key, RateLimitOptions)` | `RateLimit` plus optional `RateLimit` / `RateLimit-Policy` headers (draft -11, see below). Off by default. |
+| `RateLimitWith(limiter, key, RateLimitOptions)` | `RateLimit` plus `FailClosed` (503 + `Retry-After` on limiter error, for login routes; default fails open), a `key` that returns `ok=false` must abort itself (else 500), plus optional `RateLimit` / `RateLimit-Policy` headers (draft -11, see below). Off by default. |
 | `RequireBearer(secret)` | Shared-secret gate: `Authorization: Bearer <secret>`, constant-time compare, 401 problem with `WWW-Authenticate: Bearer`. An empty secret returns `ErrEmptyBearerSecret` and a handler that 401s everything (fail closed). |
 
 ## Usage

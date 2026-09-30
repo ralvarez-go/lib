@@ -10,6 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/ralvarezdev/ratelimit"
+	"github.com/ralvarezdev/restkit/problem"
 )
 
 const (
@@ -18,30 +19,45 @@ const (
 	headerRateLimit    = "RateLimit"
 	headerRatePolicy   = "RateLimit-Policy"
 	defaultPolicyName  = "default"
+	msgKeyNotResolved  = "rate limit key unavailable"
+	msgLimiterDown     = "rate limiter unavailable"
+
+	// failClosedRetryAfter is the Retry-After (seconds) sent with the 503 of
+	// a fail-closed limiter outage.
+	failClosedRetryAfter = "5"
 )
 
 // RateLimitOptions tunes RateLimitWith. The zero value reproduces RateLimit.
 type RateLimitOptions struct {
 	// PolicyName is the quota-policy identifier used in the RateLimit and
-	// RateLimit-Policy headers. Empty means "default".
+	// RateLimit-Policy headers. Empty means "default". It must be printable
+	// ASCII (0x20-0x7E); a name with any other byte falls back to "default".
 	PolicyName string
 	// Headers turns on the RateLimit and RateLimit-Policy response headers
 	// from draft-ietf-httpapi-ratelimit-headers (draft -11, an Internet-Draft,
 	// not an RFC). They are only written when the limiter reports
 	// Result.Limit > 0.
 	Headers bool
+	// FailClosed makes a limiter error (e.g. an unreachable backing store)
+	// reject the request with 503 and a Retry-After header instead of
+	// letting it through. The default (false) fails open. Set it on
+	// brute-force-sensitive routes such as login, where a limiter outage must
+	// not disable the protection.
+	FailClosed bool
 }
 
 // RateLimit gates every request by the key key returns, answering 429 with a
 // Retry-After header (rounded up to whole seconds) when the limiter denies it.
 //
-// key returns the limiter key for the request. When it returns ok=false it
-// must already have responded to (and aborted) the request; RateLimit then
-// just returns.
+// key returns the limiter key for the request. Its contract: either return a
+// key with ok=true, or return ok=false after aborting the request itself
+// (e.g. with AbortProblem). If it returns ok=false without aborting, RateLimit
+// fails closed and aborts with a 500 problem rather than running the handler.
 //
 // If the limiter itself fails (e.g. its backing store is unreachable), the
 // request is allowed through rather than rejected: a limiter outage should not
-// take the whole API down.
+// take the whole API down. Use RateLimitWith with RateLimitOptions.FailClosed
+// to reject instead (503 with Retry-After) on sensitive routes.
 func RateLimit(
 	l ratelimit.Limiter,
 	key func(*gin.Context) (string, bool),
@@ -64,10 +80,7 @@ func RateLimitWith(
 	key func(*gin.Context) (string, bool),
 	opts RateLimitOptions,
 ) gin.HandlerFunc {
-	name := opts.PolicyName
-	if name == "" {
-		name = defaultPolicyName
-	}
+	name := sfString(opts.PolicyName)
 	var window time.Duration
 	if p, ok := l.(interface{ Policy() ratelimit.Policy }); ok {
 		window = p.Policy().Window
@@ -76,10 +89,21 @@ func RateLimitWith(
 	return func(c *gin.Context) {
 		k, ok := key(c)
 		if !ok {
+			if !c.IsAborted() {
+				AbortProblem(c, problem.FromStatus(http.StatusInternalServerError, msgKeyNotResolved))
+			}
+
 			return
 		}
 
 		result, err := l.Allow(c.Request.Context(), k)
+		if err != nil && opts.FailClosed {
+			slog.Error("ratelimit: Allow failed, rejecting request", "err", err)
+			c.Header(headerRetryAfter, failClosedRetryAfter)
+			AbortProblem(c, problem.FromStatus(http.StatusServiceUnavailable, msgLimiterDown))
+
+			return
+		}
 		if err != nil {
 			slog.Warn("ratelimit: Allow failed, allowing request through", "err", err)
 			c.Next()
@@ -104,6 +128,33 @@ func RateLimitWith(
 	}
 }
 
+// sfString renders a policy name as an RFC 8941 sf-string (double-quoted). Only
+// printable ASCII (0x20-0x7E) is representable; '"' and '\' are
+// backslash-escaped. An empty or otherwise invalid name falls back to
+// "default" and is logged once, at construction.
+func sfString(name string) string {
+	if name == "" {
+		return strconv.Quote(defaultPolicyName)
+	}
+	var b strings.Builder
+	b.WriteByte('"')
+	for i := range len(name) {
+		ch := name[i]
+		if ch < 0x20 || ch > 0x7E {
+			slog.Warn("ratelimit: invalid PolicyName, using default", "policy", defaultPolicyName)
+
+			return strconv.Quote(defaultPolicyName)
+		}
+		if ch == '"' || ch == '\\' {
+			b.WriteByte('\\')
+		}
+		b.WriteByte(ch)
+	}
+	b.WriteByte('"')
+
+	return b.String()
+}
+
 // ceilSeconds rounds d up to whole seconds; non-positive durations are 0.
 func ceilSeconds(d time.Duration) int {
 	if d <= 0 {
@@ -125,14 +176,13 @@ func setRateLimitHeaders(
 	window time.Duration,
 	result ratelimit.Result,
 ) {
-	quoted := strconv.Quote(strings.ToValidUTF8(name, ""))
-	policy := quoted + ";q=" + strconv.Itoa(result.Limit)
+	policy := name + ";q=" + strconv.Itoa(result.Limit)
 	if window > 0 {
 		policy += ";w=" + strconv.Itoa(ceilSeconds(window))
 	}
 	c.Header(headerRatePolicy, policy)
 	c.Header(
 		headerRateLimit,
-		quoted+";r="+strconv.Itoa(result.Remaining)+";t="+strconv.Itoa(ceilSeconds(result.Reset)),
+		name+";r="+strconv.Itoa(result.Remaining)+";t="+strconv.Itoa(ceilSeconds(result.Reset)),
 	)
 }

@@ -13,6 +13,8 @@ import (
 // msgBodyTooLarge is the detail of the 413 problem for an oversized body.
 const msgBodyTooLarge = "request body too large"
 
+var pointerEscaper = strings.NewReplacer("~", "~0", "/", "~1")
+
 // AbortProblem aborts the request with p as an RFC 9457 problem. Unlike
 // Problem it stamps Instance with the request path and adds the correlation id
 // from RequestID, unless p already carries them, so it suits middleware and
@@ -46,26 +48,35 @@ func ValidationProblem(err error, status int) problem.Problem {
 
 // ValidationProblemList is ValidationProblem with the "errors" extension in
 // list form: one {pointer, title} entry per field, sorted by pointer, where
-// pointer is a JSON Pointer such as "/first_name" or "/items/0/name".
+// pointer is an RFC 6901 JSON Pointer such as "/first_name" or
+// "/items/0/name". Each path segment has "~" escaped as "~0" and "/" as "~1",
+// and map keys or json names containing dots are kept as single segments
+// where the path allows it. At most MaxValidationErrors entries are listed.
 func ValidationProblemList(err error, status int) problem.Problem {
 	if IsBodyTooLarge(err) {
 		return problem.FromStatus(http.StatusRequestEntityTooLarge, msgBodyTooLarge)
 	}
 
-	fields := FormatValidationErrors(err)
-	list := make([]problem.FieldError, 0, len(fields))
-	for name, msg := range fields {
-		list = append(list, problem.FieldError{Pointer: jsonPointer(name), Title: msg})
+	entries, ok := validationEntries(err)
+	if !ok {
+		entries = []validationEntry{{message: err.Error(), segments: []string{"_"}}}
+	}
+	list := make([]problem.FieldError, 0, len(entries))
+	for _, e := range entries {
+		list = append(list, problem.FieldError{Pointer: jsonPointer(e.segments), Title: e.message})
 	}
 	sort.Slice(list, func(i, j int) bool { return list[i].Pointer < list[j].Pointer })
 
 	return problem.FromStatus(status, MsgValidationFailed).WithFieldErrors(list)
 }
 
-// jsonPointer converts a field path such as "items[0].name" into the JSON
-// Pointer "/items/0/name".
-func jsonPointer(path string) string {
-	path = strings.NewReplacer("].", "/", "[", "/", "]", "", ".", "/").Replace(path)
+// jsonPointer builds an RFC 6901 JSON Pointer from unescaped segments.
+func jsonPointer(segments []string) string {
+	var b strings.Builder
+	for _, seg := range segments {
+		b.WriteByte('/')
+		b.WriteString(pointerEscaper.Replace(seg))
+	}
 
-	return "/" + path
+	return b.String()
 }

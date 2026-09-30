@@ -33,7 +33,20 @@ const (
 	tagGTEDate  = "gte_date"
 )
 
+// MaxValidationErrors caps how many validation failures FormatValidationErrors
+// and ValidationProblemList report, bounding the response size for a payload
+// that fails thousands of element validations. The first failures in
+// validation order are kept; the rest are dropped.
+const MaxValidationErrors = 100
+
 var registerOnce sync.Once
+
+// validationEntry is one failed field with its path in both forms.
+type validationEntry struct {
+	path     string
+	message  string
+	segments []string
+}
 
 // RegisterValidators configures the shared gin validator instance. It must
 // run before routes are registered, and is safe to call any number of times
@@ -104,25 +117,54 @@ func wireName(fld reflect.StructField) string {
 
 // FormatValidationErrors converts a validator.ValidationErrors value into a
 // map of field path to human readable message, suitable for Response.Errors.
-// Any other error yields a single "_" entry with its text.
+// Any other error yields a single "_" entry with its text. At most
+// MaxValidationErrors entries are reported.
 //
 // Keys are the wire names (see RegisterValidators) of the full path from the
 // bound struct, e.g. "first_name", "addr.zipCode" or "items[0].name", so
 // nested and indexed fields never collide. Wire names are used verbatim: a
 // json tag "firstName" stays "firstName". RegisterValidators must have run
 // for wire names to apply.
+//
+// The keys are human-oriented dotted paths, NOT JSON Pointers, and they are
+// ambiguous when a json tag or a map key contains '.', '[' or ']'. Use
+// ValidationProblemList for unambiguous JSON Pointers.
 func FormatValidationErrors(err error) map[string]string {
-	var ve validator.ValidationErrors
-	if !errors.As(err, &ve) {
+	entries, ok := validationEntries(err)
+	if !ok {
 		return map[string]string{"_": err.Error()}
 	}
 
-	out := make(map[string]string, len(ve))
-	for _, e := range ve {
-		out[fieldPath(e)] = validationMessage(e)
+	out := make(map[string]string, len(entries))
+	for _, e := range entries {
+		out[e.path] = e.message
 	}
 
 	return out
+}
+
+// validationEntries flattens a validator.ValidationErrors, capped at
+// MaxValidationErrors. ok is false when err is not a validation error.
+func validationEntries(err error) (entries []validationEntry, ok bool) {
+	var ve validator.ValidationErrors
+	if !errors.As(err, &ve) {
+		return nil, false
+	}
+	if len(ve) > MaxValidationErrors {
+		ve = ve[:MaxValidationErrors]
+	}
+
+	entries = make([]validationEntry, 0, len(ve))
+	for _, e := range ve {
+		path := fieldPath(e)
+		entries = append(entries, validationEntry{
+			path:     path,
+			message:  validationMessage(e),
+			segments: pathSegments(path),
+		})
+	}
+
+	return entries, true
 }
 
 // fieldPath is the error's namespace without the root struct name.
@@ -132,6 +174,48 @@ func fieldPath(e validator.FieldError) string {
 	}
 
 	return e.Field()
+}
+
+// pathSegments splits a dotted path such as "items[0].name" or
+// "tags[a.b].x" into its segments ("items", "0", "name" / "tags", "a.b",
+// "x"). A bracket holds an index or map key and may contain dots; it ends at
+// the first ']' followed by '.', '[' or the end of the path.
+func pathSegments(path string) []string {
+	var segs []string
+	for i := 0; i < len(path); {
+		switch path[i] {
+		case '.':
+			i++
+		case '[':
+			end := bracketEnd(path, i+1)
+			segs = append(segs, path[i+1:end])
+			i = min(end+1, len(path))
+		default:
+			j := i
+			for j < len(path) && path[j] != '.' && path[j] != '[' {
+				j++
+			}
+			segs = append(segs, path[i:j])
+			i = j
+		}
+	}
+
+	return segs
+}
+
+// bracketEnd returns the index of the ']' closing a bracket whose content
+// starts at from, or len(path) when it is unterminated.
+func bracketEnd(path string, from int) int {
+	for k := from; k < len(path); k++ {
+		if path[k] != ']' {
+			continue
+		}
+		if k+1 == len(path) || path[k+1] == '.' || path[k+1] == '[' {
+			return k
+		}
+	}
+
+	return len(path)
 }
 
 // toSnakeCase converts PascalCase field names to snake case, e.g. PerPage becomes per_page.

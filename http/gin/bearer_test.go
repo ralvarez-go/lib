@@ -69,3 +69,12 @@ func TestRequireBearer_EmptySecretErrors(t *testing.T) {
 		t.Fatalf("got %v, mw nil = %v", err, mw == nil)
 	}
 }
+
+func TestRequireBearer_LongAndShortTokensRejected(t *testing.T) {
+	t.Parallel()
+	for _, token := range []string{"s", "s3cre", "s3cret-and-much-longer-than-the-secret"} {
+		if rec, reached := bearerRequest(t, "s3cret", "Bearer "+token); rec.Code != http.StatusUnauthorized || reached {
+			t.Errorf("token %q: status = %d reached = %v", token, rec.Code, reached)
+		}
+	}
+}

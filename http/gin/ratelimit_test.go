@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -177,5 +178,56 @@ func TestRateLimitWith_HeadersOffOrUnknownLimit(t *testing.T) {
 	rec = doRateLimitRequest(rateRouter(unknown, ginkit.RateLimitOptions{Headers: true}))
 	if rec.Header().Get("RateLimit") != "" {
 		t.Fatal("headers set with unknown limit")
+	}
+}
+
+func TestRateLimit_KeyNotOKWithoutAbort_FailsClosed(t *testing.T) {
+	t.Parallel()
+	key := func(_ *gin.Context) (string, bool) { return "", false }
+	r, calls := newRateLimitRouter(fakeLimiter{err: errors.New("must not be called")}, key)
+
+	rec := doRateLimitRequest(r)
+
+	if rec.Code != http.StatusInternalServerError || *calls != 0 {
+		t.Errorf("status = %d, calls = %d, want 500 and 0", rec.Code, *calls)
+	}
+}
+
+func TestRateLimitWith_FailClosed_LimiterError(t *testing.T) {
+	t.Parallel()
+	r := rateRouter(fakeLimiter{err: errors.New("valkey unreachable")}, ginkit.RateLimitOptions{FailClosed: true})
+
+	rec := doRateLimitRequest(r)
+
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Errorf("status = %d, want 503", rec.Code)
+	}
+	if rec.Header().Get("Retry-After") == "" {
+		t.Error("missing Retry-After")
+	}
+}
+
+func TestRateLimitWith_PolicyNameIsValidSFString(t *testing.T) {
+	t.Parallel()
+	tests := []struct{ name, want string }{
+		{"login", `"login"`},
+		{`a"b\c`, `"a\"b\\c"`},
+		{"café", `"default"`},
+		{"nul\x00", `"default"`},
+		{"tab\t", `"default"`},
+		{"", `"default"`},
+	}
+	for _, tc := range tests {
+		r := rateRouter(
+			fakeLimiter{result: ratelimit.Result{Allowed: true, Limit: 5, Remaining: 4}},
+			ginkit.RateLimitOptions{Headers: true, PolicyName: tc.name},
+		)
+		rec := doRateLimitRequest(r)
+		if got := rec.Header().Get("RateLimit-Policy"); !strings.HasPrefix(got, tc.want+";q=5") {
+			t.Errorf("name %q: RateLimit-Policy = %q, want prefix %s", tc.name, got, tc.want)
+		}
+		if got := rec.Header().Get("RateLimit"); !strings.HasPrefix(got, tc.want+";r=4") {
+			t.Errorf("name %q: RateLimit = %q, want prefix %s", tc.name, got, tc.want)
+		}
 	}
 }
