@@ -59,3 +59,35 @@ func TestPageNumber(t *testing.T) {
 		})
 	}
 }
+
+func TestPageSizeStrict(t *testing.T) {
+	t.Parallel()
+
+	if _, err := restkit.PageSizeStrict("", 20, 100); err != nil {
+		t.Errorf("empty: %v", err)
+	}
+	if got, err := restkit.PageSizeStrict("20", 20, 100); err != nil || got != 20 {
+		t.Errorf("valid = %d, %v", got, err)
+	}
+	for _, raw := range []string{"0", "-1", "101", "abc"} {
+		if _, err := restkit.PageSizeStrict(raw, 20, 100); err == nil {
+			t.Errorf("PageSizeStrict(%q): want an error", raw)
+		}
+	}
+}
+
+func TestPageNumberStrict(t *testing.T) {
+	t.Parallel()
+
+	if got, err := restkit.PageNumberStrict("", 1); err != nil || got != 1 {
+		t.Errorf("empty = %d, %v; want 1, nil", got, err)
+	}
+	if got, err := restkit.PageNumberStrict("5", 1); err != nil || got != 5 {
+		t.Errorf("valid = %d, %v", got, err)
+	}
+	for _, raw := range []string{"0", "-2", "x"} {
+		if _, err := restkit.PageNumberStrict(raw, 1); err == nil {
+			t.Errorf("PageNumberStrict(%q): want an error", raw)
+		}
+	}
+}

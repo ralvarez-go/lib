@@ -1,6 +1,9 @@
 package restkit
 
-import "strconv"
+import (
+	"fmt"
+	"strconv"
+)
 
 // PageSize parses a page-size query value. Empty, unparsable, or non-positive
 // input yields def; a value above maxSize is clamped to maxSize. A maxSize <= 0
@@ -27,4 +30,42 @@ func PageNumber(raw string, def int) int {
 	}
 
 	return n
+}
+
+// PageSizeStrict is PageSize for callers that reject a bad page size instead of
+// falling back: an empty value returns def, but a malformed, non-positive, or
+// over-maxSize value is an error.
+func PageSizeStrict(raw string, def, maxSize int) (int, error) {
+	if raw == "" {
+		return def, nil
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil {
+		return 0, fmt.Errorf("restkit: invalid page size %q", raw)
+	}
+	if n < 1 {
+		return 0, fmt.Errorf("restkit: page size %d must be at least 1", n)
+	}
+	if maxSize > 0 && n > maxSize {
+		return 0, fmt.Errorf("restkit: page size %d exceeds the maximum of %d", n, maxSize)
+	}
+
+	return n, nil
+}
+
+// PageNumberStrict is PageNumber for callers that reject a bad page number: an
+// empty value returns def, but a malformed or sub-1 value is an error.
+func PageNumberStrict(raw string, def int) (int, error) {
+	if raw == "" {
+		return def, nil
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil {
+		return 0, fmt.Errorf("restkit: invalid page number %q", raw)
+	}
+	if n < 1 {
+		return 0, fmt.Errorf("restkit: page number %d must be at least 1", n)
+	}
+
+	return n, nil
 }

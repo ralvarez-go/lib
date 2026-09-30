@@ -59,3 +59,28 @@ func TestQueryPageNumber(t *testing.T) {
 		})
 	}
 }
+
+func TestQueryPageStrict(t *testing.T) {
+	t.Parallel()
+
+	r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/x?limit=999&page=0", http.NoBody)
+	if _, err := httpx.QueryPageSizeStrict(r, "limit", 20, 100); err == nil {
+		t.Error("over-max page size: want an error")
+	}
+	if _, err := httpx.QueryPageNumberStrict(r, "page", 1); err == nil {
+		t.Error("page 0: want an error")
+	}
+
+	r = httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/x?limit=20&page=3", http.NoBody)
+	if got, err := httpx.QueryPageSizeStrict(r, "limit", 20, 100); err != nil || got != 20 {
+		t.Errorf("valid page size = %d, %v; want 20, nil", got, err)
+	}
+	if got, err := httpx.QueryPageNumberStrict(r, "page", 1); err != nil || got != 3 {
+		t.Errorf("valid page = %d, %v; want 3, nil", got, err)
+	}
+
+	r = httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/x", http.NoBody)
+	if got, err := httpx.QueryPageSizeStrict(r, "limit", 20, 100); err != nil || got != 20 {
+		t.Errorf("absent page size = %d, %v; want the default 20, nil", got, err)
+	}
+}
