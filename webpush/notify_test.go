@@ -41,6 +41,19 @@ func (f *scopedStore) DeleteByUserAndEndpoint(_ context.Context, userID, endpoin
 	return nil
 }
 
+// staleStore also implements StaleDeleter; it records the owner, endpoint and
+// keys it was asked to match as "stale:user:endpoint:auth:p256dh".
+type staleStore struct {
+	scopedStore
+}
+
+func (f *staleStore) DeleteStale(_ context.Context, sub webpush.Subscription) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.deleted = append(f.deleted, "stale:"+sub.UserID+":"+sub.Endpoint+":"+sub.Auth+":"+sub.P256dh)
+	return nil
+}
+
 type funcSender func(webpush.Subscription) error
 
 func (f funcSender) Send(_ context.Context, sub webpush.Subscription, _ webpush.Notification) error {
@@ -166,5 +179,43 @@ func TestNotifyCanceledContext(t *testing.T) {
 	}
 	if res.Sent() != 0 {
 		t.Errorf("Sent() = %d, want 0", res.Sent())
+	}
+}
+
+func TestNotifyPrefersConditionalDelete(t *testing.T) {
+	t.Parallel()
+
+	store := &staleStore{scopedStore{fakeStore{subs: subsN(1)}}}
+	store.subs[0].Auth, store.subs[0].P256dh = "a", "p"
+	sender := funcSender(func(webpush.Subscription) error { return webpush.ErrSubscriptionGone })
+
+	if _, err := webpush.Notify(t.Context(), store, sender, "u1", webpush.Notification{}); err != nil {
+		t.Fatalf("Notify: %v", err)
+	}
+	want := "stale:u1:https://example.com/0:a:p"
+	if len(store.deleted) != 1 || store.deleted[0] != want {
+		t.Errorf("deleted = %v, want only [%s] via DeleteStale", store.deleted, want)
+	}
+}
+
+func TestNotifyPrunesJunkKeySubscription(t *testing.T) {
+	t.Parallel()
+
+	store := &fakeStore{subs: []webpush.Subscription{
+		{Endpoint: "https://example.com/junk", Auth: "auth", P256dh: "p256dh"},
+	}}
+	sender := funcSender(func(sub webpush.Subscription) error {
+		if err := sub.Validate(); err != nil {
+			return &webpush.SendError{Err: err}
+		}
+		return nil
+	})
+
+	res, err := webpush.Notify(t.Context(), store, sender, "u1", webpush.Notification{})
+	if err != nil {
+		t.Fatalf("Notify: %v", err)
+	}
+	if res.Pruned() != 1 || res.Failed() != 0 || len(store.deleted) != 1 {
+		t.Errorf("pruned/failed/deleted = %d/%d/%v, want 1/0/1 delete", res.Pruned(), res.Failed(), store.deleted)
 	}
 }

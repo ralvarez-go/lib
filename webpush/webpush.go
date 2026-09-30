@@ -6,7 +6,10 @@ package webpush
 
 import (
 	"context"
+	"crypto/ecdh"
+	"encoding/base64"
 	"errors"
+	"fmt"
 	"net/url"
 	"strings"
 	"time"
@@ -25,6 +28,16 @@ type SubscriptionStore interface {
 	// the same endpoint after re-granting notification permission. ID is an
 	// adapter-assigned storage detail; implementations ignore any value the
 	// caller supplies and assign one on first insert.
+	//
+	// The endpoint is unique across users, so saving one that another user
+	// owns transfers it to sub.UserID, replacing its keys. A user who submits
+	// a victim's endpoint therefore cannot read anything: they can only make
+	// the victim stop receiving notifications on that browser (denial of
+	// service), because payloads are encrypted to the keys the browser
+	// generated, which the attacker does not have. Applications should call
+	// Save only with subscriptions obtained from the authenticated user's own
+	// browser, and may reject the call when OwnerReader reports another owner.
+	// Save returns an error wrapping ErrInvalidKeys for malformed keys.
 	Save(ctx context.Context, sub Subscription) error
 
 	// FindByUserID returns every subscription registered for userID, since a
@@ -43,6 +56,29 @@ type UserEndpointDeleter interface {
 	// DeleteByUserAndEndpoint removes the subscription with the given endpoint
 	// if, and only if, it is owned by userID. A missing row is not an error.
 	DeleteByUserAndEndpoint(ctx context.Context, userID, endpoint string) error
+}
+
+// StaleDeleter is an optional SubscriptionStore capability: removing a
+// subscription only if it still holds the keys sub carries. Notify prefers it
+// when pruning, since between the push service answering 404/410 and the
+// delete, the user may have re-saved the same endpoint with fresh keys
+// (Save upserts), and that new registration must survive. The postgres store
+// implements it.
+type StaleDeleter interface {
+	// DeleteStale removes the subscription with sub.Endpoint owned by
+	// sub.UserID if, and only if, its stored Auth and P256dh still equal
+	// sub's. A missing or changed row is not an error.
+	DeleteStale(ctx context.Context, sub Subscription) error
+}
+
+// OwnerReader is an optional SubscriptionStore capability: reading who owns an
+// endpoint. Applications can use it to reject a Save for an endpoint already
+// owned by a different user instead of letting the upsert transfer it (see
+// SubscriptionStore.Save). The postgres store implements it.
+type OwnerReader interface {
+	// Owner returns the user that owns endpoint. ok is false when no
+	// subscription has that endpoint.
+	Owner(ctx context.Context, endpoint string) (userID string, ok bool, err error)
 }
 
 // UserDeleter is an optional SubscriptionStore capability: removing every
@@ -84,6 +120,12 @@ var (
 	ErrNoEndpoint = errors.New("webpush: subscription endpoint is required")
 	// ErrNoKeys is returned by Validate when Subscription.Auth or P256dh is empty.
 	ErrNoKeys = errors.New("webpush: subscription auth and p256dh keys are required")
+	// ErrInvalidKeys is returned by Validate when Subscription.Auth or P256dh
+	// is not base64url, or has the wrong shape: the auth secret must decode to
+	// exactly 16 bytes, and p256dh to an uncompressed P-256 point (65 bytes,
+	// 0x04 prefix) that lies on the curve. It is permanent: Notify prunes a
+	// subscription that fails with it.
+	ErrInvalidKeys = errors.New("webpush: subscription keys are malformed")
 	// ErrInvalidEndpoint is returned by Validate when Subscription.Endpoint is
 	// not an absolute https URL with a host. Push services are always https.
 	ErrInvalidEndpoint = errors.New("webpush: subscription endpoint must be an https URL")
@@ -121,10 +163,54 @@ func (s Subscription) Validate() error {
 	case !isHTTPSURL(s.Endpoint):
 		errs = append(errs, ErrInvalidEndpoint)
 	}
-	if s.Auth == "" || s.P256dh == "" {
+	switch {
+	case s.Auth == "" || s.P256dh == "":
 		errs = append(errs, ErrNoKeys)
+	default:
+		if err := validateKeys(s.Auth, s.P256dh); err != nil {
+			errs = append(errs, err)
+		}
 	}
 	return errors.Join(errs...)
+}
+
+const (
+	// authSecretSize is the length of a Web Push auth secret (RFC 8291).
+	authSecretSize = 16
+	// p256dhSize is the length of an uncompressed P-256 public key.
+	p256dhSize = 65
+)
+
+// decodeKey decodes a base64url key, tolerating trailing "=" padding.
+func decodeKey(s string) ([]byte, error) {
+	b, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(s, "="))
+	if err != nil {
+		return nil, fmt.Errorf("decode base64url: %w", err)
+	}
+	return b, nil
+}
+
+// validateKeys checks the shape of a subscription's auth and p256dh keys.
+func validateKeys(auth, p256dh string) error {
+	secret, err := decodeKey(auth)
+	if err != nil {
+		return fmt.Errorf("%w: auth is not base64url: %w", ErrInvalidKeys, err)
+	}
+	if len(secret) != authSecretSize {
+		return fmt.Errorf("%w: auth is %d bytes, want %d", ErrInvalidKeys, len(secret), authSecretSize)
+	}
+
+	point, err := decodeKey(p256dh)
+	if err != nil {
+		return fmt.Errorf("%w: p256dh is not base64url: %w", ErrInvalidKeys, err)
+	}
+	if len(point) != p256dhSize || point[0] != 0x04 {
+		return fmt.Errorf("%w: p256dh must be a %d byte uncompressed point", ErrInvalidKeys, p256dhSize)
+	}
+	if _, err := ecdh.P256().NewPublicKey(point); err != nil {
+		return fmt.Errorf("%w: p256dh is not a valid P-256 point: %w", ErrInvalidKeys, err)
+	}
+	return nil
 }
 
 // isHTTPSURL reports whether raw is an absolute https URL with a host and no

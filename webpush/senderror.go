@@ -23,8 +23,8 @@ type SendError struct {
 	// description of the push service's answer.
 	Err error
 	// RetryAfter is how long the push service asked the caller to wait, from
-	// the Retry-After header of a 429 or 503 (RFC 8030 section 5.2). Zero
-	// when absent or not applicable.
+	// the Retry-After header of a 429 or 503 (RFC 8030 section 5.2), clamped
+	// to vapid.Config.MaxRetryAfter. Zero when absent or not applicable.
 	RetryAfter time.Duration
 	// StatusCode is the push service's HTTP status, or zero when the failure
 	// happened before an answer (validation, network).
@@ -67,6 +67,16 @@ func (e *SendError) Permanent() bool {
 	}
 }
 
+// IsPermanent is Permanent under the name other ralvarezdev libraries use
+// (email.Classified), so one interface check,
+//
+//	interface{ IsPermanent() bool }
+//
+// classifies a failure from either library.
+func (e *SendError) IsPermanent() bool {
+	return e.Permanent()
+}
+
 // Temporary reports whether the send may succeed if retried later: network
 // errors, 429 and 5xx. Honor RetryAfter when it is set. It is always the
 // opposite of Permanent.
@@ -81,6 +91,7 @@ var permanentCauses = []error{
 	ErrSubscriptionGone,
 	ErrNoEndpoint,
 	ErrNoKeys,
+	ErrInvalidKeys,
 	ErrInvalidEndpoint,
 	ErrEndpointForbidden,
 	ErrEndpointNotAllowed,

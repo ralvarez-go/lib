@@ -56,3 +56,22 @@ func TestSendErrorClassification(t *testing.T) {
 		})
 	}
 }
+
+func TestSendErrorIsPermanentMatchesPermanent(t *testing.T) {
+	t.Parallel()
+
+	for _, se := range []*webpush.SendError{
+		{Err: webpush.ErrSubscriptionGone, StatusCode: 410},
+		{Err: webpush.ErrInvalidKeys},
+		{Err: errors.New("net"), StatusCode: 0},
+		{Err: errors.New("boom"), StatusCode: 503},
+	} {
+		var c interface{ IsPermanent() bool } = se
+		if c.IsPermanent() != se.Permanent() {
+			t.Errorf("IsPermanent() != Permanent() for %+v", se)
+		}
+	}
+	if !(&webpush.SendError{Err: webpush.ErrInvalidKeys}).Permanent() {
+		t.Error("ErrInvalidKeys must be permanent")
+	}
+}

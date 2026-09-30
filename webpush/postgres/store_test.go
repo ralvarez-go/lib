@@ -2,6 +2,8 @@ package postgres_test
 
 import (
 	"context"
+	"crypto/ecdh"
+	"crypto/sha256"
 	"encoding/base64"
 	"errors"
 	"log"
@@ -17,11 +19,20 @@ import (
 	"github.com/ralvarezdev/webpush/postgres"
 )
 
-// encKey base64url-encodes s, standing in for a real Web Push auth/p256dh
-// key (which Store expects to receive already base64url-encoded, as browsers
-// hand them out).
-func encKey(s string) string {
-	return base64.RawURLEncoding.EncodeToString([]byte(s))
+// authKey derives a valid 16 byte auth secret (base64url) from seed.
+func authKey(seed string) string {
+	sum := sha256.Sum256([]byte(seed))
+	return base64.RawURLEncoding.EncodeToString(sum[:16])
+}
+
+// pubKey derives a valid uncompressed P-256 public key (base64url) from seed.
+func pubKey(seed string) string {
+	sum := sha256.Sum256([]byte(seed))
+	priv, err := ecdh.P256().NewPrivateKey(sum[:])
+	if err != nil {
+		panic(err)
+	}
+	return base64.RawURLEncoding.EncodeToString(priv.PublicKey().Bytes())
 }
 
 // testPool is shared across tests in this package: TestMain starts a single
@@ -60,8 +71,8 @@ func TestStoreSave(t *testing.T) {
 	sub := webpush.Subscription{
 		UserID:   userID,
 		Endpoint: endpoint,
-		Auth:     encKey("auth_key_123"),
-		P256dh:   encKey("p256dh_key_456"),
+		Auth:     authKey("auth_key_123"),
+		P256dh:   pubKey("p256dh_key_456"),
 	}
 
 	err := store.Save(ctx, sub)
@@ -82,8 +93,8 @@ func TestStoreSaveUpsert(t *testing.T) {
 	sub := webpush.Subscription{
 		UserID:   userID,
 		Endpoint: endpoint,
-		Auth:     encKey("auth_v1"),
-		P256dh:   encKey("p256dh_v1"),
+		Auth:     authKey("auth_v1"),
+		P256dh:   pubKey("p256dh_v1"),
 	}
 
 	// Save first time
@@ -93,8 +104,8 @@ func TestStoreSaveUpsert(t *testing.T) {
 	}
 
 	// Update with same endpoint (upsert)
-	sub.Auth = encKey("auth_v2")
-	sub.P256dh = encKey("p256dh_v2")
+	sub.Auth = authKey("auth_v2")
+	sub.P256dh = pubKey("p256dh_v2")
 	err = store.Save(ctx, sub)
 	if err != nil {
 		t.Fatalf("failed to upsert subscription: %v", err)
@@ -110,7 +121,7 @@ func TestStoreSaveUpsert(t *testing.T) {
 		t.Errorf("expected 1 subscription, got %d", len(subs))
 	}
 
-	if subs[0].Auth != encKey("auth_v2") || subs[0].P256dh != encKey("p256dh_v2") {
+	if subs[0].Auth != authKey("auth_v2") || subs[0].P256dh != pubKey("p256dh_v2") {
 		t.Errorf("expected updated keys, got Auth=%s P256dh=%s", subs[0].Auth, subs[0].P256dh)
 	}
 }
@@ -129,8 +140,8 @@ func TestStoreFindByUserID(t *testing.T) {
 		sub := webpush.Subscription{
 			UserID:   userID,
 			Endpoint: endpoint,
-			Auth:     encKey("auth_" + uuid.New().String()[:8]),
-			P256dh:   encKey("p256dh_" + uuid.New().String()[:8]),
+			Auth:     authKey("auth_" + uuid.New().String()[:8]),
+			P256dh:   pubKey("p256dh_" + uuid.New().String()[:8]),
 		}
 		if err := store.Save(ctx, sub); err != nil {
 			t.Fatalf("failed to save subscription: %v", err)
@@ -194,8 +205,8 @@ func TestStoreDeleteByEndpoint(t *testing.T) {
 	sub := webpush.Subscription{
 		UserID:   userID,
 		Endpoint: endpoint,
-		Auth:     encKey("auth_123"),
-		P256dh:   encKey("p256dh_456"),
+		Auth:     authKey("auth_123"),
+		P256dh:   pubKey("p256dh_456"),
 	}
 	if err := store.Save(ctx, sub); err != nil {
 		t.Fatalf("failed to save subscription: %v", err)
@@ -238,8 +249,8 @@ func TestStoreSubscriptionTimestamp(t *testing.T) {
 	sub := webpush.Subscription{
 		UserID:   userID,
 		Endpoint: endpoint,
-		Auth:     encKey("auth_123"),
-		P256dh:   encKey("p256dh_456"),
+		Auth:     authKey("auth_123"),
+		P256dh:   pubKey("p256dh_456"),
 	}
 
 	beforeSave := time.Now()
@@ -275,7 +286,7 @@ func TestStoreMetadataRoundTrip(t *testing.T) {
 	expires := time.Now().Add(24 * time.Hour).UTC().Truncate(time.Millisecond)
 
 	sub := webpush.Subscription{
-		UserID: userID, Endpoint: endpoint, Auth: encKey("a"), P256dh: encKey("p"),
+		UserID: userID, Endpoint: endpoint, Auth: authKey("a"), P256dh: pubKey("p"),
 		UserAgent: "Mozilla/5.0 test", ExpiresAt: expires,
 	}
 	if err := store.Save(ctx, sub); err != nil {
@@ -310,7 +321,7 @@ func TestStoreSaveTransfersEndpointToNewestUser(t *testing.T) {
 
 	first, second := uuid.New().String(), uuid.New().String()
 	endpoint := "https://example.com/push/" + uuid.New().String()
-	sub := webpush.Subscription{UserID: first, Endpoint: endpoint, Auth: encKey("a"), P256dh: encKey("p")}
+	sub := webpush.Subscription{UserID: first, Endpoint: endpoint, Auth: authKey("a"), P256dh: pubKey("p")}
 	if err := store.Save(ctx, sub); err != nil {
 		t.Fatalf("Save first: %v", err)
 	}
@@ -335,7 +346,7 @@ func TestStoreDeleteByUserAndEndpoint(t *testing.T) {
 	owner, other := uuid.New().String(), uuid.New().String()
 	endpoint := "https://example.com/push/" + uuid.New().String()
 	if err := store.Save(ctx, webpush.Subscription{
-		UserID: owner, Endpoint: endpoint, Auth: encKey("a"), P256dh: encKey("p"),
+		UserID: owner, Endpoint: endpoint, Auth: authKey("a"), P256dh: pubKey("p"),
 	}); err != nil {
 		t.Fatalf("Save: %v", err)
 	}
@@ -365,7 +376,7 @@ func TestStoreDeleteByUserID(t *testing.T) {
 	for _, uid := range []string{userID, userID, other} {
 		if err := store.Save(ctx, webpush.Subscription{
 			UserID: uid, Endpoint: "https://example.com/push/" + uuid.New().String(),
-			Auth: encKey("a"), P256dh: encKey("p"),
+			Auth: authKey("a"), P256dh: pubKey("p"),
 		}); err != nil {
 			t.Fatalf("Save: %v", err)
 		}
@@ -388,9 +399,89 @@ func TestStoreSaveRejectsNonHTTPSEndpoint(t *testing.T) {
 
 	err := store.Save(context.Background(), webpush.Subscription{
 		UserID: uuid.New().String(), Endpoint: "http://example.com/push",
-		Auth: encKey("a"), P256dh: encKey("p"),
+		Auth: authKey("a"), P256dh: pubKey("p"),
 	})
 	if !errors.Is(err, webpush.ErrInvalidEndpoint) {
 		t.Errorf("Save = %v, want ErrInvalidEndpoint", err)
+	}
+}
+
+func TestStoreSaveRejectsInvalidKeys(t *testing.T) {
+	t.Parallel()
+	store := postgres.NewStore(testPool)
+
+	err := store.Save(context.Background(), webpush.Subscription{
+		UserID: uuid.New().String(), Endpoint: "https://example.com/push/" + uuid.New().String(),
+		Auth: authKey("a"), P256dh: authKey("not a point"),
+	})
+	if !errors.Is(err, webpush.ErrInvalidKeys) {
+		t.Errorf("Save(junk p256dh) = %v, want ErrInvalidKeys", err)
+	}
+}
+
+func TestStoreDeleteStaleKeepsResavedSubscription(t *testing.T) {
+	t.Parallel()
+	store := postgres.NewStore(testPool)
+	ctx := context.Background()
+
+	user := uuid.New().String()
+	endpoint := "https://example.com/push/" + uuid.New().String()
+	old := webpush.Subscription{UserID: user, Endpoint: endpoint, Auth: authKey("old"), P256dh: pubKey("old")}
+	if err := store.Save(ctx, old); err != nil {
+		t.Fatalf("Save old: %v", err)
+	}
+
+	// The user resubscribes with fresh keys after the 410 was observed.
+	fresh := old
+	fresh.Auth, fresh.P256dh = authKey("new"), pubKey("new")
+	if err := store.Save(ctx, fresh); err != nil {
+		t.Fatalf("Save fresh: %v", err)
+	}
+
+	if err := store.DeleteStale(ctx, old); err != nil {
+		t.Fatalf("DeleteStale(old): %v", err)
+	}
+	if got, _ := store.FindByUserID(ctx, user); len(got) != 1 || got[0].Auth != fresh.Auth {
+		t.Fatalf("re-saved subscription lost or altered: %+v", got)
+	}
+
+	if err := store.DeleteStale(ctx, fresh); err != nil {
+		t.Fatalf("DeleteStale(fresh): %v", err)
+	}
+	if got, _ := store.FindByUserID(ctx, user); len(got) != 0 {
+		t.Errorf("matching DeleteStale left %d rows, want 0", len(got))
+	}
+
+	// A different owner with the same keys is left alone too.
+	other := fresh
+	other.UserID = uuid.New().String()
+	if err := store.Save(ctx, other); err != nil {
+		t.Fatalf("Save other: %v", err)
+	}
+	if err := store.DeleteStale(ctx, fresh); err != nil {
+		t.Fatalf("DeleteStale(foreign): %v", err)
+	}
+	if got, _ := store.FindByUserID(ctx, other.UserID); len(got) != 1 {
+		t.Errorf("foreign DeleteStale removed the owner's row")
+	}
+}
+
+func TestStoreOwner(t *testing.T) {
+	t.Parallel()
+	store := postgres.NewStore(testPool)
+	ctx := context.Background()
+
+	endpoint := "https://example.com/push/" + uuid.New().String()
+	if _, ok, err := store.Owner(ctx, endpoint); err != nil || ok {
+		t.Fatalf("Owner(missing) = ok %v, err %v, want false, nil", ok, err)
+	}
+	user := uuid.New().String()
+	if err := store.Save(ctx, webpush.Subscription{
+		UserID: user, Endpoint: endpoint, Auth: authKey("a"), P256dh: pubKey("p"),
+	}); err != nil {
+		t.Fatalf("Save: %v", err)
+	}
+	if got, ok, err := store.Owner(ctx, endpoint); err != nil || !ok || got != user {
+		t.Errorf("Owner = %q, %v, %v, want %q, true, nil", got, ok, err, user)
 	}
 }

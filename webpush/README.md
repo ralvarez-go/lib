@@ -112,6 +112,18 @@ delete cannot remove an endpoint someone else just took over, and
 (`webpush.UserEndpointDeleter`, `webpush.UserDeleter`) the Postgres store
 implements; `SubscriptionStore` itself is unchanged.
 
+Because the upsert transfers an existing endpoint to whoever saves it, a user
+who submits a victim's endpoint cannot read the victim's notifications
+(payloads are encrypted to keys the browser generated) but can make the victim
+stop receiving them on that browser: a denial of service, not a leak. Call
+`Save` only with endpoints taken from the authenticated user's own browser, and
+consider refusing the call when the endpoint already belongs to someone else:
+`webpush.OwnerReader` (`Owner(ctx, endpoint) (userID, ok, err)`, implemented by
+the Postgres store) reads the current owner. `Save` also validates the keys
+(`webpush.ErrInvalidKeys`: auth must be 16 bytes, p256dh a valid uncompressed
+P-256 point), and `Notify` prunes through `webpush.StaleDeleter` when the store
+has it, so a subscription re-saved with fresh keys meanwhile is kept.
+
 ## Postgres schema
 
 [`migrations/`](migrations/) holds the goose-formatted SQL migrations that

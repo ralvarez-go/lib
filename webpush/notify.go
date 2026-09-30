@@ -66,7 +66,7 @@ func (r Result) Pruned() int {
 func (r Result) Failed() int {
 	n := 0
 	for _, o := range r.Outcomes {
-		if o.Err != nil && !errors.Is(o.Err, ErrSubscriptionGone) {
+		if o.Err != nil && !prunable(o.Err) {
 			n++
 		}
 	}
@@ -86,8 +86,10 @@ func Notify(
 }
 
 // Notify loads userID's subscriptions, sends n to each with bounded
-// concurrency and prunes the ones the push service reports gone: through
-// UserEndpointDeleter when store implements it, otherwise DeleteByEndpoint.
+// concurrency and prunes the ones the push service reports gone or whose keys
+// are malformed (ErrInvalidKeys): through StaleDeleter when store implements
+// it (so a subscription re-saved with fresh keys meanwhile survives), else
+// UserEndpointDeleter, otherwise DeleteByEndpoint.
 //
 // It does only that. Deciding who to notify, and what to do about failed
 // sends, stays with the application. The returned error is set only when the
@@ -131,6 +133,12 @@ func (c NotifyConfig) Notify(
 	return Result{Outcomes: outcomes}, nil
 }
 
+// prunable reports whether err means the subscription can never be sent to
+// again: the push service says it is gone, or its keys are malformed.
+func prunable(err error) bool {
+	return errors.Is(err, ErrSubscriptionGone) || errors.Is(err, ErrInvalidKeys)
+}
+
 // sendAndPrune sends n to sub and removes sub from the store if it is gone.
 func sendAndPrune(
 	ctx context.Context,
@@ -142,15 +150,21 @@ func sendAndPrune(
 ) Outcome {
 	out := Outcome{Subscription: sub}
 	out.Err = sender.Send(ctx, sub, n)
-	if !errors.Is(out.Err, ErrSubscriptionGone) {
+	if !prunable(out.Err) {
 		return out
 	}
 
 	// Pruning must survive the send's context being canceled mid-flight.
 	pruneCtx := context.WithoutCancel(ctx)
-	if d, ok := store.(UserEndpointDeleter); ok {
+	switch d := store.(type) {
+	case StaleDeleter:
+		if sub.UserID == "" {
+			sub.UserID = userID
+		}
+		out.PruneErr = d.DeleteStale(pruneCtx, sub)
+	case UserEndpointDeleter:
 		out.PruneErr = d.DeleteByUserAndEndpoint(pruneCtx, userID, sub.Endpoint)
-	} else {
+	default:
 		out.PruneErr = store.DeleteByEndpoint(pruneCtx, sub.Endpoint)
 	}
 	out.Pruned = out.PruneErr == nil

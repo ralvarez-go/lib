@@ -8,10 +8,12 @@ package postgres
 import (
 	"context"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -35,10 +37,13 @@ var (
 	_ webpush.SubscriptionStore   = (*Store)(nil)
 	_ webpush.UserEndpointDeleter = (*Store)(nil)
 	_ webpush.UserDeleter         = (*Store)(nil)
+	_ webpush.StaleDeleter        = (*Store)(nil)
+	_ webpush.OwnerReader         = (*Store)(nil)
 )
 
 // Store implements webpush.SubscriptionStore backed by PostgreSQL, plus the
-// optional webpush.UserEndpointDeleter and webpush.UserDeleter.
+// optional webpush.UserEndpointDeleter, webpush.UserDeleter,
+// webpush.StaleDeleter and webpush.OwnerReader.
 type Store struct {
 	q *db.Queries
 }
@@ -56,7 +61,10 @@ func NewStore(pool *pgxpool.Pool) *Store {
 // transfers it to sub.UserID — the newest login owns it, so a shared browser
 // notifies whoever signed in last, never the previous user. The keys,
 // UserAgent and ExpiresAt are replaced by sub's (unset values clear the
-// stored ones); the stored id and created_at are kept.
+// stored ones); the stored id and created_at are kept. A user submitting
+// another user's endpoint can therefore cut that user off (denial of service)
+// but never read their notifications; use Owner to refuse such a Save. Keys
+// are validated (webpush.ErrInvalidKeys).
 func (s *Store) Save(ctx context.Context, sub webpush.Subscription) error {
 	if err := sub.Validate(); err != nil {
 		return fmt.Errorf("postgres: %w", err)
@@ -130,6 +138,41 @@ func (s *Store) DeleteByUserAndEndpoint(ctx context.Context, userID, endpoint st
 		return fmt.Errorf("postgres: delete user subscription: %w", err)
 	}
 	return nil
+}
+
+// DeleteStale implements webpush.StaleDeleter: the row is removed only while
+// it is still owned by sub.UserID and holds sub's keys, so a re-save with
+// fresh keys between a 404/410 and the delete survives.
+func (s *Store) DeleteStale(ctx context.Context, sub webpush.Subscription) error {
+	auth, err := decodeKey(sub.Auth)
+	if err != nil {
+		return fmt.Errorf("postgres: decode auth key: %w", err)
+	}
+	p256dh, err := decodeKey(sub.P256dh)
+	if err != nil {
+		return fmt.Errorf("postgres: decode p256dh key: %w", err)
+	}
+	if err := s.q.DeleteStaleSubscription(ctx, db.DeleteStaleSubscriptionParams{
+		UserID:   sub.UserID,
+		Endpoint: sub.Endpoint,
+		Auth:     auth,
+		P256dh:   p256dh,
+	}); err != nil {
+		return fmt.Errorf("postgres: delete stale subscription: %w", err)
+	}
+	return nil
+}
+
+// Owner implements webpush.OwnerReader.
+func (s *Store) Owner(ctx context.Context, endpoint string) (userID string, ok bool, err error) {
+	userID, err = s.q.FindSubscriptionOwner(ctx, endpoint)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, fmt.Errorf("postgres: find subscription owner: %w", err)
+	}
+	return userID, true, nil
 }
 
 // DeleteByUserID implements webpush.UserDeleter.

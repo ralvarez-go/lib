@@ -4,7 +4,9 @@ package vapid
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -40,6 +42,10 @@ type Config struct {
 	// "x.fcm.googleapis.com", never "evilfcm.googleapis.com.example"). Empty
 	// allows any public host.
 	AllowedHosts []string
+	// MaxRetryAfter caps webpush.SendError.RetryAfter: a push service (or
+	// anything impersonating one) can send a Retry-After of years, which must
+	// not become a caller's sleep. Zero uses defaultMaxRetryAfter (24h).
+	MaxRetryAfter time.Duration
 	// TTL is the push service TTL in seconds. Zero uses defaultTTL.
 	TTL int
 	// Timeout bounds one send, dial to last response byte, on the default
@@ -63,6 +69,8 @@ const (
 	defaultTTL = 3600
 	// defaultTimeout is the per-send timeout applied when Config.Timeout is unset.
 	defaultTimeout = 10 * time.Second
+	// defaultMaxRetryAfter caps Retry-After when Config.MaxRetryAfter is unset.
+	defaultMaxRetryAfter = 24 * time.Hour
 )
 
 // New constructs a Sender from cfg.
@@ -72,6 +80,9 @@ func New(cfg Config) *Sender {
 	}
 	if cfg.Timeout == 0 {
 		cfg.Timeout = defaultTimeout
+	}
+	if cfg.MaxRetryAfter <= 0 {
+		cfg.MaxRetryAfter = defaultMaxRetryAfter
 	}
 
 	client := cfg.HTTPClient
@@ -118,10 +129,15 @@ func (s *Sender) Send(ctx context.Context, sub webpush.Subscription, n webpush.N
 		TTL:             s.cfg.TTL,
 	})
 	if err != nil {
+		if isKeyError(err) {
+			// Stored keys that cannot be encrypted to never will: permanent,
+			// and the subscription is prunable.
+			err = fmt.Errorf("%w: %w", webpush.ErrInvalidKeys, err)
+		}
 		return &webpush.SendError{Err: fmt.Errorf("vapid: send: %w", err)}
 	}
 	defer resp.Body.Close()
-	return checkStatus(resp)
+	return checkStatus(resp, s.cfg.MaxRetryAfter)
 }
 
 // preflight rejects a subscription before any network traffic: missing or
@@ -157,6 +173,17 @@ func hostAllowed(host string, allowed []string) bool {
 	return false
 }
 
+// isKeyError reports whether err, returned by webpush-go before any network
+// traffic, says the subscription's keys are undecodable or not on the curve.
+func isKeyError(err error) bool {
+	if _, ok := errors.AsType[base64.CorruptInputError](err); ok {
+		return true
+	}
+	msg := err.Error()
+	return strings.Contains(msg, "not a valid point on the curve") ||
+		strings.Contains(msg, "shared secret isn't on curve")
+}
+
 // maxErrorBody caps how much of a push service's error body is read into the
 // error message. Those bodies are short diagnostics, never payloads.
 const maxErrorBody = 512
@@ -167,7 +194,7 @@ const maxErrorBody = 512
 //
 // 404 and 410 both mean the subscription is gone: RFC 8030 specifies 410, but
 // FCM answers 404 for an unknown or expired registration.
-func checkStatus(resp *http.Response) error {
+func checkStatus(resp *http.Response, maxRetryAfter time.Duration) error {
 	switch {
 	case resp.StatusCode >= http.StatusOK && resp.StatusCode < http.StatusMultipleChoices:
 		return nil
@@ -182,14 +209,21 @@ func checkStatus(resp *http.Response) error {
 		se := &webpush.SendError{
 			StatusCode: resp.StatusCode,
 			Err: fmt.Errorf(
-				"vapid: push service answered %d: %s", resp.StatusCode, strings.TrimSpace(string(body)),
+				"vapid: push service answered %d: %s", resp.StatusCode, sanitizeBody(body),
 			),
 		}
 		if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode == http.StatusServiceUnavailable {
-			se.RetryAfter = parseRetryAfter(resp.Header.Get("Retry-After"), time.Now())
+			se.RetryAfter = min(parseRetryAfter(resp.Header.Get("Retry-After"), time.Now()), maxRetryAfter)
 		}
 		return se
 	}
+}
+
+// sanitizeBody renders a push service's error body for an error message: the
+// body is untrusted, so it is quoted (escaping newlines and other control
+// characters) to keep it from forging log lines.
+func sanitizeBody(body []byte) string {
+	return strconv.Quote(strings.TrimSpace(string(body)))
 }
 
 // parseRetryAfter reads a Retry-After value, either delay-seconds or an

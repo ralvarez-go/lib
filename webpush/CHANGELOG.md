@@ -6,7 +6,45 @@ to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-Recommended next version: v0.5.0.
+### Added
+
+- `webpush.ErrInvalidKeys`: `Subscription.Validate` (hence `Save` and `Send`)
+  checks that `Auth` decodes (base64url) to exactly 16 bytes and `P256dh` to a
+  65 byte uncompressed point that is on the P-256 curve. It is a permanent
+  `SendError` cause.
+- `webpush.SendError.IsPermanent()`, same meaning as `Permanent()`, so one
+  `interface{ IsPermanent() bool }` check covers this library and `email`.
+- `vapid.Config.MaxRetryAfter` (zero = 24h) clamps `SendError.RetryAfter`.
+- Optional store interfaces `webpush.StaleDeleter` (`DeleteStale`, conditional
+  prune that keeps a subscription re-saved with fresh keys) and
+  `webpush.OwnerReader` (`Owner`, to refuse a `Save` for an endpoint another
+  user owns), implemented by the postgres store.
+- README and godoc document the `Save` ownership semantics: a user submitting a
+  victim's endpoint can cut the victim off (denial of service) but cannot read
+  anything; call `Save` only with endpoints from the authenticated user's own
+  browser.
+
+### Fixed (behaviour-visible)
+
+- The dial-time address guard also refuses NAT64 (`64:ff9b::/96`,
+  `64:ff9b:1::/48`), 6to4, Teredo and IPv4-compatible addresses embedding a
+  forbidden IPv4 address, `0.0.0.0/8`, `255.255.255.255`, `192.0.0.0/24`, the
+  documentation ranges, `198.18.0.0/15`, `240.0.0.0/4`, `192.88.99.0/24`,
+  `fec0::/10`, `100::/64`, `2001:db8::/32`, `3fff::/20` and anything not a
+  global unicast address.
+- The default transport is built explicitly instead of cloning
+  `http.DefaultTransport`, which panicked when that had been replaced.
+- The push service's error body is quoted in `SendError` messages (log
+  injection): `answered 400: "bad jwt"` instead of the raw text.
+- `Retry-After` is capped (previously up to about 136 years).
+- `Send` with malformed stored keys, or keys webpush-go cannot encrypt to, now
+  fails with a permanent `SendError` wrapping `ErrInvalidKeys`, and `Notify`
+  prunes such subscriptions (previously retried forever). `Save` rejects
+  malformed keys; previously only empty ones were refused.
+- `Notify` prunes through `StaleDeleter` when available, so a subscription the
+  user re-saved between the 404/410 and the delete is no longer lost.
+
+## [0.5.0] - 2026-09-30
 
 ### Added
 

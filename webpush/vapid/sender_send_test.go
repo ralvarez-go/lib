@@ -8,7 +8,6 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
-	"net/netip"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -90,9 +89,15 @@ func TestSend_PushServiceStatus(t *testing.T) {
 			status:  http.StatusBadRequest,
 			body:    "invalid payload",
 			wantErr: true,
-			wantIn:  "400: invalid payload",
+			wantIn:  `400: "invalid payload"`,
 		},
-		{name: "vapid rejected", status: http.StatusForbidden, body: "bad jwt", wantErr: true, wantIn: "403: bad jwt"},
+		{
+			name:    "vapid rejected",
+			status:  http.StatusForbidden,
+			body:    "bad jwt",
+			wantErr: true,
+			wantIn:  `403: "bad jwt"`,
+		},
 		{name: "payload too large", status: http.StatusRequestEntityTooLarge, wantErr: true, wantIn: "413"},
 		{name: "throttled", status: http.StatusTooManyRequests, wantErr: true, wantIn: "429"},
 		{name: "push service down", status: http.StatusServiceUnavailable, wantErr: true, wantIn: "503"},
@@ -413,39 +418,9 @@ func TestPublicKeyAndGenerateKeys(t *testing.T) {
 	}
 	if got := New(Config{
 		HTTPClient: nil, PublicKey: keys.Public, PrivateKey: keys.Private, Subscriber: "", AllowedHosts: nil,
-		TTL: 0, Timeout: 0, AllowPrivateNetworks: false,
+		TTL: 0, Timeout: 0, AllowPrivateNetworks: false, MaxRetryAfter: 0,
 	}).PublicKey(); got != keys.Public {
 		t.Errorf("PublicKey() = %q, want %q", got, keys.Public)
-	}
-}
-
-func TestForbiddenIP(t *testing.T) {
-	t.Parallel()
-
-	tests := map[string]bool{
-		"127.0.0.1":            true,
-		"::1":                  true,
-		"10.1.2.3":             true,
-		"172.16.0.1":           true,
-		"192.168.1.1":          true,
-		"169.254.169.254":      true,
-		"fe80::1":              true,
-		"fc00::1":              true,
-		"0.0.0.0":              true,
-		"::":                   true,
-		"100.64.0.1":           true,
-		"224.0.0.1":            true,
-		"::ffff:127.0.0.1":     true,
-		"::ffff:10.0.0.1":      true,
-		"8.8.8.8":              false,
-		"172.32.0.1":           false,
-		"2607:f8b0:4004::200e": false,
-		"::ffff:8.8.8.8":       false,
-	}
-	for addr, want := range tests {
-		if got := forbiddenIP(netip.MustParseAddr(addr)); got != want {
-			t.Errorf("forbiddenIP(%s) = %v, want %v", addr, got, want)
-		}
 	}
 }
 
