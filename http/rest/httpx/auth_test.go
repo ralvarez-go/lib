@@ -36,7 +36,7 @@ func TestRequireBearer(t *testing.T) {
 				called = true
 				w.WriteHeader(http.StatusNoContent)
 			}))
-			req := httptest.NewRequest(http.MethodGet, "/x", http.NoBody)
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/x", http.NoBody)
 			if tc.set {
 				req.Header.Set("Authorization", tc.header)
 			}
