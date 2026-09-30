@@ -1,6 +1,6 @@
 module github.com/ralvarezdev/webpush
 
-go 1.26.4
+go 1.27.1
 
 require (
 	github.com/SherClockHolmes/webpush-go v1.4.0
