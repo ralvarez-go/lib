@@ -1,6 +1,6 @@
 module github.com/ralvarezdev/pgkit
 
-go 1.26.0
+go 1.27.1
 
 require (
 	github.com/jackc/pgx/v5 v5.11.0
