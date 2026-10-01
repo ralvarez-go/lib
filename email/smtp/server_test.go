@@ -148,7 +148,7 @@ func (s *scriptedServer) reply(verb, def string) string {
 	return def
 }
 
-//nolint:gocognit,gocyclo,cyclop,funlen // a protocol state machine reads best as one switch
+//nolint:gocognit // a protocol state machine reads best as one switch
 func (s *scriptedServer) serve(conn net.Conn) {
 	var (
 		rd      = bufio.NewReader(conn)
@@ -294,7 +294,7 @@ func (s *scriptedServer) readCredentials(
 			initial = line
 		}
 		parts := strings.Split(decode(initial), "\x00")
-		if len(parts) != 3 { //nolint:mnd // authzid, authcid, password
+		if len(parts) != 3 {
 			return "", "", false
 		}
 		return parts[1], parts[2], true
