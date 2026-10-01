@@ -1,0 +1,73 @@
+package grpckit
+
+import (
+	"log/slog"
+
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/reflection"
+)
+
+// ServerConfig configures [NewServer]. The zero value is valid: recovery and
+// logging on the default slog logger, no validation and no reflection.
+type ServerConfig struct {
+	// Logger receives request and panic logs. Nil means slog.Default().
+	Logger *slog.Logger
+
+	// Validate, when set, runs on every incoming request message (see
+	// [Validator]). A nil Validate disables validation.
+	Validate Validator
+
+	// UnaryInterceptors run after recovery and logging and before validation,
+	// in order. Typical use: authentication, metrics.
+	UnaryInterceptors []grpc.UnaryServerInterceptor
+
+	// StreamInterceptors is the streaming counterpart of UnaryInterceptors.
+	StreamInterceptors []grpc.StreamServerInterceptor
+
+	// EnableReflection registers the gRPC reflection service so tools such as
+	// grpcurl can introspect the schema. Leave it off outside development.
+	EnableReflection bool
+}
+
+// logger returns the configured logger or the default one.
+func (c ServerConfig) logger() *slog.Logger {
+	if c.Logger == nil {
+		return slog.Default()
+	}
+	return c.Logger
+}
+
+// NewServer returns a *grpc.Server whose interceptor chain is, outermost
+// first: recovery, logging, cfg.UnaryInterceptors / cfg.StreamInterceptors,
+// validation. Recovery is outermost so it also catches panics raised by the
+// interceptors below it. opts are appended after the options grpckit sets, so
+// extra grpc.ChainUnaryInterceptor options run inside the grpckit chain.
+//
+// Register services on the returned server, then run it with svckit or
+// Serve directly.
+func NewServer(cfg ServerConfig, opts ...grpc.ServerOption) *grpc.Server {
+	logger := cfg.logger()
+
+	unary := make([]grpc.UnaryServerInterceptor, 0, len(cfg.UnaryInterceptors)+3)
+	unary = append(unary, RecoveryUnary(logger), LoggingUnary(logger))
+	unary = append(unary, cfg.UnaryInterceptors...)
+
+	stream := make([]grpc.StreamServerInterceptor, 0, len(cfg.StreamInterceptors)+3)
+	stream = append(stream, RecoveryStream(logger), LoggingStream(logger))
+	stream = append(stream, cfg.StreamInterceptors...)
+
+	if cfg.Validate != nil {
+		unary = append(unary, ValidateUnary(cfg.Validate))
+		stream = append(stream, ValidateStream(cfg.Validate))
+	}
+
+	all := make([]grpc.ServerOption, 0, len(opts)+2)
+	all = append(all, grpc.ChainUnaryInterceptor(unary...), grpc.ChainStreamInterceptor(stream...))
+	all = append(all, opts...)
+
+	srv := grpc.NewServer(all...)
+	if cfg.EnableReflection {
+		reflection.Register(srv)
+	}
+	return srv
+}
