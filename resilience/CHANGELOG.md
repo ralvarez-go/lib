@@ -6,6 +6,23 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-10-01
+
+### Added
+
+- `backoff`: `Linear` (initial, step, max, jitter; saturates instead of
+  overflowing), for contention that needs spreading without compounding — CAS
+  retry loops on a hot key, where an exponential curve backs off far harder
+  than the collision window warrants. The zero value is usable; `Step`
+  defaults to a third of `Initial`.
+
+### Changed
+
+- The `[Unreleased]` block that described v0.1.0 has been folded into the
+  `[0.1.0]` section below; it was still open after v0.1.0 was tagged.
+
+## [0.1.0] - 2026-09-30
+
 ### Added
 
 - `backoff`: `Strategy`, `Exponential` (overflow-safe), `Constant`, `Jitter`

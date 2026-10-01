@@ -214,3 +214,87 @@ func TestBackoffConcurrent(t *testing.T) {
 		t.Errorf("Attempts = %d, want 800", b.Attempts())
 	}
 }
+func TestLinearNoJitter(t *testing.T) {
+	t.Parallel()
+	l := backoff.Linear{Initial: 100 * time.Millisecond, Step: 50 * time.Millisecond}
+	want := []time.Duration{
+		100 * time.Millisecond, 150 * time.Millisecond, 200 * time.Millisecond,
+		250 * time.Millisecond, 300 * time.Millisecond,
+	}
+	for i, w := range want {
+		if got := l.Next(i + 1); got != w {
+			t.Errorf("attempt %d = %v, want %v", i+1, got, w)
+		}
+	}
+}
+
+func TestLinearDefaults(t *testing.T) {
+	t.Parallel()
+	l := backoff.Linear{}
+	if got := l.Next(1); got != backoff.DefaultInitial {
+		t.Errorf("zero-value first delay = %v, want %v", got, backoff.DefaultInitial)
+	}
+	step := backoff.DefaultInitial / backoff.DefaultStep
+	if got, want := l.Next(2), backoff.DefaultInitial+step; got != want {
+		t.Errorf("zero-value second delay = %v, want %v", got, want)
+	}
+}
+
+func TestLinearMaxCaps(t *testing.T) {
+	t.Parallel()
+	l := backoff.Linear{Initial: 10 * time.Millisecond, Step: 5 * time.Millisecond, Max: 22 * time.Millisecond}
+	for _, attempt := range []int{5, 100} {
+		if got := l.Next(attempt); got != 22*time.Millisecond {
+			t.Errorf("attempt %d = %v, want the 22ms cap", attempt, got)
+		}
+	}
+}
+
+func TestLinearOverflowSaturates(t *testing.T) {
+	t.Parallel()
+	l := backoff.Linear{Initial: time.Second, Step: time.Second}
+	if got := l.Next(1 << 40); got <= 0 {
+		t.Errorf("a huge attempt = %v, want a positive saturated duration, not an overflow", got)
+	}
+}
+
+func TestLinearAttemptBelowOneIsFirstDelay(t *testing.T) {
+	t.Parallel()
+	l := backoff.Linear{Initial: 10 * time.Millisecond, Step: 5 * time.Millisecond}
+	for _, attempt := range []int{0, -1, -100} {
+		if got := l.Next(attempt); got != 10*time.Millisecond {
+			t.Errorf("attempt %d = %v, want the first delay 10ms", attempt, got)
+		}
+	}
+}
+
+// plc-platform's casBackoff grows a window by a fixed base and sleeps
+// window/2 + rand(0..window)/2, which is JitterEqual over a Linear window.
+func TestLinearEqualJitterSpansTheCASRange(t *testing.T) {
+	t.Parallel()
+	const base = 100 * time.Millisecond
+
+	low := backoff.Linear{Initial: base, Step: base, Jitter: backoff.JitterEqual, Rand: fixed(0)}
+	if got := low.Next(2); got != base {
+		t.Errorf("attempt 2 at rand 0 = %v, want %v", got, base)
+	}
+	high := backoff.Linear{Initial: base, Step: base, Jitter: backoff.JitterEqual, Rand: fixed(0.999)}
+	if got := high.Next(2); got < 2*base-2*time.Millisecond {
+		t.Errorf("attempt 2 at rand ~1 = %v, want just under %v", got, 2*base)
+	}
+}
+
+func TestLinearThroughStatefulBackoff(t *testing.T) {
+	t.Parallel()
+	b := backoff.New(backoff.Linear{Initial: time.Millisecond, Step: time.Millisecond})
+	if got := b.Next(); got != time.Millisecond {
+		t.Errorf("first = %v, want 1ms", got)
+	}
+	if got := b.Next(); got != 2*time.Millisecond {
+		t.Errorf("second = %v, want 2ms", got)
+	}
+	b.Reset()
+	if got := b.Next(); got != time.Millisecond {
+		t.Errorf("after Reset = %v, want 1ms", got)
+	}
+}

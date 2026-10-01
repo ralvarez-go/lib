@@ -26,6 +26,10 @@ const (
 	DefaultFactor = 2.0
 
 	maxDuration = time.Duration(math.MaxInt64)
+
+	// DefaultStep divides a [Linear]'s Initial when it is given no Step of its
+	// own, which is what makes that struct's zero value usable.
+	DefaultStep = 3
 )
 
 const (
@@ -89,6 +93,36 @@ type Constant struct {
 	Jitter Jitter
 }
 
+// Linear grows the delay by a fixed Step on every attempt: Initial,
+// Initial+Step, Initial+2*Step, ... capped at Max, then jittered.
+//
+// It suits contention that needs spreading but not compounding — CAS retry
+// loops on a hot key, where an exponential curve would back off far harder than
+// the collision window warrants.
+//
+// The zero value is usable: Initial defaults to [DefaultInitial], Step to
+// [DefaultStep] (a third of Initial, or DefaultInitial when Initial is unset),
+// Max to "no cap" (the result saturates at the largest time.Duration instead of
+// overflowing), and Jitter to [JitterNone].
+type Linear struct {
+	// Rand returns a uniform value in [0, 1). Nil uses math/rand/v2. Inject a
+	// fixed function in tests to make jittered delays deterministic.
+	Rand func() float64
+
+	// Initial is the delay after the first failure.
+	Initial time.Duration
+
+	// Max caps the delay before jitter. Zero or negative means no cap.
+	Max time.Duration
+
+	// Step is the per-attempt growth. Values at or below zero select a third
+	// of Initial, which keeps the zero value usable.
+	Step time.Duration
+
+	// Jitter is the randomization mode.
+	Jitter Jitter
+}
+
 // Backoff is a stateful wrapper around a [Strategy]: every Next call advances
 // an attempt counter and Reset rewinds it, which is the shape reconnect and
 // restart loops need. The zero value is ready to use and behaves like
@@ -97,6 +131,43 @@ type Backoff struct {
 	strategy Strategy
 	mu       sync.Mutex
 	attempts int
+}
+
+// Next implements [Strategy]: the delay before attempt+1, jittered. Negative or
+// missing fields fall back to their defaults, and the result saturates at the
+// largest time.Duration rather than overflowing.
+func (l Linear) Next(attempt int) time.Duration {
+	initial := l.Initial
+	if initial <= 0 {
+		initial = DefaultInitial
+	}
+	step := l.Step
+	if step <= 0 {
+		step = initial / DefaultStep
+		if step <= 0 {
+			step = 1
+		}
+	}
+	if attempt < 1 {
+		attempt = 1
+	}
+
+	// attempt-1 steps past the initial delay, saturating at maxDuration so a
+	// large attempt cannot overflow into a negative duration.
+	steps := attempt - 1
+	d := initial
+	if steps > 0 {
+		if step > (maxDuration-d)/time.Duration(steps) {
+			d = maxDuration
+		} else {
+			d += step * time.Duration(steps)
+		}
+	}
+	if l.Max > 0 {
+		d = min(d, l.Max)
+	}
+
+	return applyJitter(d, l.Jitter, l.Rand)
 }
 
 // New returns a Backoff driven by s. A nil s selects [Default].

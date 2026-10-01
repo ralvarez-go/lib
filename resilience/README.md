@@ -8,7 +8,7 @@ need; the root package exports nothing.
 
 | Package | Owns |
 |---|---|
-| `backoff` | `Strategy` (`Next(attempt)`), `Exponential` (initial, max, factor, jitter; saturates instead of overflowing), `Constant`, jitter modes `JitterNone` / `JitterFull` / `JitterEqual` with an injectable `Rand`, and the stateful `Backoff` (`Next`, `Reset`, `Attempts`) |
+| `backoff` | `Strategy` (`Next(attempt)`), `Exponential` (initial, max, factor, jitter; saturates instead of overflowing), `Linear` (initial, step, max, jitter), `Constant`, jitter modes `JitterNone` / `JitterFull` / `JitterEqual` with an injectable `Rand`, and the stateful `Backoff` (`Next`, `Reset`, `Attempts`) |
 | `retry` | `Do[T]` and `DoErr`: retry with a `Policy`; `Permanent` stops early, `After` honors a server `Retry-After`; failures come back as a typed `*retry.Error` |
 | `supervise` | `Run`: restart a function on error or panic with a backoff that resets after a healthy run and a restart budget; `Group`: supervise several at once |
 
