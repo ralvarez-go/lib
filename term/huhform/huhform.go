@@ -57,6 +57,9 @@ type Options struct {
 	FilterThreshold int
 	// TextLines is how many lines a text-area field renders (5).
 	TextLines int
+	// SelectAlign is where a boolean field's Yes/No toggle sits relative to its
+	// question (default termkit.SelectAlignLeft).
+	SelectAlign termkit.SelectAlign
 }
 
 const (
@@ -235,10 +238,14 @@ func (f *Form) build(field *form.Field) huh.Field {
 		value := f.boolSeed(field)
 		f.bools[field.Name] = &value
 
+		// The toggle's alignment is an option rather than fixed: huh centers it within
+		// the question's width, so bool fields of differing question lengths
+		// land on different columns. See termkit.SelectAlign.
 		return huh.NewConfirm().
 			Title(field.Label).
 			Description(field.Help).
-			Value(&value)
+			Value(&value).
+			WithButtonAlignment(f.opts.SelectAlign.Position())
 	case form.KindEnum:
 		value := f.textSeed(field)
 		f.texts[field.Name] = &value
