@@ -301,7 +301,7 @@ func newClient(ctx context.Context, cfg Config, guard *connGuard) (*gomail.Clien
 
 func tlsConfig(cfg Config) *tls.Config {
 	if cfg.TLSConfig == nil {
-		return &tls.Config{ServerName: cfg.Host, MinVersion: tls.VersionTLS12} //nolint:exhaustruct // stdlib struct
+		return &tls.Config{ServerName: cfg.Host, MinVersion: tls.VersionTLS12}
 	}
 	tlsCfg := cfg.TLSConfig.Clone()
 	if tlsCfg.ServerName == "" {

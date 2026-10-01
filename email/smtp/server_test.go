@@ -58,7 +58,7 @@ func newScriptedServer(t *testing.T, configure func(*scriptedServer)) *scriptedS
 	t.Helper()
 
 	cert, pool := selfSignedCert(t)
-	srv := &scriptedServer{ //nolint:exhaustruct // runtime state is zero until Listen
+	srv := &scriptedServer{ //nolint:exhaustruct_v5 // runtime state is zero until Listen
 		Greeting:  "220 scripted ESMTP ready",
 		Replies:   map[string]string{},
 		Delays:    map[string]time.Duration{},
@@ -316,10 +316,10 @@ func (s *scriptedServer) readCredentials(
 }
 
 func serverTLS(cert tls.Certificate) *tls.Config {
-	return &tls.Config{ //nolint:exhaustruct // stdlib
+	return &tls.Config{ //nolint:exhaustruct_v5 // stdlib
 		Certificates: []tls.Certificate{cert},
 		MinVersion:   tls.VersionTLS12,
-	} //nolint:exhaustruct // stdlib
+	} //nolint:exhaustruct_v5 // stdlib
 }
 
 func selfSignedCert(t *testing.T) (tls.Certificate, *x509.CertPool) {
@@ -328,9 +328,9 @@ func selfSignedCert(t *testing.T) (tls.Certificate, *x509.CertPool) {
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	require.NoError(t, err)
 
-	tmpl := &x509.Certificate{ //nolint:exhaustruct // stdlib
+	tmpl := &x509.Certificate{ //nolint:exhaustruct_v5 // stdlib
 		SerialNumber:          big.NewInt(1),
-		Subject:               pkix.Name{CommonName: "scripted-smtp"}, //nolint:exhaustruct // stdlib
+		Subject:               pkix.Name{CommonName: "scripted-smtp"}, //nolint:exhaustruct_v5 // stdlib
 		NotBefore:             time.Now().Add(-time.Minute),
 		NotAfter:              time.Now().Add(certValidity),
 		KeyUsage:              x509.KeyUsageDigitalSignature | x509.KeyUsageCertSign,
@@ -347,5 +347,5 @@ func selfSignedCert(t *testing.T) (tls.Certificate, *x509.CertPool) {
 
 	pool := x509.NewCertPool()
 	pool.AddCert(parsed)
-	return tls.Certificate{Certificate: [][]byte{der}, PrivateKey: key}, pool //nolint:exhaustruct // stdlib
+	return tls.Certificate{Certificate: [][]byte{der}, PrivateKey: key}, pool //nolint:exhaustruct_v5 // stdlib
 }

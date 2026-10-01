@@ -17,7 +17,7 @@ import (
 func cfgFor(t *testing.T, srv *scriptedServer, mode smtp.TLSMode) smtp.Config {
 	t.Helper()
 	return smtp.Config{
-		TLSConfig: &tls.Config{RootCAs: srv.RootCAs, MinVersion: tls.VersionTLS12}, //nolint:exhaustruct // stdlib
+		TLSConfig: &tls.Config{RootCAs: srv.RootCAs, MinVersion: tls.VersionTLS12}, //nolint:exhaustruct_v5 // stdlib
 		From:      mustAddr(t, addrDefaultFrom, ""),
 		Host:      srv.Host(),
 		Username:  "",

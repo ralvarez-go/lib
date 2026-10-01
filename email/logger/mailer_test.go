@@ -94,7 +94,7 @@ func TestMailer_PreviewRunes(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			msg := email.Message{ //nolint:exhaustruct // partial on purpose
+			msg := email.Message{ //nolint:exhaustruct_v5 // partial on purpose
 				To:   []email.Address{to},
 				Text: strings.Repeat("a", 300),
 			}

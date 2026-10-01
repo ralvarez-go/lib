@@ -258,7 +258,7 @@ func TestNewAddress_NonASCII(t *testing.T) {
 func TestMessageValidate_MessageID(t *testing.T) {
 	t.Parallel()
 
-	base := email.Message{Text: "x", To: []email.Address{mustAddr(t, addrRecv, "")}} //nolint:exhaustruct // partial
+	base := email.Message{Text: "x", To: []email.Address{mustAddr(t, addrRecv, "")}} //nolint:exhaustruct_v5 // partial
 	tests := []struct {
 		id      string
 		wantErr bool

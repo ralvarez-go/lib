@@ -140,7 +140,8 @@ func TestMailer_Send_RejectsInvalidMessageID(t *testing.T) {
 func TestConfig_Warnings(t *testing.T) {
 	t.Parallel()
 
-	base := smtp.Config{Host: "h", Port: 587, Username: "u", Password: "p"} //nolint:exhaustruct // partial on purpose
+	//nolint:exhaustruct_v5 // partial on purpose
+	base := smtp.Config{Host: "h", Port: 587, Username: "u", Password: "p"}
 	tests := []struct {
 		mut  func(*smtp.Config)
 		name string
@@ -173,7 +174,8 @@ func TestNewMailer_LogsWarningForTLSAutoWithCredentials(t *testing.T) {
 	t.Parallel()
 
 	var buf bytes.Buffer
-	cfg := smtp.Config{Host: "h", Port: 587, Username: "u", Password: "p"} //nolint:exhaustruct // partial on purpose
+	//nolint:exhaustruct_v5 // partial on purpose
+	cfg := smtp.Config{Host: "h", Port: 587, Username: "u", Password: "p"}
 	cfg.Logger = slog.New(slog.NewTextHandler(&buf, nil))
 	smtp.NewMailer(cfg)
 	assert.Contains(t, buf.String(), "level=WARN")
