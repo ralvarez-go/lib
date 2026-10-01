@@ -12,10 +12,6 @@ Extracted from finance-platform's MCP server, with the tool-result and auth help
 | `CallerToken(ctx, extraKey, fallback)` | The verified caller's token from ctx if present, else `fallback` (e.g. a locally configured token). |
 | `ErrorMsg{Public, Debug}` / `Get(debug, err)` | A tool error message that is safe by default: public mode gives `Public` (or, for a `DetailError`, the server's own message), debug mode adds the cause. `Debug` is an optional `fmt` format taking `(Public, err)`, default `"%s: %v"`. |
 | `DetailError` | `error` plus `DebugString()`, for HTTP client errors whose message is fit for an agent and whose method, path and status are debug-only. |
-| `ToolOutput[T]` / `ToolStatus` | One status, message and errors envelope for every tool; `String()` renders it for the agent with `Data`'s own text after it. |
-| `ToolError[T](msg, errs...)` / `ToolSuccess(data, msg)` | Build the `(*mcp.CallToolResult, ToolOutput[T], error)` a handler returns. `ToolError` sets `IsError`; `T`'s `String` must cope with its zero value. |
-| `BearerToken(req)` | The bearer token from the tool call's HTTP `Authorization` header, so a capability token never has to be a JSON argument the model can see. |
-| `RequireAPIKey(key, next)` | `http.Handler` gate for the MCP endpoint: 401 with `WWW-Authenticate: Bearer` unless `Authorization: Bearer <key>` matches, compared in constant time whatever the length. An empty key is `ErrEmptyAPIKey`. |
 | `RecoverWith(cfg)` | Same as `RecoverMiddleware` but logs through `cfg.Logger` (`*slog.Logger`, default `slog.Default()`) with the panic value and `debug.Stack()`. |
 | `Callers[V]` / `NewCallers[V]()` | Concurrency-safe per-caller state keyed by the verified `TokenInfo.UserID`; `Get(ctx)`, `Set(ctx, v)` and `Delete(ctx)`. A ctx with no verified caller shares one key. |
 
