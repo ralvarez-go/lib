@@ -57,9 +57,3 @@ func (a SelectAlign) Position() lipgloss.Position {
 		return lipgloss.Left
 	}
 }
-
-// SelectAligns lists the supported alignments in menu order, for a help line
-// or a completion list.
-func SelectAligns() []SelectAlign {
-	return []SelectAlign{SelectAlignLeft, SelectAlignCenter, SelectAlignRight}
-}

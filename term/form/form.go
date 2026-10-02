@@ -383,9 +383,6 @@ func AppendPositionals(argv, words []string) []string {
 	return append(argv, words...)
 }
 
-// FromFlag builds one field from a pflag, inferring its kind.
-func FromFlag(flag *pflag.Flag, required bool) *Field { return Options{}.FromFlag(flag, required) }
-
 // FromFlag is the package function with o's extra name hints.
 func (o Options) FromFlag(flag *pflag.Flag, required bool) *Field {
 	field := &Field{
@@ -484,9 +481,6 @@ func splitList(value string) []string {
 
 	return out
 }
-
-// IsSecretName reports whether a flag name looks like a credential.
-func IsSecretName(name string) bool { return Options{}.isSecretName(name) }
 
 func (o Options) isSecretName(name string) bool {
 	lower := strings.ToLower(name)
