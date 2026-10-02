@@ -6,6 +6,8 @@ to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-10-02
+
 ### Added
 
 - `webpush.ErrInvalidKeys`: `Subscription.Validate` (hence `Save` and `Send`)
