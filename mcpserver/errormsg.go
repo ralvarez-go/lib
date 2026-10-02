@@ -3,6 +3,7 @@ package mcpkit
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 )
 
 // defaultDebugFormat renders a debug message: the public text, then the cause.
@@ -54,4 +55,24 @@ func (em ErrorMsg) Get(debug bool, err error) string {
 	}
 
 	return fmt.Sprintf(format, em.Public, err)
+}
+
+// ToolError adapts err for return from an mcp.ToolHandlerFor. The SDK turns a
+// returned error into a tool result with IsError set and the error's text as
+// the content the agent reads (CallToolResult.SetError uses err.Error()), so
+// returning err raw leaks internals to the agent. ToolError logs the cause
+// through logger and returns an error whose text is the agent-safe public
+// message, keeping the tool result the model sees clean.
+//
+// A nil err returns nil. A nil logger drops the cause without logging; pass
+// one to keep it server-side.
+func (em ErrorMsg) ToolError(logger *slog.Logger, err error) error {
+	if err == nil {
+		return nil
+	}
+	if logger != nil {
+		logger.Warn("tool error", "public", em.Public, "cause", err)
+	}
+
+	return errors.New(em.Get(false, err))
 }
