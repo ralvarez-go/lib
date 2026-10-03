@@ -40,6 +40,11 @@ type ClientConfig struct {
 	// DialOptions are appended after the options grpckit sets.
 	DialOptions []grpc.DialOption
 
+	// MaxRecvMsgSize and MaxSendMsgSize bound one call's message, in bytes.
+	// Zero leaves the gRPC default.
+	MaxRecvMsgSize int
+	MaxSendMsgSize int
+
 	// Insecure selects plaintext. It is accepted only for loopback and unix
 	// socket targets unless AllowInsecureRemote is set.
 	Insecure bool
@@ -47,6 +52,10 @@ type ClientConfig struct {
 	// AllowInsecureRemote lets Insecure reach a non-loopback target, for
 	// example a trusted private network. It has no effect without Insecure.
 	AllowInsecureRemote bool
+
+	// RequestID, when set, propagates WithRequestID's value as outgoing
+	// x-request-id metadata.
+	RequestID bool
 }
 
 // NewClient creates a client connection to target. Like grpc.NewClient it is
@@ -71,13 +80,22 @@ func NewClient(target string, cfg ClientConfig) (*grpc.ClientConn, error) {
 		return nil, ErrNoTransportSecurity
 	}
 
-	opts := make([]grpc.DialOption, 0, len(cfg.DialOptions)+3)
+	opts := make([]grpc.DialOption, 0, len(cfg.DialOptions))
 	opts = append(opts, grpc.WithTransportCredentials(creds))
 	if cfg.Bearer != nil {
 		opts = append(opts,
 			grpc.WithChainUnaryInterceptor(BearerClientUnary(cfg.Bearer)),
 			grpc.WithChainStreamInterceptor(BearerClientStream(cfg.Bearer)),
 		)
+	}
+	if cfg.RequestID {
+		opts = append(opts,
+			grpc.WithChainUnaryInterceptor(RequestIDClientUnary()),
+			grpc.WithChainStreamInterceptor(RequestIDClientStream()),
+		)
+	}
+	if callOpts := callSizeOptions(cfg); len(callOpts) > 0 {
+		opts = append(opts, grpc.WithDefaultCallOptions(callOpts...))
 	}
 	opts = append(opts, cfg.DialOptions...)
 
@@ -86,6 +104,19 @@ func NewClient(target string, cfg ClientConfig) (*grpc.ClientConn, error) {
 		return nil, fmt.Errorf("grpckit: new client %q: %w", target, err)
 	}
 	return conn, nil
+}
+
+// callSizeOptions returns the message-size call options cfg sets, if any.
+func callSizeOptions(cfg ClientConfig) []grpc.CallOption {
+	opts := make([]grpc.CallOption, 0, 2)
+	if cfg.MaxRecvMsgSize > 0 {
+		opts = append(opts, grpc.MaxCallRecvMsgSize(cfg.MaxRecvMsgSize))
+	}
+	if cfg.MaxSendMsgSize > 0 {
+		opts = append(opts, grpc.MaxCallSendMsgSize(cfg.MaxSendMsgSize))
+	}
+
+	return opts
 }
 
 // isLocalTarget reports whether target is a unix socket or names localhost or

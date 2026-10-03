@@ -88,13 +88,15 @@ token to outgoing calls. `ServerConfig.MapError` (or the standalone
 `MapErrorsUnary` / `MapErrorsStream`) turns a handler's domain error into the
 status the client sees, innermost, and `StatusError` is its client companion.
 `RegisterHealth(srv)` registers the standard health service and returns a handle
-whose `SetServingStatus` flips it for readiness and drain.
+whose `SetServingStatus` flips it for readiness and drain. `ServerConfig.RequestID`
+and `ClientConfig.RequestID` add an `x-request-id` to every call (server-side read
+via `RequestIDFromContext`, client-side set via `WithRequestID`); `MaxRecvMsgSize`
+and `MaxSendMsgSize` on either config raise the message-size limit for large
+payloads.
 
 ## Roadmap
 
 Deliberately not included until a second consumer needs it:
-- Request-id interceptors (server and client propagation).
-- Keepalive and message-size defaults on `ServerConfig` / `ClientConfig`; neither project sets them.
 - Client timeout interceptor and a retry hook backed by the `resilience` module, once it has a tag.
 - Rate-limit unary interceptor over a tiny `Allow(ctx, key)` interface, once ratelimit has a second consumer.
 - Metrics interceptors (uns only); `otel` subpackage if both adopt otelgrpc.

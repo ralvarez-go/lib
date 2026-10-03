@@ -29,6 +29,15 @@ type ServerConfig struct {
 	// StreamInterceptors is the streaming counterpart of UnaryInterceptors.
 	StreamInterceptors []grpc.StreamServerInterceptor
 
+	// MaxRecvMsgSize and MaxSendMsgSize bound one message, in bytes. Zero
+	// leaves the gRPC default; raise them for large payloads.
+	MaxRecvMsgSize int
+	MaxSendMsgSize int
+
+	// RequestID, when set, ensures every call carries an x-request-id on the
+	// handler context (see [RequestIDFromContext]).
+	RequestID bool
+
 	// EnableReflection registers the gRPC reflection service so tools such as
 	// grpcurl can introspect the schema. Leave it off outside development.
 	EnableReflection bool
@@ -54,12 +63,18 @@ func (c ServerConfig) logger() *slog.Logger {
 func NewServer(cfg ServerConfig, opts ...grpc.ServerOption) *grpc.Server {
 	logger := cfg.logger()
 
-	unary := make([]grpc.UnaryServerInterceptor, 0, len(cfg.UnaryInterceptors)+3)
+	unary := make([]grpc.UnaryServerInterceptor, 0, len(cfg.UnaryInterceptors))
 	unary = append(unary, RecoveryUnary(logger), LoggingUnary(logger))
+	if cfg.RequestID {
+		unary = append(unary, RequestIDUnary())
+	}
 	unary = append(unary, cfg.UnaryInterceptors...)
 
-	stream := make([]grpc.StreamServerInterceptor, 0, len(cfg.StreamInterceptors)+3)
+	stream := make([]grpc.StreamServerInterceptor, 0, len(cfg.StreamInterceptors))
 	stream = append(stream, RecoveryStream(logger), LoggingStream(logger))
+	if cfg.RequestID {
+		stream = append(stream, RequestIDStream())
+	}
 	stream = append(stream, cfg.StreamInterceptors...)
 
 	if cfg.Validate != nil {
@@ -72,8 +87,14 @@ func NewServer(cfg ServerConfig, opts ...grpc.ServerOption) *grpc.Server {
 		stream = append(stream, MapErrorsStream(cfg.MapError))
 	}
 
-	all := make([]grpc.ServerOption, 0, len(opts)+2)
+	all := make([]grpc.ServerOption, 0, len(opts))
 	all = append(all, grpc.ChainUnaryInterceptor(unary...), grpc.ChainStreamInterceptor(stream...))
+	if cfg.MaxRecvMsgSize > 0 {
+		all = append(all, grpc.MaxRecvMsgSize(cfg.MaxRecvMsgSize))
+	}
+	if cfg.MaxSendMsgSize > 0 {
+		all = append(all, grpc.MaxSendMsgSize(cfg.MaxSendMsgSize))
+	}
 	all = append(all, opts...)
 
 	srv := grpc.NewServer(all...)
