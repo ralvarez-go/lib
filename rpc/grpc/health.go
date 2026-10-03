@@ -29,4 +29,6 @@ func (h *HealthHandle) SetServingStatus(service string, status healthpb.HealthCh
 }
 
 // Shutdown marks every service NOT_SERVING, for a graceful drain.
-func (h *HealthHandle) Shutdown() { h.server.Shutdown() }
+func (h *HealthHandle) Shutdown() {
+	h.server.Shutdown()
+}

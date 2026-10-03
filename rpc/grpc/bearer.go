@@ -39,7 +39,9 @@ type contextServerStream struct {
 }
 
 // Context returns the context verify produced.
-func (s *contextServerStream) Context() context.Context { return s.ctx }
+func (s *contextServerStream) Context() context.Context {
+	return s.ctx
+}
 
 // bearerToken extracts the token from the incoming metadata, if any.
 func bearerToken(ctx context.Context) (string, bool) {
