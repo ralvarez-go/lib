@@ -79,7 +79,7 @@ svckit's `GRPCServer` (`Serve(net.Listener) error`, `GracefulStop()`,
 and forced shutdown. svckit has no published tag yet, so the interface is
 copied rather than imported.
 
-## Bearer and error mapping
+## Health, bearer and error mapping
 
 `BearerUnary(verify)` / `BearerStream(verify)` require an
 `authorization: Bearer <token>` metadata entry, run `verify` on it and call the
@@ -87,13 +87,14 @@ handler with the context `verify` returned; `ClientConfig.Bearer` attaches the
 token to outgoing calls. `ServerConfig.MapError` (or the standalone
 `MapErrorsUnary` / `MapErrorsStream`) turns a handler's domain error into the
 status the client sees, innermost, and `StatusError` is its client companion.
+`RegisterHealth(srv)` registers the standard health service and returns a handle
+whose `SetServingStatus` flips it for readiness and drain.
 
 ## Roadmap
 
 Deliberately not included until a second consumer needs it:
 - Request-id interceptors (server and client propagation).
 - Keepalive and message-size defaults on `ServerConfig` / `ClientConfig`; neither project sets them.
-- Standard health service registration with a `SetServingStatus` handle.
 - Client timeout interceptor and a retry hook backed by the `resilience` module, once it has a tag.
 - Rate-limit unary interceptor over a tiny `Allow(ctx, key)` interface, once ratelimit has a second consumer.
 - Metrics interceptors (uns only); `otel` subpackage if both adopt otelgrpc.
