@@ -1,6 +1,7 @@
 package grpckit
 
 import (
+	"context"
 	"crypto/tls"
 	"errors"
 	"fmt"
@@ -29,6 +30,12 @@ var (
 type ClientConfig struct {
 	// TLS enables TLS with this configuration.
 	TLS *tls.Config
+
+	// Bearer, when set, supplies the token attached to every outgoing call as
+	// "authorization: Bearer <token>". An empty token adds no header, so a
+	// client can opt out per request. It is wired as unary and stream client
+	// interceptors.
+	Bearer func(ctx context.Context) string
 
 	// DialOptions are appended after the options grpckit sets.
 	DialOptions []grpc.DialOption
@@ -64,8 +71,14 @@ func NewClient(target string, cfg ClientConfig) (*grpc.ClientConn, error) {
 		return nil, ErrNoTransportSecurity
 	}
 
-	opts := make([]grpc.DialOption, 0, len(cfg.DialOptions)+1)
+	opts := make([]grpc.DialOption, 0, len(cfg.DialOptions)+3)
 	opts = append(opts, grpc.WithTransportCredentials(creds))
+	if cfg.Bearer != nil {
+		opts = append(opts,
+			grpc.WithChainUnaryInterceptor(BearerClientUnary(cfg.Bearer)),
+			grpc.WithChainStreamInterceptor(BearerClientStream(cfg.Bearer)),
+		)
+	}
 	opts = append(opts, cfg.DialOptions...)
 
 	conn, err := grpc.NewClient(target, opts...)

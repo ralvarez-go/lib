@@ -17,6 +17,11 @@ type ServerConfig struct {
 	// [Validator]). A nil Validate disables validation.
 	Validate Validator
 
+	// MapError, when set, converts a handler's error into the status the
+	// client sees. It runs innermost, after validation and the interceptors
+	// above. Nil leaves handler errors untouched.
+	MapError ErrorMapper
+
 	// UnaryInterceptors run after recovery and logging and before validation,
 	// in order. Typical use: authentication, metrics.
 	UnaryInterceptors []grpc.UnaryServerInterceptor
@@ -39,9 +44,10 @@ func (c ServerConfig) logger() *slog.Logger {
 
 // NewServer returns a *grpc.Server whose interceptor chain is, outermost
 // first: recovery, logging, cfg.UnaryInterceptors / cfg.StreamInterceptors,
-// validation. Recovery is outermost so it also catches panics raised by the
-// interceptors below it. opts are appended after the options grpckit sets, so
-// extra grpc.ChainUnaryInterceptor options run inside the grpckit chain.
+// validation, cfg.MapError. Recovery is outermost so it also catches panics
+// raised by the interceptors below it. opts are appended after the options
+// grpckit sets, so extra grpc.ChainUnaryInterceptor options run inside the
+// grpckit chain.
 //
 // Register services on the returned server, then run it with svckit or
 // Serve directly.
@@ -59,6 +65,11 @@ func NewServer(cfg ServerConfig, opts ...grpc.ServerOption) *grpc.Server {
 	if cfg.Validate != nil {
 		unary = append(unary, ValidateUnary(cfg.Validate))
 		stream = append(stream, ValidateStream(cfg.Validate))
+	}
+
+	if cfg.MapError != nil {
+		unary = append(unary, MapErrorsUnary(cfg.MapError))
+		stream = append(stream, MapErrorsStream(cfg.MapError))
 	}
 
 	all := make([]grpc.ServerOption, 0, len(opts)+2)

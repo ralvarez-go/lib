@@ -79,12 +79,18 @@ svckit's `GRPCServer` (`Serve(net.Listener) error`, `GracefulStop()`,
 and forced shutdown. svckit has no published tag yet, so the interface is
 copied rather than imported.
 
+## Bearer and error mapping
+
+`BearerUnary(verify)` / `BearerStream(verify)` require an
+`authorization: Bearer <token>` metadata entry, run `verify` on it and call the
+handler with the context `verify` returned; `ClientConfig.Bearer` attaches the
+token to outgoing calls. `ServerConfig.MapError` (or the standalone
+`MapErrorsUnary` / `MapErrorsStream`) turns a handler's domain error into the
+status the client sees, innermost, and `StatusError` is its client companion.
+
 ## Roadmap
 
 Deliberately not included until a second consumer needs it:
-
-- Bearer (static secret or token) server interceptor and client credentials; only uns has bearer metadata handling.
-- `ErrorMapper`: table-driven errors.Is/As to code and safe message; only uns has the mapping.
 - Request-id interceptors (server and client propagation).
 - Keepalive and message-size defaults on `ServerConfig` / `ClientConfig`; neither project sets them.
 - Standard health service registration with a `SetServingStatus` handle.
