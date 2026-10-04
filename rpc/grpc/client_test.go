@@ -150,3 +150,44 @@ func TestNewClientRoundTripOverTCP(t *testing.T) {
 func (healthServing) Check(context.Context, *healthpb.HealthCheckRequest) (*healthpb.HealthCheckResponse, error) {
 	return &healthpb.HealthCheckResponse{Status: healthpb.HealthCheckResponse_SERVING}, nil
 }
+
+func TestTimeoutClientUnaryAddsDeadlineOnlyWhenMissing(t *testing.T) {
+	t.Parallel()
+
+	var got time.Duration
+	var had bool
+	invoker := func(ctx context.Context, _ string, _, _ any, _ *grpc.ClientConn, _ ...grpc.CallOption) error {
+		deadline, ok := ctx.Deadline()
+		had = ok
+		if ok {
+			got = time.Until(deadline)
+		}
+
+		return nil
+	}
+	interceptor := grpckit.TimeoutClientUnary(time.Minute)
+
+	if err := interceptor(context.Background(), "/svc.Svc/M", nil, nil, nil, invoker); err != nil {
+		t.Fatalf("err = %v", err)
+	}
+	if !had || got <= 50*time.Second || got > time.Minute {
+		t.Fatalf("no ctx deadline: had=%v remaining=%v, want about 1m", had, got)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), time.Hour)
+	defer cancel()
+	if err := interceptor(ctx, "/svc.Svc/M", nil, nil, nil, invoker); err != nil {
+		t.Fatalf("err = %v", err)
+	}
+	if got < 59*time.Minute {
+		t.Fatalf("caller deadline overridden: remaining=%v, want about 1h", got)
+	}
+
+	zero := grpckit.TimeoutClientUnary(0)
+	if err := zero(context.Background(), "/svc.Svc/M", nil, nil, nil, invoker); err != nil {
+		t.Fatalf("err = %v", err)
+	}
+	if had {
+		t.Fatalf("zero timeout added a deadline")
+	}
+}

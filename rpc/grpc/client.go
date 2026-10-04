@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net"
 	"strings"
+	"time"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
@@ -39,6 +40,12 @@ type ClientConfig struct {
 
 	// DialOptions are appended after the options grpckit sets.
 	DialOptions []grpc.DialOption
+
+	// Timeout, when positive, is the deadline applied to every unary call whose
+	// context has none; a caller's own, earlier or later, deadline always wins.
+	// Zero adds no deadline. It sits outside any interceptor passed through
+	// DialOptions, so it bounds the whole call, retries included.
+	Timeout time.Duration
 
 	// MaxRecvMsgSize and MaxSendMsgSize bound one call's message, in bytes.
 	// Zero leaves the gRPC default.
@@ -82,6 +89,9 @@ func NewClient(target string, cfg ClientConfig) (*grpc.ClientConn, error) {
 
 	opts := make([]grpc.DialOption, 0, len(cfg.DialOptions))
 	opts = append(opts, grpc.WithTransportCredentials(creds))
+	if cfg.Timeout > 0 {
+		opts = append(opts, grpc.WithChainUnaryInterceptor(TimeoutClientUnary(cfg.Timeout)))
+	}
 	if cfg.Bearer != nil {
 		opts = append(opts,
 			grpc.WithChainUnaryInterceptor(BearerClientUnary(cfg.Bearer)),

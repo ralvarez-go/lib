@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added (client resilience)
+- `ClientConfig.Timeout` and `TimeoutClientUnary`: a default per-call deadline that never overrides the caller's.
+- `grpcretry.UnaryClient`: retries idempotent unary calls on chosen status codes with the `resilience` retry policy.
+
 ### Added
 - `NewServer` / `ServerConfig`: recovery, logging, extra and validation interceptors in a fixed order, optional reflection.
 - Standalone interceptors: `RecoveryUnary`, `RecoveryStream`, `LoggingUnary`, `LoggingStream`, `ValidateUnary`, `ValidateStream`, plus `Validator` and `InternalMessage`.

@@ -94,10 +94,22 @@ via `RequestIDFromContext`, client-side set via `WithRequestID`); `MaxRecvMsgSiz
 and `MaxSendMsgSize` on either config raise the message-size limit for large
 payloads.
 
+## Client timeout and retry
+
+`ClientConfig.Timeout` (or `TimeoutClientUnary`) gives every unary call that has
+no deadline one; a caller's own deadline always wins. It wraps the whole call,
+retries included.
+
+`grpcretry.UnaryClient` retries unary calls with the `resilience` retry policy.
+It retries only methods you mark idempotent (`Config.Idempotent`; nil retries
+nothing, because a retry can repeat a write the server already applied) and only
+the status codes in `Config.Codes` (default `Unavailable`). The error it
+returns is the server's own status, not a `*retry.Error`. Pass it through
+`ClientConfig.DialOptions` with `grpc.WithChainUnaryInterceptor`.
+
 ## Roadmap
 
 Deliberately not included until a second consumer needs it:
-- Client timeout interceptor and a retry hook backed by the `resilience` module, once it has a tag.
 - Rate-limit unary interceptor over a tiny `Allow(ctx, key)` interface, once ratelimit has a second consumer.
 - Metrics interceptors (uns only); `otel` subpackage if both adopt otelgrpc.
 

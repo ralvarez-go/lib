@@ -198,3 +198,21 @@ func peerAddr(ctx context.Context) string {
 	}
 	return ""
 }
+
+// TimeoutClientUnary gives every unary call without a deadline the deadline d.
+// A context that already has one is left alone, so a caller can always choose
+// a shorter or longer bound. A non-positive d adds nothing.
+func TimeoutClientUnary(d time.Duration) grpc.UnaryClientInterceptor {
+	return func(
+		ctx context.Context, method string, req, reply any, cc *grpc.ClientConn,
+		invoker grpc.UnaryInvoker, opts ...grpc.CallOption,
+	) error {
+		if _, ok := ctx.Deadline(); !ok && d > 0 {
+			var cancel context.CancelFunc
+			ctx, cancel = context.WithTimeout(ctx, d)
+			defer cancel()
+		}
+
+		return invoker(ctx, method, req, reply, cc, opts...)
+	}
+}
