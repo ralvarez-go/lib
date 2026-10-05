@@ -175,16 +175,18 @@ func isGET(req *http.Request) bool {
 
 // RoundTrip implements http.RoundTripper. It does not modify req. A Store
 // error never fails a request in ModeNormal: the request falls through to the
-// origin and the cache is skipped.
+// origin and the cache is skipped. In ModeOffline the origin is never
+// contacted: a request that cannot be served from the cache — including one
+// the Cacheable predicate rejects — returns ErrOfflineMiss.
 func (t *Transport) RoundTrip(req *http.Request) (*http.Response, error) {
+	if t.mode == ModeOffline {
+		return t.serveOffline(req)
+	}
 	if !isGET(req) || !t.cacheable(req) {
 		return t.roundTrip(req)
 	}
 	key := t.key(req)
 
-	if t.mode == ModeOffline {
-		return t.serveOffline(req, key)
-	}
 	if t.mode == ModeRefresh {
 		return t.fetch(req, key)
 	}
@@ -204,7 +206,12 @@ func (t *Transport) RoundTrip(req *http.Request) (*http.Response, error) {
 }
 
 // serveOffline serves the stored response whatever its age, or ErrOfflineMiss.
-func (t *Transport) serveOffline(req *http.Request, key string) (*http.Response, error) {
+// It never contacts the origin.
+func (t *Transport) serveOffline(req *http.Request) (*http.Response, error) {
+	if !isGET(req) || !t.cacheable(req) {
+		return nil, ErrOfflineMiss
+	}
+	key := t.key(req)
 	entry, ok, err := t.store.Get(req.Context(), key)
 	if err != nil {
 		return nil, fmt.Errorf("httpcache: get %q: %w", key, err)

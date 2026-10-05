@@ -6,6 +6,14 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `httpcache`: `ModeOffline` no longer falls through to the origin for a
+  request the `Cacheable` predicate rejects (or a non-GET); it returns
+  `ErrOfflineMiss`. Offline now never contacts the network.
+
+## [0.11.0] - 2026-10-05
+
 ### Added
 
 - `httpcache`: an `http.RoundTripper` that caches GET responses with HTTP cache
@@ -103,6 +111,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 - REST envelope, cursor codec, problem details and client core.
 
+[0.11.0]: https://github.com/ralvarezdev/restkit/compare/v0.10.1...v0.11.0
 [0.10.0]: https://github.com/ralvarezdev/restkit/compare/v0.9.2...v0.10.0
 [0.9.2]: https://github.com/ralvarezdev/restkit/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/ralvarezdev/restkit/compare/v0.9.0...v0.9.1

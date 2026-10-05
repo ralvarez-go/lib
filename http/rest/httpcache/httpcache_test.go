@@ -195,6 +195,34 @@ func TestRoundTrip_offline(t *testing.T) {
 	}
 }
 
+func TestRoundTrip_offlineNeverContactsOrigin(t *testing.T) {
+	t.Parallel()
+	var full int
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		full++
+		_, _ = io.WriteString(w, "ok")
+	}))
+	defer srv.Close()
+
+	tr := mustTransport(t, httpcache.Config{
+		Store:     newMemStore(),
+		Mode:      httpcache.ModeOffline,
+		Cacheable: func(*http.Request) bool { return false },
+	})
+
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, srv.URL+"/r", http.NoBody)
+	if err != nil {
+		t.Fatalf("NewRequest: %v", err)
+	}
+	//nolint:bodyclose // a miss returns a nil response and an error, so there is no body to close
+	if _, err := tr.RoundTrip(req); !errors.Is(err, httpcache.ErrOfflineMiss) {
+		t.Fatalf("error = %v, want ErrOfflineMiss", err)
+	}
+	if full != 0 {
+		t.Fatalf("origin contacted %d times, want 0", full)
+	}
+}
+
 func TestRoundTrip_refreshOverwrites(t *testing.T) {
 	t.Parallel()
 	var full int
