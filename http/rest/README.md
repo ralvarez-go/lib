@@ -76,6 +76,9 @@ never caches a non-GET, a non-200 or a `no-store` response. `Store` is the only 
 scopes an entry by method, URL and a fingerprint of the `Authorization` header, so two credentials never
 share a stored response.
 
+An optional `Config.OnEvent` receives each decision (`miss`, `hit`, `revalidated`, `offline-miss`) for
+tracing.
+
 ## Problem details
 
 ```go

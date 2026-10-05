@@ -51,6 +51,19 @@ const (
 	ModeRefresh
 )
 
+const (
+	// EventMiss means the request went to the origin.
+	EventMiss EventKind = iota
+	// EventHit means the response was served from the cache without a
+	// network call.
+	EventHit
+	// EventRevalidated means a conditional request got a 304 and the
+	// stored body was reused.
+	EventRevalidated
+	// EventOfflineMiss means an offline request found nothing cached.
+	EventOfflineMiss
+)
+
 var (
 	// ErrOfflineMiss is returned by RoundTrip in ModeOffline when no stored
 	// response exists for a request.
@@ -61,6 +74,15 @@ var (
 
 // Mode selects how a Transport uses its Store.
 type Mode uint8
+
+// EventKind classifies a cache decision.
+type EventKind uint8
+
+// Event is one cache decision. Key is the request's cache key.
+type Event struct {
+	Key  string
+	Kind EventKind
+}
 
 // Entry is one stored response.
 type Entry struct {
@@ -107,6 +129,9 @@ type Config struct {
 	// cache. Nil caches every GET. The method is still checked separately: a
 	// non-GET is never cached.
 	Cacheable func(*http.Request) bool
+	// OnEvent, when set, is called for each cache decision. It is for
+	// tracing; it must not block.
+	OnEvent func(Event)
 	// DefaultMaxAge is the freshness lifetime for a response that carries no
 	// Cache-Control: max-age. Zero means such a response is never served from
 	// the fresh window and is always revalidated or refetched.
@@ -122,6 +147,7 @@ type Transport struct {
 	next          http.RoundTripper
 	key           func(*http.Request) string
 	cacheable     func(*http.Request) bool
+	onEvent       func(Event)
 	defaultMaxAge time.Duration
 	mode          Mode
 }
@@ -150,6 +176,7 @@ func New(cfg Config) (*Transport, error) {
 		next:          next,
 		key:           key,
 		cacheable:     cacheable,
+		onEvent:       cfg.OnEvent,
 		defaultMaxAge: cfg.DefaultMaxAge,
 		mode:          cfg.Mode,
 	}, nil
@@ -196,6 +223,8 @@ func (t *Transport) RoundTrip(req *http.Request) (*http.Response, error) {
 		return t.fetch(req, key)
 	}
 	if t.fresh(entry) {
+		t.emit(EventHit, key)
+
 		return cachedResponse(req, entry), nil
 	}
 	if entry.ETag != "" {
@@ -217,8 +246,11 @@ func (t *Transport) serveOffline(req *http.Request) (*http.Response, error) {
 		return nil, fmt.Errorf("httpcache: get %q: %w", key, err)
 	}
 	if !ok {
+		t.emit(EventOfflineMiss, key)
+
 		return nil, ErrOfflineMiss
 	}
+	t.emit(EventHit, key)
 
 	return cachedResponse(req, entry), nil
 }
@@ -231,6 +263,8 @@ func (t *Transport) revalidate(req *http.Request, key string, entry Entry) (*htt
 		return nil, err
 	}
 	if resp.StatusCode != http.StatusNotModified {
+		t.emit(EventMiss, key)
+
 		return t.storeResponse(req, key, resp)
 	}
 
@@ -239,12 +273,15 @@ func (t *Transport) revalidate(req *http.Request, key string, entry Entry) (*htt
 	_ = resp.Body.Close()
 	entry.FetchedAt = t.now()
 	_ = t.store.Put(req.Context(), key, entry)
+	t.emit(EventRevalidated, key)
 
 	return cachedResponse(req, entry), nil
 }
 
 // fetch performs an unconditional round trip and caches a cacheable response.
 func (t *Transport) fetch(req *http.Request, key string) (*http.Response, error) {
+	t.emit(EventMiss, key)
+
 	resp, err := t.roundTrip(req)
 	if err != nil {
 		return nil, err
@@ -298,6 +335,29 @@ func (t *Transport) roundTrip(req *http.Request) (*http.Response, error) {
 	}
 
 	return resp, nil
+}
+
+// emit reports a cache decision to Config.OnEvent, if set.
+func (t *Transport) emit(kind EventKind, key string) {
+	if t.onEvent != nil {
+		t.onEvent(Event{Kind: kind, Key: key})
+	}
+}
+
+// String returns the event kind's name.
+func (k EventKind) String() string {
+	switch k {
+	case EventMiss:
+		return "miss"
+	case EventHit:
+		return "hit"
+	case EventRevalidated:
+		return "revalidated"
+	case EventOfflineMiss:
+		return "offline-miss"
+	default:
+		return "unknown"
+	}
 }
 
 // fresh reports whether entry is inside its freshness lifetime.
