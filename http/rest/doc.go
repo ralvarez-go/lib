@@ -8,4 +8,6 @@
 //   - problem: RFC 9457 problem details (application/problem+json).
 //   - client:  a small HTTP client core that decodes both the envelope and
 //     problem details into one error type.
+//   - httpcache: an http.RoundTripper that caches GET responses with HTTP
+//     cache semantics (freshness, ETag revalidation, offline/refresh).
 package restkit

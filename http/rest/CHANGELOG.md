@@ -6,6 +6,13 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `httpcache`: an `http.RoundTripper` that caches GET responses with HTTP cache
+  semantics — `Cache-Control: max-age` freshness, `If-None-Match` revalidation
+  (a 304 reuses the stored body) and offline/refresh modes — over a pluggable
+  `Store`. Standard library only.
+
 ### Fixed
 
 - `httpx.RequireBearer` now matches the `Bearer` auth-scheme case-insensitively

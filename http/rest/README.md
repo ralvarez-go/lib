@@ -10,6 +10,7 @@ HTTP framework adapter (see `ginkit`) and any client can share one wire contract
 | `restkit/httpx` | `net/http` adapter, stdlib only: `WriteProblem`, `Config.WriteError`, `RequestID` middleware (validates inbound ids), `Config.Recovery` (re-panics `http.ErrAbortHandler`; `Config.PanicWriter` replaces the 500 problem for services whose errors are not problem details) |
 | `restkit/etag` | weak ETags: `Encode` / `Decode` from a last-modified time (an `If-Match` value turns back into the timestamp, for compare-and-swap), `Weak(parts...)` for a hash of the inputs that determine a response, and `Match` (`If-None-Match` weak comparison, lists and `*`) |
 | `restkit/client` | HTTP client core: bearer auth, `Do[T]`, `Pages[T]` (cursor iterator), one `*APIError` for both envelope and problem-details errors |
+| `restkit/httpcache` | `http.RoundTripper` caching GET responses: `Cache-Control: max-age` freshness, `If-None-Match` revalidation, offline/refresh modes, pluggable `Store` |
 
 ## Wire format
 
@@ -52,6 +53,28 @@ for page, err := range client.Pages[Loan](ctx, c, "/loans", url.Values{"limit": 
 
 Every non-2xx response becomes an `*client.APIError` (`Status`, `Message`, `Fields`, and `Problem` when
 the server answered with problem details), so callers handle one error type.
+
+## Response caching
+
+`httpcache` is an `http.RoundTripper`: wrap it once, and a client serves cacheable GETs locally.
+
+```go
+tr, _ := httpcache.New(httpcache.Config{
+    Store:         store,                // implements httpcache.Store
+    DefaultMaxAge: time.Minute,          // fallback when a response carries no max-age
+    Mode:          httpcache.ModeNormal, // ModeOffline serves only the cache; ModeRefresh always fetches
+})
+c, _ := client.New(client.Config{
+    BaseURL: "https://api.example.com",
+    HTTP:    &http.Client{Transport: tr},
+})
+```
+
+It buffers cacheable 200 responses, serves them while fresh (`Cache-Control: max-age`, else `DefaultMaxAge`),
+revalidates a stale entry with `If-None-Match` when it carries an `ETag` (a 304 reuses the stored body), and
+never caches a non-GET, a non-200 or a `no-store` response. `Store` is the only required field; `DefaultKey`
+scopes an entry by method, URL and a fingerprint of the `Authorization` header, so two credentials never
+share a stored response.
 
 ## Problem details
 
