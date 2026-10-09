@@ -37,6 +37,8 @@ if err := svckit.Serve(ctx, srv, svckit.Config{Name: "api"}); err != nil {
 }
 ```
 
+---
+
 ## Usage
 
 A whole `main`, with several services, signal handling and exit codes:
@@ -74,6 +76,8 @@ With a single server, fold the signal into the result yourself:
 err := svckit.Serve(ctx, srv, svckit.Config{})
 return svckit.Finish(ctx, err) // nil -> ErrInterrupted after a caught signal
 ```
+
+---
 
 ## API
 
@@ -121,9 +125,11 @@ Semantics:
 - `ExitCode` keeps the semantics of finance's `cmd/api`: 130 for a clean
   signal-driven shutdown (`ErrInterrupted`), 1 for any failure, 0 otherwise.
 
-## Roadmap
+---
 
-Deliberately not included yet:
+## Not included yet
+
+Deliberately left out:
 
 - Readiness and health endpoints, and a pre-stop drain delay for load balancers.
 - Restart or backoff supervision of failing services.
@@ -132,6 +138,8 @@ Deliberately not included yet:
 - A sub-package with a real `grpc-go` integration test (kept out of the
   stdlib-only core).
 
+---
+
 ## Development
 
 ```sh
@@ -139,3 +147,7 @@ task test    # go test -race -count=1 ./...
 task lint    # golangci-lint run
 task check   # fmt, align, lint, scan
 ```
+
+## License
+
+MIT. See [LICENSE](LICENSE).
