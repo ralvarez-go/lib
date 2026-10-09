@@ -1,16 +1,17 @@
 # resilience
 
 Retry with backoff, a stateful backoff and a restart supervisor for Go
-services, using only the standard library. Import just the subpackage you
-need; the root package exports nothing.
+services, using only the standard library. Import just the subpackage you need; the root package exports nothing.
+
+---
 
 ## Packages
 
-| Package | Owns |
-|---|---|
-| `backoff` | `Strategy` (`Next(attempt)`), `Exponential` (initial, max, factor, jitter; saturates instead of overflowing), `Linear` (initial, step, max, jitter), `Constant`, jitter modes `JitterNone` / `JitterFull` / `JitterEqual` with an injectable `Rand`, and the stateful `Backoff` (`Next`, `Reset`, `Attempts`) |
-| `retry` | `Do[T]` and `DoErr`: retry with a `Policy`; `Permanent` stops early, `After` honors a server `Retry-After`; failures come back as a typed `*retry.Error` |
-| `supervise` | `Run`: restart a function on error or panic with a backoff that resets after a healthy run and a restart budget; `Group`: supervise several at once |
+- **`backoff`** — `Strategy` (`Next(attempt)`), `Exponential` (initial, max, factor, jitter; saturates instead of overflowing), `Linear` (initial, step, max, jitter), `Constant`, jitter modes `JitterNone` / `JitterFull` / `JitterEqual` with an injectable `Rand`, and the stateful `Backoff` (`Next`, `Reset`, `Attempts`)
+- **`retry`** — `Do[T]` and `DoErr`: retry with a `Policy`; `Permanent` stops early, `After` honors a server `Retry-After`; failures come back as a typed `*retry.Error`
+- **`supervise`** — `Run`: restart a function on error or panic with a backoff that resets after a healthy run and a restart budget; `Group`: supervise several at once
+
+---
 
 ## retry
 
@@ -83,15 +84,25 @@ A panic is recovered, logged through `slog` with its stack and treated as a
 failure (`*supervise.PanicError`). `RestartOnExit` restarts after a clean
 return too.
 
+---
+
 ## Testing
 
 `retry.Policy.Sleep`, `supervise.Config.Sleep` / `Now` and the `Rand` fields on
 the backoff strategies are injectable, so tests run without waiting.
 
-## Roadmap (deliberately not included yet)
+## Not included yet
 
-- Circuit breaker, rate limiter and bulkhead.
+Deliberately left out:
+
+- Circuit breaker, rate limiter (see [`ratelimit`](https://github.com/ralvarezdev/ratelimit)) and bulkhead.
 - Metrics hooks (Prometheus/OpenTelemetry); use `OnRetry` / `OnRestart` for now.
 - Hedged requests and retry budgets shared across calls.
-- A `restkit` adapter that feeds HTTP `Retry-After` into `retry.After`.
+- A [`restkit`](https://github.com/ralvarezdev/restkit) adapter that feeds HTTP `Retry-After` into `retry.After`.
 - Supervising processes or child trees; `supervise` only restarts functions.
+
+---
+
+## License
+
+MIT. See [LICENSE](LICENSE).
