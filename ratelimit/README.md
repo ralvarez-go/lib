@@ -1,31 +1,23 @@
 # ratelimit
 
-A reusable Go module for rate limiting requests by key (user, IP, API key) —
-the `Limiter` port, a `Config`/`Result` pair, and token-bucket adapters for
-in-memory and Valkey-backed enforcement. Reused across every project in
-`../` the same way [`webpush`](../webpush) is: rate limiting isn't a domain
-concern of any one app, it's infrastructure any HTTP service needs.
+A reusable Go module for rate limiting requests by key (user, IP, API key): the `Limiter` port, a `Config`/`Result` pair, and token-bucket adapters for in-memory and Valkey-backed enforcement.
 
-## Why this is a separate repo
+Server-side inbound rate limiting is infrastructure any HTTP service needs. It is not an identity/auth concern (that is `identity/auth.AttemptLimiter`, which counts failed login attempts, not API throughput) and is not tied to any one app's domain, so it lives in its own repo, as [`webpush`](https://github.com/ralvarezdev/webpush) does.
 
-Server-side inbound rate limiting isn't an identity/auth concern (that's
-`identity/auth.AttemptLimiter`, which counts failed login attempts, not API
-throughput) and isn't tied to any one app's domain — same reasoning
-[`webpush`](../webpush)'s README gives for why it isn't folded into
-`identity`.
+---
 
 ## Packages
 
-| Package | Owns |
-|---|---|
-| `ratelimit` (root) | `Limiter` port, `Config`/`Result` types — no third-party imports |
-| `memory/` | adapter: in-process token bucket, guarded by a mutex — for tests and single-instance fallback |
-| `valkey/` | adapters: `Limiter` (token bucket) and `GCRALimiter` (GCRA), each an atomic Lua script over `github.com/valkey-io/valkey-go` — for multi-instance deployments sharing one Valkey |
+- **`ratelimit` (root)** — `Limiter` port, `Config`/`Result` types — no third-party imports
+- **`memory/`** — adapter: in-process token bucket, guarded by a mutex — for tests and single-instance fallback
+- **`valkey/`** — adapters: `Limiter` (token bucket) and `GCRALimiter` (GCRA), each an atomic Lua script over `github.com/valkey-io/valkey-go` — for multi-instance deployments sharing one Valkey
 
 The root package declares the port; nothing outside `memory/` and `valkey/`
 imports a specific backing store. A consumer wires whichever adapter fits
 its deployment and depends only on `ratelimit.Limiter` everywhere else —
 same hexagonal shape as `webpush.SubscriptionStore`/`postgres.Store`.
+
+---
 
 ## Algorithm
 
@@ -49,6 +41,8 @@ instead of two, and does less arithmetic per call. Prefer it over
 `valkey.Limiter` unless you specifically want the token-bucket
 implementation; see [docs/2026-07-17-algorithms.md](docs/2026-07-17-algorithms.md)
 for the tradeoffs of algorithms not implemented here.
+
+---
 
 ## Quick start
 
@@ -81,12 +75,14 @@ field decode with `Reset == 0`. Each limiter exposes `Policy()` returning
 `ratelimit.Policy{Quota, Window}` (`Config.Policy()` computes the same), where
 `Window` is `Burst/Rate`, the time to refill an empty bucket.
 
-`ginkit.RateLimit` (in [`ginkit`](../ginkit)) is such a middleware: it wraps
+`ginkit.RateLimit` (in [`ginkit`](https://github.com/ralvarezdev/ginkit)) is such a middleware: it wraps
 `Limiter.Allow` for Gin.
 
 `memory.Limiter` evicts idle keys lazily (a bucket untouched for
 `Burst/Rate` seconds has fully refilled and is dropped during a sweep on
 `Allow`), so its map stays bounded by the number of recently active keys.
+
+---
 
 ## Testing
 
@@ -95,3 +91,9 @@ field decode with `Reset == 0`. Each limiter exposes `Policy()` returning
 ephemeral Valkey container via testcontainers-go — no manual docker compose
 step required (consumers can reuse it in their own tests). Run `task test:valkey` (docker required) or
 `task test` for both.
+
+---
+
+## License
+
+MIT. See [LICENSE](LICENSE).
