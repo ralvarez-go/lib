@@ -13,12 +13,14 @@ PRAGMAs sent with `db.Exec` only reach the one pooled connection that ran
 them. sqlitekit puts every pragma in the DSN as `_pragma=name(value)`, which
 the driver applies to each connection it opens.
 
+---
+
 ## Packages
 
-| Package | Owns |
-|---|---|
-| `sqlitekit` (root) | `Open`, `OpenMemory`, `DSN`, `Config`; depends on modernc.org/sqlite only |
-| `migrate` | embedded goose migrations per module (`Up`, `Down`, `Version`, `Status`, `Open`, `OpenMemory`) with its own version table and no goose global state; the only package importing goose |
+- **`sqlitekit` (root)** — `Open`, `OpenMemory`, `DSN`, `Config`; depends on modernc.org/sqlite only
+- **`migrate`** — embedded goose migrations per module (`Up`, `Down`, `Version`, `Status`, `Open`, `OpenMemory`) with its own version table and no goose global state; the only package importing goose
+
+---
 
 ## Usage
 
@@ -57,6 +59,8 @@ db, err := migrate.Open(ctx, path, sqlitekit.Config{}, migrate.Config{
 })
 ```
 
+---
+
 ## DSN spellings and modernc versions
 
 Only the `_pragma=` spelling works on every modernc release. The mattn style
@@ -65,18 +69,26 @@ v1.52.0 (the database keeps `journal_mode=delete` and `busy_timeout=0`) and
 honored by v1.60.1, the version this module requires. The tests in
 `sqlitekit_test.go` pin both behaviours down on the current driver.
 
-## Roadmap
+---
 
-Deliberately not included yet:
+## Not included yet
+
+Deliberately left out:
 
 - `_txlock=immediate` and other driver DSN options (`_time_format`, `_timezone`).
 - Read/write pool split (one writer, many readers).
 - Online backup and `VACUUM INTO` helpers.
 - A test-helper subpackage (`sqlitetest`) wrapping `OpenMemory` with `tb.Cleanup`.
 
+---
+
 ## Development
 
-```
+```sh
 task test     # go test -race -count=1 ./...
 task lint
 ```
+
+## License
+
+MIT. See [LICENSE](LICENSE).
