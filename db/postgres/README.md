@@ -4,18 +4,20 @@ Small helpers for Go services built on [pgx](https://github.com/jackc/pgx):
 value conversions for sqlc-style nullable types, and a Postgres test container
 helper.
 
+---
+
 ## Packages
 
-| Package | Owns |
-|---|---|
-| `pgkit` (root) | conversion helpers, `RunInTx` (pgx) and `RunInSQLTx` (`database/sql`): commit, or roll back on error or panic, even after the context is cancelled; nullable-value helpers (`OptText`, `TextPtr`, `Timestamptz`, `OptTimestamptz`, `TimePtr`) and typed-UUID helpers (`UUIDOf`, `OptUUIDOf`, `UUIDPtr`); depends on pgx and shopspring/decimal only, never testcontainers |
-| `pgerr` | SQLSTATE classification: `HasCode`, `IsUniqueViolation`, `IsForeignKeyViolation` and the `UniqueViolation`, `ForeignKeyViolation`, `RestrictViolation`, `LockNotAvailable` codes, over `errors.As` on `*pgconn.PgError` |
-| `migrate` | embedded goose migrations per module (`Up`, `Down`, `Version`, `Status`, `UpDSN`) with its own version table, so several modules can migrate one database; the only package importing goose |
-| `idempotency` | Postgres store for `Idempotency-Key`: `Reserve` / `Complete` / `Release` with fenced claims, takeover of abandoned pending claims, `RunCleanup`; create the table with the embedded goose migration (`idempotency.Migrations`, run through `migrate`) or apply `idempotency.Schema` yourself |
-| `pgmetrics` | the pool's statistics as Prometheus metrics (`Register(reg, pool, labels)`): the `db_pool_*` gauges and counters, read from one snapshot per scrape; the only package importing the Prometheus client |
-| `pgtest` | throwaway Postgres container for integration tests (`StartContainer`, `NewPool` and `NewDB` per test, `Start` for a shared `TestMain` container, `Extensions` for images like timescaledb); the only package importing testcontainers |
+- **`pgkit` (root)** — conversion helpers, `RunInTx` (pgx) and `RunInSQLTx` (`database/sql`): commit, or roll back on error or panic, even after the context is cancelled; nullable-value helpers (`OptText`, `TextPtr`, `Timestamptz`, `OptTimestamptz`, `TimePtr`) and typed-UUID helpers (`UUIDOf`, `OptUUIDOf`, `UUIDPtr`); depends on pgx and shopspring/decimal only, never testcontainers
+- **`pgerr`** — SQLSTATE classification: `HasCode`, `IsUniqueViolation`, `IsForeignKeyViolation` and the `UniqueViolation`, `ForeignKeyViolation`, `RestrictViolation`, `LockNotAvailable` codes, over `errors.As` on `*pgconn.PgError`
+- **`migrate`** — embedded goose migrations per module (`Up`, `Down`, `Version`, `Status`, `UpDSN`) with its own version table, so several modules can migrate one database; the only package importing goose
+- **`idempotency`** — Postgres store for `Idempotency-Key`: `Reserve` / `Complete` / `Release` with fenced claims, takeover of abandoned pending claims, `RunCleanup`; create the table with the embedded goose migration (`idempotency.Migrations`, run through `migrate`) or apply `idempotency.Schema` yourself
+- **`pgmetrics`** — the pool's statistics as Prometheus metrics (`Register(reg, pool, labels)`): the `db_pool_*` gauges and counters, read from one snapshot per scrape; the only package importing the Prometheus client
+- **`pgtest`** — throwaway Postgres container for integration tests (`StartContainer`, `NewPool` and `NewDB` per test, `Start` for a shared `TestMain` container, `Extensions` for images like timescaledb); the only package importing testcontainers
 
-## pgkit
+---
+
+## Root package
 
 ```go
 func Text(s string) pgtype.Text
@@ -71,9 +73,15 @@ pool := pgtest.NewPool(t, pgtest.Config{
 })
 ```
 
+---
+
 ## Development
 
 ```
 task test     # go test -race -count=1 ./... (pgtest needs Docker)
 task lint
 ```
+
+## License
+
+MIT. See [LICENSE](LICENSE).
