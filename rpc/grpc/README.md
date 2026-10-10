@@ -59,6 +59,7 @@ task lint
 ## Related repositories
 
 - [`restkit`](https://github.com/ralvarezdev/restkit) — companion Go kit.
+
 ## License
 
 MIT.
