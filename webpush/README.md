@@ -1,36 +1,28 @@
 # webpush
 
-A reusable Go module for Web Push notifications — the `Sender` and
-`SubscriptionStore` ports, a `Subscription`/`Notification` payload, and
-adapters for sending (VAPID) and storage (Postgres). Reused across every
-project in `../` the same way [`email`](../email) is a reused mechanism:
-apps need it independently of any one domain model, so it's a shared module,
-not a slice inside `identity`.
+A reusable Go module for Web Push notifications: the `Sender` and `SubscriptionStore` ports, `Subscription` and `Notification` types, and adapters for sending (VAPID) and storage (Postgres).
 
-## Why this is a separate repo
+**Note:** This repository is archived and read-only.
 
-Push notifications aren't an identity/auth concern, and they aren't tied to
-any one app's domain — they're infrastructure, the same category as sending
-an email. `identity`'s own spec draws exactly this line for `email` ("email
-delivery is not a domain; it is a mechanism apps need independently of
-identity"); the same reasoning applies here.
+Push notifications are infrastructure, not an identity or auth concern and not tied to any one app's domain, the same category as sending an email. That is why this is a separate module instead of a slice inside `identity`.
+
+---
 
 ## Packages
 
-| Package | Owns |
-|---|---|
-| `webpush` (root) | `Sender`/`SubscriptionStore` ports, `Subscription`/`Notification` types — no third-party imports |
-| `vapid/` | adapter: `Sender` via `github.com/SherClockHolmes/webpush-go`, authenticated with a VAPID keypair |
-| `cmd/vapidgen` | prints a new VAPID keypair |
-| `postgres/` | adapter: `SubscriptionStore` via sqlc-generated code (`postgres/db/`) over `pgx` — same pattern as `identity/auth/postgres` |
+- **`webpush`** (root) — `Sender` and `SubscriptionStore` ports plus `Subscription` and `Notification` types, with no third-party imports.
+- **`vapid/`** — `Sender` adapter built on `github.com/SherClockHolmes/webpush-go`, authenticated with a VAPID keypair.
+- **`cmd/vapidgen`** — Prints a new VAPID keypair.
+- **`postgres/`** — `SubscriptionStore` adapter using sqlc-generated code (`postgres/db/`) over `pgx`.
+- **`migrate/`** and **`migrations/`** — Embedded goose SQL migrations and a `migrate.Up` helper.
 
-## Quick start
+## Usage
 
 ```go
 sender := vapid.New(vapid.Config{
     PublicKey:  cfg.VAPIDPublicKey,
     PrivateKey: cfg.VAPIDPrivateKey,
-    Subscriber: "mailto:ops@example.com", // required — see the guide below
+    Subscriber: "mailto:ops@example.com", // required
 })
 store := postgres.NewStore(pool)
 
@@ -48,9 +40,11 @@ res, err := webpush.Notify(ctx, store, sender, userID, webpush.Notification{Titl
 // one entry per subscription, res.Sent()/Pruned()/Failed() summarise them.
 ```
 
-`Send` returns nil only once the push service has accepted the notification
-(any 2xx). Every failure is a `*webpush.SendError` (same shape as `email`'s
-`smtp.SendError`, but in the root package so one check works for any adapter):
+`webpush.Notify` only loads, sends and prunes. Bounded concurrency comes from `webpush.NotifyConfig{Concurrency: n}.Notify` (default 4), and pruning goes through `UserEndpointDeleter` when the store has it. Deciding who to notify and what to do about failed sends stays with the application.
+
+### Errors
+
+`Send` returns nil only once the push service has accepted the notification (any 2xx). Every failure is a `*webpush.SendError`:
 
 ```go
 var se *webpush.SendError
@@ -63,79 +57,35 @@ if errors.As(err, &se) {
 }
 ```
 
-`SendError.StatusCode` is the push service's status (0 before an answer),
-`RetryAfter` is parsed from `Retry-After` (seconds or HTTP-date) on 429 and 503.
-Other statuses carry the start of the response body in the message. Earlier
-releases did not read the response at all, so a rejected send returned nil.
-
-`webpush.Notify` only loads, sends and prunes (bounded concurrency via
-`webpush.NotifyConfig{Concurrency: n}.Notify`, default 4; it prunes through
-`UserEndpointDeleter` when the store has it). Deciding who to notify and what
-to do about failed sends stays with the application.
-
-### Endpoint safety
-
-Endpoints are supplied by browsers, i.e. by users, so the `vapid` sender treats
-them as untrusted (SSRF):
-
-- `Subscription.Validate` requires an `https` URL with a host and no credentials.
-- The default HTTP client refuses, at dial time on the resolved address (so DNS
-  rebinding cannot bypass it), loopback, private, link-local, multicast,
-  unspecified and CGNAT addresses (`webpush.ErrEndpointForbidden`), never
-  follows redirects, ignores proxy environment variables and times out after
-  `Config.Timeout` (default 10s).
-- `Config.AllowedHosts` optionally restricts endpoints to hosts and their
-  subdomains (`"fcm.googleapis.com"`); empty allows any public host.
-- Notifications whose JSON exceeds `webpush.MaxPayloadSize` (3993 bytes, the
-  plaintext that fits RFC 8030's 4096-byte body after RFC 8291 overhead) are
-  rejected before sending (`webpush.ErrPayloadTooLarge`).
-- `Config.AllowPrivateNetworks` turns the address guard off, for tests and local
-  development only. `Config.HTTPClient` replaces the default client entirely,
-  guard included.
+`SendError.StatusCode` is the push service's status (0 before an answer), and `RetryAfter` is parsed from `Retry-After` (seconds or HTTP-date) on 429 and 503. Other statuses carry the start of the response body in the message.
 
 ### Keys and the frontend
 
-`vapid.GenerateKeys()` (or `go run github.com/ralvarezdev/webpush/cmd/vapidgen`)
-creates a keypair; `sender.PublicKey()` returns the value the frontend passes
-as `applicationServerKey`.
+`vapid.GenerateKeys()` or `go run github.com/ralvarezdev/webpush/cmd/vapidgen` creates a keypair. `sender.PublicKey()` returns the value the frontend passes as `applicationServerKey`.
 
-### Subscription ownership
+## Endpoint safety
 
-The endpoint URL identifies one browser registration and is unique across
-users. `Save` upserts on it: if a different user logs in on the same browser
-and subscribes, the row is transferred to them (newest login owns the
-endpoint), and the keys, `UserAgent` and `ExpiresAt` are replaced by the new
-values (unset clears). Use `DeleteByUserAndEndpoint` (prune, unsubscribe
-handlers) rather than `DeleteByEndpoint` when the caller has a user, so a stale
-delete cannot remove an endpoint someone else just took over, and
-`DeleteByUserID` on account deletion. Both are optional interfaces
-(`webpush.UserEndpointDeleter`, `webpush.UserDeleter`) the Postgres store
-implements; `SubscriptionStore` itself is unchanged.
+Endpoints are supplied by browsers, so the `vapid` sender treats them as untrusted (SSRF):
 
-Because the upsert transfers an existing endpoint to whoever saves it, a user
-who submits a victim's endpoint cannot read the victim's notifications
-(payloads are encrypted to keys the browser generated) but can make the victim
-stop receiving them on that browser: a denial of service, not a leak. Call
-`Save` only with endpoints taken from the authenticated user's own browser, and
-consider refusing the call when the endpoint already belongs to someone else:
-`webpush.OwnerReader` (`Owner(ctx, endpoint) (userID, ok, err)`, implemented by
-the Postgres store) reads the current owner. `Save` also validates the keys
-(`webpush.ErrInvalidKeys`: auth must be 16 bytes, p256dh a valid uncompressed
-P-256 point), and `Notify` prunes through `webpush.StaleDeleter` when the store
-has it, so a subscription re-saved with fresh keys meanwhile is kept.
+- **Validation** — `Subscription.Validate` requires an `https` URL with a host and no credentials.
+- **Address guard** — The default HTTP client refuses loopback, private, link-local, multicast, unspecified and CGNAT addresses at dial time on the resolved address, so DNS rebinding cannot bypass it (`webpush.ErrEndpointForbidden`). It never follows redirects, ignores proxy environment variables and times out after `Config.Timeout` (default 10s).
+- **`Config.AllowedHosts`** — Optionally restricts endpoints to hosts and their subdomains (`"fcm.googleapis.com"`); empty allows any public host.
+- **Payload size** — Notifications whose JSON exceeds `webpush.MaxPayloadSize` (3993 bytes, what fits RFC 8030's 4096-byte body after RFC 8291 overhead) are rejected before sending (`webpush.ErrPayloadTooLarge`).
+- **Test escape hatches** — `Config.AllowPrivateNetworks` turns the address guard off, for tests and local development only. `Config.HTTPClient` replaces the default client entirely, guard included.
+
+## Subscription ownership
+
+The endpoint URL identifies one browser registration and is unique across users. `Save` upserts on it: if a different user subscribes from the same browser, the row is transferred to them, and the keys, `UserAgent` and `ExpiresAt` are replaced by the new values (unset clears). `Save` also validates the keys (`webpush.ErrInvalidKeys`: auth must be 16 bytes, p256dh a valid uncompressed P-256 point).
+
+- **Deleting** — Use `DeleteByUserAndEndpoint` (prune, unsubscribe handlers) rather than `DeleteByEndpoint` when the caller has a user, so a stale delete cannot remove an endpoint someone else just took over. Use `DeleteByUserID` on account deletion. Both are optional interfaces (`webpush.UserEndpointDeleter`, `webpush.UserDeleter`) the Postgres store implements; `SubscriptionStore` itself is unchanged.
+- **Stale pruning** — `Notify` prunes through `webpush.StaleDeleter` when the store has it, so a subscription re-saved with fresh keys in the meantime is kept.
+- **Takeover risk** — Because the upsert transfers an existing endpoint to whoever saves it, a user who submits a victim's endpoint cannot read the victim's notifications (payloads are encrypted to keys the browser generated) but can make the victim stop receiving them on that browser. Call `Save` only with endpoints taken from the authenticated user's own browser, and consider refusing when the endpoint already belongs to someone else: `webpush.OwnerReader` (`Owner(ctx, endpoint) (userID, ok, err)`, implemented by the Postgres store) reads the current owner.
 
 ## Postgres schema
 
-[`migrations/`](migrations/) holds the goose-formatted SQL migrations that
-are the source of truth for `sqlc generate` (config in
-[`sqlc.yaml`](sqlc.yaml); queries in `postgres/queries/`, generated code in
-`postgres/db/` — do not edit that directory by hand, run `sqlc generate`
-after changing a query or a migration). Call `migrate.Up` (see
-[`migrate/`](migrate)) before the consuming app's own migrations to apply
-them; webpush tracks its own history in a dedicated
-`webpush_schema_version` table, independent of the app's.
+[`migrations/`](migrations/) holds the goose-formatted SQL migrations that are the source of truth for `sqlc generate` (config in [`sqlc.yaml`](sqlc.yaml); queries in `postgres/queries/`). Do not edit `postgres/db/` by hand; run `sqlc generate` after changing a query or a migration. Call `migrate.Up` (see [`migrate/`](migrate)) before the consuming app's own migrations; webpush tracks its own history in a dedicated `webpush_schema_version` table.
 
-Resulting schema (requires **PostgreSQL 18+** for `uuidv7()`):
+Resulting schema (requires PostgreSQL 18+ for `uuidv7()`):
 
 ```sql
 CREATE TABLE push_subscriptions (
@@ -153,7 +103,8 @@ CREATE INDEX push_subscriptions_user_idx ON push_subscriptions (user_id);
 
 ## Guide
 
-See [docs/2026-07-04-pwa-push-notifications.md](docs/2026-07-04-pwa-push-notifications.md)
-for the full picture: the frontend half (manifest, service worker, the
-subscribe flow) this module doesn't cover, plus the VAPID/deployment gotchas
-that motivated its design.
+See [`docs/2026-07-04-pwa-push-notifications.md`](docs/2026-07-04-pwa-push-notifications.md) for the frontend half this module does not cover (manifest, service worker, subscribe flow) and the VAPID and deployment gotchas that motivated its design.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
