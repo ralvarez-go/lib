@@ -36,6 +36,9 @@ activeProfile := mcpkit.NewCallers[string]() // shared; call Get/Set(ctx) per re
 
 `JSONResult` (the go-sdk fills tool `Content` from the output value when a handler returns a nil result) and pointer helpers (Go 1.26 `new(expr)`).
 
+## Related repositories
+
+- [`restkit`](https://github.com/ralvarezdev/restkit) — companion Go kit.
 ## License
 
 MIT.
