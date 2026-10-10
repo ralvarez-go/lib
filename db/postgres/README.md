@@ -82,6 +82,9 @@ task test     # go test -race -count=1 ./... (pgtest needs Docker)
 task lint
 ```
 
+## Related repositories
+
+- [`restkit`](https://github.com/ralvarezdev/restkit) — companion Go kit.
 ## License
 
 MIT. See [LICENSE](LICENSE).
