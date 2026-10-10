@@ -102,7 +102,13 @@ Pre-1.0: the API may change until a second project has adopted it.
 
 ## Related repositories
 
-- [`ginkit grpckit mcpkit svckit pgkit sqlitekit`](https://github.com/ralvarezdev/ginkit grpckit mcpkit svckit pgkit sqlitekit) — related repository.
+- [`ginkit`](https://github.com/ralvarezdev/ginkit) — Gin adapter for restkit.
+- [`grpckit`](https://github.com/ralvarezdev/grpckit) — companion Go kit.
+- [`mcpkit`](https://github.com/ralvarezdev/mcpkit) — companion Go kit.
+- [`svckit`](https://github.com/ralvarezdev/svckit) — companion Go kit.
+- [`pgkit`](https://github.com/ralvarezdev/pgkit) — companion Go kit.
+- [`sqlitekit`](https://github.com/ralvarezdev/sqlitekit) — companion Go kit.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
