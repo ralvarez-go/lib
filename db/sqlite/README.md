@@ -89,6 +89,9 @@ task test     # go test -race -count=1 ./...
 task lint
 ```
 
+## Related repositories
+
+- [`restkit`](https://github.com/ralvarezdev/restkit) — companion Go kit.
 ## License
 
 MIT. See [LICENSE](LICENSE).
