@@ -148,6 +148,9 @@ task lint    # golangci-lint run
 task check   # fmt, align, lint, scan
 ```
 
+## Related repositories
+
+- [`restkit`](https://github.com/ralvarezdev/restkit) — companion Go kit.
 ## License
 
 MIT. See [LICENSE](LICENSE).
