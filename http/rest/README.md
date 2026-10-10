@@ -100,6 +100,9 @@ application-defined; this package uses a field map.
 
 Pre-1.0: the API may change until a second project has adopted it.
 
+## Related repositories
+
+- [`ginkit grpckit mcpkit svckit pgkit sqlitekit`](https://github.com/ralvarezdev/ginkit grpckit mcpkit svckit pgkit sqlitekit) — related repository.
 ## License
 
 MIT. See [LICENSE](LICENSE).
