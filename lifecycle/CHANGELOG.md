@@ -6,10 +6,17 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-10-11
+
 ### Added
 
 - `Probe(ctx, url)`: a healthcheck subcommand's request. 200 is healthy; a redirect, another status or an
   unreachable server is an error, bounded by ctx.
+
+## [0.1.0]
+
+### Added
+
 - `Serve` and `ServeListener`: bind first, serve `net/http`, graceful shutdown
   with a forced close on timeout, optional TLS, `OnListening` hook.
 - `GRPCServer`, `ServeGRPC` and `ServeGRPCListener` for gRPC without importing
