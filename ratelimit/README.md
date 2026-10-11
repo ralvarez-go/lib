@@ -8,7 +8,7 @@ Server-side inbound rate limiting is infrastructure any HTTP service needs. It i
 
 ## Packages
 
-- **`ratelimit` (root)** — `Limiter` port, `Config`/`Result` types — no third-party imports
+- **`ratelimit` (root)** — `Limiter` port, the optional `Refunder` capability (give back a token a cheap request spent, e.g. a 304), `Config`/`Result` types — no third-party imports
 - **`memory/`** — adapter: in-process token bucket, guarded by a mutex — for tests and single-instance fallback
 - **`valkey/`** — adapters: `Limiter` (token bucket) and `GCRALimiter` (GCRA), each an atomic Lua script over `github.com/valkey-io/valkey-go` — for multi-instance deployments sharing one Valkey
 

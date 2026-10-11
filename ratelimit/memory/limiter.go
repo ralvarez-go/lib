@@ -92,6 +92,17 @@ func (l *Limiter) Allow(_ context.Context, key string) (ratelimit.Result, error)
 	return ratelimit.Result{Allowed: true, Remaining: int(b.tokens), Limit: l.burst, Reset: l.resetIn(b.tokens)}, nil
 }
 
+// Refund implements ratelimit.Refunder.
+func (l *Limiter) Refund(_ context.Context, key string) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	if b, ok := l.buckets[key]; ok {
+		b.tokens = min(float64(l.burst), b.tokens+1)
+	}
+	return nil
+}
+
 // resetIn is the time for a bucket holding tokens to refill to burst.
 func (l *Limiter) resetIn(tokens float64) time.Duration {
 	return time.Duration((float64(l.burst) - tokens) / l.rate * float64(time.Second))

@@ -123,3 +123,64 @@ func TestGCRALimiter_LimitResetPolicy(t *testing.T) {
 		t.Fatalf("limit/reset = %d/%v", result.Limit, result.Reset)
 	}
 }
+
+func TestGCRALimiter_RefundReturnsASpentToken(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	limiter, err := NewGCRA(testClient, ratelimit.Config{Rate: 0.001, Burst: 2})
+	if err != nil {
+		t.Fatalf("failed to construct limiter: %v", err)
+	}
+	key := uuid.New().String()
+	for range 2 {
+		if _, allowErr := limiter.Allow(ctx, key); allowErr != nil {
+			t.Fatalf("allow: %v", allowErr)
+		}
+	}
+	if result, _ := limiter.Allow(ctx, key); result.Allowed {
+		t.Fatal("bucket should be empty before the refund")
+	}
+
+	if refundErr := limiter.Refund(ctx, key); refundErr != nil {
+		t.Fatalf("refund: %v", refundErr)
+	}
+
+	result, err := limiter.Allow(ctx, key)
+	if err != nil {
+		t.Fatalf("allow: %v", err)
+	}
+	if !result.Allowed {
+		t.Fatal("expected the refunded token to be spendable")
+	}
+	if again, _ := limiter.Allow(ctx, key); again.Allowed {
+		t.Fatal("a refund returns one token, not two")
+	}
+}
+
+func TestGCRALimiter_RefundNeverExceedsBurst(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	limiter, err := NewGCRA(testClient, ratelimit.Config{Rate: 0.001, Burst: 2})
+	if err != nil {
+		t.Fatalf("failed to construct limiter: %v", err)
+	}
+	key := uuid.New().String()
+	if _, allowErr := limiter.Allow(ctx, key); allowErr != nil {
+		t.Fatalf("allow: %v", allowErr)
+	}
+	for range 5 {
+		if refundErr := limiter.Refund(ctx, key); refundErr != nil {
+			t.Fatalf("refund: %v", refundErr)
+		}
+	}
+
+	allowed := 0
+	for range 5 {
+		if result, _ := limiter.Allow(ctx, key); result.Allowed {
+			allowed++
+		}
+	}
+	if allowed != 2 {
+		t.Fatalf("allowed %d after over-refunding, want the burst of 2", allowed)
+	}
+}

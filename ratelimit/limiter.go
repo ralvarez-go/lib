@@ -15,3 +15,19 @@ type Limiter interface {
 	// request (e.g. the backing store is unreachable).
 	Allow(ctx context.Context, key string) (Result, error)
 }
+
+// Refunder is an optional capability of a Limiter: giving back a token that
+// Allow spent. A caller uses it when the request turned out to cost nothing
+// (a 304 Not Modified to a conditional GET, say), so the cheap request does
+// not eat into the budget meant for expensive ones.
+//
+// It is a separate interface so Limiter stays unchanged; assert for it:
+//
+//	if r, ok := l.(ratelimit.Refunder); ok { ... }
+type Refunder interface {
+	// Refund returns one token to key's bucket, never raising it above
+	// Config.Burst. A key with no bucket (never seen, or already expired
+	// and therefore full) is a no-op. Best effort: an error means the token
+	// was not returned, and the caller should log it, not fail the request.
+	Refund(ctx context.Context, key string) error
+}

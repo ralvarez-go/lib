@@ -68,6 +68,7 @@ return {allowed, tostring(tokens), tostring(retry_after), tostring(reset)}
 type Limiter struct {
 	client valkey.Client
 	script *valkey.Lua
+	refund *valkey.Lua
 	rate   string
 	burst  string
 	policy ratelimit.Policy
@@ -82,6 +83,7 @@ func New(client valkey.Client, cfg ratelimit.Config) (*Limiter, error) {
 	return &Limiter{
 		client: client,
 		script: valkey.NewLuaScript(tokenBucketScript),
+		refund: valkey.NewLuaScript(refundScript),
 		rate:   strconv.FormatFloat(cfg.Rate, 'f', -1, 64),
 		burst:  strconv.Itoa(cfg.Burst),
 		policy: cfg.Policy(),

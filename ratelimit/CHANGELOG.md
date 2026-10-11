@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `ratelimit.Refunder`, an optional capability that gives back a token `Allow`
+  spent (a 304 to a conditional GET should not cost budget). Implemented by
+  `memory.Limiter`, `valkey.Limiter` and `valkey.GCRALimiter`; capped at the
+  burst, a no-op for a key with no bucket.
+
 ## [0.4.0] - 2026-09-30
 
 ### Added

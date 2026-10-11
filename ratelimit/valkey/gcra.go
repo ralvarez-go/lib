@@ -66,6 +66,7 @@ return {1, tostring(remaining), "0", tostring(math.max(0, new_tat - now))}
 type GCRALimiter struct {
 	client valkey.Client
 	script *valkey.Lua
+	refund *valkey.Lua
 	rate   string
 	burst  string
 	policy ratelimit.Policy
@@ -80,6 +81,7 @@ func NewGCRA(client valkey.Client, cfg ratelimit.Config) (*GCRALimiter, error) {
 	return &GCRALimiter{
 		client: client,
 		script: valkey.NewLuaScript(gcraScript),
+		refund: valkey.NewLuaScript(gcraRefundScript),
 		rate:   strconv.FormatFloat(cfg.Rate, 'f', -1, 64),
 		burst:  strconv.Itoa(cfg.Burst),
 		policy: cfg.Policy(),
