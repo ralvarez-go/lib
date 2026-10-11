@@ -7,12 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-10-11
+
 ### Added
 
 - `IfMatch`: enforces an `If-Match` precondition on a state-changing request
   against a resource's last-modified time (`restkit/etag`). A stale or
   unparseable version aborts with 412 and the current `ETag`; no header and `*`
   go on, so the guard is opt-in.
+
+## [0.11.0] - 2026-09-30
+
+### Added
+
 - `RateLimitOptions.FailClosed`: reject with 503 and `Retry-After` when the
   limiter errors, instead of failing open (default unchanged). For login and
   other brute-force-sensitive routes.
