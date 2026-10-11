@@ -17,6 +17,7 @@ The [gin](https://github.com/gin-gonic/gin) glue for [`github.com/ralvarezdev/re
 - **`AbortProblem(c, p)`** — like `Problem`, but aborts and stamps `instance` and `correlation_id`.
 - **`ValidationProblem(err, status)` / `ValidationProblemList`** — problem for a failed bind: `errors` as a field map or a `{pointer,title}` list; 413 for an oversized body.
 - **`NotModified(c, tag, cacheControl)`** — sets `ETag` (and `Cache-Control`) and, for a GET or HEAD whose `If-None-Match` lists the tag, aborts with 304 and returns true. Weak comparison, so strong forms, lists and `*` match. Build the tag with `etag.Encode` or `etag.Weak`.
+- **`IfMatch(c, current)`** — the write-side counterpart: enforces `If-Match` against a resource's last-modified time. A stale or unparseable version aborts with 412 (problem) and the current `ETag`; no header and `*` go on, so it is opt-in. Pair it with `etag.Encode(updatedAt)` on reads, and make the `UPDATE` itself conditional to close the compare-then-write window.
 
 ### Two error families
 
