@@ -12,6 +12,8 @@ Small helpers for MCP servers built on the official [go-sdk](https://github.com/
 - **`BackendVerifier(check, extraKey)`** — `auth.TokenVerifier` that delegates to a `TokenCheck`, wraps failures with `auth.ErrInvalidToken`, and stores the verified token in `TokenInfo.Extra[extraKey]`.
 - **`CallerToken(ctx, extraKey, fallback)`** — the verified caller's token from ctx if present, else `fallback` (for example a locally configured token).
 - **`ErrorMsg{Public, Debug}`, `Get(debug, err)`, `ToolError(logger, err)`** — a tool error message that is safe by default: public mode gives `Public` (or, for a `DetailError`, the server's own message), debug mode adds the cause. `Debug` is an optional `fmt` format taking `(Public, err)`, default `"%s: %v"`. `ToolError` logs the cause and returns the agent-safe error to hand back from a tool handler, so the model never sees internals.
+- **`AddTool(s, cfg, tool, handler)` / `SafeHandler(cfg, name, handler)`** — `mcp.AddTool` with every returned error made agent-safe: `"<tool> failed"`, or a `DetailError`'s own message, with the cause logged to `cfg.Logger` (`ToolConfig{Logger, Debug}`). A receiving middleware cannot do this: the SDK has already folded a handler error into the result by then. A `*jsonrpc.Error` still reaches the client as a protocol error.
+- **`httpguard`** (subpackage) — net/http middleware in front of the MCP handler: `HostGuard(allowed)` (421 for a Host outside the list), `ClientIP(r, platformHeader)` and `IPKey` (the real client behind a platform proxy such as `CF-Connecting-IP`), `RateLimit(LimitConfig{Limiter, Key, Logger})` (429 with `Retry-After`, fails open) and `PerMinute{Rate, Burst}.Config(defaultRate, defaultBurst)`.
 - **`DetailError`** — `error` plus `DebugString()`, for HTTP client errors whose message is fit for an agent and whose method, path and status are debug-only.
 - **`Callers[V]` / `NewCallers[V]()`** — concurrency-safe per-caller state keyed by the verified `TokenInfo.UserID`; `Get(ctx)`, `Set(ctx, v)` and `Delete(ctx)`. A ctx with no verified caller shares one key.
 
@@ -21,11 +23,20 @@ Small helpers for MCP servers built on the official [go-sdk](https://github.com/
 server := mcp.NewServer(&mcp.Implementation{Name: "my-mcp", Version: "1.0.0"}, nil)
 server.AddReceivingMiddleware(mcpkit.RecoverMiddleware)
 
+// Register tools through mcpkit.AddTool so a handler's error text never reaches the agent.
+mcpkit.AddTool(server, mcpkit.ToolConfig{Logger: logger}, &mcp.Tool{Name: "get_thing"}, getThing)
+
 verifier := mcpkit.BackendVerifier(func(ctx context.Context, token string) (string, error) {
     user, err := backend.Me(ctx, token)
     return user.ID, err
 }, "backend_token")
 protected := auth.RequireBearerToken(verifier, nil)(mcpHandler)
+
+// Before the token is looked at: Host allow-list, then a per-address limit.
+limit := httpguard.RateLimit(httpguard.LimitConfig{
+    Limiter: addressLimiter, Key: httpguard.IPKey("CF-Connecting-IP"),
+})
+handler := httpguard.HostGuard([]string{"mcp.example.com"})(limit(protected))
 
 // In a tool handler: call the backend as the caller, and keep per-caller state.
 token := mcpkit.CallerToken(ctx, "backend_token", cfg.LocalToken)
