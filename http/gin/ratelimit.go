@@ -1,6 +1,7 @@
 package ginkit
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -29,6 +30,14 @@ const (
 
 // RateLimitOptions tunes RateLimitWith. The zero value reproduces RateLimit.
 type RateLimitOptions struct {
+	// RefundWhen, when set, is asked after the handler has run whether the
+	// token this request spent should be given back (RefundNotModified for a
+	// 304). It only has an effect on a limiter that can refund (it has a
+	// Refund(ctx, key) error method, as the ratelimit v0.5.0+ limiters do);
+	// a request the limiter denied is never refunded. A failed refund is
+	// logged and does not touch the response. The RateLimit response headers
+	// were written before the handler ran, so they still show the spend.
+	RefundWhen func(*gin.Context) bool
 	// PolicyName is the quota-policy identifier used in the RateLimit and
 	// RateLimit-Policy headers. Empty means "default". It must be printable
 	// ASCII (0x20-0x7E); a name with any other byte falls back to "default".
@@ -44,6 +53,19 @@ type RateLimitOptions struct {
 	// brute-force-sensitive routes such as login, where a limiter outage must
 	// not disable the protection.
 	FailClosed bool
+}
+
+// refunder is what RefundWhen needs of a limiter; ratelimit.Refunder has the
+// same method, asserted structurally so ginkit needs no newer ratelimit.
+type refunder interface {
+	Refund(ctx context.Context, key string) error
+}
+
+// RefundNotModified is a RefundWhen predicate for conditional GETs: a request
+// answered 304 Not Modified did no real work, so it should not eat into the
+// budget meant for requests that did.
+func RefundNotModified(c *gin.Context) bool {
+	return c.Writer.Status() == http.StatusNotModified
 }
 
 // RateLimit gates every request by the key key returns, answering 429 with a
@@ -81,6 +103,7 @@ func RateLimitWith(
 	opts RateLimitOptions,
 ) gin.HandlerFunc {
 	name := sfString(opts.PolicyName)
+	canRefund, _ := l.(refunder)
 	var window time.Duration
 	if p, ok := l.(interface{ Policy() ratelimit.Policy }); ok {
 		window = p.Policy().Window
@@ -125,6 +148,14 @@ func RateLimitWith(
 		}
 
 		c.Next()
+
+		if canRefund != nil && opts.RefundWhen != nil && opts.RefundWhen(c) {
+			// The request may be over by now; the refund must not die with it.
+			ctx := context.WithoutCancel(c.Request.Context())
+			if refundErr := canRefund.Refund(ctx, k); refundErr != nil {
+				slog.Warn("ratelimit: Refund failed, token not returned", "err", refundErr)
+			}
+		}
 	}
 }
 

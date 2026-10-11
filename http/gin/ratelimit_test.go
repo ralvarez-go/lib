@@ -25,6 +25,17 @@ type fakeLimiter struct {
 
 type policyLimiter struct{ fakeLimiter }
 
+// refundingLimiter records the keys it was asked to refund.
+type refundingLimiter struct {
+	refundErr error
+	refunded  []string
+	allow     ratelimit.Result
+}
+
+func (r *refundingLimiter) Allow(_ context.Context, _ string) (ratelimit.Result, error) {
+	return r.allow, nil
+}
+
 func (f fakeLimiter) Allow(_ context.Context, _ string) (ratelimit.Result, error) {
 	return f.result, f.err
 }
@@ -229,5 +240,97 @@ func TestRateLimitWith_PolicyNameIsValidSFString(t *testing.T) {
 		if got := rec.Header().Get("RateLimit"); !strings.HasPrefix(got, tc.want+";r=4") {
 			t.Errorf("name %q: RateLimit = %q, want prefix %s", tc.name, got, tc.want)
 		}
+	}
+}
+
+func (r *refundingLimiter) Refund(_ context.Context, key string) error {
+	r.refunded = append(r.refunded, key)
+
+	return r.refundErr
+}
+
+func newRefundRouter(l ratelimit.Limiter, when func(*gin.Context) bool, status int) *gin.Engine {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	r.Use(ginkit.RateLimitWith(l, constKey, ginkit.RateLimitOptions{RefundWhen: when}))
+	r.GET("/x", func(c *gin.Context) { c.Status(status) })
+
+	return r
+}
+
+func TestRateLimitWith_RefundNotModified_RefundsA304(t *testing.T) {
+	t.Parallel()
+	l := &refundingLimiter{allow: ratelimit.Result{Allowed: true}}
+	r := newRefundRouter(l, ginkit.RefundNotModified, http.StatusNotModified)
+
+	rec := doRateLimitRequest(r)
+
+	if rec.Code != http.StatusNotModified {
+		t.Fatalf("status = %d, want 304", rec.Code)
+	}
+	if len(l.refunded) != 1 || l.refunded[0] != "user-1" {
+		t.Errorf("refunded = %v, want [user-1]", l.refunded)
+	}
+}
+
+func TestRateLimitWith_RefundNotModified_KeepsTheTokenForARealResponse(t *testing.T) {
+	t.Parallel()
+	l := &refundingLimiter{allow: ratelimit.Result{Allowed: true}}
+	r := newRefundRouter(l, ginkit.RefundNotModified, http.StatusOK)
+
+	doRateLimitRequest(r)
+
+	if len(l.refunded) != 0 {
+		t.Errorf("refunded = %v, want none for a 200", l.refunded)
+	}
+}
+
+func TestRateLimitWith_NoRefundWhenOptionUnset(t *testing.T) {
+	t.Parallel()
+	l := &refundingLimiter{allow: ratelimit.Result{Allowed: true}}
+	r := newRefundRouter(l, nil, http.StatusNotModified)
+
+	doRateLimitRequest(r)
+
+	if len(l.refunded) != 0 {
+		t.Errorf("refunded = %v, want none without RefundWhen", l.refunded)
+	}
+}
+
+func TestRateLimitWith_DeniedRequestIsNeverRefunded(t *testing.T) {
+	t.Parallel()
+	l := &refundingLimiter{allow: ratelimit.Result{Allowed: false}}
+	r := newRefundRouter(l, func(*gin.Context) bool { return true }, http.StatusNotModified)
+
+	rec := doRateLimitRequest(r)
+
+	if rec.Code != http.StatusTooManyRequests || len(l.refunded) != 0 {
+		t.Errorf("status = %d, refunded = %v, want 429 and none", rec.Code, l.refunded)
+	}
+}
+
+func TestRateLimitWith_RefundFailureDoesNotFailTheRequest(t *testing.T) {
+	t.Parallel()
+	l := &refundingLimiter{
+		allow:     ratelimit.Result{Allowed: true},
+		refundErr: errors.New("store down"),
+	}
+	r := newRefundRouter(l, ginkit.RefundNotModified, http.StatusNotModified)
+
+	if rec := doRateLimitRequest(r); rec.Code != http.StatusNotModified {
+		t.Errorf("status = %d, want the handler's 304", rec.Code)
+	}
+}
+
+func TestRateLimitWith_RefundIsIgnoredByALimiterThatCannotRefund(t *testing.T) {
+	t.Parallel()
+	r := newRefundRouter(
+		fakeLimiter{result: ratelimit.Result{Allowed: true}},
+		ginkit.RefundNotModified,
+		http.StatusNotModified,
+	)
+
+	if rec := doRateLimitRequest(r); rec.Code != http.StatusNotModified {
+		t.Errorf("status = %d, want 304", rec.Code)
 	}
 }

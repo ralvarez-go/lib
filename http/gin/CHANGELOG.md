@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `RateLimitOptions.RefundWhen` and `RefundNotModified`: give back the token a
+  request spent when the handler answered 304, on limiters that can refund
+  (`Refund(ctx, key) error`, ratelimit v0.5.0+). A denied request is never
+  refunded and a refund failure is logged, not surfaced.
+
 ## [0.12.0] - 2026-10-11
 
 ### Added
