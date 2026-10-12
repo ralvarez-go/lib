@@ -6,6 +6,15 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-10-12
+
+### Added
+
+- `Timeouts` and `DefaultTimeouts()`: fill a server's zero I/O timeouts
+  (`ReadHeaderTimeout`, `ReadTimeout`, `WriteTimeout`, `IdleTimeout`) through
+  `Config.Timeouts`. A field already set on the server wins; the zero value
+  leaves the server untouched.
+
 ## [0.2.0] - 2026-10-11
 
 ### Added
