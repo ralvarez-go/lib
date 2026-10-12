@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-10-12
+
+### Added
+
+- `SecurityHeaders(cfg)`: the baseline browser-hardening response headers
+  (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, COOP, CORP,
+  `Permissions-Policy`), opt-in HSTS and an opt-in `Cache-Control: no-store`
+  default for a path prefix (the API group).
+- `Gzip(cfg)`: response compression over `gin-contrib/gzip` with a minimum
+  length, excluded extensions and an explicit level.
+
 ## [0.13.0] - 2026-10-11
 ### Added
 
@@ -154,6 +165,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Response helpers, validators and the `RateLimit` middleware.
 
+[0.14.0]: https://github.com/ralvarezdev/ginkit/compare/v0.13.0...v0.14.0
+[0.13.0]: https://github.com/ralvarezdev/ginkit/compare/v0.12.0...v0.13.0
+[0.12.0]: https://github.com/ralvarezdev/ginkit/compare/v0.11.0...v0.12.0
+[0.11.0]: https://github.com/ralvarezdev/ginkit/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/ralvarezdev/ginkit/compare/v0.9.1...v0.10.0
 [0.9.1]: https://github.com/ralvarezdev/ginkit/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/ralvarezdev/ginkit/compare/v0.8.1...v0.9.0
