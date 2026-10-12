@@ -37,6 +37,12 @@ type Config struct {
 	// TLS serves HTTPS with srv.TLSConfig, which must carry a certificate
 	// (Certificates or GetCertificate). It only applies to net/http servers.
 	TLS bool
+
+	// Timeouts fills in any zero I/O timeout on the server before it starts.
+	// The zero value leaves the server untouched, and a server with no
+	// ReadHeaderTimeout is then exposed to a Slowloris connection; use
+	// DefaultTimeouts or set your own. A field already set on the server wins.
+	Timeouts Timeouts
 }
 
 // logger returns the configured logger or the default one.
@@ -117,6 +123,8 @@ func ServeListener(ctx context.Context, srv *http.Server, ln net.Listener, cfg C
 		_ = ln.Close()
 		return nil
 	}
+
+	cfg.Timeouts.applyTo(srv)
 
 	if cfg.OnListening != nil {
 		cfg.OnListening(ln.Addr())

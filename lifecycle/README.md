@@ -32,7 +32,7 @@ _ = srv.Shutdown(shutdownCtx)
 // After: the bind is synchronous, so the error comes back immediately and
 // main exits non-zero; on a signal the shutdown is graceful.
 srv := &http.Server{Addr: addr, Handler: h}
-if err := svckit.Serve(ctx, srv, svckit.Config{Name: "api"}); err != nil {
+if err := svckit.Serve(ctx, srv, svckit.Config{Name: "api", Timeouts: svckit.DefaultTimeouts()}); err != nil {
     return err
 }
 ```
