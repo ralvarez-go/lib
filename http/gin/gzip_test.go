@@ -1,0 +1,81 @@
+package ginkit_test
+
+import (
+	"compress/gzip"
+	"context"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/gin-gonic/gin"
+
+	"github.com/ralvarezdev/ginkit"
+)
+
+const gzipPayloadSize = 2048
+
+func gzipRouter(cfg ginkit.GzipConfig) *gin.Engine {
+	gin.SetMode(gin.TestMode)
+
+	r := gin.New()
+	r.Use(ginkit.Gzip(cfg))
+	r.GET("/big", func(c *gin.Context) { c.String(http.StatusOK, strings.Repeat("a", gzipPayloadSize)) })
+	r.GET("/small", func(c *gin.Context) { c.String(http.StatusOK, "ok") })
+
+	return r
+}
+
+func gzipProbe(r *gin.Engine, path, acceptEncoding string) *httptest.ResponseRecorder {
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, path, http.NoBody)
+	if acceptEncoding != "" {
+		req.Header.Set("Accept-Encoding", acceptEncoding)
+	}
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, req)
+
+	return rec
+}
+
+func TestGzipCompressesLargeBody(t *testing.T) {
+	t.Parallel()
+
+	rec := gzipProbe(gzipRouter(ginkit.GzipConfig{MinLength: 1}), "/big", "gzip")
+	if got := rec.Header().Get("Content-Encoding"); got != "gzip" {
+		t.Fatalf("Content-Encoding = %q, want gzip", got)
+	}
+
+	zr, err := gzip.NewReader(rec.Body)
+	if err != nil {
+		t.Fatalf("gzip.NewReader: %v", err)
+	}
+	body, err := io.ReadAll(zr)
+	if err != nil {
+		t.Fatalf("read gzip body: %v", err)
+	}
+	if len(body) != gzipPayloadSize {
+		t.Errorf("decompressed length = %d, want %d", len(body), gzipPayloadSize)
+	}
+}
+
+func TestGzipSkipsWithoutAcceptEncoding(t *testing.T) {
+	t.Parallel()
+
+	rec := gzipProbe(gzipRouter(ginkit.GzipConfig{MinLength: 1}), "/big", "")
+	if got := rec.Header().Get("Content-Encoding"); got != "" {
+		t.Errorf("Content-Encoding = %q, want empty without Accept-Encoding", got)
+	}
+	if rec.Body.Len() != gzipPayloadSize {
+		t.Errorf("body length = %d, want %d uncompressed", rec.Body.Len(), gzipPayloadSize)
+	}
+}
+
+func TestGzipSkipsSmallBody(t *testing.T) {
+	t.Parallel()
+
+	rec := gzipProbe(gzipRouter(ginkit.GzipConfig{MinLength: 1024}), "/small", "gzip")
+	if got := rec.Header().Get("Content-Encoding"); got != "" {
+		t.Errorf("Content-Encoding = %q, want empty under MinLength", got)
+	}
+}

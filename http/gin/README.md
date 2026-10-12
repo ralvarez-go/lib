@@ -38,6 +38,8 @@ Pick one family per API and use it everywhere, middleware included.
 - **`RequireOrigin(origins)`** — optional CSRF-style gate for cookie-authenticated browser APIs: 403 problem unless `Origin` is listed. Also rejects requests with no `Origin`.
 - **`RequireBearer(secret)`** — shared-secret gate: `Authorization: Bearer <secret>`, constant-time compare, 401 problem with `WWW-Authenticate: Bearer`. An empty secret returns `ErrEmptyBearerSecret` and a handler that 401s everything (fail closed).
 - **`RateLimit(limiter, key)` / `RateLimitWith(limiter, key, RateLimitOptions)`** — see below.
+- **`SecurityHeaders(cfg)`** — baseline hardening headers (nosniff, frame-deny, referrer, COOP/CORP, `Permissions-Policy`), opt-in HSTS and opt-in `Cache-Control: no-store` for a path prefix (the API group).
+- **`Gzip(cfg)`** — compress responses over `gin-contrib/gzip` with a minimum length, excluded extensions and a level.
 - **`Health()`, `Readiness(checks)`, `ReadinessWithTimeout(timeout, checks)`** — health and readiness handlers.
 
 ## Validation and pagination

@@ -1,0 +1,79 @@
+package ginkit_test
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/gin-gonic/gin"
+
+	"github.com/ralvarezdev/ginkit"
+)
+
+func securityRouter(cfg ginkit.SecurityHeadersConfig) *gin.Engine {
+	gin.SetMode(gin.TestMode)
+
+	r := gin.New()
+	r.Use(ginkit.SecurityHeaders(cfg))
+	r.GET("/v1/profiles", func(c *gin.Context) { c.String(http.StatusOK, "ok") })
+	r.GET("/health", func(c *gin.Context) { c.String(http.StatusOK, "ok") })
+
+	return r
+}
+
+func securityProbe(r *gin.Engine, path string) *httptest.ResponseRecorder {
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequestWithContext(context.Background(), http.MethodGet, path, http.NoBody))
+
+	return rec
+}
+
+func TestSecurityHeadersBaseline(t *testing.T) {
+	t.Parallel()
+
+	h := securityProbe(securityRouter(ginkit.SecurityHeadersConfig{}), "/v1/profiles").Header()
+
+	for header, want := range map[string]string{
+		"X-Content-Type-Options":       "nosniff",
+		"X-Frame-Options":              "DENY",
+		"Referrer-Policy":              "same-origin",
+		"Cross-Origin-Opener-Policy":   "same-origin",
+		"Cross-Origin-Resource-Policy": "same-origin",
+	} {
+		if got := h.Get(header); got != want {
+			t.Errorf("%s = %q, want %q", header, got, want)
+		}
+	}
+	if got := h.Get("Strict-Transport-Security"); got != "" {
+		t.Errorf("HSTS = %q, want empty by default", got)
+	}
+	if got := h.Get("Cache-Control"); got != "" {
+		t.Errorf("Cache-Control = %q, want empty by default", got)
+	}
+}
+
+func TestSecurityHeadersHSTSAndNoStore(t *testing.T) {
+	t.Parallel()
+
+	r := securityRouter(ginkit.SecurityHeadersConfig{HSTS: true, NoStorePrefix: "/v1"})
+
+	if got := securityProbe(r, "/v1/profiles").Header().Get("Strict-Transport-Security"); got != "max-age=31536000" {
+		t.Errorf("HSTS = %q, want max-age=31536000", got)
+	}
+	if got := securityProbe(r, "/v1/profiles").Header().Get("Cache-Control"); got != "no-store" {
+		t.Errorf("API Cache-Control = %q, want no-store", got)
+	}
+	if got := securityProbe(r, "/health").Header().Get("Cache-Control"); got != "" {
+		t.Errorf("non-API Cache-Control = %q, want empty", got)
+	}
+}
+
+func TestSecurityHeadersHSTSMaxAgeOverride(t *testing.T) {
+	t.Parallel()
+
+	r := securityRouter(ginkit.SecurityHeadersConfig{HSTS: true, HSTSMaxAge: 60})
+	if got := securityProbe(r, "/health").Header().Get("Strict-Transport-Security"); got != "max-age=60" {
+		t.Errorf("HSTS = %q, want max-age=60", got)
+	}
+}
