@@ -1,6 +1,6 @@
 # restkit
 
-The framework-free half of the house REST conventions. It imports only the standard library, so any HTTP framework adapter (see `ginkit`) and any client can share one wire contract.
+The framework-free half of the house REST conventions. It imports only the standard library and the stdlib-only [`corekit`](https://github.com/ralvarezdev/corekit) error vocabulary, so any HTTP framework adapter (see `ginkit`) and any client can share one wire contract.
 
 ## Packages
 

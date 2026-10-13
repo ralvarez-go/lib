@@ -8,6 +8,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `client.MapStatus` and `client.AsKind`: map an HTTP status, or an
+  `*client.APIError`/`*corekit.Error`, to a
+  [`corekit`](https://github.com/ralvarezdev/corekit) Kind, so a client
+  classifies a REST failure once without re-deriving the kind from the status.
 - `httpcache.Config.OnEvent`: a callback invoked with each cache decision
   (`EventMiss`, `EventHit`, `EventRevalidated`, `EventOfflineMiss`), for
   tracing which requests hit, fetched or revalidated.
