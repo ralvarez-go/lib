@@ -8,7 +8,7 @@ helper.
 
 ## Packages
 
-- **`pgkit` (root)** — conversion helpers, `RunInTx` (pgx) and `RunInSQLTx` (`database/sql`): commit, or roll back on error or panic, even after the context is cancelled; nullable-value helpers (`OptText`, `TextPtr`, `Timestamptz`, `OptTimestamptz`, `TimePtr`) and typed-UUID helpers (`UUIDOf`, `OptUUIDOf`, `UUIDPtr`); depends on pgx and shopspring/decimal only, never testcontainers
+- **`pgkit` (root)** — conversion helpers, `RunInTx` (pgx) and `RunInSQLTx` (`database/sql`): commit, or roll back on error or panic, even after the context is cancelled; nullable-value helpers (`OptText`, `TextPtr`, `Timestamptz`, `OptTimestamptz`, `TimePtr`) and typed-UUID helpers (`UUIDOf`, `OptUUIDOf`, `UUIDPtr`); `MapErr` classifies a driver error into a [corekit](https://github.com/ralvarezdev/corekit) kind (`ErrNoRows` -> `KindNotFound`, unique violation -> `KindConflict`); depends on pgx, corekit and shopspring/decimal only, never testcontainers
 - **`pgerr`** — SQLSTATE classification: `HasCode`, `IsUniqueViolation`, `IsForeignKeyViolation` and the `UniqueViolation`, `ForeignKeyViolation`, `RestrictViolation`, `LockNotAvailable` codes, over `errors.As` on `*pgconn.PgError`
 - **`migrate`** — embedded goose migrations per module (`Up`, `Down`, `Version`, `Status`, `UpDSN`) with its own version table, so several modules can migrate one database; the only package importing goose
 - **`idempotency`** — Postgres store for `Idempotency-Key`: `Reserve` / `Complete` / `Release` with fenced claims, takeover of abandoned pending claims, `RunCleanup`; create the table with the embedded goose migration (`idempotency.Migrations`, run through `migrate`) or apply `idempotency.Schema` yourself
@@ -29,6 +29,7 @@ func OptUUIDOf[T ~[16]byte](u *T) pgtype.UUID   // nil -> Valid: false
 func UUIDPtr[T ~[16]byte](u pgtype.UUID) *T     // invalid -> nil; UUIDPtr[uuid.UUID](u)
 func NullDecimal(d decimal.Decimal) decimal.NullDecimal // zero -> NULL
 func MapNoRows(err, notFound error, op string) error    // pgx.ErrNoRows -> notFound, else wrap with op
+func MapErr(err error, op string) error                 // pgx.ErrNoRows -> corekit kind NotFound, unique violation -> Conflict, else wrap with op
 func MapRows[S, T any](rows []S, fn func(S) T) []T
 ```
 

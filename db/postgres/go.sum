@@ -110,6 +110,8 @@ github.com/prometheus/common v0.70.1 h1:1HvjP4D5oL3t8RsPlwxA9onvvStjtIHYE5XuuwOi
 github.com/prometheus/common v0.70.1/go.mod h1:VdFUQDMZK3VLkurFUVhia6uys/0suUp86TJz5qbJRhc=
 github.com/prometheus/procfs v0.22.0 h1:6q9+/JL9IKAPbCmBrv9n5O5Ty3NKnciV5X7YGw0oics=
 github.com/prometheus/procfs v0.22.0/go.mod h1:CvmFr/GVhIjIvWJZW3tgkODBQMRIf0EyWMQLHCHab58=
+github.com/ralvarezdev/corekit v0.3.0 h1:jx/4QeJh5DfF6S7gBVfZrThW1zytbwefreZNQWlpkD8=
+github.com/ralvarezdev/corekit v0.3.0/go.mod h1:WHyxqA0I/JDfp1YuFF5PIK5xEjoW3JEDQypsq1lIlx4=
 github.com/ralvarezdev/restkit v0.13.3 h1:BgxqOGQSxwz7e3YMvFsp1F3bglCgNqGlXEUEek9TeXQ=
 github.com/ralvarezdev/restkit v0.13.3/go.mod h1:ztwZvmLTlaFvadAHp4BkiFEIOQt5fMfQqOIYUUibWd4=
 github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec h1:W09IVJc94icq4NjY3clb7Lk8O1qJ8BdBEF8z0ibU0rE=

@@ -11,7 +11,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/ralvarezdev/corekit"
 	"github.com/shopspring/decimal"
+
+	"github.com/ralvarezdev/pgkit/pgerr"
 )
 
 // Text converts a plain Go string to a nullable pgtype.Text for INSERT/UPDATE params.
@@ -179,6 +182,29 @@ func NullDecimal(d decimal.Decimal) decimal.NullDecimal {
 func MapNoRows(err, notFound error, op string) error {
 	if errors.Is(err, pgx.ErrNoRows) {
 		return notFound
+	}
+
+	return fmt.Errorf("%s: %w", op, err)
+}
+
+// MapErr classifies a query error into a [corekit] kind and, for an
+// unclassified error, wraps it with op.
+//
+// A [pgx.ErrNoRows] becomes a [corekit.KindNotFound] error and a unique
+// constraint violation (SQLSTATE 23505) a [corekit.KindConflict] one: the two
+// cases every pgx store hand-classifies. The cause is kept, so a log still
+// shows the driver error. Any other error is wrapped with op and stays
+// unclassified, which a transport treats as an unexpected failure. A nil error
+// maps to nil.
+func MapErr(err error, op string) error {
+	if err == nil {
+		return nil
+	}
+	if errors.Is(err, pgx.ErrNoRows) {
+		return corekit.New(corekit.KindNotFound, err) //nolint:wrapcheck // the typed kind is the classification
+	}
+	if pgerr.IsUniqueViolation(err) {
+		return corekit.New(corekit.KindConflict, err) //nolint:wrapcheck // the typed kind is the classification
 	}
 
 	return fmt.Errorf("%s: %w", op, err)

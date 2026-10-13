@@ -7,10 +7,13 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/ralvarezdev/corekit"
 	"github.com/shopspring/decimal"
 
 	"github.com/ralvarezdev/pgkit"
+	"github.com/ralvarezdev/pgkit/pgerr"
 )
 
 const sampleUUID = "0190a5b2-7c1e-7d3a-9f4b-1234567890ab"
@@ -219,5 +222,35 @@ func TestDateHelpers(t *testing.T) {
 	}
 	if got := pgkit.DateVal(pgkit.Date(day)); !got.Equal(day) {
 		t.Errorf("DateVal = %v", got)
+	}
+}
+
+func TestMapErr(t *testing.T) {
+	t.Parallel()
+
+	if err := pgkit.MapErr(nil, "get"); err != nil {
+		t.Fatalf("MapErr(nil) = %v, want nil", err)
+	}
+
+	notFound := pgkit.MapErr(pgx.ErrNoRows, "get account")
+	if !errors.Is(notFound, corekit.ErrNotFound) {
+		t.Errorf("MapErr(ErrNoRows) = %v, want corekit.ErrNotFound", notFound)
+	}
+	if kind, ok := corekit.KindOf(notFound); !ok || kind != corekit.KindNotFound {
+		t.Errorf("KindOf(MapErr(ErrNoRows)) = %v, %v", kind, ok)
+	}
+
+	conflict := pgkit.MapErr(&pgconn.PgError{Code: pgerr.UniqueViolation}, "insert account")
+	if !errors.Is(conflict, corekit.ErrConflict) {
+		t.Errorf("MapErr(unique) = %v, want corekit.ErrConflict", conflict)
+	}
+
+	plain := errors.New("boom")
+	wrapped := pgkit.MapErr(plain, "get account")
+	if !errors.Is(wrapped, plain) || wrapped.Error() != "get account: boom" {
+		t.Errorf("MapErr(plain) = %v, want it wrapped with op", wrapped)
+	}
+	if _, ok := corekit.KindOf(wrapped); ok {
+		t.Errorf("a plain error must stay unclassified, got a corekit kind")
 	}
 }
