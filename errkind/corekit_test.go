@@ -68,6 +68,9 @@ func TestErrorIsSentinels(t *testing.T) {
 	if !errors.Is(err, cause) {
 		t.Error("Unwrap does not expose the cause")
 	}
+	if !errors.Is(corekit.New(corekit.KindPrecondition, cause), corekit.ErrPrecondition) {
+		t.Error("New(KindPrecondition) is not ErrPrecondition")
+	}
 	if corekit.New(corekit.KindNotFound, nil) != nil {
 		t.Error("New with a nil cause is not nil")
 	}

@@ -28,6 +28,9 @@ var (
 	ErrUnauthenticated = &Error{Kind: KindUnauthenticated}
 	// ErrUnavailable is a failure to reach a dependency.
 	ErrUnavailable = &Error{Kind: KindUnavailable}
+	// ErrPrecondition is a write refused because the resource changed since it
+	// was read.
+	ErrPrecondition = &Error{Kind: KindPrecondition}
 )
 
 // Error lists the error-severity issues of a validation failure, else the
