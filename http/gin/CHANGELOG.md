@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-10-13
+
+### Changed
+
+- `IsBodyTooLarge` and `validationEntries` use `errors.AsType` instead of
+  `errors.As` over a pre-declared target.
+- Stop enforcing declaration order in `decorder`; house style reviews it.
+
 ## [0.15.0] - 2026-10-12
 
 ### Added
