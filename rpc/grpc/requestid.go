@@ -3,7 +3,6 @@ package grpckit
 import (
 	"context"
 	"crypto/rand"
-	"encoding/hex"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/metadata"
@@ -100,12 +99,8 @@ func withRequestIDHeader(ctx context.Context) context.Context {
 	return ctx
 }
 
-// newRequestID returns a random 128-bit hex id, or "" if the source fails.
+// newRequestID returns a random request id. crypto/rand.Text panics only when
+// the system entropy source is unavailable, so it never has to return "".
 func newRequestID() string {
-	var b [16]byte
-	if _, err := rand.Read(b[:]); err != nil {
-		return ""
-	}
-
-	return hex.EncodeToString(b[:])
+	return rand.Text()
 }
