@@ -6,6 +6,12 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-10-13
+
+### Changed
+
+- Require corekit v0.3.0.
+
 ## [0.8.1] - 2026-10-13
 
 ### Changed (request ids)
