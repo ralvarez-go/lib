@@ -6,14 +6,6 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// The visibility levels of a tool, ordered.
-const (
-	// VisibilityModel offers the tool to the model and the app.
-	VisibilityModel Visibility = "model"
-	// VisibilityApp offers the tool to the app UI only, not the model.
-	VisibilityApp Visibility = "app"
-)
-
 // The MCP Apps _meta.ui.* metadata types.
 type (
 	// Visibility is where an MCP App tool is offered. Its wire value is the
@@ -49,6 +41,14 @@ type (
 		Domain        string   `json:"domain,omitempty"`
 		Permissions   []string `json:"permissions,omitempty"`
 	}
+)
+
+// The visibility levels, ordered.
+const (
+	// VisibilityModel offers the tool to the model and the app.
+	VisibilityModel Visibility = "model"
+	// VisibilityApp offers the tool to the app UI only, not the model.
+	VisibilityApp Visibility = "app"
 )
 
 // String returns the visibility's wire name.
