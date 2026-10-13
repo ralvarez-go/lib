@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.2] - 2026-10-13
+
+### Changed
+
+- `ValidationProblemList` orders field errors with `slices.SortFunc`.
+
 ## [0.15.1] - 2026-10-13
 
 ### Changed
