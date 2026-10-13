@@ -28,6 +28,7 @@ func TestKindCode(t *testing.T) {
 		{corekit.KindForbidden, codes.PermissionDenied},
 		{corekit.KindUnauthenticated, codes.Unauthenticated},
 		{corekit.KindUnavailable, codes.Unavailable},
+		{corekit.KindPrecondition, codes.FailedPrecondition},
 		{corekit.KindUnknown, codes.Internal},
 	}
 	for _, tc := range cases {

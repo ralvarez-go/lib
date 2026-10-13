@@ -3,7 +3,7 @@ module github.com/ralvarezdev/grpckit
 go 1.27.1
 
 require (
-	github.com/ralvarezdev/corekit v0.1.0
+	github.com/ralvarezdev/corekit v0.2.0
 	github.com/ralvarezdev/resilience v0.2.0
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20260706201446-f0a921348800
 	google.golang.org/grpc v1.84.0

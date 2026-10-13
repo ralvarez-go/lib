@@ -28,6 +28,8 @@ func KindCode(k corekit.Kind) codes.Code {
 		return codes.Unauthenticated
 	case corekit.KindUnavailable:
 		return codes.Unavailable
+	case corekit.KindPrecondition:
+		return codes.FailedPrecondition
 	default:
 		return codes.Internal
 	}
