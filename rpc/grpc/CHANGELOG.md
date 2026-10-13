@@ -6,6 +6,13 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added (corekit)
+
+- `KindCode`, `KindStatusError` and `KindErrorMapper`: map a
+  [`corekit`](https://github.com/ralvarezdev/corekit) typed error to its gRPC
+  status (Kind -> codes.Code, with the error-level Issues as `BadRequest`
+  field violations) once, replacing the per-transport switch.
+
 ### Added (client resilience)
 - `ClientConfig.Timeout` and `TimeoutClientUnary`: a default per-call deadline that never overrides the caller's.
 - `grpcretry.UnaryClient`: retries idempotent unary calls on chosen status codes with the `resilience` retry policy.
