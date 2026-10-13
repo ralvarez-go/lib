@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-10-13
+
+### Changed
+
+- Use the standard library `uuid` package (Go 1.27) in place of
+  `github.com/google/uuid`; the valkey tests mint v4 ids. The dependency is
+  now only indirect, through `valkeytest`.
+
 ## [0.5.0] - 2026-10-11
 ### Added
 
