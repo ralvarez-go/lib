@@ -6,6 +6,16 @@ to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-10-13
+
+### Changed
+
+- Use the standard library `uuid` package (Go 1.27) in place of
+  `github.com/google/uuid`; `NewV7` no longer returns an error. The dependency
+  is now only indirect, through `pgkit/pgtest`.
+- `go mod tidy` demotes `testcontainers-go/modules/postgres` to indirect: it is
+  reached through `pgkit/pgtest`, not imported directly.
+
 ## [0.6.0] - 2026-10-02
 
 ### Added
