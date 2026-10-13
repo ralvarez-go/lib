@@ -4,8 +4,8 @@ go 1.27.1
 
 require (
 	github.com/modelcontextprotocol/go-sdk v1.8.0
-	github.com/ralvarezdev/ratelimit v0.4.0
-	github.com/ralvarezdev/svckit v0.2.0
+	github.com/ralvarezdev/ratelimit v0.5.2
+	github.com/ralvarezdev/svckit v0.3.0
 )
 
 require (
