@@ -37,7 +37,7 @@ func MaxBodySizeFunc(limit func(c *gin.Context) int64) gin.HandlerFunc {
 // IsBodyTooLarge reports whether err comes from reading a body over the
 // MaxBodySize cap.
 func IsBodyTooLarge(err error) bool {
-	var tooLarge *http.MaxBytesError
+	_, ok := errors.AsType[*http.MaxBytesError](err)
 
-	return errors.As(err, &tooLarge)
+	return ok
 }

@@ -146,8 +146,8 @@ func FormatValidationErrors(err error) map[string]string {
 // validationEntries flattens a validator.ValidationErrors, capped at
 // MaxValidationErrors. ok is false when err is not a validation error.
 func validationEntries(err error) (entries []validationEntry, ok bool) {
-	var ve validator.ValidationErrors
-	if !errors.As(err, &ve) {
+	ve, isValidationError := errors.AsType[validator.ValidationErrors](err)
+	if !isValidationError {
 		return nil, false
 	}
 	if len(ve) > MaxValidationErrors {
