@@ -253,6 +253,21 @@ func TestOptionsExtendSecretAndDateNames(t *testing.T) {
 	}
 }
 
+func TestPackageFromFlagAndIsSecretName(t *testing.T) {
+	t.Parallel()
+
+	cmd := &cobra.Command{Use: "x"}
+	cmd.Flags().String("apikey", "", "the key")
+
+	field := FromFlag(cmd.Flags().Lookup("apikey"), true)
+	if field.Name != "apikey" || !field.Required {
+		t.Fatalf("FromFlag = %+v, want name apikey and required", field)
+	}
+	if !IsSecretName("password") || IsSecretName("name") {
+		t.Fatal("IsSecretName misclassified a flag name")
+	}
+}
+
 func TestModelHonorsRebindingCancel(t *testing.T) {
 	t.Parallel()
 

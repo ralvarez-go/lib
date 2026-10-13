@@ -60,6 +60,14 @@ func TestSelectAlignPosition(t *testing.T) {
 	}
 }
 
+func TestSelectAligns(t *testing.T) {
+	t.Parallel()
+	got := SelectAligns()
+	if len(got) != 3 || got[0] != SelectAlignLeft || got[1] != SelectAlignCenter || got[2] != SelectAlignRight {
+		t.Errorf("SelectAligns() = %v, want left, center, right", got)
+	}
+}
+
 // The misalignment this exists to fix: huh centers the toggle inside a box as
 // wide as max(buttons, title), so a longer question moves it right. Pinning
 // every toggle to Left must make two questions of different lengths start their
