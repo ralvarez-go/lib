@@ -3,6 +3,7 @@ package memory
 import (
 	"context"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/ralvarezdev/ratelimit"
@@ -55,30 +56,34 @@ func TestLimiter_DeniesOverBurst(t *testing.T) {
 
 func TestLimiter_RefillsOverTime(t *testing.T) {
 	t.Parallel()
-	ctx := context.Background()
-	limiter, err := New(ratelimit.Config{Rate: 10, Burst: 1})
-	if err != nil {
-		t.Fatalf("failed to construct limiter: %v", err)
-	}
+	synctest.Test(t, func(t *testing.T) {
+		ctx := context.Background()
+		limiter, err := New(ratelimit.Config{Rate: 10, Burst: 1})
+		if err != nil {
+			t.Fatalf("failed to construct limiter: %v", err)
+		}
 
-	if _, allowErr := limiter.Allow(ctx, "key"); allowErr != nil {
-		t.Fatalf("allow: %v", allowErr)
-	}
-	if result, allowErr := limiter.Allow(ctx, "key"); allowErr != nil {
-		t.Fatalf("allow: %v", allowErr)
-	} else if result.Allowed {
-		t.Fatal("expected denied immediately after spending the only token")
-	}
+		if _, allowErr := limiter.Allow(ctx, "key"); allowErr != nil {
+			t.Fatalf("allow: %v", allowErr)
+		}
+		if result, allowErr := limiter.Allow(ctx, "key"); allowErr != nil {
+			t.Fatalf("allow: %v", allowErr)
+		} else if result.Allowed {
+			t.Fatal("expected denied immediately after spending the only token")
+		}
 
-	time.Sleep(150 * time.Millisecond)
+		// The limiter reads the clock through time.Now, which synctest fakes:
+		// the sleep advances the window without waiting on the wall clock.
+		time.Sleep(150 * time.Millisecond)
 
-	result, err := limiter.Allow(ctx, "key")
-	if err != nil {
-		t.Fatalf("allow: %v", err)
-	}
-	if !result.Allowed {
-		t.Fatal("expected allowed after refill window elapsed")
-	}
+		result, err := limiter.Allow(ctx, "key")
+		if err != nil {
+			t.Fatalf("allow: %v", err)
+		}
+		if !result.Allowed {
+			t.Fatal("expected allowed after refill window elapsed")
+		}
+	})
 }
 
 func TestLimiter_KeysAreIndependent(t *testing.T) {
