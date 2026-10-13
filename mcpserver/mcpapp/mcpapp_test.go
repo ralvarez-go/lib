@@ -180,7 +180,7 @@ func TestMetadataJSON(t *testing.T) {
 	}{
 		{
 			"tool ui",
-			mcpapp.ToolUI{ResourceURI: uiURI, Visibility: []string{mcpapp.VisibilityApp}},
+			mcpapp.ToolUI{ResourceURI: uiURI, Visibility: []mcpapp.Visibility{mcpapp.VisibilityApp}},
 			`{"resourceUri":"` + uiURI + `","visibility":["app"]}`,
 		},
 		{
