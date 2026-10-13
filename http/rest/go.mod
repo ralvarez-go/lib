@@ -2,4 +2,4 @@ module github.com/ralvarezdev/restkit
 
 go 1.27.1
 
-require github.com/ralvarezdev/corekit v0.2.0
+require github.com/ralvarezdev/corekit v0.3.0
