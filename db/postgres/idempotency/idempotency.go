@@ -267,6 +267,34 @@ func (s *Store) PruneExpired(ctx context.Context, cutoff time.Time) (int64, erro
 	return tag.RowsAffected(), nil
 }
 
+// RunCleanup prunes expired records every cfg.Interval until ctx is done. Run
+// it in its own goroutine for the life of the process.
+func (s *Store) RunCleanup(ctx context.Context, cfg CleanupConfig) {
+	if cfg.Interval <= 0 {
+		cfg.Interval = DefaultCleanupInterval
+	}
+	if cfg.TTL <= 0 {
+		cfg.TTL = DefaultKeyTTL
+	}
+	logger := cfg.Logger
+	if logger == nil {
+		logger = slog.Default()
+	}
+
+	ticker := time.NewTicker(cfg.Interval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			if _, err := s.PruneExpired(ctx, time.Now().Add(-cfg.TTL)); err != nil {
+				logger.ErrorContext(ctx, "idempotency cleanup failed", "error", err)
+			}
+		}
+	}
+}
+
 // upSection returns the Up half of the embedded migration, without goose's
 // annotations, so Schema and the migration cannot drift apart.
 func upSection() string {

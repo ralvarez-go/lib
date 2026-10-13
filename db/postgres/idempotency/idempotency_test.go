@@ -228,3 +228,52 @@ func TestPruneExpired(t *testing.T) {
 		t.Fatal("the recent record was pruned")
 	}
 }
+
+func TestRunCleanup_prunesUntilCanceled(t *testing.T) {
+	t.Parallel()
+	s, pool := newStore(t, idempotency.Config{})
+	ctx := t.Context()
+	_, _, _ = s.Reserve(ctx, "old", "u", "r", "h")
+	if _, err := pool.Exec(
+		ctx,
+		`UPDATE idempotency_keys SET created_at = now() - interval '3 days' WHERE idempotency_key = 'old'`,
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	runCtx, cancel := context.WithCancel(ctx)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		s.RunCleanup(runCtx, idempotency.CleanupConfig{TTL: 48 * time.Hour, Interval: 10 * time.Millisecond})
+	}()
+
+	deadline := time.After(10 * time.Second)
+	for {
+		var n int
+		if err := pool.QueryRow(
+			ctx, `SELECT count(*) FROM idempotency_keys WHERE idempotency_key = 'old'`,
+		).Scan(&n); err != nil {
+			cancel()
+			<-done
+			t.Fatalf("count: %v", err)
+		}
+		if n == 0 {
+			break
+		}
+		select {
+		case <-deadline:
+			cancel()
+			<-done
+			t.Fatal("RunCleanup did not prune the expired record")
+		case <-time.After(10 * time.Millisecond):
+		}
+	}
+
+	cancel()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("RunCleanup did not stop after the context was canceled")
+	}
+}
