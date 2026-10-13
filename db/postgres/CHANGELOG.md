@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.7.2] - 2026-10-13
+
+### Fixed
+
+- Restore `idempotency.Store.RunCleanup`, dropped by mistake when the
+  `deadcode` gate removed API that no test exercised. A test now covers it, so
+  the gate keeps it.
+
 ## [0.7.1] - 2026-10-13
 
 ### Changed
