@@ -6,6 +6,23 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-10-13
+
+### Changed (request ids)
+
+- `newRequestID` uses `crypto/rand.Text` instead of hex-encoding 16 random
+  bytes, and no longer has to return "" on failure.
+
+### Changed (client)
+
+- `isLoopback` parses the host with `netip.ParseAddr` instead of `net.ParseIP`.
+
+### Changed (lint)
+
+- Stop enforcing declaration order in `decorder`; house style reviews it.
+
+## [0.8.0] - 2026-10-12
+
 ### Added (corekit)
 
 - `KindCode` maps `corekit.KindPrecondition` to `codes.FailedPrecondition`, so
