@@ -11,8 +11,8 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"uuid"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -70,10 +70,7 @@ func (s *Store) Save(ctx context.Context, sub webpush.Subscription) error {
 		return fmt.Errorf("postgres: %w", err)
 	}
 
-	id, err := uuid.NewV7()
-	if err != nil {
-		return fmt.Errorf("postgres: generate subscription id: %w", err)
-	}
+	id := uuid.NewV7()
 
 	auth, err := decodeKey(sub.Auth)
 	if err != nil {
