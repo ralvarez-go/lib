@@ -17,6 +17,7 @@ Small helpers for MCP servers built on the official [go-sdk](https://github.com/
 - **`mcphttp`** (subpackage) — the serve skeleton: `Handler`/`Serve(Config{MCP, Auth, Before, After, Addr, ...})` mounts the MCP handler on `/mcp` behind `Before` (host guard, cross-origin, per-address limit), `Auth` (bearer verification) and `After` (per-caller limit), with an unguarded `/healthz`, a header timeout and a graceful shutdown.
 - **`DetailError`** — `error` plus `DebugString()`, for HTTP client errors whose message is fit for an agent and whose method, path and status are debug-only.
 - **`Callers[V]` / `NewCallers[V]()`** — concurrency-safe per-caller state keyed by the verified `TokenInfo.UserID`; `Get(ctx)`, `Set(ctx, v)` and `Delete(ctx)`. A ctx with no verified caller shares one key.
+- **`mcpapp`** (subpackage) — MCP Apps helpers: `AddUIExtension`/`HasUI` (the `io.modelcontextprotocol/ui` capability), the typed `ToolUI`/`ResourceUI`/`CSP` metadata, `AddAppTool`/`AddAppOnlyTool` (a `ui://` result renderer, optionally app-only) and `AddAppResource` (a `text/html;profile=mcp-app` UI resource), plus `ValidateApp` as a drift guard. The `_meta.ui.*` keys and the MIME type are a draft, so expect a breaking change.
 
 ## Usage
 
