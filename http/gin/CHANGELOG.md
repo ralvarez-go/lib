@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `AbortKind(c, err)`: map a [`corekit`](https://github.com/ralvarezdev/corekit)
+  typed error to its RFC 9457 problem (`Kind.HTTPStatus` status,
+  `Kind.DefaultMessage` detail, and the error's error-severity `Issues` as
+  field entries). An unclassified or `KindUnknown` error is a bare 500, its
+  cause logged through `gin.Context.Error`.
+
 ## [0.14.0] - 2026-10-12
 
 ### Added
