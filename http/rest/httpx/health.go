@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
-	"sort"
+	"slices"
 	"time"
 )
 
@@ -65,7 +65,7 @@ func runChecks(ctx context.Context, timeout time.Duration, checks map[string]Che
 	for name := range checks {
 		names = append(names, name)
 	}
-	sort.Strings(names)
+	slices.Sort(names)
 
 	var failed map[string]string
 	for _, name := range names {

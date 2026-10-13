@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
-	"sort"
+	"slices"
 )
 
 // ContentType is the media type of a problem details body.
@@ -202,7 +202,7 @@ func (p Problem) MarshalJSON() ([]byte, error) {
 	if len(keys) == 0 {
 		return base, nil
 	}
-	sort.Strings(keys)
+	slices.Sort(keys)
 
 	var buf bytes.Buffer
 	buf.Write(base[:len(base)-1]) // drop the closing brace
