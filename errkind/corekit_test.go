@@ -36,6 +36,7 @@ func TestClassOf(t *testing.T) {
 		{"forbidden", http.StatusForbidden, corekit.KindForbidden, false},
 		{"unauthenticated", http.StatusUnauthorized, corekit.KindUnauthenticated, false},
 		{"unavailable", http.StatusServiceUnavailable, corekit.KindUnavailable, true},
+		{"precondition_failed", http.StatusPreconditionFailed, corekit.KindPrecondition, false},
 		{"unknown", http.StatusInternalServerError, corekit.KindUnknown, false},
 		{"unknown", http.StatusInternalServerError, corekit.Kind(200), false},
 	}

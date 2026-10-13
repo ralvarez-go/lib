@@ -17,6 +17,9 @@ const (
 	KindUnauthenticated
 	// KindUnavailable is a failure to reach a dependency.
 	KindUnavailable
+	// KindPrecondition is a write refused because the resource changed since it
+	// was read (a failed optimistic-concurrency precondition).
+	KindPrecondition
 )
 
 // The HTTP statuses the classes map to. Named literals so the root stays free
@@ -28,6 +31,7 @@ const (
 	statusForbidden          = 403
 	statusUnauthenticated    = 401
 	statusServiceUnavailable = 503
+	statusPreconditionFailed = 412
 	statusInternal           = 500
 )
 
@@ -81,6 +85,13 @@ func ClassOf(k Kind) Class {
 			HTTPStatus:     statusServiceUnavailable,
 			DefaultMessage: "a dependency is unavailable",
 			Retryable:      true,
+		}
+	case KindPrecondition:
+		return Class{
+			Kind:           k,
+			Name:           "precondition_failed",
+			HTTPStatus:     statusPreconditionFailed,
+			DefaultMessage: "the resource changed since it was read",
 		}
 	default:
 		return Class{
