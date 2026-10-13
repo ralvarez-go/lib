@@ -110,8 +110,8 @@ github.com/prometheus/common v0.70.1 h1:1HvjP4D5oL3t8RsPlwxA9onvvStjtIHYE5XuuwOi
 github.com/prometheus/common v0.70.1/go.mod h1:VdFUQDMZK3VLkurFUVhia6uys/0suUp86TJz5qbJRhc=
 github.com/prometheus/procfs v0.22.0 h1:6q9+/JL9IKAPbCmBrv9n5O5Ty3NKnciV5X7YGw0oics=
 github.com/prometheus/procfs v0.22.0/go.mod h1:CvmFr/GVhIjIvWJZW3tgkODBQMRIf0EyWMQLHCHab58=
-github.com/ralvarezdev/restkit v0.10.0 h1:lWo07dUwwe8GV3DOp3i0t+1Z3RxyesbghQj9vlmJCco=
-github.com/ralvarezdev/restkit v0.10.0/go.mod h1:joXVDRFWOfAsVpk7ucn+UJnh2s9OohRGZWju3bpCbt8=
+github.com/ralvarezdev/restkit v0.13.2 h1:g0cKfjC8S5QFbJvKP+jjRlU5HGpp///Yq/mNLPLSpkQ=
+github.com/ralvarezdev/restkit v0.13.2/go.mod h1:LOdO6H6XxmUM0V652oREuyyZ2/ad9zsQR0sr8SHX0Ow=
 github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec h1:W09IVJc94icq4NjY3clb7Lk8O1qJ8BdBEF8z0ibU0rE=
 github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec/go.mod h1:qqbHyh8v60DhA7CoWK5oRCqLrMHRGoxYCSS9EjAz6Eo=
 github.com/sethvargo/go-retry v0.4.0 h1:9qy1OoIAxBL+gBYnkTnTnWle5wlfsXQlwRzIbbpdqPw=
