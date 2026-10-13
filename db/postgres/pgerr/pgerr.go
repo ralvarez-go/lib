@@ -1,5 +1,5 @@
 // Package pgerr classifies PostgreSQL errors by SQLSTATE code. It wraps the
-// errors.As(err, *pgconn.PgError) check every pgx-backed store repeats.
+// errors.AsType[*pgconn.PgError](err) check every pgx-backed store repeats.
 package pgerr
 
 import (
@@ -25,9 +25,9 @@ const (
 // HasCode reports whether err, or an error it wraps, is a *pgconn.PgError
 // with the given SQLSTATE code.
 func HasCode(err error, code string) bool {
-	var pgErr *pgconn.PgError
+	pgErr, ok := errors.AsType[*pgconn.PgError](err)
 
-	return errors.As(err, &pgErr) && pgErr.Code == code
+	return ok && pgErr.Code == code
 }
 
 // IsUniqueViolation reports whether err is a unique-constraint violation.
