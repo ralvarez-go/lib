@@ -1,13 +1,5 @@
 package corekit
 
-// The severity levels, ordered so [SeverityError] is the zero value.
-const (
-	// SeverityError is a finding that makes the input invalid.
-	SeverityError Severity = iota
-	// SeverityWarning is a finding that does not, by itself, invalidate it.
-	SeverityWarning
-)
-
 // Severity classifies an [Issue].
 type Severity uint8
 
@@ -27,6 +19,14 @@ type Issue struct {
 	// Severity is whether the finding invalidates the input.
 	Severity Severity
 }
+
+// The severity levels, ordered so [SeverityError] is the zero value.
+const (
+	// SeverityError is a finding that makes the input invalid.
+	SeverityError Severity = iota
+	// SeverityWarning is a finding that does not, by itself, invalidate it.
+	SeverityWarning
+)
 
 // HasErrors reports whether issues contains at least one error-severity
 // finding.

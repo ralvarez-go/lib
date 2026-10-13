@@ -1,5 +1,24 @@
 package corekit
 
+// Kind classifies a failure so every transport can map it once: an HTTP
+// status, a gRPC code, or an MCP tool-error message.
+type Kind uint8
+
+// Class carries the transport-neutral facts of a [Kind]: its stable name, the
+// REST status, the default client/agent message, and whether a retry can help.
+type Class struct {
+	// Name is the stable machine name, e.g. "not_found".
+	Name string
+	// DefaultMessage is the safe client/agent text when there is no detail.
+	DefaultMessage string
+	// HTTPStatus is the status a REST problem uses.
+	HTTPStatus int
+	// Kind is the class's own kind.
+	Kind Kind
+	// Retryable reports whether a read-only caller may retry the call.
+	Retryable bool
+}
+
 // The Kind class set. The zero value is [KindUnknown], so an unclassified
 // error is safe by default.
 const (
@@ -34,25 +53,6 @@ const (
 	statusPreconditionFailed = 412
 	statusInternal           = 500
 )
-
-// Kind classifies a failure so every transport can map it once: an HTTP
-// status, a gRPC code, or an MCP tool-error message.
-type Kind uint8
-
-// Class carries the transport-neutral facts of a [Kind]: its stable name, the
-// REST status, the default client/agent message, and whether a retry can help.
-type Class struct {
-	// Name is the stable machine name, e.g. "not_found".
-	Name string
-	// DefaultMessage is the safe client/agent text when there is no detail.
-	DefaultMessage string
-	// HTTPStatus is the status a REST problem uses.
-	HTTPStatus int
-	// Kind is the class's own kind.
-	Kind Kind
-	// Retryable reports whether a read-only caller may retry the call.
-	Retryable bool
-}
 
 // ClassOf returns the [Class] of k. An unknown or out-of-range Kind returns
 // the KindUnknown class, so a mapper never panics on an unclassified error.

@@ -5,6 +5,15 @@ import (
 	"strings"
 )
 
+// Error is a classified failure. Issues carries the findings of a
+// [KindInvalid] error; Err is the cause, kept for the log and for
+// errors.Is/errors.As.
+type Error struct {
+	Err    error
+	Issues []Issue
+	Kind   Kind
+}
+
 // The sentinels a transport checks with errors.Is.
 var (
 	// ErrNotFound is a missing record.
@@ -20,15 +29,6 @@ var (
 	// ErrUnavailable is a failure to reach a dependency.
 	ErrUnavailable = &Error{Kind: KindUnavailable}
 )
-
-// Error is a classified failure. Issues carries the findings of a
-// [KindInvalid] error; Err is the cause, kept for the log and for
-// errors.Is/errors.As.
-type Error struct {
-	Err    error
-	Issues []Issue
-	Kind   Kind
-}
 
 // Error lists the error-severity issues of a validation failure, else the
 // cause, else the kind's default message.
