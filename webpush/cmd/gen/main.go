@@ -9,7 +9,6 @@
 package main
 
 import (
-	"bufio"
 	"bytes"
 	"context"
 	"fmt"
@@ -97,20 +96,21 @@ func extractUp(path string) (string, error) {
 
 	var buf bytes.Buffer
 	inUp := false
-	scanner := bufio.NewScanner(bytes.NewReader(data))
-	for scanner.Scan() {
-		line := scanner.Text()
-		switch strings.TrimSpace(line) {
+	for line := range bytes.Lines(data) {
+		switch strings.TrimSpace(string(line)) {
 		case gooseUpMarker:
 			inUp = true
 		case gooseDownMarker:
 			return buf.String(), nil
 		default:
 			if inUp {
-				buf.WriteString(line)
-				buf.WriteByte('\n')
+				buf.Write(line)
+				if !bytes.HasSuffix(line, []byte{'\n'}) {
+					buf.WriteByte('\n')
+				}
 			}
 		}
 	}
-	return buf.String(), scanner.Err()
+
+	return buf.String(), nil
 }
