@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.4] - 2026-10-13
+
+### Changed
+
+- Require corekit v0.3.0 and restkit v0.13.3.
+
 ## [0.15.3] - 2026-10-13
 
 ### Changed
