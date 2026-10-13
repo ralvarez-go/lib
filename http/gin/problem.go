@@ -1,8 +1,9 @@
 package ginkit
 
 import (
+	"cmp"
 	"net/http"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -65,7 +66,7 @@ func ValidationProblemList(err error, status int) problem.Problem {
 	for _, e := range entries {
 		list = append(list, problem.FieldError{Pointer: jsonPointer(e.segments), Title: e.message})
 	}
-	sort.Slice(list, func(i, j int) bool { return list[i].Pointer < list[j].Pointer })
+	slices.SortFunc(list, func(a, b problem.FieldError) int { return cmp.Compare(a.Pointer, b.Pointer) })
 
 	return problem.FromStatus(status, MsgValidationFailed).WithFieldErrors(list)
 }
