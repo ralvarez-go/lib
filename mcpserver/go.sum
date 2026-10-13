@@ -6,8 +6,12 @@ github.com/google/jsonschema-go v0.4.3 h1:/DBOLZTfDow7pe2GmaJNhltueGTtDKICi8V8p+
 github.com/google/jsonschema-go v0.4.3/go.mod h1:r5quNTdLOYEz95Ru18zA0ydNbBuYoo9tgaYcxEYhJVE=
 github.com/modelcontextprotocol/go-sdk v1.8.0 h1:KIvahhYqwtbeniWVPs3TcXEA7b8jEtwfBpOTAI+Urx4=
 github.com/modelcontextprotocol/go-sdk v1.8.0/go.mod h1:dL7u98E/zjJTGzEq+j30jQ8K2k1mb6LeAH4inEcSGts=
+github.com/ralvarezdev/corekit v0.3.0 h1:jx/4QeJh5DfF6S7gBVfZrThW1zytbwefreZNQWlpkD8=
+github.com/ralvarezdev/corekit v0.3.0/go.mod h1:WHyxqA0I/JDfp1YuFF5PIK5xEjoW3JEDQypsq1lIlx4=
 github.com/ralvarezdev/ratelimit v0.5.2 h1:HHxEDw74OwQGjX9K2c70xQly6qTb2wjAuo8CagSIUHQ=
 github.com/ralvarezdev/ratelimit v0.5.2/go.mod h1:IjCkEPIJQE2Q4qIk15k02PmqSpK1WpkLbuZ+OrJUxuc=
+github.com/ralvarezdev/resilience v0.2.0 h1:U0ThYV97xsWISGDflPlp4J/ybmg/IWYsb+pq3kLsAQE=
+github.com/ralvarezdev/resilience v0.2.0/go.mod h1:87ZwA/gmDfcIkMJ1cfmPVcjrbZlWByJIAFkg7OLhOBQ=
 github.com/ralvarezdev/svckit v0.3.0 h1:6QmS9bPb5CBYvnAMLmf7QVz/IpxzVxJXA7W6/WHrj2w=
 github.com/ralvarezdev/svckit v0.3.0/go.mod h1:a7thbYpjZVkCWp2HhGmYMoDwV+CKqOzcWJ7jhuhRdHg=
 github.com/segmentio/asm v1.1.3 h1:WM03sfUOENvvKexOLp+pCqgb/WDjsi7EK8gIsICtzhc=
