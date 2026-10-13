@@ -3,7 +3,6 @@ package termkit
 import (
 	"context"
 	"slices"
-	"sort"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -77,7 +76,7 @@ func ExcludeFormFlags(cmd *cobra.Command, names ...string) {
 	for n := range set {
 		ordered = append(ordered, n)
 	}
-	sort.Strings(ordered)
+	slices.Sort(ordered)
 	cmd.Annotations[formExcludeAnnotation] = strings.Join(ordered, " ")
 }
 

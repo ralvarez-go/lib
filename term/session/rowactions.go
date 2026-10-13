@@ -1,7 +1,7 @@
 package session
 
 import (
-	"sort"
+	"slices"
 	"strings"
 	"sync"
 
@@ -121,7 +121,7 @@ func (r *RowActions) For(source *cobra.Command) []termkit.RowAction {
 	for k := range entries {
 		keys = append(keys, k)
 	}
-	sort.Strings(keys)
+	slices.Sort(keys)
 
 	out := make([]termkit.RowAction, len(keys))
 	for i, k := range keys {
@@ -221,7 +221,7 @@ func scopeFlagArgs(target *cobra.Command, scope Scope, table termkit.Data) []str
 	for name := range values {
 		names = append(names, name)
 	}
-	sort.Strings(names)
+	slices.Sort(names)
 
 	var args []string
 	for _, name := range names {

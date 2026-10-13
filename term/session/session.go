@@ -9,11 +9,11 @@
 package session
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"io"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -464,7 +464,7 @@ func buildItems(root *cobra.Command, runnable func(*cobra.Command) bool) []item 
 			group: title,
 		})
 	}
-	sort.SliceStable(items, func(i, j int) bool { return rank[items[i].cmd] < rank[items[j].cmd] })
+	slices.SortStableFunc(items, func(a, b item) int { return cmp.Compare(rank[a.cmd], rank[b.cmd]) })
 
 	return items
 }
