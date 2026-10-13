@@ -6,6 +6,14 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `client.MapStatus` maps 412 to `corekit.KindPrecondition` (not
+  `corekit.KindConflict`), so a lost optimistic-concurrency race is distinct
+  from a duplicate.
+
+## [0.13.0] - 2026-10-12
+
 ### Added
 
 - `client.MapStatus` and `client.AsKind`: map an HTTP status, or an

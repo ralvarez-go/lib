@@ -24,7 +24,7 @@ func TestMapStatus(t *testing.T) {
 		{http.StatusForbidden, corekit.KindForbidden, true},
 		{http.StatusNotFound, corekit.KindNotFound, true},
 		{http.StatusConflict, corekit.KindConflict, true},
-		{http.StatusPreconditionFailed, corekit.KindConflict, true},
+		{http.StatusPreconditionFailed, corekit.KindPrecondition, true},
 		{http.StatusServiceUnavailable, corekit.KindUnavailable, true},
 		{http.StatusOK, corekit.KindUnknown, false},
 		{http.StatusInternalServerError, corekit.KindUnknown, false},
