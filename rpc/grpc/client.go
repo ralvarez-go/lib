@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/netip"
 	"strings"
 	"time"
 
@@ -154,6 +155,6 @@ func isLocalTarget(target string) bool {
 	if strings.EqualFold(host, "localhost") {
 		return true
 	}
-	ip := net.ParseIP(strings.Trim(host, "[]"))
-	return ip != nil && ip.IsLoopback()
+	addr, parseErr := netip.ParseAddr(strings.Trim(host, "[]"))
+	return parseErr == nil && addr.IsLoopback()
 }
