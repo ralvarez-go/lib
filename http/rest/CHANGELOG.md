@@ -6,6 +6,14 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.13.2] - 2026-10-13
+
+### Changed
+
+- `runChecks` and `Problem.Marshal` order string keys with `slices.Sort`.
+
+## [0.13.1] - 2026-10-12
+
 ### Fixed
 
 - `client.MapStatus` maps 412 to `corekit.KindPrecondition` (not
