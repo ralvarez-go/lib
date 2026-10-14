@@ -1,4 +1,4 @@
-package ginkit_test
+package etag_test
 
 import (
 	"net/http"
@@ -6,11 +6,11 @@ import (
 	"strings"
 	"testing"
 
+	gketag "github.com/ralvarezdev/ginkit/etag"
+
 	"github.com/gin-gonic/gin"
 
 	"github.com/ralvarezdev/restkit/etag"
-
-	"github.com/ralvarezdev/ginkit"
 )
 
 const cacheControl = "private, max-age=60"
@@ -21,7 +21,7 @@ func notModifiedEngine(tag string) (engine *gin.Engine, runs *int) {
 	gin.SetMode(gin.TestMode)
 	count := 0
 	h := func(c *gin.Context) {
-		if ginkit.NotModified(c, tag, cacheControl) {
+		if gketag.NotModified(c, tag, cacheControl) {
 			return
 		}
 		count++
@@ -126,7 +126,7 @@ func TestNotModified_noCacheControlWhenNoneGiven(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	e := gin.New()
 	e.GET("/x", func(c *gin.Context) {
-		ginkit.NotModified(c, `W/"a"`, "")
+		gketag.NotModified(c, `W/"a"`, "")
 		c.Status(http.StatusOK)
 	})
 

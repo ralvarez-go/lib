@@ -1,4 +1,4 @@
-package ginkit
+package etag
 
 import (
 	"net/http"

@@ -1,4 +1,4 @@
-package ginkit_test
+package gzip_test
 
 import (
 	"compress/gzip"
@@ -9,18 +9,18 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	gkgzip "github.com/ralvarezdev/ginkit/gzip"
 
-	"github.com/ralvarezdev/ginkit"
+	"github.com/gin-gonic/gin"
 )
 
 const gzipPayloadSize = 2048
 
-func gzipRouter(cfg ginkit.GzipConfig) *gin.Engine {
+func gzipRouter(cfg gkgzip.Config) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 
 	r := gin.New()
-	r.Use(ginkit.Gzip(cfg))
+	r.Use(gkgzip.New(cfg))
 	r.GET("/big", func(c *gin.Context) { c.String(http.StatusOK, strings.Repeat("a", gzipPayloadSize)) })
 	r.GET("/small", func(c *gin.Context) { c.String(http.StatusOK, "ok") })
 
@@ -41,7 +41,7 @@ func gzipProbe(r *gin.Engine, path, acceptEncoding string) *httptest.ResponseRec
 func TestGzipCompressesLargeBody(t *testing.T) {
 	t.Parallel()
 
-	rec := gzipProbe(gzipRouter(ginkit.GzipConfig{MinLength: 1}), "/big", "gzip")
+	rec := gzipProbe(gzipRouter(gkgzip.Config{MinLength: 1}), "/big", "gzip")
 	if got := rec.Header().Get("Content-Encoding"); got != "gzip" {
 		t.Fatalf("Content-Encoding = %q, want gzip", got)
 	}
@@ -62,7 +62,7 @@ func TestGzipCompressesLargeBody(t *testing.T) {
 func TestGzipSkipsWithoutAcceptEncoding(t *testing.T) {
 	t.Parallel()
 
-	rec := gzipProbe(gzipRouter(ginkit.GzipConfig{MinLength: 1}), "/big", "")
+	rec := gzipProbe(gzipRouter(gkgzip.Config{MinLength: 1}), "/big", "")
 	if got := rec.Header().Get("Content-Encoding"); got != "" {
 		t.Errorf("Content-Encoding = %q, want empty without Accept-Encoding", got)
 	}
@@ -74,7 +74,7 @@ func TestGzipSkipsWithoutAcceptEncoding(t *testing.T) {
 func TestGzipSkipsSmallBody(t *testing.T) {
 	t.Parallel()
 
-	rec := gzipProbe(gzipRouter(ginkit.GzipConfig{MinLength: 1024}), "/small", "gzip")
+	rec := gzipProbe(gzipRouter(gkgzip.Config{MinLength: 1024}), "/small", "gzip")
 	if got := rec.Header().Get("Content-Encoding"); got != "" {
 		t.Errorf("Content-Encoding = %q, want empty under MinLength", got)
 	}

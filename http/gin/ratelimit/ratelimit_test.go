@@ -1,4 +1,4 @@
-package ginkit_test
+package ratelimit_test
 
 import (
 	"context"
@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	gkratelimit "github.com/ralvarezdev/ginkit/ratelimit"
 
 	"github.com/gin-gonic/gin"
 
@@ -44,7 +46,7 @@ func newRateLimitRouter(l ratelimit.Limiter, key func(*gin.Context) (string, boo
 	gin.SetMode(gin.TestMode)
 	n := 0
 	r := gin.New()
-	r.Use(ginkit.RateLimit(l, key))
+	r.Use(gkratelimit.New(l, key))
 	r.GET("/x", func(c *gin.Context) {
 		n++
 		c.Status(http.StatusOK)
@@ -135,10 +137,10 @@ func (policyLimiter) Policy() ratelimit.Policy {
 	return ratelimit.Policy{Quota: 10, Window: 1500 * time.Millisecond}
 }
 
-func rateRouter(l ratelimit.Limiter, opts ginkit.RateLimitOptions) *gin.Engine {
+func rateRouter(l ratelimit.Limiter, opts gkratelimit.Options) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	r.Use(ginkit.RateLimitWith(l, constKey, opts))
+	r.Use(gkratelimit.With(l, constKey, opts))
 	r.GET("/x", func(c *gin.Context) { c.Status(http.StatusOK) })
 
 	return r
@@ -149,7 +151,7 @@ func TestRateLimitWith_HeadersAllowed(t *testing.T) {
 	l := policyLimiter{fakeLimiter{result: ratelimit.Result{
 		Allowed: true, Limit: 10, Remaining: 7, Reset: 2500 * time.Millisecond,
 	}}}
-	rec := doRateLimitRequest(rateRouter(l, ginkit.RateLimitOptions{Headers: true}))
+	rec := doRateLimitRequest(rateRouter(l, gkratelimit.Options{Headers: true}))
 	if got := rec.Header().Get("RateLimit-Policy"); got != `"default";q=10;w=2` {
 		t.Fatalf("RateLimit-Policy = %q", got)
 	}
@@ -163,7 +165,7 @@ func TestRateLimitWith_HeadersDenied(t *testing.T) {
 	l := fakeLimiter{result: ratelimit.Result{
 		Limit: 5, Reset: 4 * time.Second, RetryAfter: 1200 * time.Millisecond,
 	}}
-	rec := doRateLimitRequest(rateRouter(l, ginkit.RateLimitOptions{Headers: true, PolicyName: "burst"}))
+	rec := doRateLimitRequest(rateRouter(l, gkratelimit.Options{Headers: true, PolicyName: "burst"}))
 	if rec.Code != http.StatusTooManyRequests {
 		t.Fatalf("status = %d", rec.Code)
 	}
@@ -181,12 +183,12 @@ func TestRateLimitWith_HeadersDenied(t *testing.T) {
 func TestRateLimitWith_HeadersOffOrUnknownLimit(t *testing.T) {
 	t.Parallel()
 	allowed := fakeLimiter{result: ratelimit.Result{Allowed: true, Limit: 10, Remaining: 1}}
-	rec := doRateLimitRequest(rateRouter(allowed, ginkit.RateLimitOptions{}))
+	rec := doRateLimitRequest(rateRouter(allowed, gkratelimit.Options{}))
 	if rec.Header().Get("RateLimit") != "" || rec.Header().Get("RateLimit-Policy") != "" {
 		t.Fatal("headers set while disabled")
 	}
 	unknown := fakeLimiter{result: ratelimit.Result{Allowed: true}}
-	rec = doRateLimitRequest(rateRouter(unknown, ginkit.RateLimitOptions{Headers: true}))
+	rec = doRateLimitRequest(rateRouter(unknown, gkratelimit.Options{Headers: true}))
 	if rec.Header().Get("RateLimit") != "" {
 		t.Fatal("headers set with unknown limit")
 	}
@@ -206,7 +208,7 @@ func TestRateLimit_KeyNotOKWithoutAbort_FailsClosed(t *testing.T) {
 
 func TestRateLimitWith_FailClosed_LimiterError(t *testing.T) {
 	t.Parallel()
-	r := rateRouter(fakeLimiter{err: errors.New("valkey unreachable")}, ginkit.RateLimitOptions{FailClosed: true})
+	r := rateRouter(fakeLimiter{err: errors.New("valkey unreachable")}, gkratelimit.Options{FailClosed: true})
 
 	rec := doRateLimitRequest(r)
 
@@ -231,7 +233,7 @@ func TestRateLimitWith_PolicyNameIsValidSFString(t *testing.T) {
 	for _, tc := range tests {
 		r := rateRouter(
 			fakeLimiter{result: ratelimit.Result{Allowed: true, Limit: 5, Remaining: 4}},
-			ginkit.RateLimitOptions{Headers: true, PolicyName: tc.name},
+			gkratelimit.Options{Headers: true, PolicyName: tc.name},
 		)
 		rec := doRateLimitRequest(r)
 		if got := rec.Header().Get("RateLimit-Policy"); !strings.HasPrefix(got, tc.want+";q=5") {
@@ -252,7 +254,7 @@ func (r *refundingLimiter) Refund(_ context.Context, key string) error {
 func newRefundRouter(l ratelimit.Limiter, when func(*gin.Context) bool, status int) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	r.Use(ginkit.RateLimitWith(l, constKey, ginkit.RateLimitOptions{RefundWhen: when}))
+	r.Use(gkratelimit.With(l, constKey, gkratelimit.Options{RefundWhen: when}))
 	r.GET("/x", func(c *gin.Context) { c.Status(status) })
 
 	return r
@@ -261,7 +263,7 @@ func newRefundRouter(l ratelimit.Limiter, when func(*gin.Context) bool, status i
 func TestRateLimitWith_RefundNotModified_RefundsA304(t *testing.T) {
 	t.Parallel()
 	l := &refundingLimiter{allow: ratelimit.Result{Allowed: true}}
-	r := newRefundRouter(l, ginkit.RefundNotModified, http.StatusNotModified)
+	r := newRefundRouter(l, gkratelimit.RefundNotModified, http.StatusNotModified)
 
 	rec := doRateLimitRequest(r)
 
@@ -276,7 +278,7 @@ func TestRateLimitWith_RefundNotModified_RefundsA304(t *testing.T) {
 func TestRateLimitWith_RefundNotModified_KeepsTheTokenForARealResponse(t *testing.T) {
 	t.Parallel()
 	l := &refundingLimiter{allow: ratelimit.Result{Allowed: true}}
-	r := newRefundRouter(l, ginkit.RefundNotModified, http.StatusOK)
+	r := newRefundRouter(l, gkratelimit.RefundNotModified, http.StatusOK)
 
 	doRateLimitRequest(r)
 
@@ -315,7 +317,7 @@ func TestRateLimitWith_RefundFailureDoesNotFailTheRequest(t *testing.T) {
 		allow:     ratelimit.Result{Allowed: true},
 		refundErr: errors.New("store down"),
 	}
-	r := newRefundRouter(l, ginkit.RefundNotModified, http.StatusNotModified)
+	r := newRefundRouter(l, gkratelimit.RefundNotModified, http.StatusNotModified)
 
 	if rec := doRateLimitRequest(r); rec.Code != http.StatusNotModified {
 		t.Errorf("status = %d, want the handler's 304", rec.Code)
@@ -326,7 +328,7 @@ func TestRateLimitWith_RefundIsIgnoredByALimiterThatCannotRefund(t *testing.T) {
 	t.Parallel()
 	r := newRefundRouter(
 		fakeLimiter{result: ratelimit.Result{Allowed: true}},
-		ginkit.RefundNotModified,
+		gkratelimit.RefundNotModified,
 		http.StatusNotModified,
 	)
 

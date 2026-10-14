@@ -1,4 +1,4 @@
-package ginkit_test
+package secureheaders_test
 
 import (
 	"context"
@@ -6,16 +6,16 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"github.com/ralvarezdev/ginkit/secureheaders"
 
-	"github.com/ralvarezdev/ginkit"
+	"github.com/gin-gonic/gin"
 )
 
-func securityRouter(cfg ginkit.SecurityHeadersConfig) *gin.Engine {
+func securityRouter(cfg secureheaders.Config) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 
 	r := gin.New()
-	r.Use(ginkit.SecurityHeaders(cfg))
+	r.Use(secureheaders.New(cfg))
 	r.GET("/v1/profiles", func(c *gin.Context) { c.String(http.StatusOK, "ok") })
 	r.GET("/health", func(c *gin.Context) { c.String(http.StatusOK, "ok") })
 
@@ -32,7 +32,7 @@ func securityProbe(r *gin.Engine, path string) *httptest.ResponseRecorder {
 func TestSecurityHeadersBaseline(t *testing.T) {
 	t.Parallel()
 
-	h := securityProbe(securityRouter(ginkit.SecurityHeadersConfig{}), "/v1/profiles").Header()
+	h := securityProbe(securityRouter(secureheaders.Config{}), "/v1/profiles").Header()
 
 	for header, want := range map[string]string{
 		"X-Content-Type-Options":       "nosniff",
@@ -56,7 +56,7 @@ func TestSecurityHeadersBaseline(t *testing.T) {
 func TestSecurityHeadersHSTSAndNoStore(t *testing.T) {
 	t.Parallel()
 
-	r := securityRouter(ginkit.SecurityHeadersConfig{HSTS: true, NoStorePrefix: "/v1"})
+	r := securityRouter(secureheaders.Config{HSTS: true, NoStorePrefix: "/v1"})
 
 	if got := securityProbe(r, "/v1/profiles").Header().Get("Strict-Transport-Security"); got != "max-age=31536000" {
 		t.Errorf("HSTS = %q, want max-age=31536000", got)
@@ -72,7 +72,7 @@ func TestSecurityHeadersHSTSAndNoStore(t *testing.T) {
 func TestSecurityHeadersHSTSMaxAgeOverride(t *testing.T) {
 	t.Parallel()
 
-	r := securityRouter(ginkit.SecurityHeadersConfig{HSTS: true, HSTSMaxAge: 60})
+	r := securityRouter(secureheaders.Config{HSTS: true, HSTSMaxAge: 60})
 	if got := securityProbe(r, "/health").Header().Get("Strict-Transport-Security"); got != "max-age=60" {
 		t.Errorf("HSTS = %q, want max-age=60", got)
 	}

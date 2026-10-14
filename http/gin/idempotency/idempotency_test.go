@@ -1,4 +1,4 @@
-package ginkit_test
+package idempotency_test
 
 import (
 	"bytes"
@@ -13,6 +13,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+
+	gkidempotency "github.com/ralvarezdev/ginkit/idempotency"
 
 	"github.com/gin-gonic/gin"
 
@@ -93,7 +95,7 @@ func (s *fakeStore) held() int {
 	return len(s.rows)
 }
 
-func idemEngine(cfg ginkit.IdempotencyConfig[string], extra ...gin.HandlerFunc) *gin.Engine {
+func idemEngine(cfg gkidempotency.Config[string], extra ...gin.HandlerFunc) *gin.Engine {
 	if cfg.Owner == nil {
 		cfg.Owner = func(*gin.Context) (string, bool) { return "user-1", true }
 	}
@@ -101,7 +103,7 @@ func idemEngine(cfg ginkit.IdempotencyConfig[string], extra ...gin.HandlerFunc) 
 		cfg.Logger = quietLogger()
 	}
 	mw := append([]gin.HandlerFunc{ginkit.RequestID()}, extra...)
-	mw = append(mw, ginkit.Idempotency(cfg))
+	mw = append(mw, gkidempotency.New(cfg))
 
 	return engine(mw...)
 }
@@ -121,7 +123,7 @@ func post(t *testing.T, e *gin.Engine, target, key, body string) *httptest.Respo
 func TestIdempotency_retryReplaysWithoutRunningTheHandler(t *testing.T) {
 	t.Parallel()
 	var runs atomic.Int32
-	e := idemEngine(ginkit.IdempotencyConfig[string]{Store: newFakeStore()})
+	e := idemEngine(gkidempotency.Config[string]{Store: newFakeStore()})
 	e.POST("/pay", func(c *gin.Context) {
 		n := runs.Add(1)
 		c.JSON(http.StatusCreated, gin.H{"payment": n})
@@ -151,7 +153,7 @@ func TestIdempotency_retryReplaysWithoutRunningTheHandler(t *testing.T) {
 
 func TestIdempotency_handlerStillReadsTheBody(t *testing.T) {
 	t.Parallel()
-	e := idemEngine(ginkit.IdempotencyConfig[string]{Store: newFakeStore()})
+	e := idemEngine(gkidempotency.Config[string]{Store: newFakeStore()})
 	e.POST("/echo", func(c *gin.Context) {
 		b, _ := io.ReadAll(c.Request.Body)
 		c.String(http.StatusOK, string(b))
@@ -164,7 +166,7 @@ func TestIdempotency_handlerStillReadsTheBody(t *testing.T) {
 func TestIdempotency_reusedKeyWithDifferentBodyIs422(t *testing.T) {
 	t.Parallel()
 	var runs atomic.Int32
-	e := idemEngine(ginkit.IdempotencyConfig[string]{Store: newFakeStore()})
+	e := idemEngine(gkidempotency.Config[string]{Store: newFakeStore()})
 	e.POST("/pay", func(c *gin.Context) { runs.Add(1); c.Status(http.StatusCreated) })
 
 	post(t, e, "/pay", "k", `{"amount":10}`)
@@ -179,7 +181,7 @@ func TestIdempotency_inFlightRequestIs409(t *testing.T) {
 	t.Parallel()
 	started, release := make(chan struct{}), make(chan struct{})
 	var runs atomic.Int32
-	e := idemEngine(ginkit.IdempotencyConfig[string]{Store: newFakeStore()})
+	e := idemEngine(gkidempotency.Config[string]{Store: newFakeStore()})
 	e.POST("/slow", func(c *gin.Context) {
 		runs.Add(1)
 		close(started)
@@ -208,7 +210,7 @@ func TestIdempotency_serverErrorIsReleasedSoRetryRunsAgain(t *testing.T) {
 	t.Parallel()
 	var runs atomic.Int32
 	store := newFakeStore()
-	e := idemEngine(ginkit.IdempotencyConfig[string]{Store: store})
+	e := idemEngine(gkidempotency.Config[string]{Store: store})
 	e.POST("/flaky", func(c *gin.Context) {
 		if runs.Add(1) == 1 {
 			c.Status(http.StatusInternalServerError)
@@ -232,7 +234,7 @@ func TestIdempotency_serverErrorIsReleasedSoRetryRunsAgain(t *testing.T) {
 func TestIdempotency_clientErrorIsStoredAndReplayed(t *testing.T) {
 	t.Parallel()
 	var runs atomic.Int32
-	e := idemEngine(ginkit.IdempotencyConfig[string]{Store: newFakeStore()})
+	e := idemEngine(gkidempotency.Config[string]{Store: newFakeStore()})
 	e.POST("/x", func(c *gin.Context) { runs.Add(1); c.Status(http.StatusBadRequest) })
 
 	post(t, e, "/x", "k", "x")
@@ -245,7 +247,7 @@ func TestIdempotency_panicReleasesTheKey(t *testing.T) {
 	t.Parallel()
 	var runs atomic.Int32
 	store := newFakeStore()
-	e := idemEngine(ginkit.IdempotencyConfig[string]{Store: store},
+	e := idemEngine(gkidempotency.Config[string]{Store: store},
 		ginkit.Recovery(httpx.Config{Logger: quietLogger()}))
 	// Recovery sits before Idempotency here, so it catches the re-thrown panic.
 	e.POST("/boom", func(*gin.Context) {
@@ -270,7 +272,7 @@ func TestIdempotency_storeOutageRefusesToRunTheHandler(t *testing.T) {
 	var runs atomic.Int32
 	store := newFakeStore()
 	store.reserveErr = errors.New("connection refused")
-	e := idemEngine(ginkit.IdempotencyConfig[string]{Store: store})
+	e := idemEngine(gkidempotency.Config[string]{Store: store})
 	e.POST("/pay", func(c *gin.Context) { runs.Add(1); c.Status(http.StatusCreated) })
 
 	rec := post(t, e, "/pay", "k", "x")
@@ -287,7 +289,7 @@ func TestIdempotency_completeFailureIsLogged(t *testing.T) {
 	var buf bytes.Buffer
 	store := newFakeStore()
 	store.completeErr = errors.New("disk full")
-	e := idemEngine(ginkit.IdempotencyConfig[string]{Store: store, Logger: slog.New(slog.NewTextHandler(&buf, nil))})
+	e := idemEngine(gkidempotency.Config[string]{Store: store, Logger: slog.New(slog.NewTextHandler(&buf, nil))})
 	e.POST("/x", func(c *gin.Context) { c.Status(http.StatusCreated) })
 
 	if rec := post(t, e, "/x", "k", "x"); rec.Code != http.StatusCreated {
@@ -303,14 +305,14 @@ func TestIdempotency_requiredAndOptionalKey(t *testing.T) {
 	var runs atomic.Int32
 	handler := func(c *gin.Context) { runs.Add(1); c.Status(http.StatusCreated) }
 
-	req := idemEngine(ginkit.IdempotencyConfig[string]{Store: newFakeStore(), Required: true})
+	req := idemEngine(gkidempotency.Config[string]{Store: newFakeStore(), Required: true})
 	req.POST("/x", handler)
 	if rec := post(t, req, "/x", "", "x"); rec.Code != http.StatusBadRequest || runs.Load() != 0 {
 		t.Fatalf("required, no key: %d runs %d", rec.Code, runs.Load())
 	}
 
 	store := newFakeStore()
-	opt := idemEngine(ginkit.IdempotencyConfig[string]{Store: store})
+	opt := idemEngine(gkidempotency.Config[string]{Store: store})
 	opt.POST("/x", handler)
 	post(t, opt, "/x", "", "x")
 	post(t, opt, "/x", "", "x")
@@ -325,7 +327,7 @@ func TestIdempotency_requiredAndOptionalKey(t *testing.T) {
 
 func TestIdempotency_rejectsBadKeys(t *testing.T) {
 	t.Parallel()
-	e := idemEngine(ginkit.IdempotencyConfig[string]{Store: newFakeStore()})
+	e := idemEngine(gkidempotency.Config[string]{Store: newFakeStore()})
 	e.POST("/x", func(c *gin.Context) { c.Status(http.StatusCreated) })
 	for _, bad := range []string{"has space", strings.Repeat("k", 256), "nul\x01"} {
 		req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/x", http.NoBody)
@@ -342,7 +344,7 @@ func TestIdempotency_safeMethodsAreIgnored(t *testing.T) {
 	t.Parallel()
 	store := newFakeStore()
 	var runs atomic.Int32
-	e := idemEngine(ginkit.IdempotencyConfig[string]{Store: store, Required: true})
+	e := idemEngine(gkidempotency.Config[string]{Store: store, Required: true})
 	e.GET("/x", func(c *gin.Context) { runs.Add(1); c.Status(http.StatusOK) })
 	for range 2 {
 		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/x", http.NoBody)
@@ -357,7 +359,7 @@ func TestIdempotency_safeMethodsAreIgnored(t *testing.T) {
 func TestIdempotency_unauthenticatedIs401(t *testing.T) {
 	t.Parallel()
 	var runs atomic.Int32
-	e := idemEngine(ginkit.IdempotencyConfig[string]{
+	e := idemEngine(gkidempotency.Config[string]{
 		Store: newFakeStore(),
 		Owner: func(*gin.Context) (string, bool) { return "", false },
 	})
@@ -372,7 +374,7 @@ func TestIdempotency_keyIsScopedByOwner(t *testing.T) {
 	var runs atomic.Int32
 	var who atomic.Value
 	who.Store("alice")
-	e := idemEngine(ginkit.IdempotencyConfig[string]{
+	e := idemEngine(gkidempotency.Config[string]{
 		Store: newFakeStore(),
 		Owner: func(*gin.Context) (string, bool) { return who.Load().(string), true }, //nolint:forcetypeassert // test
 	})
@@ -388,7 +390,7 @@ func TestIdempotency_keyIsScopedByOwner(t *testing.T) {
 
 func TestIdempotency_oversizedBodyIs413(t *testing.T) {
 	t.Parallel()
-	e := idemEngine(ginkit.IdempotencyConfig[string]{Store: newFakeStore(), BodyLimit: 8})
+	e := idemEngine(gkidempotency.Config[string]{Store: newFakeStore(), BodyLimit: 8})
 	e.POST("/x", func(c *gin.Context) { c.Status(http.StatusCreated) })
 	if rec := post(t, e, "/x", "k", strings.Repeat("a", 64)); rec.Code != http.StatusRequestEntityTooLarge {
 		t.Fatalf("status = %d", rec.Code)
@@ -399,7 +401,7 @@ func TestIdempotency_oversizedResponseReleasesTheKey(t *testing.T) {
 	t.Parallel()
 	var runs atomic.Int32
 	store := newFakeStore()
-	e := idemEngine(ginkit.IdempotencyConfig[string]{Store: store, ResponseLimit: 8})
+	e := idemEngine(gkidempotency.Config[string]{Store: store, ResponseLimit: 8})
 	e.POST("/big", func(c *gin.Context) {
 		runs.Add(1)
 		c.String(http.StatusOK, strings.Repeat("a", 64))

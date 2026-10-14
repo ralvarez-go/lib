@@ -1,4 +1,4 @@
-package ginkit
+package cors
 
 import (
 	"errors"
@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/ralvarezdev/ginkit"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
@@ -30,14 +32,14 @@ const (
 	msgOriginNotAllowed = "the request origin is not allowed"
 )
 
-// ErrCORSConfig is returned, wrapped, when a CORS or RequireOrigin
+// ErrConfig is returned, wrapped, when a CORS or RequireOrigin
 // configuration is unsafe or malformed. It is a startup error: the service
 // should not boot with it.
-var ErrCORSConfig = errors.New("ginkit: invalid CORS config")
+var ErrConfig = errors.New("ginkit: invalid CORS config")
 
-// CORSConfig configures CORS. Origins are exact matches: a scheme, a host and
+// Config configures CORS. Origins are exact matches: a scheme, a host and
 // an optional port, with no path.
-type CORSConfig struct {
+type Config struct {
 	// AllowOrigins lists the origins allowed to call the API, such as
 	// "https://app.example.com". Entries are trimmed, lowercased and stripped
 	// of a trailing slash, and blanks are skipped. At least one is required:
@@ -61,19 +63,19 @@ type CORSConfig struct {
 	MaxAge time.Duration
 }
 
-// CORS returns a middleware that answers preflights and adds the
+// New returns a middleware that answers preflights and adds the
 // Access-Control headers to actual responses, using gin-contrib/cors for the
 // protocol and validating the configuration first so an unsafe one is refused
 // instead of panicking or quietly letting every site in.
 //
 // A request from an origin outside the list gets a 403 with no body. A request
-// with no Origin header is not a CORS request and passes through untouched.
+// with no Origin header is not a New request and passes through untouched.
 // Vary: Origin is always set, including on the 403 and on requests without an
 // Origin, so a shared cache cannot serve one origin's answer to another.
 //
-// Install CORS before any middleware that sets Vary: the preflight and actual
+// Install New before any middleware that sets Vary: the preflight and actual
 // response paths of gin-contrib/cors replace the header's earlier values.
-func CORS(cfg CORSConfig) (gin.HandlerFunc, error) {
+func New(cfg Config) (gin.HandlerFunc, error) {
 	origins, wildcard, err := normalizeOrigins(cfg.AllowOrigins)
 	if err != nil {
 		return nil, err
@@ -81,7 +83,7 @@ func CORS(cfg CORSConfig) (gin.HandlerFunc, error) {
 	if wildcard && cfg.AllowCredentials {
 		return nil, fmt.Errorf(
 			"%w: %q cannot be combined with AllowCredentials; list the allowed origins explicitly",
-			ErrCORSConfig, originWildcard,
+			ErrConfig, originWildcard,
 		)
 	}
 
@@ -99,10 +101,10 @@ func CORS(cfg CORSConfig) (gin.HandlerFunc, error) {
 		}
 	}
 	if c.AllowHeaders == nil {
-		c.AllowHeaders = []string{"Authorization", "Content-Type", "Accept", DefaultIdempotencyHeader}
+		c.AllowHeaders = []string{"Authorization", "Content-Type", "Accept", ginkit.DefaultIdempotencyHeader}
 	}
 	if c.ExposeHeaders == nil {
-		c.ExposeHeaders = []string{httpx.RequestIDHeader, headerRetryAfter, HeaderIdempotencyReplayed}
+		c.ExposeHeaders = []string{httpx.RequestIDHeader, ginkit.HeaderRetryAfter, ginkit.HeaderIdempotencyReplayed}
 	}
 	if c.MaxAge <= 0 {
 		c.MaxAge = defaultCORSMaxAge
@@ -139,7 +141,7 @@ func RequireOrigin(origins []string) (gin.HandlerFunc, error) {
 		return nil, err
 	}
 	if wildcard {
-		return nil, fmt.Errorf("%w: RequireOrigin needs an explicit origin list, not %q", ErrCORSConfig, originWildcard)
+		return nil, fmt.Errorf("%w: RequireOrigin needs an explicit origin list, not %q", ErrConfig, originWildcard)
 	}
 	allowed := make(map[string]struct{}, len(list))
 	for _, o := range list {
@@ -149,7 +151,7 @@ func RequireOrigin(origins []string) (gin.HandlerFunc, error) {
 	return func(c *gin.Context) {
 		c.Writer.Header().Add(headerVary, headerOrigin)
 		if _, ok := allowed[strings.ToLower(c.GetHeader(headerOrigin))]; !ok {
-			AbortProblem(c, problem.FromStatus(http.StatusForbidden, msgOriginNotAllowed))
+			ginkit.AbortProblem(c, problem.FromStatus(http.StatusForbidden, msgOriginNotAllowed))
 
 			return
 		}
@@ -174,11 +176,11 @@ func normalizeOrigins(raw []string) (origins []string, wildcard bool, err error)
 	}
 
 	if len(origins) == 0 {
-		return nil, false, fmt.Errorf("%w: no allowed origins configured", ErrCORSConfig)
+		return nil, false, fmt.Errorf("%w: no allowed origins configured", ErrConfig)
 	}
 	if slices.Contains(origins, originWildcard) {
 		if len(origins) > 1 {
-			return nil, false, fmt.Errorf("%w: %q must be the only origin", ErrCORSConfig, originWildcard)
+			return nil, false, fmt.Errorf("%w: %q must be the only origin", ErrConfig, originWildcard)
 		}
 
 		return nil, true, nil
@@ -197,7 +199,7 @@ func checkOrigin(o string) error {
 	u, err := url.Parse(o)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" ||
 		u.Path != "" || u.RawQuery != "" || u.Fragment != "" || u.User != nil || strings.Contains(o, originWildcard) {
-		return fmt.Errorf("%w: %q is not an origin (want http(s)://host[:port], no path or wildcard)", ErrCORSConfig, o)
+		return fmt.Errorf("%w: %q is not an origin (want http(s)://host[:port], no path or wildcard)", ErrConfig, o)
 	}
 
 	return nil

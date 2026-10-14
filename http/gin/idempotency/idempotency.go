@@ -1,4 +1,4 @@
-package ginkit
+package idempotency
 
 import (
 	"bytes"
@@ -11,6 +11,8 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/ralvarezdev/ginkit"
+
 	"github.com/gin-gonic/gin"
 
 	"github.com/ralvarezdev/restkit/idempotency"
@@ -18,15 +20,11 @@ import (
 )
 
 const (
-	// DefaultIdempotencyHeader is the request header that carries the key.
-	DefaultIdempotencyHeader = "Idempotency-Key"
-	// HeaderIdempotencyReplayed is set to "true" on a replayed response.
-	HeaderIdempotencyReplayed = "Idempotency-Replayed"
 
-	// DefaultIdempotencyBodyLimit caps the request body read to hash it.
-	DefaultIdempotencyBodyLimit = 1 << 20
-	// DefaultIdempotencyResponseLimit caps the response body stored for replay.
-	DefaultIdempotencyResponseLimit = 1 << 20
+	// DefaultBodyLimit caps the request body read to hash it.
+	DefaultBodyLimit = 1 << 20
+	// DefaultResponseLimit caps the response body stored for replay.
+	DefaultResponseLimit = 1 << 20
 
 	maxIdempotencyKeyLen = 255
 
@@ -42,8 +40,8 @@ const (
 	logResponseSize = "idempotent response too large to store; released the key so a retry runs again"
 )
 
-// IdempotencyConfig configures Idempotency. Store and Owner are required.
-type IdempotencyConfig[C any] struct {
+// Config configures Idempotency. Store and Owner are required.
+type Config[C any] struct {
 	// Store remembers claims and responses.
 	Store idempotency.Store[C]
 	// Owner returns the id the key is scoped to, normally the authenticated
@@ -59,11 +57,11 @@ type IdempotencyConfig[C any] struct {
 	// DefaultIdempotencyHeader.
 	Header string
 	// BodyLimit caps the request body read for hashing; a larger body gets a
-	// 413. Zero means DefaultIdempotencyBodyLimit.
+	// 413. Zero means DefaultBodyLimit.
 	BodyLimit int64
 	// ResponseLimit caps the response body stored for replay. A larger
 	// response releases the key instead, because it could not be replayed.
-	// Zero means DefaultIdempotencyResponseLimit.
+	// Zero means DefaultResponseLimit.
 	ResponseLimit int
 	// Required rejects a request without the header with 400. When false, a
 	// request without the header is handled normally and not deduplicated.
@@ -79,11 +77,11 @@ type captureWriter struct {
 	overflow bool
 }
 
-// Idempotency makes non-safe requests (anything but GET, HEAD and OPTIONS)
-// replay-safe when they carry an Idempotency-Key header.
+// New makes non-safe requests (anything but GET, HEAD and OPTIONS)
+// replay-safe when they carry an New-Key header.
 //
 // The first request with a key runs the handler and its response is stored.
-// A retry gets that response back with Idempotency-Replayed: true. A retry
+// A retry gets that response back with New-Replayed: true. A retry
 // while the first is still running gets 409. A key reused with a different
 // method, route or body gets 422. A 5xx response, or a panic, releases the key
 // so a retry runs fresh. Store failures answer 503 and never let the handler
@@ -91,7 +89,7 @@ type captureWriter struct {
 //
 // Install it after RequestID and authentication. The key is scoped to
 // (key, owner, method and route pattern).
-func Idempotency[C any](cfg IdempotencyConfig[C]) gin.HandlerFunc {
+func New[C any](cfg Config[C]) gin.HandlerFunc {
 	cfg = cfg.withDefaults()
 
 	return func(c *gin.Context) {
@@ -103,7 +101,7 @@ func Idempotency[C any](cfg IdempotencyConfig[C]) gin.HandlerFunc {
 		key := c.GetHeader(cfg.Header)
 		if key == "" {
 			if cfg.Required {
-				AbortProblem(c, problem.FromStatus(http.StatusBadRequest, msgKeyRequired))
+				ginkit.AbortProblem(c, problem.FromStatus(http.StatusBadRequest, msgKeyRequired))
 
 				return
 			}
@@ -112,13 +110,13 @@ func Idempotency[C any](cfg IdempotencyConfig[C]) gin.HandlerFunc {
 			return
 		}
 		if !validIdempotencyKey(key) {
-			AbortProblem(c, problem.FromStatus(http.StatusBadRequest, msgKeyInvalid))
+			ginkit.AbortProblem(c, problem.FromStatus(http.StatusBadRequest, msgKeyInvalid))
 
 			return
 		}
 		owner, ok := cfg.Owner(c)
 		if !ok {
-			AbortProblem(c, problem.FromStatus(http.StatusUnauthorized, msgNoOwner))
+			ginkit.AbortProblem(c, problem.FromStatus(http.StatusUnauthorized, msgNoOwner))
 
 			return
 		}
@@ -126,7 +124,7 @@ func Idempotency[C any](cfg IdempotencyConfig[C]) gin.HandlerFunc {
 		route := c.Request.Method + " " + c.FullPath()
 		hash, err := requestHash(c, route, cfg.BodyLimit)
 		if err != nil {
-			AbortProblem(c, ValidationProblem(err, http.StatusBadRequest))
+			ginkit.AbortProblem(c, ginkit.ValidationProblem(err, http.StatusBadRequest))
 
 			return
 		}
@@ -134,8 +132,8 @@ func Idempotency[C any](cfg IdempotencyConfig[C]) gin.HandlerFunc {
 		claim, existing, err := cfg.Store.Reserve(c.Request.Context(), key, owner, route, hash)
 		if err != nil {
 			cfg.Logger.ErrorContext(c.Request.Context(), "idempotency reserve failed",
-				"error", err, "correlation_id", CorrelationID(c))
-			AbortProblem(c, problem.FromStatus(http.StatusServiceUnavailable, msgStoreDown))
+				"error", err, "correlation_id", ginkit.CorrelationID(c))
+			ginkit.AbortProblem(c, problem.FromStatus(http.StatusServiceUnavailable, msgStoreDown))
 
 			return
 		}
@@ -149,15 +147,15 @@ func Idempotency[C any](cfg IdempotencyConfig[C]) gin.HandlerFunc {
 	}
 }
 
-func (cfg IdempotencyConfig[C]) withDefaults() IdempotencyConfig[C] {
+func (cfg Config[C]) withDefaults() Config[C] {
 	if cfg.Header == "" {
-		cfg.Header = DefaultIdempotencyHeader
+		cfg.Header = ginkit.DefaultIdempotencyHeader
 	}
 	if cfg.BodyLimit <= 0 {
-		cfg.BodyLimit = DefaultIdempotencyBodyLimit
+		cfg.BodyLimit = DefaultBodyLimit
 	}
 	if cfg.ResponseLimit <= 0 {
-		cfg.ResponseLimit = DefaultIdempotencyResponseLimit
+		cfg.ResponseLimit = DefaultResponseLimit
 	}
 	if cfg.Logger == nil {
 		cfg.Logger = slog.Default()
@@ -170,7 +168,7 @@ func (cfg IdempotencyConfig[C]) withDefaults() IdempotencyConfig[C] {
 }
 
 // run executes the handler as the owner of claim, then stores or releases.
-func (cfg IdempotencyConfig[C]) run(c *gin.Context, claim C) {
+func (cfg Config[C]) run(c *gin.Context, claim C) {
 	capture := &captureWriter{ResponseWriter: c.Writer, limit: cfg.ResponseLimit}
 	c.Writer = capture
 
@@ -189,37 +187,37 @@ func (cfg IdempotencyConfig[C]) run(c *gin.Context, claim C) {
 		cfg.release(c, claim)
 	case capture.overflow:
 		cfg.Logger.WarnContext(c.Request.Context(), logResponseSize,
-			"limit", cfg.ResponseLimit, "correlation_id", CorrelationID(c))
+			"limit", cfg.ResponseLimit, "correlation_id", ginkit.CorrelationID(c))
 		cfg.release(c, claim)
 	default:
 		cfg.complete(c, claim, status, capture)
 	}
 }
 
-func (cfg IdempotencyConfig[C]) complete(c *gin.Context, claim C, status int, w *captureWriter) {
+func (cfg Config[C]) complete(c *gin.Context, claim C, status int, w *captureWriter) {
 	// A client that hung up must not stop the outcome being recorded.
 	ctx := context.WithoutCancel(c.Request.Context())
 	err := cfg.Store.Complete(ctx, claim, status, w.Header().Get("Content-Type"), w.body.Bytes())
 	cfg.logOutcome(c, opComplete, err)
 }
 
-func (cfg IdempotencyConfig[C]) release(c *gin.Context, claim C) {
+func (cfg Config[C]) release(c *gin.Context, claim C) {
 	err := cfg.Store.Release(context.WithoutCancel(c.Request.Context()), claim)
 	cfg.logOutcome(c, opRelease, err)
 }
 
-func (cfg IdempotencyConfig[C]) logOutcome(c *gin.Context, op string, err error) {
+func (cfg Config[C]) logOutcome(c *gin.Context, op string, err error) {
 	switch {
 	case err == nil:
 	case errors.Is(err, idempotency.ErrLostClaim):
 		cfg.Logger.WarnContext(c.Request.Context(), "idempotency claim lost",
-			"op", op, "correlation_id", CorrelationID(c))
+			"op", op, "correlation_id", ginkit.CorrelationID(c))
 	case op == opComplete:
 		cfg.Logger.ErrorContext(c.Request.Context(), "idempotency complete failed",
-			"error", err, "correlation_id", CorrelationID(c))
+			"error", err, "correlation_id", ginkit.CorrelationID(c))
 	default:
 		cfg.Logger.ErrorContext(c.Request.Context(), "idempotency release failed",
-			"error", err, "correlation_id", CorrelationID(c))
+			"error", err, "correlation_id", ginkit.CorrelationID(c))
 	}
 }
 
@@ -227,9 +225,9 @@ func (cfg IdempotencyConfig[C]) logOutcome(c *gin.Context, op string, err error)
 func replayOrReject(c *gin.Context, rec *idempotency.Record, hash string) {
 	switch {
 	case rec.RequestHash != hash:
-		AbortProblem(c, problem.FromStatus(http.StatusUnprocessableEntity, msgKeyReused))
+		ginkit.AbortProblem(c, problem.FromStatus(http.StatusUnprocessableEntity, msgKeyReused))
 	case rec.Status == idempotency.StatusCompleted:
-		c.Header(HeaderIdempotencyReplayed, "true")
+		c.Header(ginkit.HeaderIdempotencyReplayed, "true")
 		if rec.ResponseContentType != "" {
 			c.Header("Content-Type", rec.ResponseContentType)
 		}
@@ -238,7 +236,7 @@ func replayOrReject(c *gin.Context, rec *idempotency.Record, hash string) {
 		_, _ = c.Writer.Write(rec.ResponseBody)
 	default:
 		c.Header("Retry-After", "1")
-		AbortProblem(c, problem.FromStatus(http.StatusConflict, msgKeyInFlight))
+		ginkit.AbortProblem(c, problem.FromStatus(http.StatusConflict, msgKeyInFlight))
 	}
 }
 

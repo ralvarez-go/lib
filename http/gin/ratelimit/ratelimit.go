@@ -1,4 +1,4 @@
-package ginkit
+package ratelimit
 
 import (
 	"context"
@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ralvarezdev/ginkit"
+
 	"github.com/gin-gonic/gin"
 
 	"github.com/ralvarezdev/ratelimit"
@@ -16,7 +18,6 @@ import (
 
 const (
 	msgTooManyRequests = "too many requests"
-	headerRetryAfter   = "Retry-After"
 	headerRateLimit    = "RateLimit"
 	headerRatePolicy   = "RateLimit-Policy"
 	defaultPolicyName  = "default"
@@ -28,8 +29,8 @@ const (
 	failClosedRetryAfter = "5"
 )
 
-// RateLimitOptions tunes RateLimitWith. The zero value reproduces RateLimit.
-type RateLimitOptions struct {
+// Options tunes RateLimitWith. The zero value reproduces RateLimit.
+type Options struct {
 	// RefundWhen, when set, is asked after the handler has run whether the
 	// token this request spent should be given back (RefundNotModified for a
 	// 304). It only has an effect on a limiter that can refund (it has a
@@ -68,26 +69,26 @@ func RefundNotModified(c *gin.Context) bool {
 	return c.Writer.Status() == http.StatusNotModified
 }
 
-// RateLimit gates every request by the key key returns, answering 429 with a
+// New gates every request by the key key returns, answering 429 with a
 // Retry-After header (rounded up to whole seconds) when the limiter denies it.
 //
 // key returns the limiter key for the request. Its contract: either return a
 // key with ok=true, or return ok=false after aborting the request itself
-// (e.g. with AbortProblem). If it returns ok=false without aborting, RateLimit
+// (e.g. with AbortProblem). If it returns ok=false without aborting, New
 // fails closed and aborts with a 500 problem rather than running the handler.
 //
 // If the limiter itself fails (e.g. its backing store is unreachable), the
 // request is allowed through rather than rejected: a limiter outage should not
 // take the whole API down. Use RateLimitWith with RateLimitOptions.FailClosed
 // to reject instead (503 with Retry-After) on sensitive routes.
-func RateLimit(
+func New(
 	l ratelimit.Limiter,
 	key func(*gin.Context) (string, bool),
 ) gin.HandlerFunc {
-	return RateLimitWith(l, key, RateLimitOptions{})
+	return With(l, key, Options{})
 }
 
-// RateLimitWith is RateLimit with options. When opts.Headers is true and the
+// With is RateLimit with options. When opts.Headers is true and the
 // limiter's Result.Limit is positive, every allowed and 429 response carries,
 // per draft-ietf-httpapi-ratelimit-headers (draft -11):
 //
@@ -97,10 +98,10 @@ func RateLimit(
 // Reset seconds are rounded up. The w parameter is included only when the
 // limiter exposes a Policy() ratelimit.Policy method with a positive window
 // (memory and valkey limiters do). A 429 keeps its Retry-After header.
-func RateLimitWith(
+func With(
 	l ratelimit.Limiter,
 	key func(*gin.Context) (string, bool),
-	opts RateLimitOptions,
+	opts Options,
 ) gin.HandlerFunc {
 	name := sfString(opts.PolicyName)
 	canRefund, _ := l.(refunder)
@@ -113,7 +114,7 @@ func RateLimitWith(
 		k, ok := key(c)
 		if !ok {
 			if !c.IsAborted() {
-				AbortProblem(c, problem.FromStatus(http.StatusInternalServerError, msgKeyNotResolved))
+				ginkit.AbortProblem(c, problem.FromStatus(http.StatusInternalServerError, msgKeyNotResolved))
 			}
 
 			return
@@ -122,8 +123,8 @@ func RateLimitWith(
 		result, err := l.Allow(c.Request.Context(), k)
 		if err != nil && opts.FailClosed {
 			slog.Error("ratelimit: Allow failed, rejecting request", "err", err)
-			c.Header(headerRetryAfter, failClosedRetryAfter)
-			AbortProblem(c, problem.FromStatus(http.StatusServiceUnavailable, msgLimiterDown))
+			c.Header(ginkit.HeaderRetryAfter, failClosedRetryAfter)
+			ginkit.AbortProblem(c, problem.FromStatus(http.StatusServiceUnavailable, msgLimiterDown))
 
 			return
 		}
@@ -141,8 +142,8 @@ func RateLimitWith(
 		if !result.Allowed {
 			// Round up: a client that respects Retry-After should never be
 			// told to wait less than it actually needs to.
-			c.Header(headerRetryAfter, strconv.Itoa(ceilSeconds(result.RetryAfter)))
-			Abort(c, http.StatusTooManyRequests, msgTooManyRequests)
+			c.Header(ginkit.HeaderRetryAfter, strconv.Itoa(ceilSeconds(result.RetryAfter)))
+			ginkit.Abort(c, http.StatusTooManyRequests, msgTooManyRequests)
 
 			return
 		}

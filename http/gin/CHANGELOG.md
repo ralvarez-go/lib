@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking
+
+Middleware that owns a config type or its own dependency moved to a subpackage
+and dropped the stuttering prefix. The response vocabulary (`OK`, `OKList`,
+`OKMessage`, `Abort`, `AbortProblem`, `RequestID`, `Health`, ...) is unchanged.
+
+| Before | After |
+|---|---|
+| `ginkit.CORS`, `ginkit.CORSConfig`, `ginkit.RequireOrigin`, `ginkit.ErrCORSConfig` | `cors.New`, `cors.Config`, `cors.RequireOrigin`, `cors.ErrConfig` (`ginkit/cors`) |
+| `ginkit.Gzip`, `ginkit.GzipConfig` | `gzip.New`, `gzip.Config` (`ginkit/gzip`) |
+| `ginkit.RateLimit`, `ginkit.RateLimitWith`, `ginkit.RateLimitOptions`, `ginkit.RefundNotModified` | `ratelimit.New`, `ratelimit.With`, `ratelimit.Options`, `ratelimit.RefundNotModified` (`ginkit/ratelimit`) |
+| `ginkit.Idempotency`, `ginkit.IdempotencyConfig`, `ginkit.DefaultIdempotencyBodyLimit`, `ginkit.DefaultIdempotencyResponseLimit` | `idempotency.New`, `idempotency.Config`, `idempotency.DefaultBodyLimit`, `idempotency.DefaultResponseLimit` (`ginkit/idempotency`) |
+| `ginkit.SecurityHeaders`, `ginkit.SecurityHeadersConfig` | `secureheaders.New`, `secureheaders.Config` (`ginkit/secureheaders`) |
+| `ginkit.NotModified`, `ginkit.IfMatch` | `etag.NotModified`, `etag.IfMatch` (`ginkit/etag`) |
+
+`ginkit.DefaultIdempotencyHeader`, `ginkit.HeaderIdempotencyReplayed` and the new
+`ginkit.HeaderRetryAfter` stay in the root, shared by the subpackages.
+
 ## [0.15.4] - 2026-10-13
 
 ### Changed

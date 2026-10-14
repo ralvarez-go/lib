@@ -1,9 +1,11 @@
-package ginkit
+package etag
 
 import (
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/ralvarezdev/ginkit"
 
 	"github.com/gin-gonic/gin"
 
@@ -50,7 +52,7 @@ func IfMatch(c *gin.Context, current time.Time) bool {
 	}
 
 	c.Writer.Header().Set(headerETag, etag.Encode(current))
-	AbortProblem(c, problem.FromStatus(http.StatusPreconditionFailed, msgPreconditionFailed))
+	ginkit.AbortProblem(c, problem.FromStatus(http.StatusPreconditionFailed, msgPreconditionFailed))
 
 	return false
 }

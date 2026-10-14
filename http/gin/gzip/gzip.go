@@ -1,13 +1,13 @@
-package ginkit
+package gzip
 
 import (
 	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
 )
 
-// GzipConfig tunes Gzip. The zero value compresses every compressible response
+// Config tunes Gzip. The zero value compresses every compressible response
 // at the default level with gin-contrib/gzip's default excluded extensions.
-type GzipConfig struct {
+type Config struct {
 	// ExcludeExtensions skips responses whose path ends with one of these
 	// extensions, for example ".png" or ".webp". Nil means
 	// gzip.DefaultExcludedExtentions.
@@ -23,10 +23,10 @@ type GzipConfig struct {
 	Level int
 }
 
-// Gzip returns middleware that compresses responses over the configured
+// New returns middleware that compresses responses over the configured
 // minimum length. It leaves 4xx/5xx bodies, already-encoded responses and a
 // 304's empty body untouched — see gin-contrib/gzip for the exact rules.
-func Gzip(cfg GzipConfig) gin.HandlerFunc {
+func New(cfg Config) gin.HandlerFunc {
 	level := cfg.Level
 	if level == 0 {
 		level = gzip.DefaultCompression

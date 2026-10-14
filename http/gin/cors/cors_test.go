@@ -1,4 +1,4 @@
-package ginkit_test
+package cors_test
 
 import (
 	"errors"
@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ralvarezdev/ginkit/cors"
+
 	"github.com/gin-gonic/gin"
 
 	"github.com/ralvarezdev/ginkit"
@@ -15,10 +17,10 @@ import (
 
 const appOrigin = "https://app.example.com"
 
-func newCORSRouter(t *testing.T, cfg ginkit.CORSConfig) *gin.Engine {
+func newCORSRouter(t *testing.T, cfg cors.Config) *gin.Engine {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
-	mw, err := ginkit.CORS(cfg)
+	mw, err := cors.New(cfg)
 	if err != nil {
 		t.Fatalf("CORS: %v", err)
 	}
@@ -59,7 +61,7 @@ func hasVaryOrigin(w *httptest.ResponseRecorder) bool {
 
 func TestCORS_allowedOriginGetsHeadersAndVary(t *testing.T) {
 	t.Parallel()
-	r := newCORSRouter(t, ginkit.CORSConfig{AllowOrigins: []string{appOrigin}, AllowCredentials: true})
+	r := newCORSRouter(t, cors.Config{AllowOrigins: []string{appOrigin}, AllowCredentials: true})
 
 	w := doCORS(t, r, http.MethodGet, appOrigin, nil)
 
@@ -85,7 +87,7 @@ func TestCORS_allowedOriginGetsHeadersAndVary(t *testing.T) {
 
 func TestCORS_preflight(t *testing.T) {
 	t.Parallel()
-	r := newCORSRouter(t, ginkit.CORSConfig{AllowOrigins: []string{appOrigin}, MaxAge: time.Hour})
+	r := newCORSRouter(t, cors.Config{AllowOrigins: []string{appOrigin}, MaxAge: time.Hour})
 
 	w := doCORS(t, r, http.MethodOptions, appOrigin, map[string]string{
 		"Access-Control-Request-Method":  "POST",
@@ -111,7 +113,7 @@ func TestCORS_preflight(t *testing.T) {
 
 func TestCORS_disallowedOriginIs403WithVary(t *testing.T) {
 	t.Parallel()
-	r := newCORSRouter(t, ginkit.CORSConfig{AllowOrigins: []string{appOrigin}, AllowCredentials: true})
+	r := newCORSRouter(t, cors.Config{AllowOrigins: []string{appOrigin}, AllowCredentials: true})
 
 	w := doCORS(t, r, http.MethodGet, "https://evil.example.com", nil)
 
@@ -128,7 +130,7 @@ func TestCORS_disallowedOriginIs403WithVary(t *testing.T) {
 
 func TestCORS_requestWithoutOriginPassesWithVary(t *testing.T) {
 	t.Parallel()
-	r := newCORSRouter(t, ginkit.CORSConfig{AllowOrigins: []string{appOrigin}})
+	r := newCORSRouter(t, cors.Config{AllowOrigins: []string{appOrigin}})
 
 	w := doCORS(t, r, http.MethodGet, "", nil)
 
@@ -142,7 +144,7 @@ func TestCORS_requestWithoutOriginPassesWithVary(t *testing.T) {
 
 func TestCORS_originsAreNormalised(t *testing.T) {
 	t.Parallel()
-	r := newCORSRouter(t, ginkit.CORSConfig{AllowOrigins: []string{"  HTTPS://App.Example.com/ ", "", appOrigin}})
+	r := newCORSRouter(t, cors.Config{AllowOrigins: []string{"  HTTPS://App.Example.com/ ", "", appOrigin}})
 
 	if got := doCORS(
 		t,
@@ -158,7 +160,7 @@ func TestCORS_originsAreNormalised(t *testing.T) {
 
 func TestCORS_customHeadersReplaceTheDefaults(t *testing.T) {
 	t.Parallel()
-	r := newCORSRouter(t, ginkit.CORSConfig{
+	r := newCORSRouter(t, cors.Config{
 		AllowOrigins:  []string{appOrigin},
 		AllowMethods:  []string{http.MethodGet},
 		AllowHeaders:  []string{"X-Custom"},
@@ -186,7 +188,7 @@ func TestCORS_customHeadersReplaceTheDefaults(t *testing.T) {
 
 func TestCORS_wildcardWithoutCredentials(t *testing.T) {
 	t.Parallel()
-	r := newCORSRouter(t, ginkit.CORSConfig{AllowOrigins: []string{"*"}})
+	r := newCORSRouter(t, cors.Config{AllowOrigins: []string{"*"}})
 
 	w := doCORS(t, r, http.MethodGet, "https://anything.example.org", nil)
 
@@ -203,20 +205,20 @@ func TestCORS_refusesUnsafeOrMalformedConfig(t *testing.T) {
 
 	tests := []struct {
 		name string
-		cfg  ginkit.CORSConfig
+		cfg  cors.Config
 	}{
-		{"no origins is not allow-all", ginkit.CORSConfig{}},
-		{"only blanks", ginkit.CORSConfig{AllowOrigins: []string{" ", ""}}},
-		{"wildcard with credentials", ginkit.CORSConfig{AllowOrigins: []string{"*"}, AllowCredentials: true}},
-		{"wildcard mixed with origins", ginkit.CORSConfig{AllowOrigins: []string{"*", appOrigin}}},
-		{"subdomain wildcard", ginkit.CORSConfig{AllowOrigins: []string{"https://*.example.com"}}},
-		{"no scheme", ginkit.CORSConfig{AllowOrigins: []string{"app.example.com"}}},
-		{"unsupported scheme", ginkit.CORSConfig{AllowOrigins: []string{"ftp://app.example.com"}}},
-		{"path", ginkit.CORSConfig{AllowOrigins: []string{"https://app.example.com/app"}}},
-		{"userinfo", ginkit.CORSConfig{AllowOrigins: []string{"https://user@app.example.com"}}},
+		{"no origins is not allow-all", cors.Config{}},
+		{"only blanks", cors.Config{AllowOrigins: []string{" ", ""}}},
+		{"wildcard with credentials", cors.Config{AllowOrigins: []string{"*"}, AllowCredentials: true}},
+		{"wildcard mixed with origins", cors.Config{AllowOrigins: []string{"*", appOrigin}}},
+		{"subdomain wildcard", cors.Config{AllowOrigins: []string{"https://*.example.com"}}},
+		{"no scheme", cors.Config{AllowOrigins: []string{"app.example.com"}}},
+		{"unsupported scheme", cors.Config{AllowOrigins: []string{"ftp://app.example.com"}}},
+		{"path", cors.Config{AllowOrigins: []string{"https://app.example.com/app"}}},
+		{"userinfo", cors.Config{AllowOrigins: []string{"https://user@app.example.com"}}},
 	}
 	for _, tc := range tests {
-		if _, err := ginkit.CORS(tc.cfg); !errors.Is(err, ginkit.ErrCORSConfig) {
+		if _, err := cors.New(tc.cfg); !errors.Is(err, cors.ErrConfig) {
 			t.Errorf("%s: err = %v, want ErrCORSConfig", tc.name, err)
 		}
 	}
@@ -225,7 +227,7 @@ func TestCORS_refusesUnsafeOrMalformedConfig(t *testing.T) {
 func newRequireOriginRouter(t *testing.T, origins []string) *gin.Engine {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
-	mw, err := ginkit.RequireOrigin(origins)
+	mw, err := cors.RequireOrigin(origins)
 	if err != nil {
 		t.Fatalf("RequireOrigin: %v", err)
 	}
@@ -276,7 +278,7 @@ func TestRequireOrigin_refusesWildcardAndEmpty(t *testing.T) {
 	t.Parallel()
 
 	for _, origins := range [][]string{nil, {"*"}, {"not-an-origin"}} {
-		if _, err := ginkit.RequireOrigin(origins); !errors.Is(err, ginkit.ErrCORSConfig) {
+		if _, err := cors.RequireOrigin(origins); !errors.Is(err, cors.ErrConfig) {
 			t.Errorf("RequireOrigin(%v) err = %v, want ErrCORSConfig", origins, err)
 		}
 	}

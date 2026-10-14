@@ -1,4 +1,4 @@
-package ginkit_test
+package etag_test
 
 import (
 	"net/http"
@@ -6,11 +6,11 @@ import (
 	"testing"
 	"time"
 
+	gketag "github.com/ralvarezdev/ginkit/etag"
+
 	"github.com/gin-gonic/gin"
 
 	"github.com/ralvarezdev/restkit/etag"
-
-	"github.com/ralvarezdev/ginkit"
 )
 
 // ifMatchEngine serves PUT /x through IfMatch against a resource last modified
@@ -19,7 +19,7 @@ func ifMatchEngine(current time.Time) (engine *gin.Engine, writes *int) {
 	gin.SetMode(gin.TestMode)
 	count := 0
 	h := func(c *gin.Context) {
-		if !ginkit.IfMatch(c, current) {
+		if !gketag.IfMatch(c, current) {
 			return
 		}
 		count++

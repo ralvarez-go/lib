@@ -1,4 +1,4 @@
-package ginkit
+package secureheaders
 
 import (
 	"strconv"
@@ -28,10 +28,10 @@ const (
 	secValueNoStore          = "no-store"
 )
 
-// SecurityHeadersConfig tunes SecurityHeaders. The zero value sends the
+// Config tunes SecurityHeaders. The zero value sends the
 // baseline headers (nosniff, frame-deny, referrer, COOP/CORP, permissions) with
 // no HSTS and no no-store default.
-type SecurityHeadersConfig struct {
+type Config struct {
 	// FrameOptions sets X-Frame-Options. Empty means "DENY".
 	FrameOptions string
 
@@ -53,11 +53,11 @@ type SecurityHeadersConfig struct {
 	HSTS bool
 }
 
-// SecurityHeaders returns middleware that sets the response headers a browser
+// New returns middleware that sets the response headers a browser
 // needs to treat the app as the only thing on its origin. HSTS is opt-in (see
 // SecurityHeadersConfig.HSTS); API responses can default to no-store through
 // SecurityHeadersConfig.NoStorePrefix.
-func SecurityHeaders(cfg SecurityHeadersConfig) gin.HandlerFunc {
+func New(cfg Config) gin.HandlerFunc {
 	frame := cfg.FrameOptions
 	if frame == "" {
 		frame = secValueFrameDeny
