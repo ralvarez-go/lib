@@ -68,3 +68,22 @@ See `connectrpckit_test.go` for recovery, request-id round trips, health and the
 
 See [AGENTS.md](AGENTS.md) for conventions. Protocol design follows the
 `connectrpc-architect` and `protobuf-architect` skills.
+
+## Calling another service as a service account
+
+`ClientCredentialsSource` fetches an OAuth2 `client_credentials` token and caches
+it until 30 seconds before it expires; its `Bearer` method plugs straight into
+`ClientConfig.Bearer`:
+
+```go
+source, err := connectrpckit.NewClientCredentialsSource(connectrpckit.ClientCredentialsConfig{
+    TokenURL:     "http://identity-service:8080/oauth/token",
+    ClientID:     clientID,
+    ClientSecret: clientSecret,
+})
+client := notifierv1connect.NewNotificationServiceClient(http.DefaultClient, baseURL,
+    connectrpckit.ClientConfig{RequestID: true, Bearer: source.Bearer}.ClientOptions()...)
+```
+
+A failed token request adds no header, so the call is answered `Unauthenticated`;
+`source.Token(ctx)` returns the cause. Response bodies are never echoed in errors.
