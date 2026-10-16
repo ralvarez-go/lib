@@ -16,8 +16,6 @@ import (
 	"github.com/ralvarezdev/ratelimit"
 )
 
-const keyPrefix = "ratelimit:"
-
 // tokenBucketScript performs one token-bucket check-and-spend atomically.
 //
 // KEYS[1] = bucket key
@@ -95,6 +93,6 @@ func (l *Limiter) Policy() ratelimit.Policy { return l.policy }
 
 // Allow implements ratelimit.Limiter.
 func (l *Limiter) Allow(ctx context.Context, key string) (ratelimit.Result, error) {
-	resp := l.script.Exec(ctx, l.client, []string{keyPrefix + key}, []string{l.rate, l.burst})
+	resp := l.script.Exec(ctx, l.client, []string{limiterKey(key)}, []string{l.rate, l.burst})
 	return parseResult(resp, l.policy.Quota)
 }

@@ -64,10 +64,10 @@ func execRefund(
 
 // Refund implements ratelimit.Refunder.
 func (l *Limiter) Refund(ctx context.Context, key string) error {
-	return execRefund(ctx, l.client, l.refund, keyPrefix+key, l.burst)
+	return execRefund(ctx, l.client, l.refund, limiterKey(key), l.burst)
 }
 
 // Refund implements ratelimit.Refunder.
 func (l *GCRALimiter) Refund(ctx context.Context, key string) error {
-	return execRefund(ctx, l.client, l.refund, gcraKeyPrefix+key, l.rate)
+	return execRefund(ctx, l.client, l.refund, gcraKey(key), l.rate)
 }

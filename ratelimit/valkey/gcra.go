@@ -10,8 +10,6 @@ import (
 	"github.com/ralvarezdev/ratelimit"
 )
 
-const gcraKeyPrefix = "ratelimit:gcra:"
-
 // gcraScript implements GCRA (Generic Cell Rate Algorithm), which produces
 // the same admit/deny decisions as the token-bucket script in limiter.go
 // but tracks a single value per key — the theoretical arrival time (TAT) of
@@ -93,6 +91,6 @@ func (l *GCRALimiter) Policy() ratelimit.Policy { return l.policy }
 
 // Allow implements ratelimit.Limiter.
 func (l *GCRALimiter) Allow(ctx context.Context, key string) (ratelimit.Result, error) {
-	resp := l.script.Exec(ctx, l.client, []string{gcraKeyPrefix + key}, []string{l.rate, l.burst})
+	resp := l.script.Exec(ctx, l.client, []string{gcraKey(key)}, []string{l.rate, l.burst})
 	return parseResult(resp, l.policy.Quota)
 }
