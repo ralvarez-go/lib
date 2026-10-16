@@ -2,8 +2,6 @@
 
 A reusable Go module for Web Push notifications: the `Sender` and `SubscriptionStore` ports, `Subscription` and `Notification` types, and adapters for sending (VAPID) and storage (Postgres).
 
-**Note:** This repository is archived and read-only.
-
 Push notifications are infrastructure, not an identity or auth concern and not tied to any one app's domain, the same category as sending an email. That is why this is a separate module instead of a slice inside `identity`.
 
 ---
