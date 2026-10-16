@@ -6,6 +6,14 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-10-16
+
+### Added
+
+- `httpx.BearerToken(header)` — the shared, case-insensitive
+  Authorization bearer parser (the one `RequireBearer` already used), so
+  framework adapters and services stop re-implementing it.
+
 ## [0.13.3] - 2026-10-13
 
 ### Changed
