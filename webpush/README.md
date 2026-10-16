@@ -16,6 +16,258 @@ Push notifications are infrastructure, not an identity or auth concern and not t
 - **`postgres/`** — `SubscriptionStore` adapter using sqlc-generated code (`postgres/db/`) over `pgx`.
 - **`migrate/`** and **`migrations/`** — Embedded goose SQL migrations and a `migrate.Up` helper.
 
+## Architecture
+
+webpush is a ports-and-adapters module: the root package declares the domain types and ports and has no third-party imports; `vapid` and `postgres` implement them. There are no HTTP or gin handlers in this module; the subscribe endpoint belongs to the consuming application.
+
+### Packages and dependencies
+
+Arrows point from the importer to the imported package.
+
+```mermaid
+flowchart LR
+    app["consuming application<br/>(HTTP handlers, wiring)"]
+    subgraph core["core (package webpush)"]
+        root["Subscription, Notification,<br/>Sender, SubscriptionStore,<br/>Notify, SendError"]
+    end
+    subgraph adapters["adapters"]
+        vapid["vapid<br/>Sender, Keys, Config"]
+        pg["postgres<br/>Store"]
+        db["postgres/db<br/>(sqlc generated)"]
+        mig["migrate<br/>Up, Down, Status"]
+        migfs["migrations<br/>embedded SQL (FS)"]
+    end
+    gen["cmd/vapidgen"]
+    wp["webpush-go (3rd party)"]
+    pgx["pgx / pgxpool"]
+    goose["goose"]
+
+    app --> root
+    app --> vapid
+    app --> pg
+    app --> mig
+    vapid --> root
+    vapid --> wp
+    pg --> root
+    pg --> db
+    db --> pgx
+    mig --> migfs
+    mig --> goose
+    gen --> vapid
+```
+
+*Figure 1: the core imports nothing; adapters import the core and their third-party libraries.*
+
+### Domain types
+
+```mermaid
+classDiagram
+    class Subscription {
+        +string ID
+        +string UserID
+        +string Endpoint
+        +string Auth
+        +string P256dh
+        +string UserAgent
+        +time.Time CreatedAt
+        +time.Time ExpiresAt
+        +Validate() error
+    }
+    class Notification {
+        +string Title
+        +string Body
+        +string URL
+    }
+    class SendError {
+        +int StatusCode
+        +time.Duration RetryAfter
+        +error Err
+        +Permanent() bool
+        +IsPermanent() bool
+        +Temporary() bool
+        +Unwrap() error
+    }
+    class Result {
+        +[]Outcome Outcomes
+        +Sent() int
+        +Pruned() int
+        +Failed() int
+    }
+    class Outcome {
+        +Subscription Subscription
+        +error Err
+        +bool Pruned
+        +error PruneErr
+    }
+    class NotifyConfig {
+        +int Concurrency
+        +Notify(ctx, store, sender, userID, n) Result, error
+    }
+    Result "1" o-- "*" Outcome
+    Outcome --> Subscription
+    Outcome --> SendError : Err may be
+```
+
+*Figure 2: domain values; `MaxPayloadSize` (3993) bounds a JSON-encoded `Notification`.*
+
+```mermaid
+classDiagram
+    class Keys {
+        +string Public
+        +string Private
+    }
+    class Config {
+        +string PublicKey
+        +string PrivateKey
+        +string Subscriber
+        +[]string AllowedHosts
+        +int TTL
+        +time.Duration Timeout
+        +time.Duration MaxRetryAfter
+        +bool AllowPrivateNetworks
+        +*http.Client HTTPClient
+    }
+    class Sentinels {
+        <<errors>>
+        ErrNoEndpoint
+        ErrNoKeys
+        ErrInvalidKeys
+        ErrInvalidEndpoint
+        ErrEndpointForbidden
+        ErrEndpointNotAllowed
+        ErrPayloadTooLarge
+        ErrSubscriptionGone
+    }
+    Keys ..> Config : fills PublicKey, PrivateKey
+```
+
+*Figure 3: VAPID keys and sender configuration (package `vapid`), plus the sentinel errors in the core.*
+
+### Ports and adapters
+
+```mermaid
+classDiagram
+    class Sender {
+        <<interface>>
+        +Send(ctx, sub, n) error
+    }
+    class SubscriptionStore {
+        <<interface>>
+        +Save(ctx, sub) error
+        +FindByUserID(ctx, userID) []Subscription, error
+        +DeleteByEndpoint(ctx, endpoint) error
+    }
+    class StaleDeleter {
+        <<interface>>
+        +DeleteStale(ctx, sub) error
+    }
+    class UserEndpointDeleter {
+        <<interface>>
+        +DeleteByUserAndEndpoint(ctx, userID, endpoint) error
+    }
+    class UserDeleter {
+        <<interface>>
+        +DeleteByUserID(ctx, userID) error
+    }
+    class OwnerReader {
+        <<interface>>
+        +Owner(ctx, endpoint) userID, ok, error
+    }
+    class vapid_Sender["vapid.Sender"] {
+        +PublicKey() string
+        +Send(ctx, sub, n) error
+    }
+    class postgres_Store["postgres.Store"] {
+        +Save()
+        +FindByUserID()
+        +DeleteByEndpoint()
+        +DeleteStale()
+        +DeleteByUserAndEndpoint()
+        +DeleteByUserID()
+        +Owner()
+    }
+    Sender <|.. vapid_Sender
+    SubscriptionStore <|.. postgres_Store
+    StaleDeleter <|.. postgres_Store
+    UserEndpointDeleter <|.. postgres_Store
+    UserDeleter <|.. postgres_Store
+    OwnerReader <|.. postgres_Store
+    SubscriptionStore <.. StaleDeleter : optional capability
+    SubscriptionStore <.. UserEndpointDeleter : optional capability
+    SubscriptionStore <.. UserDeleter : optional capability
+    SubscriptionStore <.. OwnerReader : optional capability
+```
+
+*Figure 4: `SubscriptionStore` is minimal; the other store interfaces are optional capabilities discovered by type assertion.*
+
+### Flows
+
+Subscribe (the handler lives in the application; the library supplies the key and the store):
+
+```mermaid
+sequenceDiagram
+    actor B as Browser
+    participant A as Application handler
+    participant V as vapid.Sender
+    participant S as postgres.Store
+    B->>A: request VAPID public key
+    A->>V: PublicKey()
+    V-->>B: applicationServerKey
+    B->>B: PushManager.subscribe()
+    B->>A: endpoint, auth, p256dh
+    opt reject takeover
+        A->>S: Owner(endpoint)
+        S-->>A: userID, ok
+    end
+    A->>S: Save(Subscription)
+    S->>S: validate keys (ErrInvalidKeys)
+    S->>S: upsert ON CONFLICT (endpoint)
+    S-->>A: nil
+```
+
+*Figure 5: subscribing; an existing endpoint is transferred to the saving user.*
+
+Send, including gone handling:
+
+```mermaid
+sequenceDiagram
+    participant A as Application
+    participant N as webpush.Notify
+    participant S as SubscriptionStore
+    participant V as vapid.Sender
+    participant P as Push service
+    A->>N: Notify(ctx, store, sender, userID, n)
+    N->>S: FindByUserID(userID)
+    S-->>N: []Subscription
+    loop each subscription (bounded by Concurrency, default 4)
+        N->>V: Send(ctx, sub, n)
+        V->>V: Validate, check size and host
+        V->>P: POST encrypted payload (VAPID JWT)
+        alt 2xx
+            P-->>V: accepted
+            V-->>N: nil (counted as Sent)
+        else 404 or 410
+            P-->>V: gone
+            V-->>N: SendError wrapping ErrSubscriptionGone
+            alt store has StaleDeleter
+                N->>S: DeleteStale(sub)
+            else store has UserEndpointDeleter
+                N->>S: DeleteByUserAndEndpoint(userID, endpoint)
+            else
+                N->>S: DeleteByEndpoint(endpoint)
+            end
+        else 429 or 5xx
+            P-->>V: error, Retry-After
+            V-->>N: SendError (Temporary, RetryAfter)
+        else other 4xx
+            V-->>N: SendError (Permanent)
+        end
+    end
+    N-->>A: Result (Outcomes)
+```
+
+*Figure 6: send and prune; ErrInvalidKeys is pruned the same way as ErrSubscriptionGone, failures stay in `Result.Outcomes`.*
+
 ## Usage
 
 ```go
