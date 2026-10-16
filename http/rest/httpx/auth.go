@@ -33,7 +33,7 @@ func RequireBearer(secret string) func(http.Handler) http.Handler {
 
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			token, ok := bearerToken(r.Header.Get("Authorization"))
+			token, ok := BearerToken(r.Header.Get("Authorization"))
 			got := sha256.Sum256([]byte(token))
 			if secret == "" || !ok || subtle.ConstantTimeCompare(got[:], want[:]) != 1 {
 				w.Header().Set("WWW-Authenticate", bearerChallenge)
@@ -46,9 +46,11 @@ func RequireBearer(secret string) func(http.Handler) http.Handler {
 	}
 }
 
-// bearerToken extracts the token from an Authorization header value of the
-// form "<Bearer, any case> <token>". It reports false for any other shape.
-func bearerToken(header string) (string, bool) {
+// BearerToken extracts the credential from an Authorization header value of
+// the form "<Bearer, any case> <token>". It reports false for any other shape.
+// It is the single parser behind RequireBearer and the framework adapters, so
+// the auth-scheme is matched case-insensitively in one place.
+func BearerToken(header string) (string, bool) {
 	fields := strings.Fields(header)
 	if len(fields) != 2 || !strings.EqualFold(fields[0], bearerScheme) {
 		return "", false

@@ -96,3 +96,25 @@ func TestRequireBearerFirstHeaderOnly(t *testing.T) {
 		}
 	}
 }
+
+func TestBearerToken(t *testing.T) {
+	cases := []struct {
+		header string
+		token  string
+		ok     bool
+	}{
+		{"Bearer abc", "abc", true},
+		{"bearer abc", "abc", true},   // scheme case-insensitive
+		{"BEARER  abc", "abc", true},  // any run of whitespace
+		{"Basic abc", "", false},      // wrong scheme
+		{"Bearer", "", false},         // no credential
+		{"Bearer abc def", "", false}, // more than one token field
+		{"", "", false},
+	}
+	for _, c := range cases {
+		token, ok := httpx.BearerToken(c.header)
+		if token != c.token || ok != c.ok {
+			t.Errorf("BearerToken(%q) = (%q,%v), want (%q,%v)", c.header, token, ok, c.token, c.ok)
+		}
+	}
+}
