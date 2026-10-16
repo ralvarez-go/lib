@@ -9,7 +9,7 @@ require (
 	github.com/go-playground/validator/v10 v10.30.3
 	github.com/ralvarezdev/corekit v0.3.0
 	github.com/ralvarezdev/ratelimit v0.5.2
-	github.com/ralvarezdev/restkit v0.13.3
+	github.com/ralvarezdev/restkit v0.14.0
 )
 
 require (

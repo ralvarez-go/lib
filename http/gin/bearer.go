@@ -5,10 +5,10 @@ import (
 	"crypto/subtle"
 	"errors"
 	"net/http"
-	"strings"
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/ralvarezdev/restkit/httpx"
 	"github.com/ralvarezdev/restkit/problem"
 )
 
@@ -42,7 +42,7 @@ func RequireBearer(secret string) (gin.HandlerFunc, error) {
 	want := sha256.Sum256([]byte(secret))
 
 	return func(c *gin.Context) {
-		token, ok := bearerToken(c.GetHeader(headerAuthorization))
+		token, ok := httpx.BearerToken(c.GetHeader(headerAuthorization))
 		got := sha256.Sum256([]byte(token))
 		if !ok || subtle.ConstantTimeCompare(got[:], want[:]) != 1 {
 			denyBearer(c)
@@ -57,14 +57,4 @@ func RequireBearer(secret string) (gin.HandlerFunc, error) {
 func denyBearer(c *gin.Context) {
 	c.Header(headerWWWAuthenticate, bearerScheme)
 	AbortProblem(c, problem.FromStatus(http.StatusUnauthorized, msgBearerInvalid))
-}
-
-// bearerToken extracts the credential from an Authorization header value.
-func bearerToken(header string) (string, bool) {
-	scheme, token, found := strings.Cut(header, " ")
-	if !found || !strings.EqualFold(scheme, bearerScheme) {
-		return "", false
-	}
-
-	return token, true
 }
