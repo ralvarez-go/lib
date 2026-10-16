@@ -8,7 +8,7 @@ The root package declares the port; a consumer wires whichever adapter fits its 
 
 ## Packages
 
-- **`email`** (root) — `Mailer` interface, `Message`, validated `Address` (`NewAddress`) and `Message.Validate`. No third-party imports.
+- **`email`** (root) — `Mailer` interface, `Message`, validated `Address` (`NewAddress`) and `Message.Validate`. Its only third-party import is `golang.org/x/net/idna`, used to validate internationalised domains.
 - **`smtp/`** — production delivery over SMTP (STARTTLS on 587 or implicit TLS on 465) via go-mail; `Config.From` is the default sender.
 - **`memory/`** — captures sent messages (`Sent`, `Reset`) for assertions in tests.
 - **`logger/`** — logs metadata via `slog` instead of delivering (local dev, staging). **Local development only:** it logs from, to, subject and a 200-rune text preview, which may contain reset tokens and magic links. `logger.WithPreviewRunes(n)` changes the preview length; a negative `n` disables it.
@@ -67,7 +67,7 @@ Every adapter calls `Message.Validate` first: `To` must be non-empty and at leas
 
 ## Errors
 
-`smtp.Mailer.Send` wraps transmission failures in `*smtp.SendError`. Message validation errors (`ErrNoRecipients`, `ErrNoBody`) are returned unwrapped.
+`smtp.Mailer.Send` wraps transmission failures in `*smtp.SendError`. Message validation errors (`ErrNoRecipients`, `ErrNoBody`, `ErrInvalidMessageID`) are wrapped (`smtp: validation failed: ...`); match them with `errors.Is`.
 
 - **Permanent (do not retry)** — SMTP 5xx replies (bad mailbox, rejected content, bad credentials); certificate verification failures; `ErrTLSRequired`; no supported or refused authentication mechanism.
 - **Transient** — SMTP 4xx replies, network errors, refused connections, context cancellation or deadline.
