@@ -91,6 +91,223 @@ A connection reset or timeout after the DATA terminator is classified transient,
 
 ---
 
+## Architecture
+
+`email` is delivery only: the root package declares the `Mailer` port and the
+payload types, and sibling packages are adapters. There is no template engine,
+no retry loop and no provider SDK in this module; rendering and retry belong to
+the caller (see `docs/2026-07-01-spec.md`).
+
+### Packages and dependencies
+
+Every adapter depends on the root package; the root depends on nothing but
+`golang.org/x/net/idna`. Consumers depend on `email.Mailer` only.
+
+```mermaid
+flowchart LR
+    consumer["Consumer service<br/>(renders templates, owns retry)"]
+    subgraph core["email (root package)"]
+        mailer["Mailer port"]
+        types["Message, Address,<br/>Classified, sentinel errors"]
+    end
+    subgraph adapters["Adapters"]
+        smtp["smtp<br/>(production)"]
+        memory["memory<br/>(test double)"]
+        logger["logger<br/>(local dev)"]
+    end
+    gomail["go-mail client"]
+    idna["golang.org/x/net/idna"]
+    slog["log/slog"]
+
+    consumer --> mailer
+    smtp --> core
+    memory --> core
+    logger --> core
+    smtp --> gomail
+    core --> idna
+    logger --> slog
+```
+
+*Figure 1: package dependencies; adapters point inward at the root, which declares the port.*
+
+### Domain types
+
+`Address` fields are unexported so the only way to build one is `NewAddress`.
+
+```mermaid
+classDiagram
+    class Message {
+        +Address From
+        +Address[] To
+        +Address[] CC
+        +Address[] BCC
+        +Address* ReplyTo
+        +string Subject
+        +string HTML
+        +string Text
+        +string MessageID
+        +Validate() error
+    }
+    class Address {
+        -string name
+        -string email
+        +String() string
+        +IsZero() bool
+    }
+    class Classified {
+        <<interface>>
+        +IsPermanent() bool
+    }
+    class Errors {
+        <<sentinels>>
+        ErrNoRecipients
+        ErrNoBody
+        ErrInvalidMessageID
+        ErrNonASCIIAddress
+    }
+    Message "1" o-- "*" Address : From, To, CC, BCC, ReplyTo
+    Message ..> Errors : Validate returns joined
+    Address ..> Errors : NewAddress may return ErrNonASCIIAddress
+```
+
+*Figure 2: root-package payload types; `NewAddress(addr, name)` is the constructor for `Address`, `Classified` is the adapter-neutral error contract.*
+
+### SMTP configuration and errors
+
+```mermaid
+classDiagram
+    class Config {
+        +string Host
+        +int Port
+        +string Username
+        +string Password
+        +Address From
+        +TLSMode TLS
+        +tls.Config* TLSConfig
+        +Duration Timeout
+        +string LocalName
+        +slog.Logger* Logger
+        +Validate() error
+        +Warnings() string[]
+    }
+    class TLSMode {
+        <<enum>>
+        TLSAuto
+        TLSStartTLSRequired
+        TLSImplicit
+        TLSNone
+        +String() string
+    }
+    class SendError {
+        +error Err
+        +bool Permanent
+        +Error() string
+        +Unwrap() error
+        +IsPermanent() bool
+        +Temporary() bool
+    }
+    class ConfigErrors {
+        <<sentinels>>
+        ErrNoHost
+        ErrInvalidPort
+        ErrNoFrom
+        ErrNoCredentials
+        ErrInvalidTLSMode
+        ErrInvalidTimeout
+        ErrTLSRequired
+    }
+    Config --> TLSMode
+    Config ..> ConfigErrors : Validate returns joined
+    SendError ..> ConfigErrors : wraps ErrTLSRequired
+```
+
+*Figure 3: `smtp.Config`, its TLS modes and the error types; `ErrTLSRequired` is returned at send time, the other sentinels by `Config.Validate`.*
+
+### Ports and adapters
+
+```mermaid
+classDiagram
+    class Mailer {
+        <<interface>>
+        +Send(ctx, msg Message) error
+    }
+    class SmtpMailer["smtp.Mailer"] {
+        +Send(ctx, msg Message) error
+    }
+    class MemoryMailer["memory.Mailer"] {
+        +Send(ctx, msg Message) error
+        +Sent() Message[]
+        +Reset()
+    }
+    class LoggerMailer["logger.Mailer"] {
+        +Send(ctx, msg Message) error
+    }
+    class Option {
+        <<func>>
+        WithPreviewRunes(n int)
+    }
+    class Classified {
+        <<interface>>
+        +IsPermanent() bool
+    }
+    class SendError["smtp.SendError"]
+
+    Mailer <|.. SmtpMailer : NewMailer(Config)
+    Mailer <|.. MemoryMailer : NewMailer()
+    Mailer <|.. LoggerMailer : NewMailer(log, opts...)
+    LoggerMailer ..> Option
+    Classified <|.. SendError
+    SmtpMailer ..> SendError : returns
+```
+
+*Figure 4: the `Mailer` port, its three adapters (each constructor shown on the arrow) and the `Classified` implementation.*
+
+### Sending through SMTP
+
+The module has no template or retry component. The consumer renders its own
+template into `Message.HTML`/`Text` and decides whether to retry using
+`email.Classified`; `smtp.Mailer.Send` itself makes exactly one attempt.
+
+```mermaid
+sequenceDiagram
+    participant C as Consumer
+    participant T as Consumer template (html/template)
+    participant M as smtp.Mailer
+    participant G as go-mail client
+    participant S as SMTP server
+
+    C->>T: render(data)
+    T-->>C: HTML, Text
+    C->>C: NewAddress for From/To
+    C->>M: Send(ctx, Message)
+    M->>M: Message.Validate()
+    alt invalid message
+        M-->>C: smtp: validation failed wrapping ErrNoRecipients / ErrNoBody / ErrInvalidMessageID
+    end
+    alt ctx already done
+        M-->>C: *SendError (transient)
+    end
+    M->>M: build MIME multipart/alternative, default From from Config
+    M->>M: ctx = WithTimeout(ctx, Config.Timeout or 30s)
+    M->>G: DialAndSendWithContext
+    G->>S: connect, TLS per TLSMode, AUTH if Username set
+    alt STARTTLS required but not offered
+        G-->>M: error
+        M-->>C: *SendError (permanent, ErrTLSRequired)
+    else 5xx reply or cert failure
+        S-->>M: 5xx
+        M-->>C: *SendError (permanent)
+    else 4xx, network error, ctx cancel or deadline
+        M-->>C: *SendError (transient)
+        C->>C: errors.As Classified, retry with backoff, reuse MessageID
+    else accepted
+        S-->>M: 250 OK
+        M-->>C: nil
+    end
+```
+
+*Figure 5: one `Send` call, including error classification; any retry loop lives in the consumer.*
+
 ## Development
 
 Use `memory.NewMailer()` in unit tests and assert on `Sent()` (a copy; `Reset()` clears it). The `smtp/` tests run against an in-process scripted SMTP server and need no network.
@@ -99,7 +316,7 @@ Use `memory.NewMailer()` in unit tests and assert on `Sent()` (a copy; `Reset()`
 go test -race ./...
 ```
 
-Tasks (build, test, lint, fmt) are defined in `Taskfile.yml`, with tool versions pinned in `mise.toml`. Design notes are in `docs/`.
+Tasks (build, test, lint, fmt) are defined in `Taskfile.yml`, with tool versions pinned in `mise.toml`. Design notes are in `docs/`;
 
 ## License
 
