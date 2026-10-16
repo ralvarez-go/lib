@@ -292,7 +292,7 @@ res, err := webpush.Notify(ctx, store, sender, userID, webpush.Notification{Titl
 // one entry per subscription, res.Sent()/Pruned()/Failed() summarise them.
 ```
 
-`webpush.Notify` only loads, sends and prunes. Bounded concurrency comes from `webpush.NotifyConfig{Concurrency: n}.Notify` (default 4), and pruning goes through `UserEndpointDeleter` when the store has it. Deciding who to notify and what to do about failed sends stays with the application.
+`webpush.Notify` only loads, sends and prunes. Bounded concurrency comes from `webpush.NotifyConfig{Concurrency: n}.Notify` (default 4), and pruning goes through the first capability the store has: `StaleDeleter`, then `UserEndpointDeleter`, then plain `DeleteByEndpoint`. Deciding who to notify and what to do about failed sends stays with the application.
 
 ### Errors
 
