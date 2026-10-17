@@ -47,15 +47,24 @@ type ClientCredentialsConfig struct {
 // ClientCredentialsSource fetches an access token with the OAuth2
 // client_credentials grant and caches it until just before it expires, so a
 // service calls another with a fresh token without a request per call. It is
-// safe for concurrent use: concurrent callers share one in-flight refresh.
+// safe for concurrent use: concurrent callers share one in-flight refresh and
+// each stops waiting when its own context ends.
 type ClientCredentialsSource struct {
-	expires time.Time
-	now     func() time.Time
-	client  *http.Client
-	token   string
-	cfg     ClientCredentialsConfig
-	margin  time.Duration
-	mu      sync.Mutex
+	expires  time.Time
+	now      func() time.Time
+	client   *http.Client
+	inflight *tokenFetch
+	token    string
+	cfg      ClientCredentialsConfig
+	margin   time.Duration
+	mu       sync.Mutex
+}
+
+// tokenFetch is one refresh in progress; waiters block on done.
+type tokenFetch struct {
+	err   error
+	done  chan struct{}
+	token string
 }
 
 // NewClientCredentialsSource validates cfg and returns the source.
@@ -81,24 +90,53 @@ func NewClientCredentialsSource(cfg ClientCredentialsConfig) (*ClientCredentials
 }
 
 // Token returns a live access token, requesting a new one when the cached one is
-// missing or about to expire.
+// missing or about to expire. A caller whose ctx ends while a refresh is under
+// way returns at once with the context's error; the refresh carries on for the
+// callers still waiting.
 func (s *ClientCredentialsSource) Token(ctx context.Context) (string, error) {
+	s.mu.Lock()
+	if s.token != "" && s.now().Before(s.expires) {
+		token := s.token
+		s.mu.Unlock()
+
+		return token, nil
+	}
+	fetch := s.inflight
+	if fetch == nil {
+		fetch = &tokenFetch{done: make(chan struct{})}
+		s.inflight = fetch
+		// The refresh outlives the caller that started it, so it is detached
+		// from that caller's cancellation and bounded on its own.
+		go s.refresh(context.WithoutCancel(ctx), fetch)
+	}
+	s.mu.Unlock()
+
+	select {
+	case <-fetch.done:
+		return fetch.token, fetch.err
+	case <-ctx.Done():
+		return "", fmt.Errorf("%w: %w", ErrTokenRequest, ctx.Err())
+	}
+}
+
+// refresh fetches one token, caches it and releases the waiters.
+func (s *ClientCredentialsSource) refresh(ctx context.Context, fetch *tokenFetch) {
+	ctx, cancel := context.WithTimeout(ctx, defaultTokenTimeout)
+	defer cancel()
+
+	token, lifetime, err := s.fetch(ctx)
+
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	if s.token != "" && s.now().Before(s.expires) {
-		return s.token, nil
+	if err == nil {
+		margin := min(s.margin, lifetime/2) // a short-lived token is still cached
+		s.token = token
+		s.expires = s.now().Add(lifetime - margin)
 	}
-
-	token, lifetime, err := s.fetch(ctx)
-	if err != nil {
-		return "", err
-	}
-
-	s.token = token
-	s.expires = s.now().Add(lifetime - s.margin)
-
-	return token, nil
+	fetch.token, fetch.err = token, err
+	s.inflight = nil
+	close(fetch.done)
 }
 
 // Bearer is Token in the shape ClientConfig.Bearer wants. A failure yields an

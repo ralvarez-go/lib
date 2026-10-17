@@ -1,12 +1,14 @@
 package connectrpckit_test
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/ralvarezdev/connectrpckit"
@@ -111,4 +113,47 @@ func TestClientCredentialsRejectsIncompleteConfig(t *testing.T) {
 		connectrpckit.ClientCredentialsConfig{TokenURL: "http://x"},
 	) //nolint:exhaustruct // the missing fields are the case
 	require.ErrorIs(t, err, connectrpckit.ErrTokenRequest)
+}
+
+func TestClientCredentialsCallersShareOneRefreshAndLeaveWhenTheirContextEnds(t *testing.T) {
+	t.Parallel()
+
+	var hits atomic.Int32
+	release := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		hits.Add(1)
+		<-release
+		_, _ = w.Write([]byte(`{"access_token":"tok","token_type":"Bearer","expires_in":3600}`))
+	}))
+	t.Cleanup(srv.Close)
+
+	source, err := connectrpckit.NewClientCredentialsSource(connectrpckit.ClientCredentialsConfig{
+		TokenURL: srv.URL, ClientID: "sa_1", ClientSecret: "secret",
+	})
+	require.NoError(t, err)
+
+	// A caller with a short deadline gives up while the refresh hangs.
+	short, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
+	defer cancel()
+	start := time.Now()
+	_, err = source.Token(short)
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+	require.Less(t, time.Since(start), 2*time.Second)
+
+	// Callers that stay get the single shared refresh.
+	const callers = 5
+	results := make(chan string, callers)
+	for range callers {
+		go func() {
+			token, tokenErr := source.Token(t.Context())
+			assert.NoError(t, tokenErr)
+			results <- token
+		}()
+	}
+	time.Sleep(50 * time.Millisecond)
+	close(release)
+	for range callers {
+		require.Equal(t, "tok", <-results)
+	}
+	require.EqualValues(t, 1, hits.Load(), "one request served every caller")
 }
