@@ -6,6 +6,16 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-10-16
+
+### Added
+
+- `httpx.SecureHeaders(SecureHeadersConfig)` — net/http middleware that sends
+  `X-Content-Type-Options`, `X-Frame-Options` and `Referrer-Policy`, an
+  optional `Content-Security-Policy`, and `Cache-Control: no-store` for paths
+  under configured prefixes, so token and one-time-secret answers are never
+  cached. `httpx.SinglePageAppCSP` is a ready policy for an embedded app.
+
 ## [0.14.0] - 2026-10-16
 
 ### Added

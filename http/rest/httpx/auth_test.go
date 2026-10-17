@@ -98,6 +98,8 @@ func TestRequireBearerFirstHeaderOnly(t *testing.T) {
 }
 
 func TestBearerToken(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		header string
 		token  string
