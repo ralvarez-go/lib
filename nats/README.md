@@ -1,0 +1,66 @@
+# natskit
+
+Shared NATS JetStream plumbing for Go services that use the broker to distribute work and publish
+events while their own database stays the authority.
+
+It owns the generic parts and nothing else:
+
+- a connection whose password comes from a **file** (`Dial`)
+- idempotent stream and consumer setup, safe from every replica (`EnsureStream`, `EnsureConsumer`)
+- a publisher that sets the dedupe message id and waits for the server's ack (`Publish`)
+- a bounded pull-consume loop where the handler returns an explicit disposition (`Consume`)
+- a worker runner with a drain timeout that lets in-flight handlers finish (`Run`)
+- max-delivery advisories (`WatchMaxDeliver`) and consumer backlog gauges (`Pending`)
+- Prometheus instruments named `<namespace>_nats_*` (`NewMetrics`)
+
+## Use
+
+```go
+metrics, _ := natskit.NewMetrics("myservice", prometheus.DefaultRegisterer)
+client, err := natskit.Dial(natskit.Config{
+    URL: "nats://nats:4222", User: "myservice", PasswordFile: "/run/secrets/nats_password",
+    Name: "myservice", Metrics: metrics,
+})
+if err != nil { /* fail at start */ }
+defer client.Close()
+
+_ = client.EnsureStream(ctx, jetstream.StreamConfig{Name: "JOBS", Subjects: []string{"jobs.*"},
+    Retention: jetstream.WorkQueuePolicy, Storage: jetstream.FileStorage})
+consumer, _ := client.EnsureConsumer(ctx, "JOBS", jetstream.ConsumerConfig{
+    Durable: "jobs-a", FilterSubject: "jobs.a", AckPolicy: jetstream.AckExplicitPolicy})
+
+_ = client.Publish(ctx, natskit.Message{Subject: "jobs.a", ID: "job-1", Lane: "a", Data: body})
+
+client.Run(ctx, 10*time.Second, func(ctx, handlerCtx context.Context) {
+    client.Consume(ctx, handlerCtx, natskit.ConsumeConfig{
+        Consumer: consumer, Lane: "a", Concurrency: 4,
+        Handler: func(ctx context.Context, msg jetstream.Msg) natskit.Disposition {
+            if err := handle(ctx, msg.Data()); err != nil {
+                return natskit.Nak(5 * time.Second)
+            }
+            return natskit.Ack()
+        },
+    })
+})
+```
+
+## Dispositions
+
+| Verdict | Effect |
+|---|---|
+| `Ack()` | confirmed; also records ack lag |
+| `Nak(d)` | redelivered after `d` |
+| `Term()` | rejected for good, never redelivered |
+| `Leave()` | not acknowledged; the broker redelivers after the consumer's ack wait |
+
+If the handler context is canceled mid-handler (the drain timed out), the message is left
+unacknowledged whatever the handler returned, so unfinished work is redelivered.
+
+## What stays in the service
+
+Subjects, payload schemas, relay logic (claiming from an outbox and publishing), idempotency tokens and
+any domain metrics. The broker only distributes work: the database decides state.
+
+## Development
+
+`mise install`, then `task test` and `task lint`. Tests run an in-process JetStream server.

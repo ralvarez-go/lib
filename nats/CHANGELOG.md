@@ -1,0 +1,18 @@
+# Changelog
+
+All notable changes to this project are documented in this file. The format
+follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
+project adheres to [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+
+- `Dial`, `Client`, `Config`: an authenticated connection with the password read from a file.
+- `EnsureStream`, `EnsureConsumer`, `Pending`: idempotent setup and backlog gauges.
+- `Publish`: dedupe message id, bounded wait for the server's acknowledgement.
+- `Consume` with `Handler` and `Disposition` (`Ack`, `Nak`, `Term`, `Leave`): a bounded pull loop that
+  reopens a failed iterator.
+- `Run`: workers with a drain timeout; handler context outlives shutdown.
+- `WatchMaxDeliver`: max-delivery advisories.
+- `NewMetrics`: `<namespace>_nats_*` instruments.
