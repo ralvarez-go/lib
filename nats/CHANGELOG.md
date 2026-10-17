@@ -6,6 +6,15 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-10-17
+
+### Added
+
+- `EnsureLockBucket` and `RunSingleton`: run a job on one replica at a time with a lease in a JetStream
+  key-value bucket (create to acquire, compare-and-set to renew every third, delete to release; the job's
+  context is canceled when the lease is lost).
+- Metrics `<ns>_nats_singleton_leader` and `<ns>_nats_singleton_lease_lost_total`.
+
 ## [0.1.0] - 2026-10-17
 
 ### Added

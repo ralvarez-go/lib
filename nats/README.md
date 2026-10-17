@@ -11,6 +11,7 @@ It owns the generic parts and nothing else:
 - a bounded pull-consume loop where the handler returns an explicit disposition (`Consume`)
 - a worker runner with a drain timeout that lets in-flight handlers finish (`Run`)
 - max-delivery advisories (`WatchMaxDeliver`) and consumer backlog gauges (`Pending`)
+- singleton jobs: `RunSingleton` runs a job on one replica at a time with a lease in a JetStream key-value bucket
 - Prometheus instruments named `<namespace>_nats_*` (`NewMetrics`)
 
 ## Use
@@ -43,6 +44,24 @@ client.Run(ctx, 10*time.Second, func(ctx, handlerCtx context.Context) {
     })
 })
 ```
+
+## Singleton jobs
+
+Jobs that must not run on every replica (a retention prune, a scheduled check) take a lease in a lock
+bucket. `EnsureLockBucket` makes the bucket (entries expire after the lease time; it lives in memory, so a
+broker restart just elects again) and `RunSingleton` competes for the job's key:
+
+```go
+_ = client.EnsureLockBucket(ctx, "myservice-locks", 30*time.Second)
+_ = client.RunSingleton(ctx, natskit.SingletonConfig{Bucket: "myservice-locks", Name: "retention"},
+    func(ctx context.Context) { prune.Run(ctx) }) // blocks until ctx ends
+```
+
+The holder renews every third of the lease. If another replica takes the key, or the broker has been out of
+reach for most of the lease, the job's context is canceled and the replica goes back to waiting, so two
+replicas never run the job for long at once. A graceful stop releases the lease at once; a crash is replaced
+when the lease expires. The job must block until its context ends. The service's NATS user needs publish
+rights on `$KV.<bucket>.>` and the JetStream API of `KV_<bucket>`.
 
 ## Dispositions
 
