@@ -6,6 +6,22 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-10-17
+
+### Added
+
+- `Config.InboxPrefix`: the client's reply inbox defaults to `_INBOX.<User>` (the library default when no user is
+  set), so a user's permissions can be limited to its own replies. A user or prefix that is not a plain subject
+  (a wildcard, a space, an empty token) is refused at `Dial`.
+- An async error handler: a permission violation is logged and counted in `<ns>_nats_permission_violations_total`
+  (the refused call itself only times out); other async errors are logged at warn.
+- Isolation tests that prove what a per-app user can and cannot do on a shared account.
+
+### Changed
+
+- A user whose permissions allow only `_INBOX.>` keeps working. A user restricted to a different inbox must set
+  `InboxPrefix` to match; the default is now the per-user prefix.
+
 ## [0.2.1] - 2026-10-17
 
 ### Changed

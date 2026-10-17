@@ -12,6 +12,7 @@ It owns the generic parts and nothing else:
 - a worker runner with a drain timeout that lets in-flight handlers finish (`Run`)
 - max-delivery advisories (`WatchMaxDeliver`) and consumer backlog gauges (`Pending`)
 - singleton jobs: `RunSingleton` runs a job on one replica at a time with a lease in a JetStream key-value bucket
+- a reply inbox of its own per user, and a counter for operations the server refuses (`Config.InboxPrefix`)
 - Prometheus instruments named `<namespace>_nats_*` (`NewMetrics`)
 
 ## Use
@@ -62,6 +63,20 @@ reach for most of the lease, the job's context is canceled and the replica goes 
 replicas never run the job for long at once. A graceful stop releases the lease at once; a crash is replaced
 when the lease expires. The job must block until its context ends. The service's NATS user needs publish
 rights on `$KV.<bucket>.>` and the JetStream API of `KV_<bucket>`.
+
+## One user per service or app
+
+Users share one NATS account, so isolation is subject permissions. `Dial` puts the client's reply inbox under
+`_INBOX.<User>` (override with `Config.InboxPrefix`), so a user's permissions can allow `_INBOX.<User>.>` and
+nothing wider: with the shared `_INBOX.>` one user could read the replies meant for another. A user name that
+is not a plain subject token is refused at `Dial`.
+
+A server refuses an operation outside the user's permissions by an asynchronous error; the caller only sees a
+timeout. The client logs it and counts it in `<namespace>_nats_permission_violations_total` (alert on any
+increase). The isolation tests in `isolation_test.go` show the allow-list an app that reads a filtered consumer
+of another service's stream needs, and that it cannot read other apps' events, forge their subjects, create an
+unfiltered consumer or listen on the shared inbox. Grant `$JS.API.CONSUMER.CREATE.<stream>.<consumer>.<filter>`,
+never `DURABLE.CREATE` (it carries the filter in the body, so a permission cannot limit it).
 
 ## Dispositions
 
