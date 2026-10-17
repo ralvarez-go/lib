@@ -6,6 +6,12 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-10-17
+
+### Fixed
+
+- The `SinglePageApp` tests did not compile in v0.16.0 (a broken helper signature); the handler itself was unaffected.
+
 ## [0.16.0] - 2026-10-17
 
 ### Added

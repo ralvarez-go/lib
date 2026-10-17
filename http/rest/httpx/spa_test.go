@@ -17,9 +17,11 @@ func spaApp() http.Handler {
 	})
 }
 
-func serveSPA(t, h http.Handler, method, target string) *httptest.ResponseRecorder {
+func serveSPA(t *testing.T, h http.Handler, method, target string) *httptest.ResponseRecorder {
+	t.Helper()
+
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(method, target, http.NoBody))
+	h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), method, target, http.NoBody))
 
 	return rec
 }
@@ -51,7 +53,7 @@ func TestSinglePageAppCachesHashedAssetsForever(t *testing.T) {
 func TestSinglePageAppLoadsTheShellForADeepLinkButNotForAMissingAsset(t *testing.T) {
 	t.Parallel()
 
-	if rec := serveSPA(t, 
+	if rec := serveSPA(t,
 		spaApp(),
 		http.MethodGet,
 		"/users/42",
@@ -76,7 +78,7 @@ func TestSinglePageAppOnlyAllowsReadMethods(t *testing.T) {
 func TestSinglePageAppWithoutABuildAnswers503(t *testing.T) {
 	t.Parallel()
 
-	if rec := serveSPA(t, 
+	if rec := serveSPA(t,
 		httpx.SinglePageApp(fstest.MapFS{}),
 		http.MethodGet,
 		"/",
