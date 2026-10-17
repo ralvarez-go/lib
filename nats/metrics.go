@@ -55,12 +55,12 @@ func NewMetrics(namespace string, reg prometheus.Registerer) (*Metrics, error) {
 		}, lane),
 		leader: prometheus.NewGaugeVec(prometheus.GaugeOpts{
 			Name: namespace + "_nats_singleton_leader",
-			Help: "1 while this replica holds the lease of a singleton job, by job.",
-		}, []string{"job"}),
+			Help: "1 while this replica holds the lease of a singleton job, by task.",
+		}, []string{"task"}),
 		leaseLost: prometheus.NewCounterVec(prometheus.CounterOpts{
 			Name: namespace + "_nats_singleton_lease_lost_total",
-			Help: "Times this replica lost a singleton lease while running the job, by job.",
-		}, []string{"job"}),
+			Help: "Times this replica lost a singleton lease while running the job, by task.",
+		}, []string{"task"}),
 	}
 
 	if reg == nil {

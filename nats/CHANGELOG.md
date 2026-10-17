@@ -6,6 +6,13 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-10-17
+
+### Changed
+
+- The singleton metrics are labeled `task`, not `job`: `job` is Prometheus' own target label and a scrape
+  would have renamed it to `exported_job`. No release has been deployed with the old label.
+
 ## [0.2.0] - 2026-10-17
 
 ### Added
