@@ -87,7 +87,9 @@ func TestKindErrorMapper(t *testing.T) {
 func TestRecovery(t *testing.T) {
 	t.Parallel()
 
-	server := connectrpckit.NewServer(connectrpckit.ServerConfig{Logger: discardLogger()}) //nolint:exhaustruct // defaults are the point
+	server := connectrpckit.NewServer(
+		connectrpckit.ServerConfig{Logger: discardLogger()},
+	) //nolint:exhaustruct // defaults are the point
 	procedure := "/test.v1.PanicService/Boom"
 	handler := connect.NewUnaryHandler(
 		procedure,
@@ -132,7 +134,8 @@ func TestRequestIDRoundTrip(t *testing.T) {
 	t.Cleanup(testServer.Close)
 
 	client := connectrpckit.NewClient[wrapperspb.StringValue, wrapperspb.StringValue](
-		testServer.URL+procedure, connectrpckit.ClientConfig{RequestID: true}, //nolint:exhaustruct // defaults plus request id
+		testServer.URL+procedure,
+		connectrpckit.ClientConfig{RequestID: true}, //nolint:exhaustruct // defaults plus request id
 	)
 	ctx := connectrpckit.WithRequestID(t.Context(), "req-123")
 	resp, err := client.CallUnary(ctx, connect.NewRequest(wrapperspb.String("hi")))
@@ -172,18 +175,26 @@ func TestHealthHandle(t *testing.T) {
 	t.Parallel()
 
 	handle := connectrpckit.NewHealthHandle("test.v1.EchoService")
-	server := connectrpckit.NewServer(connectrpckit.ServerConfig{Logger: discardLogger()}) //nolint:exhaustruct // defaults are the point
+	server := connectrpckit.NewServer(
+		connectrpckit.ServerConfig{Logger: discardLogger()},
+	) //nolint:exhaustruct // defaults are the point
 	mux := server.NewServeMux(handle.Register)
 	testServer := httptest.NewServer(mux)
 	t.Cleanup(testServer.Close)
 
 	client := grpchealth.NewClient(testServer.Client(), testServer.URL)
-	resp, err := client.Check(t.Context(), &grpchealth.CheckRequest{Service: "test.v1.EchoService"}) //nolint:exhaustruct // only service matters
+	resp, err := client.Check(
+		t.Context(),
+		&grpchealth.CheckRequest{Service: "test.v1.EchoService"},
+	) //nolint:exhaustruct // only service matters
 	require.NoError(t, err)
 	require.Equal(t, grpchealth.StatusServing, resp.Status)
 
 	handle.SetServing("test.v1.EchoService", false)
-	resp, err = client.Check(t.Context(), &grpchealth.CheckRequest{Service: "test.v1.EchoService"}) //nolint:exhaustruct // only service matters
+	resp, err = client.Check(
+		t.Context(),
+		&grpchealth.CheckRequest{Service: "test.v1.EchoService"},
+	) //nolint:exhaustruct // only service matters
 	require.NoError(t, err)
 	require.Equal(t, grpchealth.StatusNotServing, resp.Status)
 }

@@ -11,41 +11,16 @@ import (
 // ClientConfig configures the house-default Connect client options. The zero
 // value is valid: defaults are applied by [ClientConfig.ClientOptions].
 type ClientConfig struct {
-	// HTTPClient, when set, is used by [ClientConfig.NewHTTPClient] instead of
-	// a default one. It also lets a caller share one tuned transport across
-	// many clients.
-	HTTPClient *http.Client
-
-	// Bearer, when set, supplies the token attached to every outgoing call as
-	// "Authorization: Bearer <token>". An empty token adds no header, so a
-	// client can opt out per request.
-	Bearer func(ctx context.Context) string
-
-	// RequestID, when set, propagates WithRequestID's value as the outgoing
-	// X-Request-Id header.
-	RequestID bool
-
-	// Timeout, when positive, is the deadline applied to every call whose
-	// context has none; a caller's own deadline always wins.
-	Timeout time.Duration
-
-	// Interceptors run after the house defaults, in order.
+	HTTPClient   *http.Client
+	Bearer       func(ctx context.Context) string
 	Interceptors []connect.Interceptor
-
-	// Options are appended after the options ClientOptions sets.
-	Options []connect.ClientOption
-
-	// GRPC forces the gRPC protocol instead of the Connect default; GRPCWeb
-	// forces gRPC-Web. They are mutually exclusive.
-	GRPC    bool
-	GRPCWeb bool
-
-	// ProtoJSON asks for protobuf's canonical JSON encoding instead of the
-	// Connect default binary protobuf.
-	ProtoJSON bool
-
-	// SendGzip compresses outgoing request bodies with gzip.
-	SendGzip bool
+	Options      []connect.ClientOption
+	Timeout      time.Duration
+	RequestID    bool
+	GRPC         bool
+	GRPCWeb      bool
+	ProtoJSON    bool
+	SendGzip     bool
 }
 
 // ClientOptions returns the Connect client options the house defaults (and cfg)
@@ -63,7 +38,7 @@ func (c ClientConfig) ClientOptions() []connect.ClientOption {
 		interceptors = append(interceptors, TimeoutClient(c.Timeout))
 	}
 
-	opts := make([]connect.ClientOption, 0, 4)
+	opts := make([]connect.ClientOption, 0, 4) //nolint:mnd // capacity hint: the options below
 	if len(interceptors) > 0 {
 		opts = append(opts, connect.WithInterceptors(interceptors...))
 	}

@@ -13,7 +13,7 @@ import (
 )
 
 // tokenServer answers client_credentials requests and counts them.
-func tokenServer(t *testing.T, status int, expiresIn int, hits *atomic.Int32) *httptest.Server {
+func tokenServer(t *testing.T, status, expiresIn int, hits *atomic.Int32) *httptest.Server {
 	t.Helper()
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -32,8 +32,10 @@ func tokenServer(t *testing.T, status int, expiresIn int, hits *atomic.Int32) *h
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"access_token":"tok-` + string(rune('0'+hits.Load())) + `","token_type":"Bearer","expires_in":` +
-			itoa(expiresIn) + `}`))
+		_, _ = w.Write(
+			[]byte(`{"access_token":"tok-` + itoa(int(hits.Load())) + `","token_type":"Bearer","expires_in":` +
+				itoa(expiresIn) + `}`),
+		)
 	}))
 	t.Cleanup(srv.Close)
 
@@ -60,10 +62,12 @@ func TestClientCredentialsCachesUntilNearExpiry(t *testing.T) {
 	srv := tokenServer(t, http.StatusOK, 120, &hits)
 
 	now := time.Now()
-	source, err := connectrpckit.NewClientCredentialsSource(connectrpckit.ClientCredentialsConfig{ //nolint:exhaustruct // defaults for the rest
-		TokenURL: srv.URL, ClientID: "sa_1", ClientSecret: "secret",
-		Now: func() time.Time { return now },
-	})
+	source, err := connectrpckit.NewClientCredentialsSource(
+		connectrpckit.ClientCredentialsConfig{ //nolint:exhaustruct // defaults for the rest
+			TokenURL: srv.URL, ClientID: "sa_1", ClientSecret: "secret",
+			Now: func() time.Time { return now },
+		},
+	)
 	require.NoError(t, err)
 
 	first, err := source.Token(t.Context())
@@ -86,9 +90,11 @@ func TestClientCredentialsBearerIsEmptyOnFailure(t *testing.T) {
 	var hits atomic.Int32
 	srv := tokenServer(t, http.StatusInternalServerError, 60, &hits)
 
-	source, err := connectrpckit.NewClientCredentialsSource(connectrpckit.ClientCredentialsConfig{ //nolint:exhaustruct // defaults for the rest
-		TokenURL: srv.URL, ClientID: "sa_1", ClientSecret: "secret",
-	})
+	source, err := connectrpckit.NewClientCredentialsSource(
+		connectrpckit.ClientCredentialsConfig{ //nolint:exhaustruct // defaults for the rest
+			TokenURL: srv.URL, ClientID: "sa_1", ClientSecret: "secret",
+		},
+	)
 	require.NoError(t, err)
 
 	require.Empty(t, source.Bearer(t.Context()), "no token means no header, not a panic")
@@ -101,6 +107,8 @@ func TestClientCredentialsBearerIsEmptyOnFailure(t *testing.T) {
 func TestClientCredentialsRejectsIncompleteConfig(t *testing.T) {
 	t.Parallel()
 
-	_, err := connectrpckit.NewClientCredentialsSource(connectrpckit.ClientCredentialsConfig{TokenURL: "http://x"}) //nolint:exhaustruct // the missing fields are the case
+	_, err := connectrpckit.NewClientCredentialsSource(
+		connectrpckit.ClientCredentialsConfig{TokenURL: "http://x"},
+	) //nolint:exhaustruct // the missing fields are the case
 	require.ErrorIs(t, err, connectrpckit.ErrTokenRequest)
 }

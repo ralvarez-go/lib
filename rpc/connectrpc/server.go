@@ -8,6 +8,10 @@ import (
 	"connectrpc.com/grpcreflect"
 )
 
+// builtinInterceptors is the most interceptors NewServer adds itself; it sizes the
+// slice up front.
+const builtinInterceptors = 5
+
 // ServerConfig configures [NewServer]. The zero value is valid: recovery and
 // logging on the default slog logger, no validation, no request id.
 type ServerConfig struct {
@@ -49,8 +53,8 @@ func (c ServerConfig) logger() *slog.Logger {
 // Server holds the house-default Connect handler options. Build one with
 // [NewServer], then assemble an http.Handler with [Server.NewServeMux].
 type Server struct {
-	cfg          ServerConfig
 	interceptors []connect.Interceptor
+	cfg          ServerConfig
 }
 
 // NewServer returns a Server whose interceptor chain is, outermost first:
@@ -58,7 +62,7 @@ type Server struct {
 // Recovery is outermost so it also catches panics raised by the interceptors
 // below it.
 func NewServer(cfg ServerConfig) *Server {
-	interceptors := make([]connect.Interceptor, 0, len(cfg.Interceptors)+5)
+	interceptors := make([]connect.Interceptor, 0, len(cfg.Interceptors)+builtinInterceptors)
 	interceptors = append(interceptors, Recovery(cfg.logger()), Logging(cfg.logger()))
 	if cfg.RequestID {
 		interceptors = append(interceptors, RequestID())

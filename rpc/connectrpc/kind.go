@@ -47,7 +47,9 @@ func KindConnectError(err error) *connect.Error {
 	}
 
 	cerr := connect.NewError(KindCode(typed.Kind), errors.New(typed.Kind.DefaultMessage()))
-	if info, detailErr := connect.NewErrorDetail(&errdetails.ErrorInfo{Reason: kindReason(typed.Kind)}); detailErr == nil {
+	if info, detailErr := connect.NewErrorDetail(
+		&errdetails.ErrorInfo{Reason: kindReason(typed.Kind)},
+	); detailErr == nil {
 		cerr.AddDetail(info)
 	}
 	if fields := fieldViolations(typed.Issues); len(fields) > 0 {
