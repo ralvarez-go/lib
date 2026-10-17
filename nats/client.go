@@ -16,6 +16,7 @@ type Client struct {
 	conn    *nats.Conn
 	js      jetstream.JetStream
 	metrics *Metrics
+	locks   locks
 	cfg     Config
 }
 

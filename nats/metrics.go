@@ -19,6 +19,8 @@ type Metrics struct {
 	pending         *prometheus.GaugeVec
 	ackPending      *prometheus.GaugeVec
 	ackLag          *prometheus.HistogramVec
+	leader          *prometheus.GaugeVec
+	leaseLost       *prometheus.CounterVec
 }
 
 // NewMetrics builds the instruments under namespace and registers them. A nil
@@ -51,6 +53,14 @@ func NewMetrics(namespace string, reg prometheus.Registerer) (*Metrics, error) {
 			Help:    "Seconds from a message reaching the stream to its ack, by lane.",
 			Buckets: prometheus.ExponentialBuckets(0.01, 4, 8), //nolint:mnd // 10ms to ~160s
 		}, lane),
+		leader: prometheus.NewGaugeVec(prometheus.GaugeOpts{
+			Name: namespace + "_nats_singleton_leader",
+			Help: "1 while this replica holds the lease of a singleton job, by job.",
+		}, []string{"job"}),
+		leaseLost: prometheus.NewCounterVec(prometheus.CounterOpts{
+			Name: namespace + "_nats_singleton_lease_lost_total",
+			Help: "Times this replica lost a singleton lease while running the job, by job.",
+		}, []string{"job"}),
 	}
 
 	if reg == nil {
@@ -67,7 +77,16 @@ func NewMetrics(namespace string, reg prometheus.Registerer) (*Metrics, error) {
 
 // collectors lists every instrument for registration.
 func (m *Metrics) collectors() []prometheus.Collector {
-	return []prometheus.Collector{m.published, m.publishFailures, m.maxDeliver, m.pending, m.ackPending, m.ackLag}
+	return []prometheus.Collector{
+		m.published,
+		m.publishFailures,
+		m.maxDeliver,
+		m.pending,
+		m.ackPending,
+		m.ackLag,
+		m.leader,
+		m.leaseLost,
+	}
 }
 
 // mustPrivateMetrics builds an unregistered set for a client that was given
