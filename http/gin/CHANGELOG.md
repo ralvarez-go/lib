@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-10-16
+
+### Added
+
+- `secureheaders.Config.NoStorePrefixes` — `Cache-Control: no-store` under
+  several path prefixes (adds to `NoStorePrefix`).
+- `secureheaders.Config.ContentSecurityPolicy` — optional
+  `Content-Security-Policy`, for a service that embeds a browser app.
+
 ## [0.16.0] - 2026-10-14
 
 ### Breaking

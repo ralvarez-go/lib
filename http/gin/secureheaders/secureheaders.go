@@ -20,6 +20,7 @@ const (
 	secHeaderPermissionsPolicy  = "Permissions-Policy"
 	secHeaderHSTS               = "Strict-Transport-Security"
 	secHeaderCacheControl       = "Cache-Control"
+	secHeaderCSP                = "Content-Security-Policy"
 
 	secValueNoSniff          = "nosniff"
 	secValueFrameDeny        = "DENY"
@@ -32,25 +33,12 @@ const (
 // baseline headers (nosniff, frame-deny, referrer, COOP/CORP, permissions) with
 // no HSTS and no no-store default.
 type Config struct {
-	// FrameOptions sets X-Frame-Options. Empty means "DENY".
-	FrameOptions string
-
-	// NoStorePrefix makes responses whose path is the prefix itself or starts
-	// with "prefix/" carry Cache-Control: no-store, so user data never lands in
-	// a shared or disk cache. Empty disables it. Pass the API group, for example
-	// "/v1". A handler that sets its own Cache-Control (for an ETag) overrides
-	// it, because this middleware runs before the handler.
-	NoStorePrefix string
-
-	// HSTSMaxAge is the Strict-Transport-Security max-age in seconds. Zero or
-	// negative means DefaultHSTSMaxAge. includeSubDomains and preload are never
-	// sent.
-	HSTSMaxAge int
-
-	// HSTS sends Strict-Transport-Security. Enable it only where the origin is
-	// served over HTTPS (a TLS-terminating proxy counts): a browser that caches
-	// the header from an HTTP origin locks itself out of it.
-	HSTS bool
+	FrameOptions          string
+	NoStorePrefix         string
+	ContentSecurityPolicy string
+	NoStorePrefixes       []string
+	HSTSMaxAge            int
+	HSTS                  bool
 }
 
 // New returns middleware that sets the response headers a browser
@@ -72,7 +60,12 @@ func New(cfg Config) gin.HandlerFunc {
 		hsts = "max-age=" + strconv.Itoa(maxAge)
 	}
 
-	noStore := strings.TrimSuffix(cfg.NoStorePrefix, "/")
+	noStore := make([]string, 0, len(cfg.NoStorePrefixes)+1)
+	for _, prefix := range append([]string{cfg.NoStorePrefix}, cfg.NoStorePrefixes...) {
+		if trimmed := strings.TrimSuffix(prefix, "/"); trimmed != "" {
+			noStore = append(noStore, trimmed)
+		}
+	}
 
 	return func(c *gin.Context) {
 		h := c.Writer.Header()
@@ -85,11 +78,23 @@ func New(cfg Config) gin.HandlerFunc {
 		if hsts != "" {
 			h.Set(secHeaderHSTS, hsts)
 		}
-		if noStore != "" {
-			if p := c.Request.URL.Path; p == noStore || strings.HasPrefix(p, noStore+"/") {
-				h.Set(secHeaderCacheControl, secValueNoStore)
-			}
+		if cfg.ContentSecurityPolicy != "" {
+			h.Set(secHeaderCSP, cfg.ContentSecurityPolicy)
+		}
+		if underAny(c.Request.URL.Path, noStore) {
+			h.Set(secHeaderCacheControl, secValueNoStore)
 		}
 		c.Next()
 	}
+}
+
+// underAny reports whether path is one of the prefixes or inside one.
+func underAny(path string, prefixes []string) bool {
+	for _, prefix := range prefixes {
+		if path == prefix || strings.HasPrefix(path, prefix+"/") {
+			return true
+		}
+	}
+
+	return false
 }

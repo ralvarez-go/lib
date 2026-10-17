@@ -77,3 +77,35 @@ func TestSecurityHeadersHSTSMaxAgeOverride(t *testing.T) {
 		t.Errorf("HSTS = %q, want max-age=60", got)
 	}
 }
+
+func TestSecurityHeadersNoStoreCoversEveryConfiguredPrefix(t *testing.T) {
+	t.Parallel()
+
+	r := securityRouter(secureheaders.Config{NoStorePrefix: "/v1", NoStorePrefixes: []string{"/admin/v1", "/health/"}})
+
+	for path, want := range map[string]string{
+		"/v1/profiles": "no-store",
+		"/health":      "no-store",
+		"/other":       "",
+	} {
+		if got := securityProbe(r, path).Header().Get("Cache-Control"); got != want {
+			t.Errorf("%s Cache-Control = %q, want %q", path, got, want)
+		}
+	}
+}
+
+func TestSecurityHeadersSendsAContentSecurityPolicyOnlyWhenAsked(t *testing.T) {
+	t.Parallel()
+
+	if got := securityProbe(
+		securityRouter(secureheaders.Config{}),
+		"/health",
+	).Header().
+		Get("Content-Security-Policy"); got != "" {
+		t.Errorf("Content-Security-Policy = %q, want empty by default", got)
+	}
+	r := securityRouter(secureheaders.Config{ContentSecurityPolicy: "default-src 'self'"})
+	if got := securityProbe(r, "/health").Header().Get("Content-Security-Policy"); got != "default-src 'self'" {
+		t.Errorf("Content-Security-Policy = %q, want default-src 'self'", got)
+	}
+}
