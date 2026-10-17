@@ -1,7 +1,9 @@
 package natskit
 
 import (
+	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 )
 
@@ -30,11 +32,58 @@ type Config struct {
 	PasswordFile string
 	// Name identifies the client to the server, for example "notifier-service".
 	Name string
+	// InboxPrefix is the subject prefix of this client's reply inbox. Empty means
+	// "_INBOX.<User>" (or the library default when User is empty), so a
+	// user's permissions can be limited to its own replies with "_INBOX.<User>.>"
+	// and no user can read another's. It must be a plain dotted subject with no
+	// wildcard, space or trailing dot.
+	InboxPrefix string
 	// ConnectTimeout bounds the initial connection; zero means five seconds.
 	ConnectTimeout time.Duration
 	// PublishTimeout bounds one publish and its acknowledgement; zero means five
 	// seconds.
 	PublishTimeout time.Duration
+}
+
+// inboxPrefix is the reply-inbox prefix for the config: the explicit one, else one per user, else ""
+// for the library default.
+// It reports an error for a value that cannot be part of a subject, so a user name with a dot or a
+// wildcard can never widen the permission it is meant to narrow.
+func (c Config) inboxPrefix() (string, error) {
+	prefix := c.InboxPrefix
+	if prefix == "" {
+		if c.User == "" {
+			return "", nil
+		}
+		prefix = "_INBOX." + c.User
+	}
+	if !validSubject(prefix) {
+		return "", fmt.Errorf("natskit: %q is not a valid inbox prefix", prefix)
+	}
+
+	return prefix, nil
+}
+
+// validSubject reports whether s is a plain dotted subject: non-empty tokens of letters, digits,
+// "_" and "-", no wildcard, space or empty token.
+func validSubject(s string) bool {
+	if s == "" {
+		return false
+	}
+	for token := range strings.SplitSeq(s, ".") {
+		if token == "" {
+			return false
+		}
+		for _, r := range token {
+			switch {
+			case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '_', r == '-':
+			default:
+				return false
+			}
+		}
+	}
+
+	return true
 }
 
 // withDefaults fills every unset field.

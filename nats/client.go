@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"strings"
 
@@ -37,12 +38,17 @@ func Dial(cfg Config) (*Client, error) {
 	}
 	password := strings.TrimSpace(string(raw))
 
+	inbox, err := cfg.inboxPrefix()
+	if err != nil {
+		return nil, err
+	}
+
 	metrics := cfg.Metrics
 	if metrics == nil {
 		metrics = mustPrivateMetrics()
 	}
 
-	conn, err := nats.Connect(cfg.URL,
+	options := []nats.Option{
 		nats.Name(cfg.Name),
 		nats.UserInfo(cfg.User, password),
 		nats.Timeout(cfg.ConnectTimeout),
@@ -56,7 +62,13 @@ func Dial(cfg Config) (*Client, error) {
 		nats.ReconnectHandler(func(_ *nats.Conn) {
 			cfg.Logger.Info("nats reconnected")
 		}),
-	)
+		nats.ErrorHandler(asyncErrorHandler(cfg.Logger, metrics)),
+	}
+	if inbox != "" {
+		options = append(options, nats.CustomInboxPrefix(inbox))
+	}
+
+	conn, err := nats.Connect(cfg.URL, options...)
 	if err != nil {
 		return nil, fmt.Errorf("natskit: connect to %s: %w", cfg.URL, err)
 	}
@@ -69,6 +81,25 @@ func Dial(cfg Config) (*Client, error) {
 	}
 
 	return &Client{conn: conn, js: js, metrics: metrics, cfg: cfg}, nil
+}
+
+// asyncErrorHandler logs the errors the server reports on a connection outside any call. A
+// permission violation is the one that matters: the server refuses the operation and the caller
+// only sees a timeout, so it is counted and logged with the subject (never a payload).
+func asyncErrorHandler(log *slog.Logger, metrics *Metrics) nats.ErrHandler {
+	return func(_ *nats.Conn, sub *nats.Subscription, err error) {
+		if errors.Is(err, nats.ErrPermissionViolation) {
+			metrics.permissionViolations.Inc()
+			log.Error("nats permission violation", "error", err)
+
+			return
+		}
+		attrs := []any{"error", err}
+		if sub != nil {
+			attrs = append(attrs, "subject", sub.Subject)
+		}
+		log.Warn("nats async error", attrs...)
+	}
 }
 
 // Close releases the connection. Call it after every consumer has returned.
