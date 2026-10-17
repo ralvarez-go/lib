@@ -21,6 +21,8 @@ type Metrics struct {
 	ackLag          *prometheus.HistogramVec
 	leader          *prometheus.GaugeVec
 	leaseLost       *prometheus.CounterVec
+	// permissionViolations counts operations the server refused for lack of permission.
+	permissionViolations prometheus.Counter
 }
 
 // NewMetrics builds the instruments under namespace and registers them. A nil
@@ -61,6 +63,10 @@ func NewMetrics(namespace string, reg prometheus.Registerer) (*Metrics, error) {
 			Name: namespace + "_nats_singleton_lease_lost_total",
 			Help: "Times this replica lost a singleton lease while running the job, by task.",
 		}, []string{"task"}),
+		permissionViolations: prometheus.NewCounter(prometheus.CounterOpts{
+			Name: namespace + "_nats_permission_violations_total",
+			Help: "Operations the server refused for lack of permission. Such a call only times out, so alert on any increase.",
+		}),
 	}
 
 	if reg == nil {
@@ -86,6 +92,7 @@ func (m *Metrics) collectors() []prometheus.Collector {
 		m.ackLag,
 		m.leader,
 		m.leaseLost,
+		m.permissionViolations,
 	}
 }
 
