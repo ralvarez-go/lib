@@ -6,6 +6,15 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-10-17
+
+### Added
+
+- `httpx.SinglePageApp(fs.FS)` — serves a built single-page app: a file when it exists, `index.html` for a
+  deep link, 404 for a missing asset, `no-cache` on the shell and immutable caching under `assets/`, GET and
+  HEAD only, and 503 when the app was not built into the binary. Extracted from the two services that each
+  carried an identical copy.
+
 ## [0.15.0] - 2026-10-16
 
 ### Added
