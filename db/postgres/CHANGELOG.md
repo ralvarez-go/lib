@@ -4,6 +4,20 @@ All notable changes to this project are documented in this file. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `MapErr(err, op)` — maps `pgx.ErrNoRows` to a `corekit.KindNotFound` error and
+  a unique violation (23505) to `corekit.KindConflict`, wrapping anything else
+  with `op`.
+
+### Deprecated
+
+- `OptDate`, `DatePtr`, `DateVal`, `OptUUIDOf` and `UUIDPtr`: no caller in the
+  workspace. Build or read the `pgtype.Date` / `pgtype.UUID` directly; removal in
+  the next major.
+
 ## [0.7.4] - 2026-10-13
 
 ### Changed

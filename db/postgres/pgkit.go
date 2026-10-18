@@ -69,12 +69,15 @@ func TimePtr(t pgtype.Timestamptz) *time.Time {
 }
 
 // Date converts t to a non-NULL pgtype.Date. A zero time is kept as a valid
-// value; use OptDate to express NULL.
+// value; use the zero pgtype.Date to express NULL.
 func Date(t time.Time) pgtype.Date {
 	return pgtype.Date{Time: t, Valid: true}
 }
 
 // OptDate converts an optional time to a nullable pgtype.Date: nil is NULL.
+//
+// Deprecated: no caller in the workspace; build the pgtype.Date inline (Date
+// for a value, the zero pgtype.Date for NULL).
 func OptDate(t *time.Time) pgtype.Date {
 	if t == nil {
 		return pgtype.Date{}
@@ -85,6 +88,9 @@ func OptDate(t *time.Time) pgtype.Date {
 
 // DatePtr converts a nullable pgtype.Date back to an optional time: NULL is
 // nil.
+//
+// Deprecated: no caller in the workspace; read the pgtype.Date directly
+// (Valid, Time).
 func DatePtr(d pgtype.Date) *time.Time {
 	if !d.Valid {
 		return nil
@@ -95,6 +101,9 @@ func DatePtr(d pgtype.Date) *time.Time {
 }
 
 // DateVal converts a pgtype.Date to a time, with NULL as the zero time.
+//
+// Deprecated: no caller in the workspace; read the pgtype.Date directly
+// (Valid, Time).
 func DateVal(d pgtype.Date) time.Time {
 	if !d.Valid {
 		return time.Time{}
@@ -146,6 +155,9 @@ func UUIDOf[T ~[16]byte](u T) pgtype.UUID {
 
 // OptUUIDOf converts an optional typed UUID to a nullable pgtype.UUID: nil is
 // NULL. See UUIDOf.
+//
+// Deprecated: no caller in the workspace; use UUIDOf for a value and the zero
+// pgtype.UUID for NULL.
 func OptUUIDOf[T ~[16]byte](u *T) pgtype.UUID {
 	if u == nil {
 		return pgtype.UUID{}
@@ -156,6 +168,9 @@ func OptUUIDOf[T ~[16]byte](u *T) pgtype.UUID {
 
 // UUIDPtr converts a nullable pgtype.UUID back to an optional typed UUID:
 // NULL is nil. The type argument is explicit, e.g. UUIDPtr[uuid.UUID](u).
+//
+// Deprecated: no caller in the workspace; read the pgtype.UUID directly
+// (Valid, Bytes).
 func UUIDPtr[T ~[16]byte](u pgtype.UUID) *T {
 	if !u.Valid {
 		return nil
