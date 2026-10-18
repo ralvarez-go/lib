@@ -310,6 +310,8 @@ func colorizeRow(row []any, colorOn bool, theme Theme) []any {
 // MatchHeader returns header's entry that equals name case-insensitively, and
 // whether one was found — a --sort flag's value comes from a user typing e.g.
 // "duration" against a header rendered as "Duration".
+//
+// Deprecated: no caller in the workspace; use ColumnIndex and index the header.
 func MatchHeader(header []string, name string) (string, bool) {
 	idx, ok := ColumnIndex(header, name)
 	if !ok {

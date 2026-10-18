@@ -60,6 +60,8 @@ func (a SelectAlign) Position() lipgloss.Position {
 
 // SelectAligns lists the supported alignments in menu order, for a help line
 // or a completion list.
+//
+// Deprecated: no caller in the workspace; list the SelectAlign constants directly.
 func SelectAligns() []SelectAlign {
 	return []SelectAlign{SelectAlignLeft, SelectAlignCenter, SelectAlignRight}
 }

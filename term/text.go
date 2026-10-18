@@ -15,6 +15,8 @@ const NarrowWidth = 60
 // PadRight pads s to visual width n, correctly handling ANSI escape codes: an
 // already-styled string keeps its escapes and only the visible width is
 // measured.
+//
+// Deprecated: no caller in the workspace; use lipgloss.Width and strings.Repeat.
 func PadRight(s string, n int) string {
 	w := lipgloss.Width(s)
 	if w >= n {
@@ -24,6 +26,8 @@ func PadRight(s string, n int) string {
 }
 
 // MaxWidth returns the visual width of the longest string in items, ANSI-aware.
+//
+// Deprecated: no caller in the workspace; take the maximum of lipgloss.Width.
 func MaxWidth(items []string) int {
 	w := 0
 	for _, s := range items {
@@ -46,6 +50,8 @@ func IsNarrow(width int) bool {
 }
 
 // PadLeft pads s on the left with spaces to visual width n, ANSI-aware.
+//
+// Deprecated: no caller in the workspace; use lipgloss.Width and strings.Repeat.
 func PadLeft(s string, n int) string {
 	w := lipgloss.Width(s)
 	if w >= n {
@@ -71,6 +77,9 @@ func Truncate(s string, n int) string {
 
 // Wrap word-wraps s to n visual columns, ANSI-aware, keeping existing line
 // breaks. A non-positive n leaves s unchanged.
+//
+// Deprecated: no caller in the workspace; use ansi.Wordwrap from
+// github.com/charmbracelet/x/ansi.
 func Wrap(s string, n int) string {
 	if n <= 0 {
 		return s
