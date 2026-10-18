@@ -25,27 +25,44 @@ func FileSecretName(variable string) string {
 	return variable + fileSuffix
 }
 
-// ResolveFileSecret reads the file named by <variable>_FILE, if that variable
-// is set, into variable. It reports whether a file was used.
+// ReadFileSecret reads the file named by <variable>_FILE, if that variable is
+// set, and returns its contents with the trailing newline trimmed. ok reports
+// whether a file was used. Unlike ResolveFileSecret it leaves the environment
+// untouched, so a caller can keep the value in a config struct.
 //
-// An unset or empty <variable>_FILE is a no-op (ok=false, err=nil); a set but
+// An unset or blank <variable>_FILE is a no-op (ok=false, err=nil); a set but
 // unreadable file is an error, so a misconfigured secret fails closed rather
-// than running without it. A trailing newline is trimmed, which is what a
-// secret file written by an editor or echo carries.
-func ResolveFileSecret(variable string) (ok bool, err error) {
+// than running without it.
+func ReadFileSecret(variable string) (value string, ok bool, err error) {
 	name := FileSecretName(variable)
-	path := os.Getenv(name)
+	path := strings.TrimSpace(os.Getenv(name))
 	if path == "" {
-		return false, nil
+		return "", false, nil
 	}
 
 	body, err := os.ReadFile(path)
 	if err != nil {
-		return false, fmt.Errorf("viperkit: read %s: %w", name, err)
+		return "", false, fmt.Errorf("viperkit: read %s: %w", name, err)
 	}
 
-	if err := os.Setenv(variable, strings.TrimRight(string(body), "\r\n")); err != nil {
-		return false, fmt.Errorf("viperkit: set %s from %s: %w", variable, name, err)
+	return strings.TrimRight(string(body), "\r\n"), true, nil
+}
+
+// ResolveFileSecret reads the file named by <variable>_FILE, if that variable
+// is set, into variable. It reports whether a file was used.
+//
+// An unset or blank <variable>_FILE is a no-op (ok=false, err=nil); a set but
+// unreadable file is an error, so a misconfigured secret fails closed rather
+// than running without it. A trailing newline is trimmed, which is what a
+// secret file written by an editor or echo carries.
+func ResolveFileSecret(variable string) (ok bool, err error) {
+	value, ok, err := ReadFileSecret(variable)
+	if err != nil || !ok {
+		return false, err
+	}
+
+	if err := os.Setenv(variable, value); err != nil {
+		return false, fmt.Errorf("viperkit: set %s from %s: %w", variable, FileSecretName(variable), err)
 	}
 
 	return true, nil

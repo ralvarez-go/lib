@@ -84,3 +84,40 @@ func TestFileSecretName(t *testing.T) {
 		t.Fatalf("got %q, want %q", got, want)
 	}
 }
+
+func TestReadFileSecret(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "secret")
+	if err := os.WriteFile(path, []byte("from-file\r\n"), 0o600); err != nil {
+		t.Fatalf("write secret: %v", err)
+	}
+
+	t.Run("returns the trimmed contents and leaves the environment alone", func(t *testing.T) {
+		t.Setenv(testVar, "inline")
+		t.Setenv(viperkit.FileSecretName(testVar), path)
+
+		got, ok, err := viperkit.ReadFileSecret(testVar)
+		if err != nil || !ok || got != "from-file" {
+			t.Fatalf("got %q ok=%v err=%v", got, ok, err)
+		}
+		if env := os.Getenv(testVar); env != "inline" {
+			t.Fatalf("environment changed to %q", env)
+		}
+	})
+
+	t.Run("an unset or blank file variable is a no-op", func(t *testing.T) {
+		t.Setenv(viperkit.FileSecretName(testVar), "  ")
+
+		got, ok, err := viperkit.ReadFileSecret(testVar)
+		if err != nil || ok || got != "" {
+			t.Fatalf("got %q ok=%v err=%v", got, ok, err)
+		}
+	})
+
+	t.Run("a set but unreadable file is an error", func(t *testing.T) {
+		t.Setenv(viperkit.FileSecretName(testVar), filepath.Join(t.TempDir(), "missing"))
+
+		if _, ok, err := viperkit.ReadFileSecret(testVar); err == nil || ok {
+			t.Fatalf("ok=%v err=%v, want an error", ok, err)
+		}
+	})
+}

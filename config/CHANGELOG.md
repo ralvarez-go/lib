@@ -6,6 +6,24 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `viperkit.ReadFileSecret(variable)` — the contents of the file named by
+  `<variable>_FILE` without touching the environment. Same fail-closed rule:
+  set-but-unreadable is an error.
+- `viperkit/envconfig` — the env readers both identity-service and
+  notifier-service copied: `String`, `Int` (positive), `NonNegativeInt`,
+  `Duration` (positive), `Bool`, `List`, and `Secret`, which reads `KEY` or the
+  file named by `KEY_FILE` and, unlike the service copies, fails closed on an
+  unreadable `KEY_FILE` instead of returning "". `envconfig.Secrets` collects the
+  errors of many reads (`Get`, `Err`) for a `Load()` that returns a struct.
+  Stdlib-only.
+
+### Changed
+
+- `ResolveFileSecret` treats a whitespace-only `<VAR>_FILE` as unset (it used to
+  try to open the blank path and fail).
+
 ## [0.1.0] - 2026-10-10
 
 ### Added
