@@ -6,6 +6,33 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `restkit.ClampPageSize(n, def, maxSize int) int` — `PageSize` for a size that is
+  already an int: zero or less is `def`, above `maxSize` is `maxSize`, `maxSize <= 0`
+  is no cap. Replaces the per-service `clampPage` copies.
+- `restkit.EncodeTimeCursor(at, id)` and `restkit.DecodeTimeCursor(token)` — the
+  cursor of a listing ordered by a timestamp and an id: base64url of
+  `<RFC 3339 UTC>|<id>`, the token the services already hand out. An empty token
+  decodes to the first page; anything malformed is `ErrInvalidCursor`.
+- `problem.Catalog.Typed(status, slug, detail)` — a problem whose type is
+  `Prefix+slug` for answers more specific than their status (a 403
+  `second-factor-required`, a 503 `identity-unreachable`).
+
+### Changed
+
+- `problem.Catalog` overrides may now leave `Slug` or `Title` empty; the empty
+  field falls back to the value derived from the HTTP status text instead of
+  being emitted empty.
+
+### Deprecated
+
+- `httpx.QueryPageSize`, `QueryPageNumber`, `QueryPageSizeStrict` and
+  `QueryPageNumberStrict`: call the `restkit.PageSize`, `PageNumber`,
+  `PageSizeStrict` and `PageNumberStrict` parsers with the query value.
+- `restkit.NewOffsetMeta` and `client.Pages`: no consumer; removal in the next
+  major.
+
 ## [0.16.1] - 2026-10-17
 
 ### Fixed

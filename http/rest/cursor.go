@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 )
 
 // fieldSep separates the sort value from the tiebreaker id inside the decoded
@@ -63,4 +64,39 @@ func DecodeCursorSep(token, sep string) (string, string, error) {
 	}
 
 	return sortValue, id, nil
+}
+
+// timeCursorSep joins the timestamp and the id in a time cursor. It is the
+// separator the services' time-ordered listings already hand out, so tokens in
+// flight survive a move to EncodeTimeCursor.
+const timeCursorSep = "|"
+
+// EncodeTimeCursor builds the opaque cursor of a listing ordered by a
+// timestamp with an id tiebreaker (created_at, id). The time is written in UTC
+// as RFC 3339 with nanoseconds, so it round-trips exactly. The token is
+// base64url of "<time>|<id>", the same shape EncodeCursorSep(…, "|") makes.
+func EncodeTimeCursor(at time.Time, id string) string {
+	return EncodeCursorSep(at.UTC().Format(time.RFC3339Nano), id, timeCursorSep)
+}
+
+// DecodeTimeCursor reverses EncodeTimeCursor. An empty token is the first page
+// and returns the zero time, an empty id and no error. A token that is not
+// base64url, has no separator, carries an unparsable time or an empty id is
+// ErrInvalidCursor.
+func DecodeTimeCursor(token string) (time.Time, string, error) {
+	if token == "" {
+		return time.Time{}, "", nil
+	}
+
+	raw, id, err := DecodeCursorSep(token, timeCursorSep)
+	if err != nil {
+		return time.Time{}, "", err
+	}
+
+	at, err := time.Parse(time.RFC3339Nano, raw)
+	if err != nil || id == "" {
+		return time.Time{}, "", ErrInvalidCursor
+	}
+
+	return at, id, nil
 }

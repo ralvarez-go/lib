@@ -55,6 +55,10 @@ func NewCursorMeta(next *string) *Meta {
 // parsers (PageSizeStrict, PageNumberStrict) return an error instead, including
 // for a size above maxSize, so over-max values never reach this function from
 // them.
+//
+// Deprecated: no caller in the workspace builds offset-paginated responses; the
+// services page by cursor (NewCursorMeta). Build the Meta literal directly if
+// offset paging is needed.
 func NewOffsetMeta(total, page, perPage int) *Meta {
 	totalPages := 0
 	if perPage > 0 && total > 0 {

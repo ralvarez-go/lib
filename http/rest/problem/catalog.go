@@ -30,16 +30,10 @@ type Catalog struct {
 
 // FromStatus builds a problem for status with a type under c.Prefix. Unlike
 // the package-level FromStatus, type and title are specific to the status,
-// so a title that differs from the status text is allowed by RFC 9457.
+// so a title that differs from the status text is allowed by RFC 9457. An
+// override that leaves Slug or Title empty keeps the derived value for it.
 func (c Catalog) FromStatus(status int, detail string) Problem {
-	entry, ok := c.Overrides[status]
-	if !ok {
-		text := http.StatusText(status)
-		entry = Entry{
-			Slug:  strings.ToLower(strings.ReplaceAll(text, " ", "-")),
-			Title: text,
-		}
-	}
+	entry := c.entry(status)
 
 	return Problem{
 		Type:   c.Prefix + entry.Slug,
@@ -47,4 +41,33 @@ func (c Catalog) FromStatus(status int, detail string) Problem {
 		Status: status,
 		Detail: detail,
 	}
+}
+
+// Typed builds a problem for status whose type is c.Prefix + slug, for the
+// answers that carry a more specific type than their status implies (a 403
+// "second-factor-required", a 503 "identity-unreachable"). The title is the
+// status's title, from an override or the status text. An empty slug is the
+// same as FromStatus.
+func (c Catalog) Typed(status int, slug, detail string) Problem {
+	p := c.FromStatus(status, detail)
+	if slug != "" {
+		p.Type = c.Prefix + slug
+	}
+
+	return p
+}
+
+// entry returns the slug and title for status: the override with any empty
+// field filled in from the HTTP status text.
+func (c Catalog) entry(status int) Entry {
+	entry := c.Overrides[status]
+	text := http.StatusText(status)
+	if entry.Slug == "" {
+		entry.Slug = strings.ToLower(strings.ReplaceAll(text, " ", "-"))
+	}
+	if entry.Title == "" {
+		entry.Title = text
+	}
+
+	return entry
 }

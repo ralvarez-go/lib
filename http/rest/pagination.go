@@ -21,6 +21,22 @@ func PageSize(raw string, def, maxSize int) int {
 	return n
 }
 
+// ClampPageSize applies a default and a cap to a page size that is already an
+// int, for services whose request type carries the size as a number rather than
+// a query string. A size of zero or less yields def; a size above maxSize is
+// clamped to maxSize. A maxSize <= 0 means no cap. It is PageSize without the
+// parsing.
+func ClampPageSize(n, def, maxSize int) int {
+	if n <= 0 {
+		return def
+	}
+	if maxSize > 0 && n > maxSize {
+		return maxSize
+	}
+
+	return n
+}
+
 // PageNumber parses a 1-based page number. Empty, unparsable, or a value below
 // 1 yields def.
 func PageNumber(raw string, def int) int {

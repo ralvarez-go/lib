@@ -1,6 +1,7 @@
 package restkit_test
 
 import (
+	"math"
 	"testing"
 
 	"github.com/ralvarezdev/restkit"
@@ -103,5 +104,35 @@ func TestPageSize_overMax_lenientClampsStrictRejects(t *testing.T) {
 	}
 	if _, err := restkit.PageSizeStrict("500", 20, 100); err == nil {
 		t.Error("PageSizeStrict over max: want an error")
+	}
+}
+
+func TestClampPageSize(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		n        int
+		def, max int
+		want     int
+	}{
+		{name: "zero is the default", n: 0, def: 50, max: 200, want: 50},
+		{name: "negative is the default", n: -7, def: 50, max: 200, want: 50},
+		{name: "within range", n: 20, def: 50, max: 200, want: 20},
+		{name: "at the cap", n: 200, def: 50, max: 200, want: 200},
+		{name: "over the cap", n: 201, def: 50, max: 200, want: 200},
+		{name: "far over the cap", n: math.MaxInt, def: 50, max: 200, want: 200},
+		{name: "max <= 0 means no cap", n: 999, def: 50, max: 0, want: 999},
+		{name: "negative max means no cap", n: 999, def: 50, max: -1, want: 999},
+		{name: "min value is the default", n: math.MinInt, def: 50, max: 200, want: 50},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := restkit.ClampPageSize(tt.n, tt.def, tt.max); got != tt.want {
+				t.Fatalf("ClampPageSize(%d, %d, %d) = %d, want %d", tt.n, tt.def, tt.max, got, tt.want)
+			}
+		})
 	}
 }

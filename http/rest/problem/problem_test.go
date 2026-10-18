@@ -120,6 +120,74 @@ func TestCatalog_FromStatus(t *testing.T) {
 	}
 }
 
+func TestCatalog_partialOverride(t *testing.T) {
+	t.Parallel()
+	c := problem.Catalog{
+		Prefix: "urn:svc:problem:",
+		Overrides: map[int]problem.Entry{
+			http.StatusServiceUnavailable:  {Slug: "unavailable"},
+			http.StatusUnprocessableEntity: {Title: "Invalid"},
+		},
+	}
+
+	got := c.FromStatus(http.StatusServiceUnavailable, "")
+	if got.Type != "urn:svc:problem:unavailable" || got.Title != "Service Unavailable" {
+		t.Fatalf("slug-only override = %+v", got)
+	}
+
+	got = c.FromStatus(http.StatusUnprocessableEntity, "")
+	if got.Type != "urn:svc:problem:unprocessable-content" && got.Type != "urn:svc:problem:unprocessable-entity" {
+		t.Fatalf("title-only override type = %q", got.Type)
+	}
+	if got.Title != "Invalid" {
+		t.Fatalf("title-only override title = %q", got.Title)
+	}
+}
+
+func TestCatalog_Typed(t *testing.T) {
+	t.Parallel()
+	c := problem.Catalog{
+		Prefix: "urn:svc:problem:",
+		Overrides: map[int]problem.Entry{
+			http.StatusForbidden: {Slug: "forbidden", Title: "Not allowed"},
+		},
+	}
+
+	tests := []struct {
+		name      string
+		slug      string
+		wantType  string
+		wantTitle string
+		status    int
+	}{
+		{
+			name: "explicit slug", status: http.StatusForbidden, slug: "second-factor-required",
+			wantType: "urn:svc:problem:second-factor-required", wantTitle: "Not allowed",
+		},
+		{
+			name: "empty slug is the status type", status: http.StatusForbidden,
+			wantType: "urn:svc:problem:forbidden", wantTitle: "Not allowed",
+		},
+		{
+			name: "no override uses the status text", status: http.StatusServiceUnavailable,
+			slug: "identity-unreachable", wantType: "urn:svc:problem:identity-unreachable",
+			wantTitle: "Service Unavailable",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := c.Typed(tt.status, tt.slug, "detail")
+			want := problem.Problem{Type: tt.wantType, Title: tt.wantTitle, Status: tt.status, Detail: "detail"}
+			if got.Type != want.Type || got.Title != want.Title || got.Status != want.Status ||
+				got.Detail != want.Detail {
+				t.Fatalf("Typed = %+v, want %+v", got, want)
+			}
+		})
+	}
+}
+
 func TestCorrelationID(t *testing.T) {
 	t.Parallel()
 	p := problem.FromStatus(http.StatusBadRequest, "").WithCorrelationID("abc")

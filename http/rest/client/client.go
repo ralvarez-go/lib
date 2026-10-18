@@ -228,6 +228,9 @@ func Do[T any](
 // Pages iterates a cursor-paginated list endpoint, yielding one page at a time
 // until the server reports no further cursor. On error it yields the error and
 // stops. q is not modified.
+//
+// Deprecated: no caller in the workspace iterates pages through this helper;
+// call Do in a loop and follow Meta.NextCursor instead.
 func Pages[T any](ctx context.Context, c *Client, path string, q url.Values) iter.Seq2[[]T, error] {
 	return func(yield func([]T, error) bool) {
 		query := url.Values{}
