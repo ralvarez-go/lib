@@ -81,3 +81,46 @@ func OptDecimal(d decimal.Decimal) *string {
 
 	return &s
 }
+
+// DatePtr formats an optional date as a pointer to YYYY-MM-DD, or nil when t is
+// nil. It is the pointer form of FormatDate.
+func DatePtr(t *time.Time) *string {
+	if t == nil {
+		return nil
+	}
+	s := FormatDate(*t)
+
+	return &s
+}
+
+// ParseDatePtr parses an optional YYYY-MM-DD: nil stays nil, a bad value is a
+// pointer to the zero time, as with ParseDate. It is the pointer form of
+// ParseDate.
+func ParseDatePtr(s *string) *time.Time {
+	if s == nil {
+		return nil
+	}
+	t := ParseDate(*s)
+
+	return &t
+}
+
+// TimePtr formats an optional instant as a pointer to RFC 3339 with
+// nanoseconds in UTC, or nil when t is nil. It suits version tokens and
+// timestamps that must round-trip exactly.
+func TimePtr(t *time.Time) *string {
+	if t == nil {
+		return nil
+	}
+	s := t.UTC().Format(time.RFC3339Nano)
+
+	return &s
+}
+
+// DecimalPtr returns a pointer to d's string. Unlike OptDecimal it is never nil:
+// a zero decimal is sent as "0".
+func DecimalPtr(d decimal.Decimal) *string {
+	s := d.String()
+
+	return &s
+}
