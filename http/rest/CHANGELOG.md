@@ -6,6 +6,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-10-18
+
 ### Added
 
 - `restkit.ClampPageSize(n, def, maxSize int) int` — `PageSize` for a size that is
