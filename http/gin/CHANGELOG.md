@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Deprecated
+
+- `QueryPageSize`, `QueryPageNumber`, `QueryPageSizeStrict` and
+  `QueryPageNumberStrict`: call the `restkit.PageSize`, `PageNumber`,
+  `PageSizeStrict` and `PageNumberStrict` parsers with `c.Query(name)`.
+- The `ginkit/testkit` package: no consumer; use `net/http/httptest`. Removal in
+  the next major.
+
 ## [0.17.0] - 2026-10-16
 
 ### Added

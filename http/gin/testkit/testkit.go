@@ -2,6 +2,9 @@
 // with net/http/httptest: build a JSON request, add a bearer token, and decode
 // the JSON or problem+json response. It has no dependency beyond gin and
 // restkit, and it is a separate package so production code never imports it.
+//
+// Deprecated: no caller in the workspace uses this package; use net/http/httptest
+// directly. It will be removed in the next major.
 package testkit
 
 import (
