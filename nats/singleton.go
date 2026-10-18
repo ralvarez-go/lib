@@ -18,6 +18,9 @@ const (
 	jitterDivisor = 5
 	// holderIDBytes is the size of a random holder id.
 	holderIDBytes = 8
+	// leaseGuardDivisor sets the margin before the lease expires at which a holder
+	// that cannot renew stops its job: a sixth of the lease.
+	leaseGuardDivisor = 6
 )
 
 // lockBucket is a JetStream key-value bucket whose entries expire after ttl, so a
@@ -35,6 +38,14 @@ type SingletonConfig struct {
 	Name string
 	// Holder identifies this replica in the bucket; empty means a random id.
 	Holder string
+}
+
+// lease is the state of a lease this replica holds: the revision of the key and when
+// the request that last wrote it was sent. The server stamps the key after that moment,
+// so started plus the TTL is a time the lease cannot expire before.
+type lease struct {
+	started  time.Time
+	revision uint64
 }
 
 // locks is the registry of lock buckets a client has ensured.
@@ -90,9 +101,12 @@ func (c *Client) lockBucketFor(name string) (*lockBucket, error) {
 //
 // A replica takes the lease by creating the job's key; the others wait and try again.
 // The holder renews every third of the lease. If it cannot renew, because the key was
-// taken or the broker is unreachable for most of the lease, the job's context is
-// canceled and the replica goes back to waiting, so two replicas never run the job for
-// long at once. On shutdown the lease is released at once so another replica takes over
+// taken or the broker is unreachable, the job's context is canceled a sixth of the lease
+// before the lease can expire (measured from before the last renewal was sent, so a slow
+// round trip only makes it earlier) and the replica goes back to waiting. The job is
+// therefore told to stop before another replica can take the lease; how long it takes to
+// obey is the job's own wind-down time, which should be shorter than that margin. On
+// shutdown the lease is released at once so another replica takes over
 // without waiting it out.
 //
 // job must block until its context ends (a loop on a ticker, for example). A job that
@@ -110,6 +124,7 @@ func (c *Client) RunSingleton(ctx context.Context, cfg SingletonConfig, job func
 	step := bucket.ttl / 3
 
 	for ctx.Err() == nil {
+		started := time.Now()
 		revision, err := bucket.kv.Create(ctx, cfg.Name, []byte(holder))
 		if err != nil {
 			c.metrics.leader.WithLabelValues(cfg.Name).Set(0)
@@ -119,7 +134,7 @@ func (c *Client) RunSingleton(ctx context.Context, cfg SingletonConfig, job func
 		}
 
 		c.metrics.leader.WithLabelValues(cfg.Name).Set(1)
-		c.hold(ctx, bucket, cfg, holder, revision, job)
+		c.hold(ctx, bucket, cfg, holder, lease{revision: revision, started: started}, job)
 		c.metrics.leader.WithLabelValues(cfg.Name).Set(0)
 		pause(ctx, step)
 	}
@@ -128,9 +143,11 @@ func (c *Client) RunSingleton(ctx context.Context, cfg SingletonConfig, job func
 }
 
 // hold runs the job while renewing the lease, and releases it when the job ends, the
-// lease is lost or ctx ends.
+// lease is lost or ctx ends. When a renewal cannot be confirmed in time it cancels the
+// job a guard interval before the lease could expire, so the job is told to stop before
+// another replica can be elected.
 func (c *Client) hold(
-	ctx context.Context, bucket *lockBucket, cfg SingletonConfig, holder string, revision uint64,
+	ctx context.Context, bucket *lockBucket, cfg SingletonConfig, holder string, held lease,
 	job func(ctx context.Context),
 ) {
 	jobCtx, cancel := context.WithCancel(ctx)
@@ -142,9 +159,14 @@ func (c *Client) hold(
 		job(jobCtx)
 	}()
 
+	guard := bucket.ttl / leaseGuardDivisor
+	// stopAt is when the job must be told to stop if the lease has not been renewed.
+	stopAt := func() time.Time { return held.started.Add(bucket.ttl - guard) }
+	fence := time.NewTimer(time.Until(stopAt()))
+	defer fence.Stop()
+
 	ticker := time.NewTicker(bucket.ttl / 3)
 	defer ticker.Stop()
-	renewedAt := time.Now()
 	owned := true
 
 loop:
@@ -154,23 +176,30 @@ loop:
 			break loop
 		case <-ctx.Done():
 			break loop
+		case <-fence.C:
+			owned = false
+			c.metrics.leaseLost.WithLabelValues(cfg.Name).Inc()
+			c.cfg.Logger.Warn("singleton lease could not be renewed in time; stopping the job", "job", cfg.Name)
+			break loop
 		case <-ticker.C:
-			next, err := bucket.kv.Update(ctx, cfg.Name, []byte(holder), revision)
+			sent := time.Now()
+			// A renewal that outlasts the fence is useless: the job is stopped by then.
+			renewCtx, stopRenew := context.WithDeadline(ctx, stopAt())
+			next, err := bucket.kv.Update(renewCtx, cfg.Name, []byte(holder), held.revision)
+			stopRenew()
 			switch {
 			case err == nil:
-				revision, renewedAt = next, time.Now()
+				held = lease{revision: next, started: sent}
+				fence.Reset(time.Until(stopAt()))
 			case isConflict(err):
 				owned = false
 				c.metrics.leaseLost.WithLabelValues(cfg.Name).Inc()
 				c.cfg.Logger.Warn("singleton lease taken by another replica", "job", cfg.Name)
 				break loop
-			case time.Since(renewedAt) > bucket.ttl*2/3:
-				// The broker has been out of reach for most of the lease: stop before
-				// another replica takes over and both run the job.
-				owned = false
-				c.metrics.leaseLost.WithLabelValues(cfg.Name).Inc()
-				c.cfg.Logger.Warn("singleton lease could not be renewed; stopping the job", "job", cfg.Name, "error", err)
-				break loop
+			default:
+				// Keep the job running and try again on the next tick; the fence stops it if
+				// the lease can no longer be renewed in time.
+				c.cfg.Logger.Warn("singleton lease renewal failed", "job", cfg.Name, "error", err)
 			}
 		}
 	}
@@ -181,7 +210,7 @@ loop:
 		// Release even when ctx is canceled (shutdown), so the next holder does not wait it out.
 		releaseCtx, stop := context.WithTimeout(context.WithoutCancel(ctx), c.cfg.PublishTimeout)
 		defer stop()
-		_ = bucket.kv.Delete(releaseCtx, cfg.Name, jetstream.LastRevision(revision))
+		_ = bucket.kv.Delete(releaseCtx, cfg.Name, jetstream.LastRevision(held.revision))
 	}
 }
 

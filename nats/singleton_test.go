@@ -185,3 +185,49 @@ func TestTheLeaderGaugeShowsWhoHoldsTheLease(t *testing.T) {
 	<-done
 	require.Equal(t, 0.0, testutil.ToFloat64(metrics.leader.WithLabelValues("prune")))
 }
+
+// A holder that cannot reach the broker must tell its job to stop before the lease
+// can expire, or the next elected replica runs the job beside it. Before the guard
+// the holder noticed only at the first renewal tick past two thirds of the lease and
+// then waited out the failed request, so it stopped at or after the expiry.
+func TestAHolderCutOffFromTheBrokerStopsBeforeItsLeaseCanExpire(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+
+	const ttl = 6 * time.Second
+	c := r.client()
+	require.NoError(t, c.EnsureLockBucket(t.Context(), "locks", ttl))
+
+	started := make(chan time.Time, 1)
+	stopped := make(chan time.Time, 1)
+	done := make(chan struct{})
+	ctx, cancel := context.WithCancel(t.Context())
+	t.Cleanup(func() {
+		cancel()
+		<-done
+	})
+
+	leaseTaken := time.Now()
+	go func() {
+		defer close(done)
+		_ = c.RunSingleton(ctx, SingletonConfig{Bucket: "locks", Name: "prune"}, func(jobCtx context.Context) {
+			started <- time.Now()
+			<-jobCtx.Done()
+			stopped <- time.Now()
+		})
+	}()
+
+	select {
+	case <-started:
+	case <-time.After(waitFor):
+		t.Fatal("the job never started")
+	}
+	r.srv.Shutdown()
+
+	select {
+	case at := <-stopped:
+		require.Less(t, at.Sub(leaseTaken), ttl, "the job must stop before the lease can expire")
+	case <-time.After(2 * ttl):
+		t.Fatal("the job was never told to stop")
+	}
+}

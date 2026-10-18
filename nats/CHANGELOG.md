@@ -6,6 +6,18 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `RunSingleton`: a holder that could not renew its lease could keep running the job for a few seconds
+  after the lease had expired, overlapping the next elected replica (it noticed only at the first renewal
+  tick past two thirds of the lease, then waited out the failed request). The job's context is now canceled
+  a sixth of the lease before the lease can expire, counted from before the last renewal was sent, and a
+  renewal is abandoned once that point passes. The job must wind down within that margin.
+- `Client.Pending` raced with `Consume` (`go test -race`): it called `Info` on the consumer handle, which
+  writes a cached field that `Messages` reads without a lock. It now reads the backlog through a fresh handle
+  of the same consumer. Do not call `Info` on a handle a `Consume` loop uses; read the live info with
+  `js.Consumer(ctx, stream, name)` instead.
+
 ## [0.3.0] - 2026-10-17
 
 ### Added

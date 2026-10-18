@@ -51,7 +51,7 @@ func TestPublishDeduplicatesOnTheMessageID(t *testing.T) {
 	}
 
 	require.Eventually(t, func() bool {
-		info, err := consumer.Info(t.Context())
+		info, err := consumerInfo(t.Context(), c, consumer)
 
 		return err == nil && info.NumPending == 1
 	}, waitFor, tick, "three publishes with one id must store one message")
@@ -72,7 +72,7 @@ func TestConsumeAcksAHandledMessage(t *testing.T) {
 	require.NoError(t, c.Publish(t.Context(), Message{Subject: "jobs.a", Lane: "a", Data: []byte("hello")}))
 
 	require.Eventually(t, func() bool {
-		info, err := consumer.Info(t.Context())
+		info, err := consumerInfo(t.Context(), c, consumer)
 
 		return got.Load() == "hello" && err == nil && info.NumAckPending == 0 && info.NumPending == 0
 	}, waitFor, tick)
@@ -178,7 +178,7 @@ func TestRunLetsInFlightHandlersFinishWithinTheDrain(t *testing.T) {
 
 	require.True(t, finished.Load(), "the drain must wait for the handler to finish")
 	require.Eventually(t, func() bool {
-		info, err := consumer.Info(t.Context())
+		info, err := consumerInfo(t.Context(), c, consumer)
 
 		return err == nil && info.NumAckPending == 0 && info.NumPending == 0
 	}, waitFor, tick, "a handler that finished in the drain is acked")
@@ -221,7 +221,7 @@ func TestRunCancelsHandlersAfterTheDrainAndLeavesTheMessage(t *testing.T) {
 	<-ran
 
 	require.True(t, sawCancel.Load())
-	info, err := consumer.Info(t.Context())
+	info, err := consumerInfo(t.Context(), c, consumer)
 	require.NoError(t, err)
 	require.EqualValues(t, 1, uint64(info.NumAckPending)+info.NumPending, "the message stays for redelivery")
 }
@@ -280,9 +280,13 @@ func TestPendingReportsTheBacklogAndSetsTheGauges(t *testing.T) {
 		require.NoError(t, c.Publish(t.Context(), Message{Subject: "jobs.a", Lane: "a", Data: []byte("x")}))
 	}
 
-	pending, err := c.Pending(t.Context(), consumer, "a")
-	require.NoError(t, err)
-	require.EqualValues(t, 3, pending)
+	// The server updates a consumer's pending count a moment after the publish
+	// is acknowledged, so the first read can see two of the three.
+	require.Eventually(t, func() bool {
+		pending, err := c.Pending(t.Context(), consumer, "a")
+
+		return err == nil && pending == 3
+	}, waitFor, tick)
 	require.Equal(t, 3.0, testutil.ToFloat64(metrics.pending.WithLabelValues("a")))
 	require.Equal(t, 3.0, testutil.ToFloat64(metrics.published.WithLabelValues("a")))
 }
@@ -295,4 +299,28 @@ func TestNewMetricsRejectsADuplicateRegistration(t *testing.T) {
 	require.NoError(t, err)
 	_, err = NewMetrics("svc", reg)
 	require.ErrorContains(t, err, "register metrics")
+}
+
+// Pending runs beside Consume, which reopens its iterator on the same consumer
+// handle. The vendor handle caches its info without a lock, so reading the
+// backlog through that handle raced with Messages (go test -race).
+func TestPendingDoesNotRaceWithAnIteratorOpeningOnTheSameConsumer(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	c := r.client()
+	consumer := r.workQueue(c, time.Minute, 5)
+
+	const rounds = 25
+	var wg sync.WaitGroup
+	for range rounds {
+		wg.Go(func() {
+			_, err := c.Pending(t.Context(), consumer, "a")
+			require.NoError(t, err)
+		})
+
+		iter, err := consumer.Messages(jetstream.PullMaxMessages(1))
+		require.NoError(t, err)
+		iter.Stop()
+	}
+	wg.Wait()
 }

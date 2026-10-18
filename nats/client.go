@@ -145,11 +145,22 @@ func (c *Client) EnsureConsumer( //nolint:ireturn // the vendor interface is the
 
 // Pending reads a consumer's backlog, refreshes the pending gauges under lane
 // and returns the number of messages waiting for the consumer.
+//
+// It reads the backlog through a fresh handle of the same consumer, never
+// through consumer.Info. The vendor handle caches its info in a field it writes
+// in Info and reads in Messages without a lock, so calling Info on the handle a
+// Consume loop reopens its iterator on is a data race. The handle passed in is
+// only asked for its stream and consumer names, which are fixed once it exists.
 func (c *Client) Pending(ctx context.Context, consumer jetstream.Consumer, lane string) (uint64, error) {
-	info, err := consumer.Info(ctx)
+	named := consumer.CachedInfo()
+	if named == nil {
+		return 0, errors.New("natskit: consumer info: the consumer has no cached info")
+	}
+	fresh, err := c.js.Consumer(ctx, named.Stream, named.Name)
 	if err != nil {
 		return 0, fmt.Errorf("natskit: consumer info: %w", err)
 	}
+	info := fresh.CachedInfo()
 	c.metrics.pending.WithLabelValues(lane).Set(float64(info.NumPending))
 	c.metrics.ackPending.WithLabelValues(lane).Set(float64(info.NumAckPending))
 

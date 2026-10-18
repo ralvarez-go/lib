@@ -1,6 +1,7 @@
 package natskit
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -21,6 +22,7 @@ const (
 // rig is an in-process JetStream server and a password file for it.
 type rig struct {
 	t        *testing.T
+	srv      *server.Server
 	url      string
 	passFile string
 }
@@ -44,7 +46,7 @@ func newRig(t *testing.T) *rig {
 	passFile := filepath.Join(t.TempDir(), "nats-password")
 	require.NoError(t, os.WriteFile(passFile, []byte(testPassword+"\n"), 0o600))
 
-	return &rig{t: t, url: srv.ClientURL(), passFile: passFile}
+	return &rig{t: t, srv: srv, url: srv.ClientURL(), passFile: passFile}
 }
 
 // config is a client config aimed at the rig's server.
@@ -93,4 +95,17 @@ func (r *rig) workQueue( //nolint:ireturn // the vendor interface is the point
 	require.NoError(r.t, err)
 
 	return consumer
+}
+
+// consumerInfo reads a consumer's live info through a fresh handle. The vendor
+// handle's own Info writes a cached field that Messages reads without a lock, so
+// a test that polls Info on the handle a Consume loop uses would race with it.
+func consumerInfo(ctx context.Context, c *Client, consumer jetstream.Consumer) (*jetstream.ConsumerInfo, error) {
+	named := consumer.CachedInfo()
+	fresh, err := c.js.Consumer(ctx, named.Stream, named.Name)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // a test helper
+	}
+
+	return fresh.CachedInfo(), nil
 }
