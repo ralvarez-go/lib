@@ -6,6 +6,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-10-19
+
 ### Added
 
 - `MapErr(err, op)` — maps `pgx.ErrNoRows` to a `corekit.KindNotFound` error and
