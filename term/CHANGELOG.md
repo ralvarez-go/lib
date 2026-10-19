@@ -7,6 +7,8 @@ the next release; earlier history is in `git log`.
 
 ## [Unreleased]
 
+## [0.65.4] - 2026-10-19
+
 ### Deprecated
 
 - `PadLeft`, `PadRight`, `MaxWidth`, `Wrap`, `MatchHeader` and `SelectAligns`: no
