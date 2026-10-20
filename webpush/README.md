@@ -353,7 +353,7 @@ CREATE INDEX push_subscriptions_user_idx ON push_subscriptions (user_id);
 
 ## Guide
 
-See [`docs/2026-07-04-pwa-push-notifications.md`](docs/2026-07-04-pwa-push-notifications.md) for the frontend half this module does not cover (manifest, service worker, subscribe flow) and the VAPID and deployment gotchas that motivated its design.
+See [`docs/guides/pwa-push-notifications.md`](docs/guides/pwa-push-notifications.md) for the frontend half this module does not cover (manifest, service worker, subscribe flow) and the VAPID and deployment gotchas that motivated its design.
 
 ## License
 
