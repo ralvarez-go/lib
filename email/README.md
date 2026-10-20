@@ -96,7 +96,7 @@ A connection reset or timeout after the DATA terminator is classified transient,
 `email` is delivery only: the root package declares the `Mailer` port and the
 payload types, and sibling packages are adapters. There is no template engine,
 no retry loop and no provider SDK in this module; rendering and retry belong to
-the caller (see `docs/2026-07-01-spec.md`).
+the caller (see `docs/designs/2026-06-19-email-architecture-spec.md`).
 
 ### Packages and dependencies
 
