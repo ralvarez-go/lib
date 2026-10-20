@@ -39,7 +39,7 @@ state.
 value per key (the theoretical arrival time of the next conforming request)
 instead of two, and does less arithmetic per call. Prefer it over
 `valkey.Limiter` unless you specifically want the token-bucket
-implementation; see [docs/2026-07-17-algorithms.md](docs/2026-07-17-algorithms.md)
+implementation; see [docs/designs/2026-07-17-rate-limiting-algorithms.md](docs/designs/2026-07-17-rate-limiting-algorithms.md)
 for the tradeoffs of algorithms not implemented here.
 
 ---
