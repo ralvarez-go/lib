@@ -91,7 +91,7 @@ fmt.Println(chart.BarChart{Title: "Spend", Bars: []chart.Bar{{Label: "Jan", Valu
 fmt.Println(chart.Spark{Values: []float64{1, 3, 2, 5, 4}}.Render(30, cap))
 ```
 
-See `docs/charts-scope.md` for the design and out-of-scope items.
+See `docs/designs/2026-09-28-charts-scope.md` for the design and out-of-scope items.
 
 ---
 
@@ -102,7 +102,7 @@ inferring a kind per flag â€” bool toggle, enum select, date, numeric, or text â
 instead of treating every flag as free text. Date fields use `termkit/dates`,
 which parses many absolute formats plus relative expressions (`-1m`, `+2w`,
 `start of month`, `last friday`) and resolves them to `YYYY-MM-DD` when the
-form runs the command. See `docs/form-scope.md`; it also lists the per-CLI
+form runs the command. See `docs/designs/2026-09-28-form-scope.md`; it also lists the per-CLI
 copies of this code that still need migrating.
 
 ---
@@ -119,7 +119,7 @@ a validation failure back on the form field, with the entered values kept;
 `Config.Prefill` and `Config.Theme` remember field values and the chosen palette
 (see `termkit/prefs`), and `Config.Help` adds Markdown above the `?` overlay's
 key table. See
-`docs/session-scope.md` for the API and the work still open.
+`docs/designs/2026-09-28-session-scope.md` for the API and the work still open.
 
 Keys (`termkit.KeyMap`) and session/form behavior are plain-struct
 configuration; `termkit/config` optionally loads them from a viper instance.
