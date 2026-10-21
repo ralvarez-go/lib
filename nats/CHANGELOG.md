@@ -64,3 +64,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - `Run`: workers with a drain timeout; handler context outlives shutdown.
 - `WatchMaxDeliver`: max-delivery advisories.
 - `NewMetrics`: `<namespace>_nats_*` instruments.
+
+[Unreleased]: https://github.com/ralvarezdev/natskit/compare/v0.3.1...HEAD
+[0.1.0]: https://github.com/ralvarezdev/natskit/releases/tag/v0.1.0
+[0.2.0]: https://github.com/ralvarezdev/natskit/compare/v0.1.0...v0.2.0
+[0.2.1]: https://github.com/ralvarezdev/natskit/compare/v0.2.0...v0.2.1
+[0.3.0]: https://github.com/ralvarezdev/natskit/compare/v0.2.1...v0.3.0
+[0.3.1]: https://github.com/ralvarezdev/natskit/compare/v0.3.0...v0.3.1
