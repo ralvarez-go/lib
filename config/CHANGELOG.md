@@ -26,6 +26,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - `ResolveFileSecret` treats a whitespace-only `<VAR>_FILE` as unset (it used to
   try to open the blank path and fail).
 
+## [0.1.1] - 2026-10-13
+
+- No functional changes.
+
 ## [0.1.0] - 2026-10-10
 
 ### Added
@@ -38,3 +42,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
   a secret key.
 - `viperconfig.BindEnv`: resolve `<envVar>_FILE` and bind a viper key to
   `<envVar>` in one call.
+
+[Unreleased]: https://github.com/ralvarezdev/viperkit/compare/v0.2.0...HEAD
+[0.1.0]: https://github.com/ralvarezdev/viperkit/releases/tag/v0.1.0
+[0.1.1]: https://github.com/ralvarezdev/viperkit/compare/v0.1.0...v0.1.1
+[0.2.0]: https://github.com/ralvarezdev/viperkit/compare/v0.1.1...v0.2.0
