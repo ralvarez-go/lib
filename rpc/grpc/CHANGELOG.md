@@ -55,3 +55,45 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - `NewServer` / `ServerConfig`: recovery, logging, extra and validation interceptors in a fixed order, optional reflection.
 - Standalone interceptors: `RecoveryUnary`, `RecoveryStream`, `LoggingUnary`, `LoggingStream`, `ValidateUnary`, `ValidateStream`, plus `Validator` and `InternalMessage`.
 - `NewClient` / `ClientConfig`: lazy client that fails closed unless TLS or loopback plaintext is chosen (`ErrNoTransportSecurity`, `ErrConflictingTransport`, `ErrInsecureRemote`).
+
+## [0.5.0] - 2026-10-03
+
+### Changed
+
+- Re-tag of 0.4.0; no repository changes.
+
+## [0.4.0] - 2026-10-03
+
+### Added
+
+- Add request-id propagation and message-size limits
+
+## [0.3.0] - 2026-10-03
+
+### Added
+
+- Register the standard gRPC health service
+
+## [0.2.0] - 2026-10-03
+
+### Added
+
+- Add bearer authentication and error mapping
+
+## [0.1.0] - 2026-09-30
+
+### Added
+
+- Add NewServer, NewClient and recovery, logging and validation interceptors
+
+[Unreleased]: https://github.com/ralvarezdev/grpckit/compare/v0.8.2...HEAD
+[0.1.0]: https://github.com/ralvarezdev/grpckit/releases/tag/v0.1.0
+[0.2.0]: https://github.com/ralvarezdev/grpckit/compare/v0.1.0...v0.2.0
+[0.3.0]: https://github.com/ralvarezdev/grpckit/compare/v0.2.0...v0.3.0
+[0.4.0]: https://github.com/ralvarezdev/grpckit/compare/v0.3.0...v0.4.0
+[0.5.0]: https://github.com/ralvarezdev/grpckit/compare/v0.4.0...v0.5.0
+[0.6.0]: https://github.com/ralvarezdev/grpckit/compare/v0.5.0...v0.6.0
+[0.7.0]: https://github.com/ralvarezdev/grpckit/compare/v0.6.0...v0.7.0
+[0.8.0]: https://github.com/ralvarezdev/grpckit/compare/v0.7.0...v0.8.0
+[0.8.1]: https://github.com/ralvarezdev/grpckit/compare/v0.8.0...v0.8.1
+[0.8.2]: https://github.com/ralvarezdev/grpckit/compare/v0.8.1...v0.8.2
