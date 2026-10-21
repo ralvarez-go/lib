@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-10-13
+
+- No functional changes.
+
 ## [0.2.0] - 2026-10-01
 
 ### Added
@@ -35,3 +39,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
   (`MaxRestarts` / `RestartWindow`, `ErrRestartBudget`), backoff reset after a
   healthy run (`HealthyAfter`), `RestartOnExit` and `OnRestart`; and `Group` to
   supervise several functions concurrently.
+
+[Unreleased]: https://github.com/ralvarezdev/resilience/compare/v0.2.1...HEAD
+[0.1.0]: https://github.com/ralvarezdev/resilience/releases/tag/v0.1.0
+[0.2.0]: https://github.com/ralvarezdev/resilience/compare/v0.1.0...v0.2.0
+[0.2.1]: https://github.com/ralvarezdev/resilience/compare/v0.2.0...v0.2.1
