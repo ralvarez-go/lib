@@ -6,6 +6,14 @@ to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- `sqlc`: Read the schema from the migrations directly
+
+## [0.6.4] - 2026-10-13
+
+- No functional changes.
+
 ## [0.6.3] - 2026-10-13
 
 ### Changed
@@ -113,6 +121,73 @@ to [Semantic Versioning](https://semver.org/).
 - `migrate` tests use pgkit `pgtest` defaults instead of their own container
   constants.
 
-## [0.4.3]
+## [0.4.3] - 2026-09-29
 
-See the git history for earlier releases.
+### Changed
+
+- Build on pgkit for migrations and the test container
+
+## [0.4.2] - 2026-09-29
+
+### Changed
+
+- Require moby/go-archive v0.3.0
+
+## [0.4.1] - 2026-09-29
+
+### Fixed
+
+- `postgres`: Reassign subscription on endpoint conflict
+
+## [0.4.0] - 2026-07-13
+
+### Changed
+
+- `postgres`: Convert cryptographic keys to bytea storage and resolve parallel test
+  flakes
+
+## [0.3.0] - 2026-07-08
+
+### Changed
+
+- Bump dependencies and correct the goose dependency type
+
+## [0.2.0] - 2026-07-08
+
+### Fixed
+
+- `vapid`: Strip redundant mailto prefix from subscriber subject to prevent token
+  corruption
+
+## [0.1.1] - 2026-07-06
+
+### Added
+
+- `webpush`: Implement decoupled schema migration engine and containerized testing
+  lifecycle
+
+## [0.1.0] - 2026-07-04
+
+### Added
+
+- `push`: Extract the functional web push module
+
+### Changed
+
+- `push/postgres`: Adopt sqlc for database access
+
+[Unreleased]: https://github.com/ralvarezdev/webpush/compare/v0.6.4...HEAD
+[0.1.0]: https://github.com/ralvarezdev/webpush/releases/tag/v0.1.0
+[0.1.1]: https://github.com/ralvarezdev/webpush/compare/v0.1.0...v0.1.1
+[0.2.0]: https://github.com/ralvarezdev/webpush/compare/v0.1.1...v0.2.0
+[0.3.0]: https://github.com/ralvarezdev/webpush/compare/v0.2.0...v0.3.0
+[0.4.0]: https://github.com/ralvarezdev/webpush/compare/v0.3.0...v0.4.0
+[0.4.1]: https://github.com/ralvarezdev/webpush/compare/v0.4.0...v0.4.1
+[0.4.2]: https://github.com/ralvarezdev/webpush/compare/v0.4.1...v0.4.2
+[0.4.3]: https://github.com/ralvarezdev/webpush/compare/v0.4.2...v0.4.3
+[0.5.0]: https://github.com/ralvarezdev/webpush/compare/v0.4.3...v0.5.0
+[0.6.0]: https://github.com/ralvarezdev/webpush/compare/v0.5.0...v0.6.0
+[0.6.1]: https://github.com/ralvarezdev/webpush/compare/v0.6.0...v0.6.1
+[0.6.2]: https://github.com/ralvarezdev/webpush/compare/v0.6.1...v0.6.2
+[0.6.3]: https://github.com/ralvarezdev/webpush/compare/v0.6.2...v0.6.3
+[0.6.4]: https://github.com/ralvarezdev/webpush/compare/v0.6.3...v0.6.4
