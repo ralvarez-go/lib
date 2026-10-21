@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-10-13
+
+- No functional changes.
+
 ## [0.4.0] - 2026-09-30
 
 Note: `logger.NewMailer` now accepts variadic options (`...Option`). Calls are
@@ -151,11 +155,14 @@ source-compatible; only code that stores the function under its old exact type
 - `smtp`, `memory` and `logger` adapters and the validation test suite.
 - Architecture specification for the decoupled mailer service.
 
-[Unreleased]: https://github.com/ralvarezdev/email/compare/v0.2.2...HEAD
-[0.2.2]: https://github.com/ralvarezdev/email/compare/v0.2.1...v0.2.2
-[0.2.1]: https://github.com/ralvarezdev/email/compare/v0.2.0...v0.2.1
-[0.2.0]: https://github.com/ralvarezdev/email/compare/v0.1.3...v0.2.0
-[0.1.3]: https://github.com/ralvarezdev/email/compare/v0.1.2...v0.1.3
-[0.1.2]: https://github.com/ralvarezdev/email/compare/v0.1.1...v0.1.2
-[0.1.1]: https://github.com/ralvarezdev/email/compare/v0.1.0...v0.1.1
+[Unreleased]: https://github.com/ralvarezdev/email/compare/v0.4.1...HEAD
 [0.1.0]: https://github.com/ralvarezdev/email/releases/tag/v0.1.0
+[0.1.1]: https://github.com/ralvarezdev/email/compare/v0.1.0...v0.1.1
+[0.1.2]: https://github.com/ralvarezdev/email/compare/v0.1.1...v0.1.2
+[0.1.3]: https://github.com/ralvarezdev/email/compare/v0.1.2...v0.1.3
+[0.2.0]: https://github.com/ralvarezdev/email/compare/v0.1.3...v0.2.0
+[0.2.1]: https://github.com/ralvarezdev/email/compare/v0.2.0...v0.2.1
+[0.2.2]: https://github.com/ralvarezdev/email/compare/v0.2.1...v0.2.2
+[0.3.0]: https://github.com/ralvarezdev/email/compare/v0.2.2...v0.3.0
+[0.4.0]: https://github.com/ralvarezdev/email/compare/v0.3.0...v0.4.0
+[0.4.1]: https://github.com/ralvarezdev/email/compare/v0.4.0...v0.4.1
