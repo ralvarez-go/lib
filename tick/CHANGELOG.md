@@ -14,3 +14,17 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - `tick.Start` and `tick.Runner`: background runner with `Stop` that waits for
   the in-flight run.
 - `tick.Config`, `tick.Clock`, `tick.SystemClock` and `tick.PanicError`.
+
+## [0.1.1] - 2026-10-13
+
+- No functional changes.
+
+## [0.1.0] - 2026-09-30
+
+### Added
+
+- Add periodic runner with jitter, timeout, panic recovery and graceful stop
+
+[Unreleased]: https://github.com/ralvarezdev/tick/compare/v0.1.1...HEAD
+[0.1.0]: https://github.com/ralvarezdev/tick/releases/tag/v0.1.0
+[0.1.1]: https://github.com/ralvarezdev/tick/compare/v0.1.0...v0.1.1
