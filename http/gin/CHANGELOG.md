@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `ratelimit.With` gets both failure policies from `ratelimit.FailOpen` and `ratelimit.FailClosed` instead of handling the limiter error itself. The responses are unchanged: a limiter error still lets the request through (no headers, no refund) or answers 503 with `Retry-After` under `Options.FailClosed`. Needs the ratelimit release that adds them.
+
 ## [0.17.1] - 2026-10-19
 
 ### Deprecated

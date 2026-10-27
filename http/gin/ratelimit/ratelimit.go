@@ -110,6 +110,8 @@ func With(
 		window = p.Policy().Window
 	}
 
+	guarded := guard(l, opts.FailClosed)
+
 	return func(c *gin.Context) {
 		k, ok := key(c)
 		if !ok {
@@ -120,16 +122,17 @@ func With(
 			return
 		}
 
-		result, err := l.Allow(c.Request.Context(), k)
-		if err != nil && opts.FailClosed {
-			slog.Error("ratelimit: Allow failed, rejecting request", "err", err)
+		result, err := guarded.Allow(c.Request.Context(), k)
+		if err != nil {
+			// Only a FailClosed limiter returns an error; it already logged it.
 			c.Header(ginkit.HeaderRetryAfter, failClosedRetryAfter)
 			ginkit.AbortProblem(c, problem.FromStatus(http.StatusServiceUnavailable, msgLimiterDown))
 
 			return
 		}
-		if err != nil {
-			slog.Warn("ratelimit: Allow failed, allowing request through", "err", err)
+		if result.Degraded {
+			// The limiter failed and the request was let through without a
+			// decision: no token was spent, so there is nothing to report or refund.
 			c.Next()
 
 			return
@@ -158,6 +161,20 @@ func With(
 			}
 		}
 	}
+}
+
+// guard wraps l with the failure policy the options ask for: both policies are
+// the same ratelimit wrapper, so the outage is logged in one place, here.
+func guard(l ratelimit.Limiter, failClosed bool) *ratelimit.FailPolicyLimiter {
+	if failClosed {
+		return ratelimit.FailClosed(l, func(_ context.Context, _ string, err error) {
+			slog.Error("ratelimit: Allow failed, rejecting request", "err", err)
+		})
+	}
+
+	return ratelimit.FailOpen(l, func(_ context.Context, _ string, err error) {
+		slog.Warn("ratelimit: Allow failed, allowing request through", "err", err)
+	})
 }
 
 // sfString renders a policy name as an RFC 8941 sf-string (double-quoted). Only

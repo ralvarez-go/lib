@@ -336,3 +336,49 @@ func TestRateLimitWith_RefundIsIgnoredByALimiterThatCannotRefund(t *testing.T) {
 		t.Errorf("status = %d, want 304", rec.Code)
 	}
 }
+
+// failingRefunder fails Allow and records Refund, as a limiter whose store went
+// down mid-request would.
+type failingRefunder struct {
+	refunded []string
+}
+
+func (*failingRefunder) Allow(context.Context, string) (ratelimit.Result, error) {
+	return ratelimit.Result{}, errors.New("valkey unreachable")
+}
+
+func (f *failingRefunder) Refund(_ context.Context, key string) error {
+	f.refunded = append(f.refunded, key)
+
+	return nil
+}
+
+func TestRateLimitWith_LimiterErrorFailsOpenWithoutRefunding(t *testing.T) {
+	t.Parallel()
+	l := &failingRefunder{}
+	r := newRefundRouter(l, gkratelimit.RefundNotModified, http.StatusNotModified)
+
+	rec := doRateLimitRequest(r)
+
+	if rec.Code != http.StatusNotModified {
+		t.Errorf("status = %d, want the handler's 304: the request failed open", rec.Code)
+	}
+	if len(l.refunded) != 0 {
+		t.Errorf("refunded = %v: no token was spent, so none may be given back", l.refunded)
+	}
+}
+
+func TestRateLimitWith_FailClosedReportsTheOutageAs503(t *testing.T) {
+	t.Parallel()
+	l := &failingRefunder{}
+	r := rateRouter(l, gkratelimit.Options{FailClosed: true, RefundWhen: gkratelimit.RefundNotModified})
+
+	rec := doRateLimitRequest(r)
+
+	if rec.Code != http.StatusServiceUnavailable || rec.Header().Get("Retry-After") != "5" {
+		t.Errorf("status = %d, Retry-After = %q, want 503 and 5", rec.Code, rec.Header().Get("Retry-After"))
+	}
+	if len(l.refunded) != 0 {
+		t.Errorf("refunded = %v, want none", l.refunded)
+	}
+}
