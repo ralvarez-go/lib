@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `FailOpen(l, onError)`: wraps a `Limiter` so a limiter error lets the request through (an allowed `Result`, a nil error) after calling `onError`, instead of every consumer repeating the same branch. It keeps the wrapped limiter's `Refund` and `Policy`.
+- `FailOpen(l, onError)` and `FailClosed(l, onError)`: one wrapper (`FailPolicyLimiter`) with the failure policy as its only difference, instead of every consumer repeating the same branch. On a limiter error both call `onError`; `FailOpen` then returns an allowed `Result` with the new `Degraded` flag and a nil error, `FailClosed` returns an error matching the new `ErrLimiterUnavailable` so a caller can answer 503 rather than 429. Both keep the wrapped limiter's `Refund` and `Policy`.
+- `Result.Degraded`: set when a `FailOpen` wrapper allowed a call without a decision, so a caller can skip the refund and the quota headers.
 - `PerWindow(n, window)`: the `Config` for "n requests per window" (`Burst` n, `Rate` n/window), for quotas such as "3 mails per hour".
 
 ### Changed

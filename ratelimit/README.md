@@ -77,9 +77,11 @@ field decode with `Reset == 0`. Each limiter exposes `Policy()` returning
 
 Two helpers cover what callers kept rewriting. `ratelimit.PerWindow(3, time.Hour)` is the `Config` for
 "3 requests per hour" (a burst of 3, one token back every 20 minutes; a token bucket, not a sliding
-window). `ratelimit.FailOpen(limiter, onError)` wraps any `Limiter` so that a limiter error lets the
-request through and is reported to `onError`, keeping `Refund` and `Policy`; use it where an outage of
-the store must not take a feature down, and handle the error yourself where the limit is the protection.
+window). `ratelimit.FailOpen(limiter, onError)` and `ratelimit.FailClosed(limiter, onError)` wrap any `Limiter`
+with the failure policy as the only difference, both keeping `Refund` and `Policy` and both reporting the
+outage to `onError`. `FailOpen` lets the request through with `Result.Degraded` set (use it where an outage
+of the store must not take a feature down; skip the refund for a degraded result); `FailClosed` returns an
+error matching `ErrLimiterUnavailable`, to answer 503 rather than 429 where the limit is the protection.
 
 `ginkit.RateLimit` (in [`ginkit`](https://github.com/ralvarezdev/ginkit)) is such a middleware: it wraps
 `Limiter.Allow` for Gin.

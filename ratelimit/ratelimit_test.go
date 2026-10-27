@@ -61,8 +61,8 @@ func TestFailOpen_AllowsAndReportsALimiterError(t *testing.T) {
 	if err != nil {
 		t.Fatalf("err = %v, want nil", err)
 	}
-	if !got.Allowed || got.Limit != 0 || got.Remaining != 0 {
-		t.Errorf("result = %+v, want allowed with every other field zero", got)
+	if want := (ratelimit.Result{Allowed: true, Degraded: true}); got != want {
+		t.Errorf("result = %+v, want %+v", got, want)
 	}
 	if gotKey != "mail:a@b.c" || !errors.Is(gotErr, errDown) {
 		t.Errorf("onError got key %q err %v", gotKey, gotErr)
@@ -119,5 +119,52 @@ func TestPerWindow(t *testing.T) {
 		if bad.Validate() == nil {
 			t.Errorf("%s: Validate accepted %+v", name, bad)
 		}
+	}
+}
+
+func TestFailClosed_ReportsTheOutageAsASentinel(t *testing.T) {
+	t.Parallel()
+	var gotKey string
+	var gotErr error
+	l := ratelimit.FailClosed(&stubLimiter{err: errDown},
+		func(_ context.Context, key string, err error) { gotKey, gotErr = key, err })
+
+	got, err := l.Allow(context.Background(), "login:a")
+	if !errors.Is(err, ratelimit.ErrLimiterUnavailable) || !errors.Is(err, errDown) {
+		t.Fatalf("err = %v, want ErrLimiterUnavailable wrapping the cause", err)
+	}
+	if got != (ratelimit.Result{}) {
+		t.Errorf("result = %+v, want zero", got)
+	}
+	if gotKey != "login:a" || !errors.Is(gotErr, errDown) {
+		t.Errorf("onError got key %q err %v", gotKey, gotErr)
+	}
+
+	// Decisions pass through, and a nil onError is fine.
+	want := ratelimit.Result{Allowed: false, RetryAfter: time.Second, Limit: 3}
+	if got, err = ratelimit.FailClosed(&stubLimiter{result: want}, nil).
+		Allow(context.Background(), "k"); err != nil ||
+		got != want {
+		t.Errorf("pass-through = %+v, %v", got, err)
+	}
+	if _, err = ratelimit.FailClosed(&stubLimiter{err: errDown}, nil).
+		Allow(context.Background(), "k"); !errors.Is(
+		err,
+		ratelimit.ErrLimiterUnavailable,
+	) {
+		t.Errorf("nil onError: %v", err)
+	}
+}
+
+func TestFailClosed_KeepsRefundAndPolicy(t *testing.T) {
+	t.Parallel()
+	inner := &stubLimiter{}
+	l := ratelimit.FailClosed(inner, nil)
+
+	if err := l.Refund(context.Background(), "k"); err != nil || len(inner.refunded) != 1 {
+		t.Errorf("Refund = %v, %v", err, inner.refunded)
+	}
+	if got := l.Policy(); got != (ratelimit.Policy{Quota: 3, Window: time.Hour}) {
+		t.Errorf("Policy = %+v", got)
 	}
 }

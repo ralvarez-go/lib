@@ -61,6 +61,10 @@ type Result struct {
 	Reset time.Duration
 	// Allowed reports whether the call consumed a token and should proceed.
 	Allowed bool
+	// Degraded is true when the limiter failed and a FailOpen wrapper allowed
+	// the call without a decision: no token was spent, and every other field is
+	// zero. A caller should not refund, or report quota headers, for it.
+	Degraded bool
 }
 
 // Policy describes a limiter's quota: at most Quota requests may be spent
