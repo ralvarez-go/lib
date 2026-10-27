@@ -7,9 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `FailOpen(l, onError)`: wraps a `Limiter` so a limiter error lets the request through (an allowed `Result`, a nil error) after calling `onError`, instead of every consumer repeating the same branch. It keeps the wrapped limiter's `Refund` and `Policy`.
+- `PerWindow(n, window)`: the `Config` for "n requests per window" (`Burst` n, `Rate` n/window), for quotas such as "3 mails per hour".
+
 ### Changed
 
 - Centralize the Valkey key namespace
+
+### Fixed
+
+- `Config.Policy` rounds the window to the nearest nanosecond instead of truncating it, so a rate derived from a window (`PerWindow(3, time.Hour)`) reports that window back instead of one nanosecond short.
 
 ## [0.5.3] - 2026-10-13
 
