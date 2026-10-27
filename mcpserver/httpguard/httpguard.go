@@ -12,6 +12,7 @@
 package httpguard
 
 import (
+	"context"
 	"log/slog"
 	"net"
 	"net/http"
@@ -123,6 +124,9 @@ func RateLimit(cfg LimitConfig) func(http.Handler) http.Handler {
 	if logger == nil {
 		logger = slog.Default()
 	}
+	limiter := ratelimit.FailOpen(cfg.Limiter, func(ctx context.Context, _ string, err error) {
+		logger.WarnContext(ctx, "rate limiter failed, letting the request through", "err", err)
+	})
 
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -132,13 +136,7 @@ func RateLimit(cfg LimitConfig) func(http.Handler) http.Handler {
 
 				return
 			}
-			result, err := cfg.Limiter.Allow(r.Context(), k)
-			if err != nil {
-				logger.WarnContext(r.Context(), "rate limiter failed, letting the request through", "err", err)
-				next.ServeHTTP(w, r)
-
-				return
-			}
+			result, _ := limiter.Allow(r.Context(), k) // FailOpen never returns an error
 			if !result.Allowed {
 				// Round up so a client that honors the header never retries too early.
 				seconds := max(1, int((result.RetryAfter+time.Second-1)/time.Second))
