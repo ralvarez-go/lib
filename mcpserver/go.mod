@@ -6,7 +6,7 @@ require (
 	github.com/google/jsonschema-go v0.4.3
 	github.com/modelcontextprotocol/go-sdk v1.8.0
 	github.com/ralvarezdev/corekit v0.4.0
-	github.com/ralvarezdev/ratelimit v0.5.3
+	github.com/ralvarezdev/ratelimit v0.6.0
 	github.com/ralvarezdev/resilience v0.2.1
 	github.com/ralvarezdev/svckit v0.3.1
 )
