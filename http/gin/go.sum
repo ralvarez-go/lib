@@ -58,8 +58,8 @@ github.com/quic-go/quic-go v0.64.1 h1:BCNTP+6x6++OPKrGST2FR3f1tycx8O3QOA3QQv09g7
 github.com/quic-go/quic-go v0.64.1/go.mod h1:RAro2j2yN9a9EiPACLHT9IB2NXCvGQmmo/alT0yYI0w=
 github.com/ralvarezdev/corekit v0.4.0 h1:uYDqFXU+EGGPxABeZQAGAIx9cs3VqmqUi71RJgAYCJc=
 github.com/ralvarezdev/corekit v0.4.0/go.mod h1:WHyxqA0I/JDfp1YuFF5PIK5xEjoW3JEDQypsq1lIlx4=
-github.com/ralvarezdev/ratelimit v0.5.3 h1:krVEy2nyJCEU7m3yPiRZKPPakp3ha0pIPYAsDm53B9I=
-github.com/ralvarezdev/ratelimit v0.5.3/go.mod h1:IjCkEPIJQE2Q4qIk15k02PmqSpK1WpkLbuZ+OrJUxuc=
+github.com/ralvarezdev/ratelimit v0.6.0 h1:CHtnMC7XvItO6AsVKQFeXbtpRWLMdCnqAnKKacxjzyM=
+github.com/ralvarezdev/ratelimit v0.6.0/go.mod h1:kjoes8F+yhJ5slsoGbWynpZalu/rTjUwLbXS3OtEMeM=
 github.com/ralvarezdev/restkit v0.17.0 h1:uH1W0AsgVlUvtTlxw5EzWtO6PDKBhfBB8uHPn6Tgww0=
 github.com/ralvarezdev/restkit v0.17.0/go.mod h1:ztwZvmLTlaFvadAHp4BkiFEIOQt5fMfQqOIYUUibWd4=
 github.com/stretchr/objx v0.1.0/go.mod h1:HFkY916IF+rwdDfMAkV7OtwuqBVzrE8GR6GFx+wExME=

@@ -8,7 +8,7 @@ require (
 	github.com/gin-gonic/gin v1.12.0
 	github.com/go-playground/validator/v10 v10.30.5
 	github.com/ralvarezdev/corekit v0.4.0
-	github.com/ralvarezdev/ratelimit v0.5.3
+	github.com/ralvarezdev/ratelimit v0.6.0
 	github.com/ralvarezdev/restkit v0.17.0
 )
 
