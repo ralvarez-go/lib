@@ -6,6 +6,7 @@ package ratelimit
 
 import (
 	"errors"
+	"math"
 	"time"
 )
 
@@ -75,7 +76,21 @@ type Policy struct {
 func (c Config) Policy() Policy {
 	var w time.Duration
 	if c.Rate > 0 {
-		w = time.Duration(float64(c.Burst) / c.Rate * float64(time.Second))
+		w = time.Duration(math.Round(float64(c.Burst) / c.Rate * float64(time.Second)))
 	}
 	return Policy{Quota: c.Burst, Window: w}
+}
+
+// PerWindow returns the Config for "at most n requests per window", the way a
+// quota is usually said ("3 reset mails per hour"): Burst is n and Rate is
+// n/window, so n requests may be spent at once and the bucket refills one token
+// every window/n. It is a token bucket, not a sliding window: a key that has
+// spent its n requests gets one back every window/n, not all n at the end of
+// the window. A non-positive n or window gives a Config that Validate rejects.
+func PerWindow(n int, window time.Duration) Config {
+	if n <= 0 || window <= 0 {
+		return Config{Rate: 0, Burst: n}
+	}
+
+	return Config{Rate: float64(n) / window.Seconds(), Burst: n}
 }
