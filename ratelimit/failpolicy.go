@@ -92,7 +92,7 @@ func (f *FailPolicyLimiter) Refund(ctx context.Context, key string) error {
 // Policy returns the wrapped limiter's Policy, or the zero Policy when it has
 // none.
 func (f *FailPolicyLimiter) Policy() Policy {
-	if p, ok := f.limiter.(interface{ Policy() Policy }); ok {
+	if p, ok := f.limiter.(PolicyProvider); ok {
 		return p.Policy()
 	}
 

@@ -16,6 +16,17 @@ type Limiter interface {
 	Allow(ctx context.Context, key string) (Result, error)
 }
 
+// PolicyProvider is an optional capability of a Limiter: it names the policy
+// the limiter enforces, so a caller can read its window without knowing the
+// adapter. A wrapper uses it to keep the wrapped limiter's policy, and a
+// caller to fill a quota header; assert for it:
+//
+//	if p, ok := l.(ratelimit.PolicyProvider); ok { ... }
+type PolicyProvider interface {
+	// Policy returns the quota and window the limiter enforces.
+	Policy() Policy
+}
+
 // Refunder is an optional capability of a Limiter: giving back a token that
 // Allow spent. A caller uses it when the request turned out to cost nothing
 // (a 304 Not Modified to a conditional GET, say), so the cheap request does
