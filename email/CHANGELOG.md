@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `CanonicalAddress(raw)`: the canonical form of a bare address — surrounding
+  whitespace removed, Unicode composed (NFC), the domain in ASCII (IDNA) and
+  everything lower-cased — for storing and comparing an address (an account key,
+  a recipient list). A display name, a comment or a quoted local part is rejected
+  with `ErrNotBareAddress`; `NewAddress` remains the parser for the delivery form.
+- `Address.Addr()`: the bare address, without the display name `String()` renders.
+
 ## [0.4.1] - 2026-10-13
 
 - No functional changes.

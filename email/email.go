@@ -9,8 +9,10 @@ import (
 	"fmt"
 	"net/mail"
 	"strings"
+	"unicode"
 
 	"golang.org/x/net/idna"
+	"golang.org/x/text/unicode/norm"
 )
 
 // Mailer delivers email messages.
@@ -76,6 +78,10 @@ var (
 	// ErrNonASCIIAddress is returned by NewAddress when the local part is not ASCII
 	// (SMTPUTF8 is not supported) or the domain cannot be converted to ASCII (IDNA).
 	ErrNonASCIIAddress = errors.New("email: address must be ASCII (IDN domains become punycode)")
+	// ErrNotBareAddress is returned by CanonicalAddress for a valid address that
+	// carries an RFC 5322 decoration (a display name, a comment, a quoted local
+	// part): the canonical form is only defined for a bare address.
+	ErrNotBareAddress = errors.New("email: address has a display name, a comment or a quoted local part")
 )
 
 // NewAddress returns a validated Address or an error if addr is malformed.
@@ -101,6 +107,25 @@ func NewAddress(addr, name string) (Address, error) {
 		return Address{}, err
 	}
 	return Address{name: name, email: ascii}, nil
+}
+
+// CanonicalAddress returns the canonical form of a bare address: surrounding
+// whitespace removed, Unicode composed (NFC), the domain in ASCII (IDNA) and
+// everything lower-cased. It is the form to store and compare — an account key,
+// a recipient list — not the delivery form: a display name, a comment or a
+// quoted local part is rejected with ErrNotBareAddress, so NewAddress stays the
+// parser for those. A non-ASCII local part is rejected as in NewAddress.
+func CanonicalAddress(raw string) (string, error) {
+	clean := strings.ToLower(norm.NFC.String(strings.TrimSpace(raw)))
+	if strings.ContainsAny(clean, `<>()",;`) || strings.ContainsFunc(clean, unicode.IsSpace) {
+		return "", fmt.Errorf("%w: %q", ErrNotBareAddress, raw)
+	}
+	addr, err := NewAddress(clean, "")
+	if err != nil {
+		return "", err
+	}
+
+	return strings.ToLower(addr.email), nil
 }
 
 // toASCIIAddress rejects a non-ASCII local part and converts a non-ASCII
@@ -152,6 +177,12 @@ func validMessageID(id string) bool {
 
 func invalidMessageIDRune(r rune) bool {
 	return r <= ' ' || r >= asciiDEL || r == '<' || r == '>'
+}
+
+// Addr returns the bare address ("user@example.com"), never the display name
+// and never the RFC 5322 form String returns.
+func (a Address) Addr() string {
+	return a.email
 }
 
 // String returns the RFC 5322 formatted address ("Name <email>" or "email").

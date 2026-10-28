@@ -66,6 +66,49 @@ func TestAddressString(t *testing.T) {
 	assert.Equal(t, "<bare@example.com>", b.String())
 }
 
+func TestAddressAddr(t *testing.T) {
+	t.Parallel()
+
+	a := mustAddr(t, addrFoo, "Foo Bar")
+	assert.Equal(t, addrFoo, a.Addr())
+	assert.Equal(t, `"Foo Bar" <foo@example.com>`, a.String())
+
+	var zero email.Address
+	assert.Empty(t, zero.Addr())
+}
+
+func TestCanonicalAddress(t *testing.T) {
+	t.Parallel()
+
+	ok := []struct{ raw, want string }{
+		{"foo@example.com", "foo@example.com"},
+		{"  Foo@Example.COM  ", "foo@example.com"},
+		{"Foo+Tag@Example.COM", "foo+tag@example.com"},
+		{"ana@BÜCHER.de", "ana@xn--bcher-kva.de"},
+		{"ana@b\u00fccher.de", "ana@xn--bcher-kva.de"}, // decomposed → NFC → IDNA
+	}
+	for _, c := range ok {
+		got, err := email.CanonicalAddress(c.raw)
+		require.NoError(t, err, c.raw)
+		assert.Equal(t, c.want, got, c.raw)
+	}
+
+	// A decoration that NewAddress would strip is not a canonical form.
+	for _, raw := range []string{
+		"Foo Bar <foo@example.com>",
+		"foo@example.com (work)",
+		`"foo"@example.com`,
+		"foo bar@example.com",
+	} {
+		_, err := email.CanonicalAddress(raw)
+		require.ErrorIs(t, err, email.ErrNotBareAddress, raw)
+	}
+	for _, raw := range []string{"notanemail", ""} {
+		_, err := email.CanonicalAddress(raw)
+		require.Error(t, err, raw)
+	}
+}
+
 func TestAddressIsZero(t *testing.T) {
 	t.Parallel()
 
