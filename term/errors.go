@@ -14,6 +14,18 @@ type FieldError struct {
 	Field string
 }
 
+// multiUnwrapper is the error shape errors.Join returns (Go 1.20+): one error
+// that unwraps to several. The standard library documents it without naming it,
+// so this is the name the walk below uses.
+type multiUnwrapper interface {
+	Unwrap() []error
+}
+
+// unwrapper is the single-cause error shape fmt.Errorf("%w") and Unwrap return.
+type unwrapper interface {
+	Unwrap() error
+}
+
 // NewFieldError marks err as caused by the form field named field (a flag name
 // or a positional's form name, "arg:id" — both match form.Field.Name), so a
 // session shows it on that field instead of dropping back to the picker.
@@ -66,11 +78,11 @@ func collectFieldErrors(err error, found *[]FieldError) {
 
 	//nolint:errorlint // the walk below unwraps wrapped errors itself
 	switch unwrapped := err.(type) {
-	case interface{ Unwrap() []error }:
+	case multiUnwrapper:
 		for _, inner := range unwrapped.Unwrap() {
 			collectFieldErrors(inner, found)
 		}
-	case interface{ Unwrap() error }:
+	case unwrapper:
 		collectFieldErrors(unwrapped.Unwrap(), found)
 	}
 }
