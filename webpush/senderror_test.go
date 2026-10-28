@@ -66,7 +66,7 @@ func TestSendErrorIsPermanentMatchesPermanent(t *testing.T) {
 		{Err: errors.New("net"), StatusCode: 0},
 		{Err: errors.New("boom"), StatusCode: 503},
 	} {
-		var c interface{ IsPermanent() bool } = se
+		var c webpush.PermanentReporter = se
 		if c.IsPermanent() != se.Permanent() {
 			t.Errorf("IsPermanent() != Permanent() for %+v", se)
 		}

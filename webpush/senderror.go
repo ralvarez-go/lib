@@ -7,6 +7,16 @@ import (
 	"time"
 )
 
+// PermanentReporter is the classification surface a send failure offers:
+// IsPermanent reports whether a retry cannot help. It matches email.Classified
+// from the email kit, so one assertion classifies a failure from either
+// library:
+//
+//	if p, ok := err.(webpush.PermanentReporter); ok && p.IsPermanent() { ... }
+type PermanentReporter interface {
+	IsPermanent() bool
+}
+
 // SendError is the error a Sender returns when a notification was not
 // delivered. It lives in the root package so callers need one check,
 // regardless of the adapter:
@@ -67,12 +77,9 @@ func (e *SendError) Permanent() bool {
 	}
 }
 
-// IsPermanent is Permanent under the name other ralvarezdev libraries use
-// (email.Classified), so one interface check,
-//
-//	interface{ IsPermanent() bool }
-//
-// classifies a failure from either library.
+// IsPermanent is Permanent under the name PermanentReporter shares with
+// email.Classified, so one interface check classifies a failure from either
+// library.
 func (e *SendError) IsPermanent() bool {
 	return e.Permanent()
 }
