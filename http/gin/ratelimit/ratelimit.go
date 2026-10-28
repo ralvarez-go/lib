@@ -62,6 +62,13 @@ type refunder interface {
 	Refund(ctx context.Context, key string) error
 }
 
+// policyProvider is what the Retry-After header needs of a limiter;
+// ratelimit.PolicyProvider has the same method, asserted structurally so ginkit
+// needs no newer ratelimit.
+type policyProvider interface {
+	Policy() ratelimit.Policy
+}
+
 // RefundNotModified is a RefundWhen predicate for conditional GETs: a request
 // answered 304 Not Modified did no real work, so it should not eat into the
 // budget meant for requests that did.
@@ -106,7 +113,7 @@ func With(
 	name := sfString(opts.PolicyName)
 	canRefund, _ := l.(refunder)
 	var window time.Duration
-	if p, ok := l.(interface{ Policy() ratelimit.Policy }); ok {
+	if p, ok := l.(policyProvider); ok {
 		window = p.Policy().Window
 	}
 
