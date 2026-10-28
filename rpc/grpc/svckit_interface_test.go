@@ -15,12 +15,6 @@ import (
 )
 
 // The real server must satisfy the interface svckit runs servers through.
-var _ interface {
-	Serve(net.Listener) error
-	GracefulStop()
-	Stop()
-} = (*grpc.Server)(nil)
-
 var _ grpcServer = (*grpc.Server)(nil)
 
 // grpcServer is a local copy of svckit.GRPCServer (svckit has no published
