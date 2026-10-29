@@ -6,6 +6,14 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `WithTx`, `TxFromContext`, `DBTX`, `ContextDB` and `Transactor`: a transaction carried by the context. `ContextDB`
+  sends each query to the transaction in the context, or to the pool when there is none, so a sqlc `Queries` built
+  over it joins a `Transactor.WithinTx` with no per-method change. `WithinTx` joins a transaction already in the
+  context (no savepoint), commits at the outermost call and rolls back on an error or a panic. Mechanism of
+  identity's ADR 0006.
+
 ## [0.9.0] - 2026-10-19
 
 ### Added

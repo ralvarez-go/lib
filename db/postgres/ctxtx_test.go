@@ -1,0 +1,109 @@
+package pgkit_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/ralvarezdev/pgkit"
+)
+
+func insert(t *testing.T, db pgkit.DBTX, ctx context.Context, v int) { //nolint:revive // ctx order follows the helper's use
+	t.Helper()
+	if _, err := db.Exec(ctx, `INSERT INTO t VALUES ($1)`, v); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestTransactor_commitsWritesOfEveryStoreOverContextDB(t *testing.T) {
+	t.Parallel()
+	pool := txPool(t)
+	db := pgkit.NewContextDB(pool)
+	tr := pgkit.NewTransactor(pool)
+
+	err := tr.WithinTx(t.Context(), func(ctx context.Context) error {
+		insert(t, db, ctx, 1)
+		insert(t, db, ctx, 2) // a second "store" over the same ContextDB joins the transaction
+		if n := count(t, pool); n != 0 {
+			t.Errorf("rows visible before commit = %d, want 0", n)
+		}
+
+		return nil
+	})
+	if err != nil || count(t, pool) != 2 {
+		t.Fatalf("err=%v count=%d, want 2 committed rows", err, count(t, pool))
+	}
+}
+
+func TestTransactor_rollsBackEveryWriteOnError(t *testing.T) {
+	t.Parallel()
+	pool := txPool(t)
+	db := pgkit.NewContextDB(pool)
+	tr := pgkit.NewTransactor(pool)
+	boom := errors.New("boom")
+
+	err := tr.WithinTx(t.Context(), func(ctx context.Context) error {
+		insert(t, db, ctx, 1)
+		insert(t, db, ctx, 2)
+
+		return boom
+	})
+	if !errors.Is(err, boom) || count(t, pool) != 0 {
+		t.Fatalf("err=%v count=%d, want boom and nothing committed", err, count(t, pool))
+	}
+}
+
+func TestTransactor_nestedCallJoinsTheOuterTransaction(t *testing.T) {
+	t.Parallel()
+	pool := txPool(t)
+	db := pgkit.NewContextDB(pool)
+	tr := pgkit.NewTransactor(pool)
+	boom := errors.New("boom")
+
+	err := tr.WithinTx(t.Context(), func(ctx context.Context) error {
+		if err := tr.WithinTx(ctx, func(ctx context.Context) error {
+			insert(t, db, ctx, 1)
+
+			return nil
+		}); err != nil {
+			return err
+		}
+
+		return boom // the outer rolls back what the inner "committed"
+	})
+	if !errors.Is(err, boom) || count(t, pool) != 0 {
+		t.Fatalf("err=%v count=%d, want the inner write rolled back with the outer", err, count(t, pool))
+	}
+}
+
+func TestContextDB_usesThePoolOutsideATransaction(t *testing.T) {
+	t.Parallel()
+	pool := txPool(t)
+	db := pgkit.NewContextDB(pool)
+
+	insert(t, db, t.Context(), 1)
+	if n := count(t, pool); n != 1 {
+		t.Fatalf("count = %d, want the write committed on the pool", n)
+	}
+	if _, ok := pgkit.TxFromContext(t.Context()); ok {
+		t.Error("a bare context carries a transaction")
+	}
+}
+
+func TestTransactor_rollsBackOnPanic(t *testing.T) {
+	t.Parallel()
+	pool := txPool(t)
+	db := pgkit.NewContextDB(pool)
+	tr := pgkit.NewTransactor(pool)
+
+	func() {
+		defer func() { _ = recover() }()
+		_ = tr.WithinTx(t.Context(), func(ctx context.Context) error {
+			insert(t, db, ctx, 1)
+			panic("boom")
+		})
+	}()
+	if n := count(t, pool); n != 0 {
+		t.Fatalf("count = %d after a panic, want 0", n)
+	}
+}
