@@ -6,6 +6,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-10-28
+
 ### Added
 
 - `WithTx`, `TxFromContext`, `DBTX`, `ContextDB` and `Transactor`: a transaction carried by the context. `ContextDB`
@@ -13,6 +15,17 @@ project adheres to [Semantic Versioning](https://semver.org/).
   over it joins a `Transactor.WithinTx` with no per-method change. `WithinTx` joins a transaction already in the
   context (no savepoint), commits at the outermost call and rolls back on an error or a panic. Mechanism of
   identity's ADR 0006.
+- `DBTX`, the query surface a sqlc-generated `Queries` needs (`Exec`, `Query`, `QueryRow`), satisfied by
+  `*pgxpool.Pool`, `*pgx.Conn`, `pgx.Tx` and `ContextDB`.
+
+### Notes
+
+- Additive: no existing API changed. A store built over the raw pool keeps working; it only cannot join a
+  `WithinTx`.
+- The transaction in the context is bound to one connection: hand the context given to the `WithinTx` closure only to
+  code that runs inside it, never to a goroutine that outlives it.
+- `NewTransactor(b)` takes any `Beginner` (`*pgxpool.Pool` or `*pgx.Conn`). Pass the same pool to `NewContextDB` and
+  `NewTransactor`, or the stores and the transaction will not share a connection.
 
 ## [0.9.0] - 2026-10-19
 
@@ -146,3 +159,4 @@ project adheres to [Semantic Versioning](https://semver.org/).
 [0.7.4]: https://github.com/ralvarezdev/pgkit/compare/v0.7.3...v0.7.4
 [0.8.0]: https://github.com/ralvarezdev/pgkit/compare/v0.7.4...v0.8.0
 [0.9.0]: https://github.com/ralvarezdev/pgkit/compare/v0.8.0...v0.9.0
+[0.10.0]: https://github.com/ralvarezdev/pgkit/compare/v0.9.0...v0.10.0
