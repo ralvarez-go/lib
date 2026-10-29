@@ -6,6 +6,16 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `Setting`, `BatchSender` and `ErrNoBatchSender`: transaction-local database settings for a context. `NewContextDB(db, settings...)`
+  runs a call made outside a transaction in an implicit one that first applies each setting with
+  `set_config(name, value, true)`, in the same round trip (the settings and the statement go in one batch, so `db` must
+  be a `BatchSender`, as `*pgxpool.Pool` is). `NewTransactor(b, settings...)` applies them right after `Begin`.
+  Together they let row-level security read `current_setting('app.pool_id', true)` on every statement with nothing
+  carried over to the next use of a pooled connection. A setting that returns `ok=false` is skipped, so a policy on
+  an unset parameter sees no rows.
+
 ## [0.10.0] - 2026-10-28
 
 ### Added
