@@ -6,6 +6,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-10-28
+
 ### Added
 
 - `Setting`, `BatchSender` and `ErrNoBatchSender`: transaction-local database settings for a context. `NewContextDB(db, settings...)`
@@ -15,6 +17,15 @@ project adheres to [Semantic Versioning](https://semver.org/).
   Together they let row-level security read `current_setting('app.pool_id', true)` on every statement with nothing
   carried over to the next use of a pooled connection. A setting that returns `ok=false` is skipped, so a policy on
   an unset parameter sees no rows.
+
+### Notes
+
+- Additive: without settings, `NewContextDB(db)` and `NewTransactor(b)` behave as in 0.10.0.
+- With settings, `ContextDB`'s `db` must implement `BatchSender` (`*pgxpool.Pool` and `*pgx.Conn` do); otherwise a call
+  outside a transaction returns `ErrNoBatchSender`. Inside a transaction opened by `Transactor.WithinTx` the settings
+  were applied when it began.
+- Settings are transaction-local (`set_config(..., true)`), so they work behind a transaction-pooling proxy and never
+  outlive the call on a pooled connection.
 
 ## [0.10.0] - 2026-10-28
 
@@ -170,3 +181,4 @@ project adheres to [Semantic Versioning](https://semver.org/).
 [0.8.0]: https://github.com/ralvarezdev/pgkit/compare/v0.7.4...v0.8.0
 [0.9.0]: https://github.com/ralvarezdev/pgkit/compare/v0.8.0...v0.9.0
 [0.10.0]: https://github.com/ralvarezdev/pgkit/compare/v0.9.0...v0.10.0
+[0.11.0]: https://github.com/ralvarezdev/pgkit/compare/v0.10.0...v0.11.0
