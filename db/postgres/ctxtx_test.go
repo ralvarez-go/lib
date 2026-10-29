@@ -8,7 +8,7 @@ import (
 	"github.com/ralvarezdev/pgkit"
 )
 
-func insert(t *testing.T, db pgkit.DBTX, ctx context.Context, v int) { //nolint:revive // ctx order follows the helper's use
+func insert(ctx context.Context, t *testing.T, db pgkit.DBTX, v int) {
 	t.Helper()
 	if _, err := db.Exec(ctx, `INSERT INTO t VALUES ($1)`, v); err != nil {
 		t.Fatal(err)
@@ -22,9 +22,9 @@ func TestTransactor_commitsWritesOfEveryStoreOverContextDB(t *testing.T) {
 	tr := pgkit.NewTransactor(pool)
 
 	err := tr.WithinTx(t.Context(), func(ctx context.Context) error {
-		insert(t, db, ctx, 1)
-		insert(t, db, ctx, 2) // a second "store" over the same ContextDB joins the transaction
-		if n := count(t, pool); n != 0 {
+		insert(ctx, t, db, 1)
+		insert(ctx, t, db, 2)            // a second "store" over the same ContextDB joins the transaction
+		if n := count(t, pool); n != 0 { //nolint:contextcheck // reads on the pool on purpose, outside the transaction
 			t.Errorf("rows visible before commit = %d, want 0", n)
 		}
 
@@ -43,8 +43,8 @@ func TestTransactor_rollsBackEveryWriteOnError(t *testing.T) {
 	boom := errors.New("boom")
 
 	err := tr.WithinTx(t.Context(), func(ctx context.Context) error {
-		insert(t, db, ctx, 1)
-		insert(t, db, ctx, 2)
+		insert(ctx, t, db, 1)
+		insert(ctx, t, db, 2)
 
 		return boom
 	})
@@ -62,11 +62,11 @@ func TestTransactor_nestedCallJoinsTheOuterTransaction(t *testing.T) {
 
 	err := tr.WithinTx(t.Context(), func(ctx context.Context) error {
 		if err := tr.WithinTx(ctx, func(ctx context.Context) error {
-			insert(t, db, ctx, 1)
+			insert(ctx, t, db, 1)
 
 			return nil
 		}); err != nil {
-			return err
+			return err //nolint:wrapcheck // test
 		}
 
 		return boom // the outer rolls back what the inner "committed"
@@ -81,7 +81,7 @@ func TestContextDB_usesThePoolOutsideATransaction(t *testing.T) {
 	pool := txPool(t)
 	db := pgkit.NewContextDB(pool)
 
-	insert(t, db, t.Context(), 1)
+	insert(t.Context(), t, db, 1)
 	if n := count(t, pool); n != 1 {
 		t.Fatalf("count = %d, want the write committed on the pool", n)
 	}
@@ -99,7 +99,7 @@ func TestTransactor_rollsBackOnPanic(t *testing.T) {
 	func() {
 		defer func() { _ = recover() }()
 		_ = tr.WithinTx(t.Context(), func(ctx context.Context) error {
-			insert(t, db, ctx, 1)
+			insert(ctx, t, db, 1)
 			panic("boom")
 		})
 	}()

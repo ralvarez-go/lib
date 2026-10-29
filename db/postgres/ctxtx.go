@@ -9,21 +9,6 @@ import (
 
 type txKey struct{}
 
-// WithTx returns ctx carrying tx. ContextDB sends the queries made with the
-// returned context through tx. Hand it only to the code that runs inside the
-// transaction: a transaction is bound to one connection and must not reach a
-// goroutine that outlives it.
-func WithTx(ctx context.Context, tx pgx.Tx) context.Context {
-	return context.WithValue(ctx, txKey{}, tx)
-}
-
-// TxFromContext returns the transaction carried by ctx, if any.
-func TxFromContext(ctx context.Context) (pgx.Tx, bool) {
-	tx, ok := ctx.Value(txKey{}).(pgx.Tx)
-
-	return tx, ok
-}
-
 // DBTX is the query surface a sqlc-generated Queries needs (sql_package pgx/v5).
 // *pgxpool.Pool, *pgx.Conn, pgx.Tx and ContextDB all satisfy it.
 type DBTX interface {
@@ -37,6 +22,31 @@ type DBTX interface {
 // transaction opened by Transactor.WithinTx with no per-method change.
 type ContextDB struct {
 	db DBTX
+}
+
+// Transactor runs a function inside a transaction carried by the context it
+// hands to that function. It implements the driver-free port
+//
+//	WithinTx(ctx context.Context, fn func(ctx context.Context) error) error
+//
+// that a domain declares where it uses it.
+type Transactor struct {
+	b Beginner
+}
+
+// WithTx returns ctx carrying tx. ContextDB sends the queries made with the
+// returned context through tx. Hand it only to the code that runs inside the
+// transaction: a transaction is bound to one connection and must not reach a
+// goroutine that outlives it.
+func WithTx(ctx context.Context, tx pgx.Tx) context.Context {
+	return context.WithValue(ctx, txKey{}, tx)
+}
+
+// TxFromContext returns the transaction carried by ctx, if any.
+func TxFromContext(ctx context.Context) (pgx.Tx, bool) { //nolint:ireturn // pgx exposes no concrete Tx type
+	tx, ok := ctx.Value(txKey{}).(pgx.Tx)
+
+	return tx, ok
 }
 
 // NewContextDB wraps db, usually a *pgxpool.Pool.
@@ -57,23 +67,17 @@ func (c ContextDB) Exec(ctx context.Context, sql string, args ...any) (pgconn.Co
 }
 
 // Query implements DBTX.
+//
+//nolint:ireturn // pgx's own type
 func (c ContextDB) Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error) {
 	return c.target(ctx).Query(ctx, sql, args...) //nolint:wrapcheck // a pass-through
 }
 
 // QueryRow implements DBTX.
-func (c ContextDB) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row { //nolint:ireturn // pgx's own type
+//
+//nolint:ireturn // pgx's own type
+func (c ContextDB) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row {
 	return c.target(ctx).QueryRow(ctx, sql, args...)
-}
-
-// Transactor runs a function inside a transaction carried by the context it
-// hands to that function. It implements the driver-free port
-//
-//	WithinTx(ctx context.Context, fn func(ctx context.Context) error) error
-//
-// that a domain declares where it uses it.
-type Transactor struct {
-	b Beginner
 }
 
 // NewTransactor returns a Transactor that begins transactions on b.
