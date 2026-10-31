@@ -6,6 +6,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-10-31
+
+### Changed
+- **Breaking:** the module path is `go.ralvarez.dev/connectrpckit` (was `github.com/ralvarezdev/connectrpckit`); every import changes. Minor bump.
+
 ## [0.2.1] - 2026-10-17
 
 ### Fixed
