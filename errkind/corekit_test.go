@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/ralvarezdev/corekit"
+	"go.ralvarez.dev/corekit"
 )
 
 // validationError is a stand-in for a domain's own validation error: it

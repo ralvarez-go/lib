@@ -1,4 +1,4 @@
-module github.com/ralvarezdev/corekit
+module go.ralvarez.dev/corekit
 
 go 1.27.1
 
