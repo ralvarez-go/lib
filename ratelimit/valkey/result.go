@@ -8,7 +8,7 @@ import (
 
 	"github.com/valkey-io/valkey-go"
 
-	"github.com/ralvarezdev/ratelimit"
+	"go.ralvarez.dev/ratelimit"
 )
 
 // replyFields is the number of elements in the script reply:

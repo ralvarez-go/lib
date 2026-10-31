@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ralvarezdev/ratelimit"
+	"go.ralvarez.dev/ratelimit"
 )
 
 var errDown = errors.New("store unreachable")

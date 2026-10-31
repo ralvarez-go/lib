@@ -6,7 +6,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/ralvarezdev/ratelimit"
+	"go.ralvarez.dev/ratelimit"
 )
 
 func TestLimiter_AllowWithinBurst(t *testing.T) {

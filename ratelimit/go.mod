@@ -1,4 +1,4 @@
-module github.com/ralvarezdev/ratelimit
+module go.ralvarez.dev/ratelimit
 
 go 1.27.1
 

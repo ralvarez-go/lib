@@ -6,7 +6,7 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/ralvarezdev/ratelimit"
+	"go.ralvarez.dev/ratelimit"
 )
 
 func TestLimiter_AllowWithinBurst(t *testing.T) {

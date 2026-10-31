@@ -21,6 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `Config.Policy` rounds the window to the nearest nanosecond instead of truncating it, so a rate derived from a window (`PerWindow(3, time.Hour)`) reports that window back instead of one nanosecond short.
 
+## [0.7.0] - 2026-10-31
+
+### Changed
+- **Breaking:** the module path is `go.ralvarez.dev/ratelimit` (was `github.com/ralvarezdev/ratelimit`); every import changes. Minor bump.
+
 ## [0.5.3] - 2026-10-13
 
 - No functional changes.
