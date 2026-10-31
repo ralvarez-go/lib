@@ -29,7 +29,7 @@ import (
 
 	gomail "github.com/wneessen/go-mail"
 
-	email "github.com/ralvarezdev/email"
+	email "go.ralvarez.dev/email"
 )
 
 // TLSMode selects how the connection to the SMTP server is secured.

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	email "github.com/ralvarezdev/email"
+	email "go.ralvarez.dev/email"
 )
 
 func TestTruncateRunes(t *testing.T) {

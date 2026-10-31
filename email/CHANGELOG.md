@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with `ErrNotBareAddress`; `NewAddress` remains the parser for the delivery form.
 - `Address.Addr()`: the bare address, without the display name `String()` renders.
 
+## [0.6.0] - 2026-10-31
+
+### Changed
+- **Breaking:** the module path is `go.ralvarez.dev/email` (was `github.com/ralvarezdev/email`); every import changes. Minor bump.
+
 ## [0.4.1] - 2026-10-13
 
 - No functional changes.

@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/ralvarezdev/email"
-	"github.com/ralvarezdev/email/smtp"
+	"go.ralvarez.dev/email"
+	"go.ralvarez.dev/email/smtp"
 )
 
 const addrDefaultFrom = "default@example.com"

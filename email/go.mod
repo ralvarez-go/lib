@@ -1,4 +1,4 @@
-module github.com/ralvarezdev/email
+module go.ralvarez.dev/email
 
 go 1.27.1
 
