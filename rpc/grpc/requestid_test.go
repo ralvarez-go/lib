@@ -7,7 +7,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/metadata"
 
-	"github.com/ralvarezdev/grpckit"
+	"go.ralvarez.dev/grpckit"
 )
 
 func TestRequestIDUnaryServer(t *testing.T) {

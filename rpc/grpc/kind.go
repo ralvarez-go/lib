@@ -9,7 +9,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/ralvarezdev/corekit"
+	"go.ralvarez.dev/corekit"
 )
 
 // KindCode returns the gRPC code a corekit Kind maps to: the table every gRPC

@@ -15,7 +15,7 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/ralvarezdev/grpckit"
+	"go.ralvarez.dev/grpckit"
 )
 
 const panicSecret = "db password hunter2"

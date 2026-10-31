@@ -10,9 +10,9 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/ralvarezdev/resilience/retry"
+	"go.ralvarez.dev/resilience/retry"
 
-	"github.com/ralvarezdev/grpckit/grpcretry"
+	"go.ralvarez.dev/grpckit/grpcretry"
 )
 
 const (

@@ -10,7 +10,7 @@ import (
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/status"
 
-	"github.com/ralvarezdev/grpckit"
+	"go.ralvarez.dev/grpckit"
 )
 
 func TestErrorMapperRemapsHandlerError(t *testing.T) {

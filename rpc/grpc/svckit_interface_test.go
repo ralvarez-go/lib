@@ -11,7 +11,7 @@ import (
 	"google.golang.org/grpc/health"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 
-	"github.com/ralvarezdev/grpckit"
+	"go.ralvarez.dev/grpckit"
 )
 
 // The real server must satisfy the interface svckit runs servers through.
