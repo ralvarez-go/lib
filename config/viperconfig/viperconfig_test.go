@@ -7,7 +7,7 @@ import (
 
 	"github.com/spf13/viper"
 
-	"github.com/ralvarezdev/viperkit/viperconfig"
+	"go.ralvarez.dev/viperkit/viperconfig"
 )
 
 func TestRejectFileSecrets(t *testing.T) {

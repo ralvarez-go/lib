@@ -1,4 +1,4 @@
-module github.com/ralvarezdev/viperkit
+module go.ralvarez.dev/viperkit
 
 go 1.27.1
 

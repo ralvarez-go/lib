@@ -20,7 +20,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ralvarezdev/viperkit"
+	"go.ralvarez.dev/viperkit"
 )
 
 // Secrets collects the errors of many Secret reads, so a Load function that
