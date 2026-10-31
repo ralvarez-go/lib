@@ -5,7 +5,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/ralvarezdev/mcpkit/mcpserver"
+	"go.ralvarez.dev/mcpkit/mcpserver"
 )
 
 func TestSchemaSet(t *testing.T) {

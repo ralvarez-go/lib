@@ -15,7 +15,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/auth"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/ralvarezdev/mcpkit"
+	"go.ralvarez.dev/mcpkit"
 )
 
 const extraKey = "backend_token"

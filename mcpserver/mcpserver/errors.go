@@ -5,9 +5,9 @@ import (
 	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/ralvarezdev/corekit"
+	"go.ralvarez.dev/corekit"
 
-	"github.com/ralvarezdev/mcpkit"
+	"go.ralvarez.dev/mcpkit"
 )
 
 // Messages is the public text one failed tool call returns per corekit kind.

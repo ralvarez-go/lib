@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ralvarezdev/mcpkit"
+	"go.ralvarez.dev/mcpkit"
 )
 
 // httpFailureError is an error that implements mcpkit.DetailError, as an HTTP

@@ -7,8 +7,8 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/ralvarezdev/mcpkit"
-	"github.com/ralvarezdev/mcpkit/mcpapp"
+	"go.ralvarez.dev/mcpkit"
+	"go.ralvarez.dev/mcpkit/mcpapp"
 )
 
 const uiURI = "ui://app/chart.html"

@@ -3,7 +3,7 @@ package mcpapp
 import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/ralvarezdev/mcpkit"
+	"go.ralvarez.dev/mcpkit"
 )
 
 // AddAppTool registers h on s like [mcpkit.AddTool], naming the ui:// resource

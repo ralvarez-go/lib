@@ -7,10 +7,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/ralvarezdev/ratelimit"
-	ratelimitmem "github.com/ralvarezdev/ratelimit/memory"
+	"go.ralvarez.dev/ratelimit"
+	ratelimitmem "go.ralvarez.dev/ratelimit/memory"
 
-	"github.com/ralvarezdev/mcpkit/httpguard"
+	"go.ralvarez.dev/mcpkit/httpguard"
 )
 
 var ok = http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })

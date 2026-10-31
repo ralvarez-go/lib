@@ -10,6 +10,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 - `httpguard.RateLimit` wraps its limiter with `ratelimit.FailOpen` instead of handling the limiter error inline; the behavior and the log line are the same. Needs the ratelimit release that adds `FailOpen`.
 
+## [0.10.0] - 2026-10-31
+
+### Changed
+- **Breaking:** the module path is `go.ralvarez.dev/mcpkit` (was `github.com/ralvarezdev/mcpkit`); every import changes. Minor bump.
+
 ## [0.9.0] - 2026-10-13
 
 ### Added

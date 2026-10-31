@@ -19,7 +19,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/ralvarezdev/svckit"
+	"go.ralvarez.dev/svckit"
 )
 
 const (
