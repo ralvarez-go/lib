@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ralvarezdev/resilience/backoff"
+	"go.ralvarez.dev/resilience/backoff"
 )
 
 func fixed(v float64) func() float64 { return func() float64 { return v } }

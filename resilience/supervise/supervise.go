@@ -11,7 +11,7 @@ import (
 	"runtime/debug"
 	"time"
 
-	"github.com/ralvarezdev/resilience/backoff"
+	"go.ralvarez.dev/resilience/backoff"
 )
 
 // ErrRestartBudget is wrapped by the error [Run] returns when the function

@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ralvarezdev/resilience/backoff"
-	"github.com/ralvarezdev/resilience/retry"
+	"go.ralvarez.dev/resilience/backoff"
+	"go.ralvarez.dev/resilience/retry"
 )
 
 var errBoom = errors.New("boom")
