@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/ralvarezdev/pgkit/pgtest"
+	"go.ralvarez.dev/pgkit/pgtest"
 )
 
 func TestStart_runsMigrateAndStops(t *testing.T) {

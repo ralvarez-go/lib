@@ -11,8 +11,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/ralvarezdev/pgkit/idempotency"
-	"github.com/ralvarezdev/pgkit/pgtest"
+	"go.ralvarez.dev/pgkit/idempotency"
+	"go.ralvarez.dev/pgkit/pgtest"
 )
 
 func newStore(t *testing.T, cfg idempotency.Config) (*idempotency.Store, *pgxpool.Pool) {

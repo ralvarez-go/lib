@@ -6,6 +6,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-10-31
+
+### Changed
+- **Breaking:** the module path is `go.ralvarez.dev/pgkit` (was `github.com/ralvarezdev/pgkit`); every import changes. Minor bump.
+
 ## [0.11.0] - 2026-10-28
 
 ### Added

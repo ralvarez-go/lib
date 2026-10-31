@@ -9,11 +9,11 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
-	"github.com/ralvarezdev/corekit"
+	"go.ralvarez.dev/corekit"
 	"github.com/shopspring/decimal"
 
-	"github.com/ralvarezdev/pgkit"
-	"github.com/ralvarezdev/pgkit/pgerr"
+	"go.ralvarez.dev/pgkit"
+	"go.ralvarez.dev/pgkit/pgerr"
 )
 
 const sampleUUID = "0190a5b2-7c1e-7d3a-9f4b-1234567890ab"

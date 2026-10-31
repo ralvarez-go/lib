@@ -7,8 +7,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/prometheus/client_golang/prometheus"
 
-	"github.com/ralvarezdev/pgkit/pgmetrics"
-	"github.com/ralvarezdev/pgkit/pgtest"
+	"go.ralvarez.dev/pgkit/pgmetrics"
+	"go.ralvarez.dev/pgkit/pgtest"
 )
 
 // lazyPool builds a pool that has not connected: pgxpool opens connections on

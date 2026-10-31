@@ -1,4 +1,4 @@
-module github.com/ralvarezdev/pgkit
+module go.ralvarez.dev/pgkit
 
 go 1.27.1
 
@@ -6,11 +6,11 @@ require (
 	github.com/jackc/pgx/v5 v5.11.0
 	github.com/pressly/goose/v3 v3.29.0
 	github.com/prometheus/client_golang v1.25.0
-	github.com/ralvarezdev/corekit v0.4.0
-	github.com/ralvarezdev/restkit v0.17.0
 	github.com/shopspring/decimal v1.6.0
 	github.com/testcontainers/testcontainers-go v0.44.0
 	github.com/testcontainers/testcontainers-go/modules/postgres v0.44.0
+	go.ralvarez.dev/corekit v0.5.0
+	go.ralvarez.dev/restkit v0.18.1
 )
 
 require (

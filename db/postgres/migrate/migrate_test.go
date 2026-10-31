@@ -9,8 +9,8 @@ import (
 
 	_ "github.com/jackc/pgx/v5/stdlib" // registers the "pgx" driver
 
-	"github.com/ralvarezdev/pgkit/migrate"
-	"github.com/ralvarezdev/pgkit/pgtest"
+	"go.ralvarez.dev/pgkit/migrate"
+	"go.ralvarez.dev/pgkit/pgtest"
 )
 
 func files(table string) fstest.MapFS {

@@ -114,10 +114,6 @@ github.com/prometheus/common v0.72.1 h1:ZAiQed/nk8IIcsdzb2TlJu23NEUDyDLQ9TXTN2WR
 github.com/prometheus/common v0.72.1/go.mod h1:1IoBY4IRaJnhs2ESjNzjilP1cJ/P8pimGoomq7zRXrA=
 github.com/prometheus/procfs v0.22.0 h1:6q9+/JL9IKAPbCmBrv9n5O5Ty3NKnciV5X7YGw0oics=
 github.com/prometheus/procfs v0.22.0/go.mod h1:CvmFr/GVhIjIvWJZW3tgkODBQMRIf0EyWMQLHCHab58=
-github.com/ralvarezdev/corekit v0.4.0 h1:uYDqFXU+EGGPxABeZQAGAIx9cs3VqmqUi71RJgAYCJc=
-github.com/ralvarezdev/corekit v0.4.0/go.mod h1:WHyxqA0I/JDfp1YuFF5PIK5xEjoW3JEDQypsq1lIlx4=
-github.com/ralvarezdev/restkit v0.17.0 h1:uH1W0AsgVlUvtTlxw5EzWtO6PDKBhfBB8uHPn6Tgww0=
-github.com/ralvarezdev/restkit v0.17.0/go.mod h1:ztwZvmLTlaFvadAHp4BkiFEIOQt5fMfQqOIYUUibWd4=
 github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec h1:W09IVJc94icq4NjY3clb7Lk8O1qJ8BdBEF8z0ibU0rE=
 github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec/go.mod h1:qqbHyh8v60DhA7CoWK5oRCqLrMHRGoxYCSS9EjAz6Eo=
 github.com/sethvargo/go-retry v0.5.0 h1:JYfFKmVJ8ER06GReN1efzc5cm52BrVsFVzmcHiKJwfY=
@@ -161,6 +157,10 @@ go.opentelemetry.io/otel/sdk/metric v1.47.0 h1:lfISg2j93VT6yqdk9OfUaZmw/GfcZqCCV
 go.opentelemetry.io/otel/sdk/metric v1.47.0/go.mod h1:ypLp+mW1Nt2x+Szt3b5/i1syodyts49lMOwxpDI3VGw=
 go.opentelemetry.io/otel/trace v1.47.0 h1:JOjX/Oci8K94QHddo+bbfya/Ai/nf6/dt9ZfrFNWSrM=
 go.opentelemetry.io/otel/trace v1.47.0/go.mod h1:jNaSLa2PZEYFG6fRjJABAu+bw4FS08uDmPg28lTghu0=
+go.ralvarez.dev/corekit v0.5.0 h1:MC58pUdrq1nvhfhRxWuqDnvvUJoBQm+xr6yNEj+8+gA=
+go.ralvarez.dev/corekit v0.5.0/go.mod h1:t7jc34r7b3pdLvhtQGWvNjfHiPUxRdHbI/cKeOxskDs=
+go.ralvarez.dev/restkit v0.18.1 h1:zcxIYrkf67MlePXCJGEmaYU2BMf3K1JiEtZ7NFI6EJE=
+go.ralvarez.dev/restkit v0.18.1/go.mod h1:qEQxbRtFiGIY0z05G3dx0n1e/wa6lmAbJcy7NNfGWnA=
 go.uber.org/goleak v1.3.0 h1:2K3zAYmnTNqV73imy9J1T3WC+gmCePx2hEGkimedGto=
 go.uber.org/goleak v1.3.0/go.mod h1:CoHD4mav9JJNrW/WLlf7HGZPjdw8EucARQHekz1X6bE=
 go.uber.org/multierr v1.11.0 h1:blXXJkSxSSfBVBlC76pxqeO+LN3aDfLQo+309xJstO0=
