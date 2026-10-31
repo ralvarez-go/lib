@@ -6,6 +6,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-10-31
+
+### Changed
+- **Breaking:** the module path is `go.ralvarez.dev/restkit` (was `github.com/ralvarezdev/restkit`); every import changes. Minor bump.
+
 ## [0.17.0] - 2026-10-18
 
 ### Added

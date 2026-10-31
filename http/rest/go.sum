@@ -1,2 +1,2 @@
-github.com/ralvarezdev/corekit v0.4.0 h1:uYDqFXU+EGGPxABeZQAGAIx9cs3VqmqUi71RJgAYCJc=
-github.com/ralvarezdev/corekit v0.4.0/go.mod h1:WHyxqA0I/JDfp1YuFF5PIK5xEjoW3JEDQypsq1lIlx4=
+go.ralvarez.dev/corekit v0.5.0 h1:MC58pUdrq1nvhfhRxWuqDnvvUJoBQm+xr6yNEj+8+gA=
+go.ralvarez.dev/corekit v0.5.0/go.mod h1:t7jc34r7b3pdLvhtQGWvNjfHiPUxRdHbI/cKeOxskDs=
