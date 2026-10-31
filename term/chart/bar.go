@@ -3,7 +3,7 @@ package chart
 import (
 	"github.com/NimbleMarkets/ntcharts/barchart"
 
-	"github.com/ralvarezdev/termkit"
+	"go.ralvarez.dev/termkit"
 )
 
 // BarChart is a titled set of labeled bars, rendered as a vertical bar chart.

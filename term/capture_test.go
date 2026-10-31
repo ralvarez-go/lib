@@ -3,7 +3,7 @@ package termkit_test
 import (
 	"testing"
 
-	"github.com/ralvarezdev/termkit"
+	"go.ralvarez.dev/termkit"
 )
 
 // TestCaptureRecordsTablesAndMessages pins order and accessors.

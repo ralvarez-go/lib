@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ralvarezdev/termkit"
+	"go.ralvarez.dev/termkit"
 )
 
 func TestRenderEmptyPassesThrough(t *testing.T) {

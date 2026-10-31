@@ -5,7 +5,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/ralvarezdev/termkit"
+	"go.ralvarez.dev/termkit"
 )
 
 func TestRebindReplacesKeysAndKeepsHelp(t *testing.T) {

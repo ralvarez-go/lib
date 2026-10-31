@@ -13,8 +13,8 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/muesli/termenv"
 
-	"github.com/ralvarezdev/termkit"
-	"github.com/ralvarezdev/termkit/chart"
+	"go.ralvarez.dev/termkit"
+	"go.ralvarez.dev/termkit/chart"
 )
 
 func main() {

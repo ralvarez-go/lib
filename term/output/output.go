@@ -19,7 +19,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/ralvarezdev/termkit"
+	"go.ralvarez.dev/termkit"
 )
 
 // OutputFormat is one value of a command's --output/-o flag. Commands accept a

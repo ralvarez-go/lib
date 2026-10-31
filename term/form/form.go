@@ -22,8 +22,8 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	"github.com/ralvarezdev/termkit"
-	"github.com/ralvarezdev/termkit/dates"
+	"go.ralvarez.dev/termkit"
+	"go.ralvarez.dev/termkit/dates"
 )
 
 type (

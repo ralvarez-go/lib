@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ralvarezdev/termkit"
-	"github.com/ralvarezdev/termkit/chart"
-	"github.com/ralvarezdev/termkit/output"
+	"go.ralvarez.dev/termkit"
+	"go.ralvarez.dev/termkit/chart"
+	"go.ralvarez.dev/termkit/output"
 )
 
 // row is a minimal table item for the render tests.

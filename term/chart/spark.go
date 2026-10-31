@@ -3,7 +3,7 @@ package chart
 import (
 	"github.com/NimbleMarkets/ntcharts/sparkline"
 
-	"github.com/ralvarezdev/termkit"
+	"go.ralvarez.dev/termkit"
 )
 
 // Spark is a series of bare values, rendered as a one-row sparkline.

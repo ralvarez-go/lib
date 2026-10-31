@@ -3,7 +3,7 @@ package huhform
 import (
 	"github.com/charmbracelet/huh"
 
-	"github.com/ralvarezdev/termkit"
+	"go.ralvarez.dev/termkit"
 )
 
 // Theme builds a huh theme from a termkit theme (zero: TokyoNight), so forms

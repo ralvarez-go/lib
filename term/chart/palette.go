@@ -3,7 +3,7 @@ package chart
 import (
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/ralvarezdev/termkit"
+	"go.ralvarez.dev/termkit"
 )
 
 // seriesColors returns the ordered theme colors a chart's data series cycle

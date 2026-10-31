@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/ralvarezdev/termkit"
+	"go.ralvarez.dev/termkit"
 )
 
 func TestProgressContextRoundTrip(t *testing.T) {

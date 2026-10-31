@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ralvarezdev/termkit/session"
+	"go.ralvarez.dev/termkit/session"
 )
 
 // Store must satisfy the interface the session expects.

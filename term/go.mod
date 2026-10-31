@@ -1,4 +1,4 @@
-module github.com/ralvarezdev/termkit
+module go.ralvarez.dev/termkit
 
 go 1.27.1
 

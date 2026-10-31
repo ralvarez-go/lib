@@ -16,9 +16,9 @@ import (
 
 	"github.com/charmbracelet/huh"
 
-	"github.com/ralvarezdev/termkit"
-	"github.com/ralvarezdev/termkit/dates"
-	"github.com/ralvarezdev/termkit/form"
+	"go.ralvarez.dev/termkit"
+	"go.ralvarez.dev/termkit/dates"
+	"go.ralvarez.dev/termkit/form"
 )
 
 // Form is a huh form built from termkit fields, plus the values and the

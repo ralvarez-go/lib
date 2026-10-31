@@ -7,8 +7,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/ralvarezdev/termkit/cli"
-	"github.com/ralvarezdev/termkit/output"
+	"go.ralvarez.dev/termkit/cli"
+	"go.ralvarez.dev/termkit/output"
 )
 
 func TestAddFlagCustomFormats(t *testing.T) {

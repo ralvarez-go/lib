@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ralvarezdev/termkit"
-	"github.com/ralvarezdev/termkit/output"
+	"go.ralvarez.dev/termkit"
+	"go.ralvarez.dev/termkit/output"
 )
 
 func TestTableLayout(t *testing.T) {

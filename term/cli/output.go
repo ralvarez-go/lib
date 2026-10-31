@@ -12,8 +12,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/ralvarezdev/termkit"
-	"github.com/ralvarezdev/termkit/output"
+	"go.ralvarez.dev/termkit"
+	"go.ralvarez.dev/termkit/output"
 )
 
 // OutputConfig configures a Printer. The zero value gives the common case:

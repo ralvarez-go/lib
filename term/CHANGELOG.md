@@ -6,6 +6,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.66.0] - 2026-10-31
+
+### Changed
+- **Breaking:** the module path is `go.ralvarez.dev/termkit` (was `github.com/ralvarezdev/termkit`); every import changes. Minor bump.
+
 ## [0.65.4] - 2026-10-19
 
 ### Deprecated

@@ -11,8 +11,8 @@ import (
 	"github.com/charmbracelet/huh"
 	"github.com/spf13/cobra"
 
-	"github.com/ralvarezdev/termkit"
-	"github.com/ralvarezdev/termkit/form"
+	"go.ralvarez.dev/termkit"
+	"go.ralvarez.dev/termkit/form"
 )
 
 func testFields(t *testing.T) []*form.Field {
