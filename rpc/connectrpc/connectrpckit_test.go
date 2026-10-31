@@ -15,9 +15,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/ralvarezdev/corekit"
+	"go.ralvarez.dev/corekit"
 
-	"github.com/ralvarezdev/connectrpckit"
+	"go.ralvarez.dev/connectrpckit"
 )
 
 // discardLogger returns a logger that drops every record.

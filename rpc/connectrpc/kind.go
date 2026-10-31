@@ -6,7 +6,7 @@ import (
 	"connectrpc.com/connect"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 
-	"github.com/ralvarezdev/corekit"
+	"go.ralvarez.dev/corekit"
 )
 
 // KindCode returns the Connect code a corekit Kind maps to: the table every

@@ -13,3 +13,5 @@ require (
 )
 
 require go.yaml.in/yaml/v3 v3.0.5 // indirect
+
+retract v0.3.0
