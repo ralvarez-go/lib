@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ralvarezdev/webpush"
+	"go.ralvarez.dev/webpush"
 )
 
 func TestSend_ErrorBodyIsQuoted(t *testing.T) {

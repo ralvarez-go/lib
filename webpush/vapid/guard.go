@@ -9,7 +9,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/ralvarezdev/webpush"
+	"go.ralvarez.dev/webpush"
 )
 
 // dialTimeout bounds establishing one TCP connection.

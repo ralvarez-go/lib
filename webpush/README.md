@@ -311,7 +311,7 @@ if errors.As(err, &se) {
 
 ### Keys and the frontend
 
-`vapid.GenerateKeys()` or `go run github.com/ralvarezdev/webpush/cmd/vapidgen` creates a keypair. `sender.PublicKey()` returns the value the frontend passes as `applicationServerKey`.
+`vapid.GenerateKeys()` or `go run go.ralvarez.dev/webpush/cmd/vapidgen` creates a keypair. `sender.PublicKey()` returns the value the frontend passes as `applicationServerKey`.
 
 ## Endpoint safety
 

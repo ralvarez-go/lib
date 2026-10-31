@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/ralvarezdev/webpush"
+	"go.ralvarez.dev/webpush"
 )
 
 const (

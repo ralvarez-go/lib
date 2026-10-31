@@ -2,7 +2,7 @@
 //
 // Usage:
 //
-//	go run github.com/ralvarezdev/webpush/cmd/vapidgen
+//	go run go.ralvarez.dev/webpush/cmd/vapidgen
 //
 // Keep the private key secret; the public key goes to the frontend.
 package main
@@ -11,7 +11,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/ralvarezdev/webpush/vapid"
+	"go.ralvarez.dev/webpush/vapid"
 )
 
 func main() {

@@ -7,9 +7,9 @@ import (
 
 	_ "github.com/jackc/pgx/v5/stdlib" // sql.Open("pgx", ...) driver
 
-	"github.com/ralvarezdev/pgkit/pgtest"
+	"go.ralvarez.dev/pgkit/pgtest"
 
-	"github.com/ralvarezdev/webpush/migrate"
+	"go.ralvarez.dev/webpush/migrate"
 )
 
 // startDB launches a fresh, unmigrated Postgres container with pgtest's

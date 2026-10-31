@@ -10,6 +10,11 @@ to [Semantic Versioning](https://semver.org/).
 
 - `sqlc`: Read the schema from the migrations directly
 
+## [0.7.0] - 2026-10-31
+
+### Changed
+- **Breaking:** the module path is `go.ralvarez.dev/webpush` (was `github.com/ralvarezdev/webpush`); every import changes. Minor bump.
+
 ## [0.6.4] - 2026-10-13
 
 - No functional changes.
