@@ -7,8 +7,8 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/ralvarezdev/sqlitekit"
-	"github.com/ralvarezdev/sqlitekit/migrate"
+	"go.ralvarez.dev/sqlitekit"
+	"go.ralvarez.dev/sqlitekit/migrate"
 )
 
 func files(table string) fstest.MapFS {

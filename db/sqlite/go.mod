@@ -1,4 +1,4 @@
-module github.com/ralvarezdev/sqlitekit
+module go.ralvarez.dev/sqlitekit
 
 go 1.27.1
 

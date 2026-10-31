@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ralvarezdev/sqlitekit"
+	"go.ralvarez.dev/sqlitekit"
 )
 
 func pragma(t *testing.T, db *sql.DB, name string) string {
