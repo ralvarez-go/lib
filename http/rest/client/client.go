@@ -20,8 +20,8 @@ import (
 	"net/http/cookiejar"
 	"net/url"
 
-	"github.com/ralvarezdev/restkit"
-	"github.com/ralvarezdev/restkit/problem"
+	"go.ralvarez.dev/restkit"
+	"go.ralvarez.dev/restkit/problem"
 )
 
 // CursorParam is the query parameter carrying the pagination cursor.

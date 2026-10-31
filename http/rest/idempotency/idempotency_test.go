@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/ralvarezdev/restkit/idempotency"
+	"go.ralvarez.dev/restkit/idempotency"
 )
 
 // Compile-time check that memStore satisfies the Store contract.

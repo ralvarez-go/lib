@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/ralvarezdev/restkit/problem"
+	"go.ralvarez.dev/restkit/problem"
 )
 
 const (

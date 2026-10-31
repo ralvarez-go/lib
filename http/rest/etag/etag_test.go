@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ralvarezdev/restkit/etag"
+	"go.ralvarez.dev/restkit/etag"
 )
 
 func TestEncodeDecode_roundTripsMicrosecondPrecision(t *testing.T) {

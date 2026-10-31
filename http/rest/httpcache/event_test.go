@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/ralvarezdev/restkit/httpcache"
+	"go.ralvarez.dev/restkit/httpcache"
 )
 
 func TestOnEvent_missThenHit(t *testing.T) {

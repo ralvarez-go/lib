@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ralvarezdev/restkit/httpx"
+	"go.ralvarez.dev/restkit/httpx"
 )
 
 func serve(

@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/ralvarezdev/corekit"
+	"go.ralvarez.dev/corekit"
 
-	"github.com/ralvarezdev/restkit/client"
+	"go.ralvarez.dev/restkit/client"
 )
 
 func TestMapStatus(t *testing.T) {

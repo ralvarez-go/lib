@@ -7,7 +7,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/ralvarezdev/restkit/httpx"
+	"go.ralvarez.dev/restkit/httpx"
 )
 
 func spaApp() http.Handler {

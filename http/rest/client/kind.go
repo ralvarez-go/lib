@@ -4,7 +4,7 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/ralvarezdev/corekit"
+	"go.ralvarez.dev/corekit"
 )
 
 // MapStatus returns the corekit Kind an HTTP status maps to, and whether it is

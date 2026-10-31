@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/ralvarezdev/restkit/problem"
+	"go.ralvarez.dev/restkit/problem"
 )
 
 // Config holds the shared settings of the problem writer and Recovery. The
