@@ -5,7 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/ralvarezdev/restkit"
+	"go.ralvarez.dev/restkit"
 )
 
 // QueryPageSize reads the named query parameter as a page size, with def for a

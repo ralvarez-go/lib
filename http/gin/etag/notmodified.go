@@ -5,7 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/ralvarezdev/restkit/etag"
+	"go.ralvarez.dev/restkit/etag"
 )
 
 const (

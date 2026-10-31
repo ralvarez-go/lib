@@ -6,7 +6,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/ralvarezdev/restkit/httpx"
+	"go.ralvarez.dev/restkit/httpx"
 )
 
 // Check reports whether a dependency is ready. It is httpx.Check, so a check

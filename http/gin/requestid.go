@@ -5,7 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/ralvarezdev/restkit/httpx"
+	"go.ralvarez.dev/restkit/httpx"
 )
 
 // RequestID assigns a correlation id to each request and echoes it in the

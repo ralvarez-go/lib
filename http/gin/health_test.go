@@ -11,7 +11,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/ralvarezdev/ginkit"
+	"go.ralvarez.dev/ginkit"
 )
 
 func healthRouter(handler gin.HandlerFunc) *gin.Engine {

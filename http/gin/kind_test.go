@@ -8,10 +8,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/ralvarezdev/corekit"
-	"github.com/ralvarezdev/restkit/problem"
+	"go.ralvarez.dev/corekit"
+	"go.ralvarez.dev/restkit/problem"
 
-	"github.com/ralvarezdev/ginkit"
+	"go.ralvarez.dev/ginkit"
 )
 
 func TestAbortKind(t *testing.T) {

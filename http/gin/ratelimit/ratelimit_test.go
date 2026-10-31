@@ -9,13 +9,13 @@ import (
 	"testing"
 	"time"
 
-	gkratelimit "github.com/ralvarezdev/ginkit/ratelimit"
+	gkratelimit "go.ralvarez.dev/ginkit/ratelimit"
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/ralvarezdev/ratelimit"
+	"go.ralvarez.dev/ratelimit"
 
-	"github.com/ralvarezdev/ginkit"
+	"go.ralvarez.dev/ginkit"
 )
 
 // fakeLimiter returns a fixed Result/error regardless of key: these tests

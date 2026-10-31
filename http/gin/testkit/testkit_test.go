@@ -6,8 +6,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/ralvarezdev/ginkit"
-	"github.com/ralvarezdev/ginkit/testkit"
+	"go.ralvarez.dev/ginkit"
+	"go.ralvarez.dev/ginkit/testkit"
 )
 
 type item struct {

@@ -6,8 +6,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/ralvarezdev/restkit"
-	"github.com/ralvarezdev/restkit/problem"
+	"go.ralvarez.dev/restkit"
+	"go.ralvarez.dev/restkit/problem"
 )
 
 // MsgValidationFailed is the message of a 400 validation response.

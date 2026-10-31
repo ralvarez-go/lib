@@ -6,11 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	gketag "github.com/ralvarezdev/ginkit/etag"
+	gketag "go.ralvarez.dev/ginkit/etag"
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/ralvarezdev/restkit/etag"
+	"go.ralvarez.dev/restkit/etag"
 )
 
 const cacheControl = "private, max-age=60"

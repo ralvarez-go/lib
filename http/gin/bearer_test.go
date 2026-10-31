@@ -9,7 +9,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/ralvarezdev/ginkit"
+	"go.ralvarez.dev/ginkit"
 )
 
 func bearerRequest(t *testing.T, secret, header string) (*httptest.ResponseRecorder, bool) {

@@ -1,6 +1,6 @@
 # ginkit
 
-The [gin](https://github.com/gin-gonic/gin) glue for [`github.com/ralvarezdev/restkit`](https://github.com/ralvarezdev/restkit): the response helpers, validator registration and middleware every gin service built on restkit would otherwise copy. It lives in its own module so restkit stays free of any HTTP framework.
+The [gin](https://github.com/gin-gonic/gin) glue for [`go.ralvarez.dev/restkit`](https://github.com/ralvarezdev/restkit): the response helpers, validator registration and middleware every gin service built on restkit would otherwise copy. It lives in its own module so restkit stays free of any HTTP framework.
 
 ---
 
