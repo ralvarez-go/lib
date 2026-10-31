@@ -6,6 +6,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-10-31
+
+### Changed
+- **Breaking:** the module path is `go.ralvarez.dev/grpckit` (was `github.com/ralvarezdev/grpckit`); every import changes. Minor bump.
+
 ## [0.8.2] - 2026-10-13
 
 ### Changed
