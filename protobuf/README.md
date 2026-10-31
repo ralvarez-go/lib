@@ -6,7 +6,7 @@ money and calendar dates — kept in one reviewed place instead of drifting
 across repos.
 
 - **Proto module:** `proto/ralvarezdev/common/v1`, linted and versioned with Buf.
-- **Go module:** `github.com/ralvarezdev/protokit`; generated Go is committed
+- **Go module:** `go.ralvarez.dev/protokit`; generated Go is committed
   under `gen/go/`.
 
 ## Types
@@ -33,7 +33,7 @@ task test
 ## Usage
 
 ```go
-import commonv1 "github.com/ralvarezdev/protokit/gen/go/ralvarezdev/common/v1"
+import commonv1 "go.ralvarez.dev/protokit/gen/go/ralvarezdev/common/v1"
 ```
 
 Buf consumers can depend on `buf.build/ralvarezdev/protokit`.

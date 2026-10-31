@@ -1,4 +1,4 @@
-module github.com/ralvarezdev/protokit
+module go.ralvarez.dev/protokit
 
 go 1.27.2
 

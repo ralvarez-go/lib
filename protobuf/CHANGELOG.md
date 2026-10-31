@@ -6,6 +6,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-10-31
+
+### Changed
+- **Breaking:** the module path is `go.ralvarez.dev/protokit` (was `github.com/ralvarezdev/protokit`); every import changes. Minor bump.
+
 ## [0.1.0] - 2026-10-15
 
 ### Added
