@@ -1,4 +1,4 @@
-module github.com/ralvarezdev/natskit
+module go.ralvarez.dev/natskit
 
 go 1.27.1
 
