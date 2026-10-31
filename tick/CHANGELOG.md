@@ -15,6 +15,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
   the in-flight run.
 - `tick.Config`, `tick.Clock`, `tick.SystemClock` and `tick.PanicError`.
 
+## [0.2.0] - 2026-10-31
+
+### Changed
+- **Breaking:** the module path is `go.ralvarez.dev/tick` (was `github.com/ralvarezdev/tick`); every import changes. Minor bump.
+
 ## [0.1.1] - 2026-10-13
 
 - No functional changes.

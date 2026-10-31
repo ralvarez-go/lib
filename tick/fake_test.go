@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ralvarezdev/tick"
+	"go.ralvarez.dev/tick"
 )
 
 const wait = 5 * time.Second

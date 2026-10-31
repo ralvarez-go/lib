@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ralvarezdev/tick"
+	"go.ralvarez.dev/tick"
 )
 
 var errBoom = errors.New("boom")
