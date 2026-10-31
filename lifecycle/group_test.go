@@ -8,7 +8,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/ralvarezdev/svckit"
+	"go.ralvarez.dev/svckit"
 )
 
 func TestGroupFirstFailureCancelsSiblings(t *testing.T) {

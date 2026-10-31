@@ -1,3 +1,3 @@
-module github.com/ralvarezdev/svckit
+module go.ralvarez.dev/svckit
 
 go 1.27.1

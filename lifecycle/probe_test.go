@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ralvarezdev/svckit"
+	"go.ralvarez.dev/svckit"
 )
 
 func TestProbe(t *testing.T) {

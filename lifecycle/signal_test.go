@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ralvarezdev/svckit"
+	"go.ralvarez.dev/svckit"
 )
 
 func TestExitCode(t *testing.T) {

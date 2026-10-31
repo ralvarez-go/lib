@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ralvarezdev/svckit"
+	"go.ralvarez.dev/svckit"
 )
 
 // startServe runs Serve in the background and returns the bound address and
