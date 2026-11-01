@@ -55,8 +55,9 @@ type Queue interface {
 	// handover (a redelivered broker message) finds nothing and reports false.
 	Acquire(ctx context.Context, id, token string, now time.Time, lease time.Duration) (Job, bool, error)
 	// Finish settles the job as done or failed after the given number of attempts and
-	// stores the attempt record. A failed job is not claimed again. It fails with
-	// ErrNotFound for an id that is unknown or already settled.
+	// stores the attempt record. A failed job is not claimed again. A job that is unknown or
+	// already settled is left as it is: an adapter reports ErrNotFound or, if it treats settling
+	// twice as harmless, nil; a caller treats both as nothing to do.
 	Finish(ctx context.Context, id string, outcome Outcome, attempts int, rec Record) error
 	// Reschedule leaves the job for another attempt at next, with the attempts so far
 	// and their record, and voids any token.
