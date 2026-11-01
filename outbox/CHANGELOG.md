@@ -9,3 +9,5 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Module skeleton and tooling.
+- `Backoff`: exponential delay with equal jitter, capped.
+- `Permanent`, `IsPermanent` and `ErrNotInTx`.
