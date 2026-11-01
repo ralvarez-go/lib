@@ -56,3 +56,14 @@ func TestMacTitleBar(t *testing.T) {
 		t.Errorf("inset title bar = %+v, want the hidden-inset preset", got)
 	}
 }
+
+func TestPhonesGetAPlainWindow(t *testing.T) {
+	t.Parallel()
+
+	for _, goos := range []string{"android", "ios"} {
+		opts := optionsFor(goos, Config{})
+		if opts.Frameless || opts.JS != "" {
+			t.Errorf("%s: Frameless=%t JS=%d bytes, want nothing injected", goos, opts.Frameless, len(opts.JS))
+		}
+	}
+}

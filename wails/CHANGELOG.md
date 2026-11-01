@@ -6,6 +6,15 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-11-01
+
+### Fixed
+
+- `window.Options` treated every OS other than Windows and macOS as Linux, so a build for
+  Android or iOS got a frameless window and the injected desktop window controls. A phone
+  now gets plain options and nothing is injected. Found by running the finance shell on an
+  Android emulator.
+
 ## [0.1.0] - 2026-11-01
 
 ### Added
@@ -21,5 +30,6 @@ project adheres to [Semantic Versioning](https://semver.org/).
   Windows gets Mica; macOS gets a transparent title bar or an inset one. Only the Linux branch
   has been run; the Windows and macOS branches compile but are untested.
 
-[Unreleased]: https://github.com/ralvarez-go/wailskit/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/ralvarez-go/wailskit/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/ralvarez-go/wailskit/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/ralvarez-go/wailskit/releases/tag/v0.1.0

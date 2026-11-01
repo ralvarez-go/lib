@@ -75,6 +75,9 @@ func optionsFor(goos string, cfg Config) application.WebviewWindowOptions {
 			BackdropType: application.Mica,
 			Theme:        application.SystemDefault,
 		}
+	case "android", "ios":
+		// A phone has no window to style: the system draws the bars and the page
+		// fills the rest, so nothing is injected.
 	default:
 		if !cfg.NativeChrome {
 			opts.Frameless = true
