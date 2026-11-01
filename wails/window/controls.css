@@ -1,0 +1,10 @@
+#fv-controls{position:fixed;top:0;right:0;height:{{HEIGHT}};z-index:2147483647;display:flex;
+  align-items:center;gap:2px;padding-right:8px;--wails-draggable:no-drag}
+#fv-controls button{all:unset;width:34px;height:28px;display:grid;place-items:center;border-radius:6px;
+  font:500 13px system-ui,sans-serif;color:inherit;opacity:.7;cursor:default}
+#fv-controls button:hover{background:rgba(128,128,128,.25);opacity:1}
+#fv-controls button.fv-close:hover{background:#e5484d;color:#fff}
+#fv-drag{position:fixed;inset:0 130px auto 0;height:10px;z-index:2147483646;--wails-draggable:drag}
+{{DRAG}}{--wails-draggable:drag}
+{{DRAG}}:first-of-type{padding-right:140px!important}
+{{DRAG}} :is(a,button,input,select,textarea,label,[role=button],[role=menuitem],[role=tab],[tabindex]){--wails-draggable:no-drag}

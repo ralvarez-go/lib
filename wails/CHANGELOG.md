@@ -1,0 +1,25 @@
+# Changelog
+
+All notable changes to this project are documented in this file. The format
+follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
+project adheres to [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-11-01
+
+### Added
+
+- `Jar`: a cookie store for a shell that proxies one API. It keeps name, value, path and
+  expiry, matches paths per RFC 6265 and drops expired cookies.
+- `Proxy`, `ProxyConfig` and `NewProxy`: forward requests to a remote API, attach the stored
+  cookies, strip `Set-Cookie` and `Origin`, and answer 502 when the API is unreachable.
+- `SPA`: serve a built single-page app with an `index.html` fallback for client routes.
+- `Handler` and `Config`: API routes to the proxy, everything else to the app.
+- `window.Options`, `window.Config` and `window.ControlsScript`: per-OS window options. Linux
+  gets a frameless window with corner window controls and the app header as the drag area;
+  Windows gets Mica; macOS gets a transparent title bar or an inset one. Only the Linux branch
+  has been run; the Windows and macOS branches compile but are untested.
+
+[Unreleased]: https://github.com/ralvarez-go/wailskit/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/ralvarez-go/wailskit/releases/tag/v0.1.0
