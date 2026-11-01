@@ -138,6 +138,7 @@ Queue is specified there and deliberately not shipped. Module path
 - The root package imports the standard library and `go.ralvarez.dev/tick` only.
   The `postgres` package pulls in `pgx` and `go.ralvarez.dev/pgkit`.
 
-[Unreleased]: https://github.com/ralvarez-go/outbox/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/ralvarez-go/outbox/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/ralvarez-go/outbox/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/ralvarez-go/outbox/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/ralvarez-go/outbox/releases/tag/v0.1.0
