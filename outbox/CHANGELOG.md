@@ -11,3 +11,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - Module skeleton and tooling.
 - `Backoff`: exponential delay with equal jitter, capped.
 - `Permanent`, `IsPermanent` and `ErrNotInTx`.
+- `Event`, `NewEvent` (UUID v7), `Backlog`, `ParkedEvent` and the ports `Store`, `Writer`, `Sink` and `Transactor`.
+- `Relay` with `Pass` and `Run`: at-least-once publishing, ordered per aggregate, parking after `ParkAfter` permanent failures, pruning; `Run` is driven by `tick`.
+- `memory` adapter: also transactional (appends commit or roll back with `WithinTx`).
+- `storetest` conformance suite.

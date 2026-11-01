@@ -1,0 +1,18 @@
+package memory_test
+
+import (
+	"testing"
+
+	"go.ralvarez.dev/outbox/memory"
+	"go.ralvarez.dev/outbox/storetest"
+)
+
+func TestConformance(t *testing.T) {
+	t.Parallel()
+
+	storetest.Run(t, func(*testing.T) storetest.Fixture {
+		s := memory.New()
+
+		return storetest.Fixture{Store: s, Writer: s, Tx: s}
+	})
+}
