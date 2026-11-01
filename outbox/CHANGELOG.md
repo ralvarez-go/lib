@@ -13,6 +13,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
   notifier's console lists it), which `Backoff` could only give with a pinned `rand`.
   `Backoff` is now `Jitter(Delay(...))` and returns the same values.
 
+- `Relay.Prune(ctx)`: the purge `Run` schedules, exported and returning how many events it
+  removed, so a caller can trigger it or report it.
+
 ### Changed
 
 - `Relay.Run` follows a full batch with another pass at once, so a backlog drains

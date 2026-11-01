@@ -259,16 +259,29 @@ func (r *Relay) reason(cause error) string {
 	return strings.ToValidUTF8(reason[:r.cfg.MaxReason], "")
 }
 
-// prune removes the published events older than Retention.
-func (r *Relay) prune(ctx context.Context) error {
+// Prune removes the published events older than Retention, a batch at a time, and
+// returns how many it removed. Run calls it every PruneEvery.
+func (r *Relay) Prune(ctx context.Context) (int, error) {
 	before := r.cfg.Now().Add(-r.cfg.Retention)
+	total := 0
 	for {
 		n, err := r.store.Prune(ctx, before, pruneBatch)
+		total += n
 		if err != nil {
-			return fmt.Errorf("outbox: prune: %w", err)
+			return total, fmt.Errorf("outbox: prune: %w", err)
 		}
 		if n < pruneBatch {
-			return nil
+			return total, nil
 		}
 	}
+}
+
+// prune is Prune as a tick job, logging what it removed.
+func (r *Relay) prune(ctx context.Context) error {
+	removed, err := r.Prune(ctx)
+	if removed > 0 {
+		r.cfg.Logger.InfoContext(ctx, "outbox: purged published events", "removed", removed)
+	}
+
+	return err
 }

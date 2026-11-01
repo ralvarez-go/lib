@@ -350,3 +350,20 @@ func TestRunDrainsABacklogWithoutWaitingOutTheInterval(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestPruneRemovesPublishedEventsPastRetentionAndCountsThem(t *testing.T) {
+	t.Parallel()
+
+	h := newHarness(t, outbox.RelayConfig{Retention: time.Hour}, nil)
+	h.add(t, "a")
+	h.add(t, "b")
+	h.pass(t)
+
+	if n, err := h.relay.Prune(t.Context()); err != nil || n != 0 {
+		t.Fatalf("Prune inside the retention window = %d, %v; want 0", n, err)
+	}
+	h.now = h.now.Add(2 * time.Hour)
+	if n, err := h.relay.Prune(t.Context()); err != nil || n != 2 {
+		t.Fatalf("Prune past the retention window = %d, %v; want 2", n, err)
+	}
+}
