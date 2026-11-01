@@ -107,7 +107,8 @@ func NewRelay(store Store, sink Sink, cfg RelayConfig) *Relay {
 	return &Relay{store: store, sink: sink, cfg: cfg}
 }
 
-// Run passes every Interval and prunes every PruneEvery until ctx is canceled, then
+// Run passes every Interval (and straight away again after a full batch) and prunes every PruneEvery until ctx is
+// canceled, then
 // returns nil. It returns an error at once if the configuration is invalid.
 func (r *Relay) Run(ctx context.Context) error {
 	ctx, cancel := context.WithCancel(ctx)
@@ -123,11 +124,7 @@ func (r *Relay) Run(ctx context.Context) error {
 	}
 	done := make(chan error, 2)
 	go func() {
-		done <- job("outbox-relay", r.cfg.Interval, func(ctx context.Context) error {
-			_, err := r.Pass(ctx)
-
-			return err
-		})
+		done <- job("outbox-relay", r.cfg.Interval, r.drain)
 	}()
 	go func() { done <- job("outbox-prune", r.cfg.PruneEvery, r.prune) }()
 
@@ -136,6 +133,22 @@ func (r *Relay) Run(ctx context.Context) error {
 
 	if err := errors.Join(first, <-done); err != nil {
 		return fmt.Errorf("outbox: relay: %w", err)
+	}
+
+	return nil
+}
+
+// drain passes until a pass comes up short, so a backlog is worked off at once and
+// not one batch per interval.
+func (r *Relay) drain(ctx context.Context) error {
+	for ctx.Err() == nil {
+		pass, err := r.Pass(ctx)
+		if err != nil {
+			return err
+		}
+		if pass.Published < r.cfg.Batch {
+			return nil
+		}
 	}
 
 	return nil

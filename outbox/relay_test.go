@@ -321,3 +321,32 @@ func TestRunRejectsAnInvalidInterval(t *testing.T) {
 		t.Fatal("a negative interval must be rejected")
 	}
 }
+
+func TestRunDrainsABacklogWithoutWaitingOutTheInterval(t *testing.T) {
+	t.Parallel()
+
+	h := newHarness(t, outbox.RelayConfig{Batch: 2, Interval: time.Hour, PruneEvery: time.Hour}, nil)
+	for i := range 5 {
+		h.add(t, string(rune('a'+i)))
+	}
+
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	go func() { done <- h.relay.Run(ctx) }()
+
+	deadline := time.After(5 * time.Second)
+	for len(h.sink.published()) < 5 {
+		select {
+		case <-deadline:
+			t.Fatalf(
+				"Run published %d of 5 events: a full batch must be followed by another pass",
+				len(h.sink.published()),
+			)
+		case <-time.After(5 * time.Millisecond):
+		}
+	}
+	cancel()
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+}

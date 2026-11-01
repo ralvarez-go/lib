@@ -6,6 +6,19 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `Delay(attempts, base, limit)` and `Jitter(delay, rand)`: the two halves of `Backoff`,
+  exported because `Delay` is the unjittered schedule an operator console shows (the
+  notifier's console lists it), which `Backoff` could only give with a pinned `rand`.
+  `Backoff` is now `Jitter(Delay(...))` and returns the same values.
+
+### Changed
+
+- `Relay.Run` follows a full batch with another pass at once, so a backlog drains
+  without waiting out `Interval`; a pass that publishes less than `Batch` ends the run
+  until the next tick. Found while reading the notifier's relay, which already did this.
+
 ## [0.1.0] - 2026-11-01
 
 First release: the **Relay** half of the design in identity's
