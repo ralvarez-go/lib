@@ -238,7 +238,7 @@ func (r *Relay) reschedule(ctx context.Context, event Event, now time.Time) {
 
 // reason is the sink's refusal, valid UTF-8 and bounded.
 func (r *Relay) reason(cause error) string {
-	reason := strings.ToValidUTF8(cause.Error(), "")
+	reason := strings.ReplaceAll(strings.ToValidUTF8(cause.Error(), ""), "\x00", "") // Postgres text rejects NUL
 	if len(reason) <= r.cfg.MaxReason {
 		return reason
 	}

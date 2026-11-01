@@ -15,3 +15,4 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - `Relay` with `Pass` and `Run`: at-least-once publishing, ordered per aggregate, parking after `ParkAfter` permanent failures, pruning; `Run` is driven by `tick`.
 - `memory` adapter: also transactional (appends commit or roll back with `WithinTx`).
 - `storetest` conformance suite.
+- `postgres` adapter with an embedded migration (`outbox_events`) and a concurrent-claim test.
