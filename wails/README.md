@@ -61,6 +61,32 @@ On Linux the cluster is injected with the window's `JS` option and carries its o
 `CSS` option did not apply under GTK4 in testing). Set `DragSelector` to the app header's selector,
 `ControlsHeight` to its height, or `NativeChrome` to keep the GTK header bar.
 
+## Phones
+
+`window.Options` returns plain options for `android` and `ios`: the system draws the bars, so nothing is
+injected. Three things a phone shell must still handle itself (the finance spike has working examples):
+
+- **The API address.** An app has no environment, so `FINANCE_API_URL` cannot be read. Set the target in code,
+  with a build-tagged file for Android (the emulator reaches the host at `10.0.2.2`).
+- **System-bar insets.** Android 15 and later draws edge-to-edge for apps targeting API 35 or newer; pad the root
+  view by the insets in `MainActivity` (the scaffold's file, which regenerating the scaffold overwrites).
+- **A full JDK.** Gradle needs `javac`; a runtime-only JDK fails with "does not provide the required capabilities".
+
+## Testing
+
+`task test` runs the unit tests with the race detector: the jar (path scope, expiry, removal), the proxy against an
+`httptest` API (cookies kept from the page, `Origin` dropped, 502 when unreachable), the SPA handler and the window
+options per OS. The `window` tests need cgo and the GTK 4 and WebKitGTK 6.0 headers. What only a real webview shows
+(cookie kept across a reload, dragging, the controls, theme) is checked by hand per OS; see the finance repo's
+`docs/guides/wails-shell.md`. Only Linux and Android have been run.
+
+## Known gaps
+
+- `ProxyConfig.Origin`: the proxy deletes `Origin`, which an API with an origin check rejects; a rewrite option is
+  planned.
+- The jar is in memory, so a restart signs the user out; an OS keychain store is planned as a separate subpackage.
+- Windows and macOS window branches compile but have never run.
+
 ## Not included
 
 Mobile (Wails v3 iOS and Android are experimental), Web Push (a webview does not run service
