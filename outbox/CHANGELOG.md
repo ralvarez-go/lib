@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-01
+
+Found while moving the notifier's event relay onto the kit; no breaking changes.
+
 ### Added
 
 - `Delay(attempts, base, limit)` and `Jitter(delay, rand)`: the two halves of `Backoff`,
@@ -134,5 +138,6 @@ Queue is specified there and deliberately not shipped. Module path
 - The root package imports the standard library and `go.ralvarez.dev/tick` only.
   The `postgres` package pulls in `pgx` and `go.ralvarez.dev/pgkit`.
 
-[Unreleased]: https://github.com/ralvarez-go/outbox/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/ralvarez-go/outbox/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/ralvarez-go/outbox/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/ralvarez-go/outbox/releases/tag/v0.1.0
