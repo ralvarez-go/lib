@@ -16,3 +16,13 @@ func TestConformance(t *testing.T) {
 		return storetest.Fixture{Store: s, Writer: s, Tx: s}
 	})
 }
+
+func TestQueueConformance(t *testing.T) {
+	t.Parallel()
+
+	storetest.RunQueue(t, func(*testing.T) storetest.QueueFixture {
+		q := memory.NewQueue()
+
+		return storetest.QueueFixture{Queue: q, Producer: q, Tx: q}
+	})
+}

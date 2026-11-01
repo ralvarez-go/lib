@@ -23,9 +23,10 @@ var (
 
 type txKey struct{}
 
-// tx stages the events appended inside one WithinTx.
+// tx stages what is written inside one WithinTx as functions run on commit, so a Store
+// and a Queue can share one transaction.
 type tx struct {
-	pending []outbox.Event
+	commit []func()
 }
 
 // row is one stored event and its settlement state.
@@ -56,6 +57,11 @@ func New() *Store {
 // visible when fn returns nil and are discarded when it returns an error. A nested
 // call joins the outer transaction.
 func (s *Store) WithinTx(ctx context.Context, fn func(ctx context.Context) error) error {
+	return withinTx(ctx, fn)
+}
+
+// withinTx opens the transaction, or joins the one in ctx.
+func withinTx(ctx context.Context, fn func(ctx context.Context) error) error {
 	if _, ok := ctx.Value(txKey{}).(*tx); ok {
 		return fn(ctx)
 	}
@@ -64,16 +70,8 @@ func (s *Store) WithinTx(ctx context.Context, fn func(ctx context.Context) error
 	if err := fn(context.WithValue(ctx, txKey{}, t)); err != nil {
 		return err
 	}
-
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	for _, e := range t.pending {
-		if _, exists := s.byID[e.ID]; exists {
-			continue
-		}
-		r := &row{event: clone(e)}
-		s.byID[e.ID] = r
-		s.rows = append(s.rows, r)
+	for _, apply := range t.commit {
+		apply()
 	}
 
 	return nil
@@ -85,11 +83,27 @@ func (s *Store) Append(ctx context.Context, events ...outbox.Event) error {
 	if !ok {
 		return outbox.ErrNotInTx
 	}
-	for _, e := range events {
-		t.pending = append(t.pending, clone(e))
+	staged := make([]outbox.Event, len(events))
+	for i, e := range events {
+		staged[i] = clone(e)
 	}
+	t.commit = append(t.commit, func() { s.insert(staged) })
 
 	return nil
+}
+
+// insert stores committed events, skipping ids that exist.
+func (s *Store) insert(events []outbox.Event) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, e := range events {
+		if _, exists := s.byID[e.ID]; exists {
+			continue
+		}
+		r := &row{event: e}
+		s.byID[e.ID] = r
+		s.rows = append(s.rows, r)
+	}
 }
 
 // Claim implements outbox.Store.
