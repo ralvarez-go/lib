@@ -9,6 +9,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - `httpguard.RateLimit` wraps its limiter with `ratelimit.FailOpen` instead of handling the limiter error inline; the behavior and the log line are the same. Needs the ratelimit release that adds `FailOpen`.
+- The backlog is one file per item now: `docs/backlog/project.md` plus one file per item under `pending/`, `active/`, `done/` and `archive/`, with the item id in the filename. `docs-architect` 1.1.0 documents both layouts (this one and the list). Documentation only: no runtime change.
 
 ## [0.10.0] - 2026-10-31
 
