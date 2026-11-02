@@ -44,17 +44,13 @@ const (
 )
 
 // Server is one MCP server: local when it carries a Command, remote when it
-// carries a URL.
+// carries a URL. The fields are ordered for the garbage collector's pointer
+// scan (fieldalignment), not for reading.
 type Server struct {
-	// Name is the key the client registers the server under.
-	Name string
-	// Command is the program the client launches, with its arguments. It is
-	// the local (stdio) form.
-	Command []string
-	// URL is the streamable HTTP endpoint of a remote server.
-	URL string
-	// Headers are extra request headers for a remote server, optional.
 	Headers map[string]string
+	Name    string
+	URL     string
+	Command []string
 }
 
 // Validate reports whether the server can be written: it needs a name and

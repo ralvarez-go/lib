@@ -151,11 +151,11 @@ func TestValidate(t *testing.T) {
 		server Server
 		ok     bool
 	}{
-		{"local", Server{Name: "a", Command: []string{"a", "mcp"}}, true},
-		{"remote", Server{Name: "a", URL: "http://x/mcp"}, true},
-		{"no name", Server{Command: []string{"a"}}, false},
-		{"nothing", Server{Name: "a"}, false},
-		{"both", Server{Name: "a", Command: []string{"a"}, URL: "http://x/mcp"}, false},
+		{server: Server{Name: "a", Command: []string{"a", "mcp"}}, name: "local", ok: true},
+		{server: Server{Name: "a", URL: "http://x/mcp"}, name: "remote", ok: true},
+		{server: Server{Command: []string{"a"}}, name: "no name", ok: false},
+		{server: Server{Name: "a"}, name: "nothing", ok: false},
+		{server: Server{Name: "a", Command: []string{"a"}, URL: "http://x/mcp"}, name: "both", ok: false},
 	}
 	for _, c := range cases {
 		err := c.server.Validate()
