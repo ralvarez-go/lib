@@ -6,6 +6,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **`mcpconfig`**: a package that writes an MCP server into the project config the clients read — `.mcp.json` (Claude Code, `mcpServers`) and `opencode.json` (OpenCode, `mcp.servers`). One `Server` carries a command (local, stdio) or a URL (remote, streamable HTTP); the package spells each client's shape, preserves the servers and keys already in the file, and leaves a file that already holds the entry untouched. It accepts the flat `mcp.<name>` shape OpenCode still reads and rewrites it nested, as `opencode mcp add` does.
+
 ### Changed
 
 - `httpguard.RateLimit` wraps its limiter with `ratelimit.FailOpen` instead of handling the limiter error inline; the behavior and the log line are the same. Needs the ratelimit release that adds `FailOpen`.
