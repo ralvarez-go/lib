@@ -10,9 +10,9 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"go.ralvarez.dev/corekit"
+	"go.ralva.dev/corekit"
 
-	"go.ralvarez.dev/grpckit"
+	"go.ralva.dev/grpckit"
 )
 
 func TestKindCode(t *testing.T) {

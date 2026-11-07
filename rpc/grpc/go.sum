@@ -2,10 +2,10 @@ github.com/golang/protobuf v1.5.4 h1:i7eJL8qZTpSEXOPTxNKhASYpMn+8e5Q6AdndVa1dWek
 github.com/golang/protobuf v1.5.4/go.mod h1:lnTiLA8Wa4RWRcIUkrtSVa5nRhsEGBg48fD6rSs7xps=
 github.com/google/go-cmp v0.7.0 h1:wk8382ETsv4JYUZwIsn6YpYiWiBsYLSJiTsyBybVuN8=
 github.com/google/go-cmp v0.7.0/go.mod h1:pXiqmnSA92OHEEa9HXL2W4E7lf9JzCmGVUdgjX3N/iU=
-go.ralvarez.dev/corekit v0.5.0 h1:MC58pUdrq1nvhfhRxWuqDnvvUJoBQm+xr6yNEj+8+gA=
-go.ralvarez.dev/corekit v0.5.0/go.mod h1:t7jc34r7b3pdLvhtQGWvNjfHiPUxRdHbI/cKeOxskDs=
-go.ralvarez.dev/resilience v0.3.0 h1:47j/tUt5iCfoj3i5RzFrVM3gS84o144nhyL4nnB2cRs=
-go.ralvarez.dev/resilience v0.3.0/go.mod h1:w0V5gzW476NCp+8avaJKaLtLRQn9KJ5u5ry0rsUSM64=
+go.ralva.dev/corekit v0.6.0 h1:H7HIx5bC7s1MX+W9dSbrrkBM1PUInEuo43vA4eSz0pM=
+go.ralva.dev/corekit v0.6.0/go.mod h1:rPd/nkoZLlf4DhH0dMiZ7IJmEzQEXnDF9ceWHC67e1c=
+go.ralva.dev/resilience v0.4.0 h1:gFaHTwvJ3Ltm1Df3iX1GLbgxgxeh0yqvqUCzqnCNxJQ=
+go.ralva.dev/resilience v0.4.0/go.mod h1:RHvlFADZytMBsRvbiAhmDr+TlsCCRfqkPNe6lgXoIDQ=
 golang.org/x/net v0.61.0 h1:RR+6j/BTBCrggOLugxa+66R8FvoN6MHlzDlZIbN9YFw=
 golang.org/x/net v0.61.0/go.mod h1:WgDCOTH8iwtB66T4/GfI94AHo/hhdb7Hah9NDseQfiI=
 golang.org/x/sys v0.49.0 h1:XbzkgYJHdqh/8m2Uu0W/dQv8nktxx4BFHp1M0gROTXA=

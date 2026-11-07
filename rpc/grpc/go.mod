@@ -1,10 +1,10 @@
-module go.ralvarez.dev/grpckit
+module go.ralva.dev/grpckit
 
 go 1.27.1
 
 require (
-	go.ralvarez.dev/corekit v0.5.0
-	go.ralvarez.dev/resilience v0.3.0
+	go.ralva.dev/corekit v0.6.0
+	go.ralva.dev/resilience v0.4.0
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261019180522-ce908d29299b
 	google.golang.org/grpc v1.84.0
 	google.golang.org/protobuf v1.36.12

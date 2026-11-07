@@ -17,7 +17,7 @@ import (
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/test/bufconn"
 
-	"go.ralvarez.dev/grpckit"
+	"go.ralva.dev/grpckit"
 )
 
 const bufSize = 1 << 20

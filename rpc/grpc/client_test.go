@@ -11,7 +11,7 @@ import (
 	"google.golang.org/grpc"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 
-	"go.ralvarez.dev/grpckit"
+	"go.ralva.dev/grpckit"
 )
 
 // healthServing is a minimal health server that always reports SERVING.

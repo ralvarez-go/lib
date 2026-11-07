@@ -10,7 +10,7 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
-	"go.ralvarez.dev/grpckit"
+	"go.ralva.dev/grpckit"
 )
 
 // tokenKey marks the context value the verifier plants for the handler.

@@ -12,7 +12,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"go.ralvarez.dev/resilience/retry"
+	"go.ralva.dev/resilience/retry"
 )
 
 // Config configures [UnaryClient].
