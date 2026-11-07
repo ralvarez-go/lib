@@ -15,7 +15,7 @@ import (
 	"github.com/pressly/goose/v3"
 	"github.com/pressly/goose/v3/database"
 
-	"go.ralvarez.dev/sqlitekit"
+	"go.ralva.dev/sqlitekit"
 )
 
 // ErrConfigInvalid is returned when Config has no FS.

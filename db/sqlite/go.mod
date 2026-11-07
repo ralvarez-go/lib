@@ -1,4 +1,4 @@
-module go.ralvarez.dev/sqlitekit
+module go.ralva.dev/sqlitekit
 
 go 1.27.1
 
