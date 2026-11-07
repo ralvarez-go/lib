@@ -88,7 +88,7 @@ const file_ralvarezdev_common_v1_money_proto_rawDesc = "" +
 	"!ralvarezdev/common/v1/money.proto\x12\x15ralvarezdev.common.v1\";\n" +
 	"\x05Money\x12\x1a\n" +
 	"\bcurrency\x18\x01 \x01(\tR\bcurrency\x12\x16\n" +
-	"\x06amount\x18\x02 \x01(\tR\x06amountBGZEgo.ralvarez.dev/protokit/gen/go/ralvarezdev/common/v1;commonv1b\x06proto3"
+	"\x06amount\x18\x02 \x01(\tR\x06amountB=Z;go.ralva.dev/protokit/gen/go/ralvarezdev/common/v1;commonv1b\x06proto3"
 
 var (
 	file_ralvarezdev_common_v1_money_proto_rawDescOnce sync.Once

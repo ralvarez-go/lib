@@ -1,4 +1,4 @@
-module go.ralvarez.dev/protokit
+module go.ralva.dev/protokit
 
 go 1.27.2
 
