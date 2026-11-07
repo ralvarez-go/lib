@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"go.ralvarez.dev/corekit"
+	"go.ralva.dev/corekit"
 )
 
 type attempts int

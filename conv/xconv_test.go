@@ -6,7 +6,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
-	"go.ralvarez.dev/corekit/xconv"
+	"go.ralva.dev/corekit/xconv"
 )
 
 func TestMapSlice(t *testing.T) {
