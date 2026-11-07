@@ -10,10 +10,10 @@ import (
 
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"go.ralvarez.dev/corekit"
-	"go.ralvarez.dev/resilience/retry"
+	"go.ralva.dev/corekit"
+	"go.ralva.dev/resilience/retry"
 
-	"go.ralvarez.dev/mcpkit"
+	"go.ralva.dev/mcpkit"
 )
 
 // ToolSpec is the static description of one tool: what the agent reads in

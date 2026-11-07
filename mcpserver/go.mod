@@ -1,14 +1,14 @@
-module go.ralvarez.dev/mcpkit
+module go.ralva.dev/mcpkit
 
 go 1.27.1
 
 require (
 	github.com/google/jsonschema-go v0.4.3
 	github.com/modelcontextprotocol/go-sdk v1.8.0
-	go.ralvarez.dev/corekit v0.5.0
-	go.ralvarez.dev/ratelimit v0.7.0
-	go.ralvarez.dev/resilience v0.3.0
-	go.ralvarez.dev/svckit v0.4.0
+	go.ralva.dev/corekit v0.6.0
+	go.ralva.dev/ratelimit v0.8.0
+	go.ralva.dev/resilience v0.4.0
+	go.ralva.dev/svckit v0.5.0
 )
 
 require (

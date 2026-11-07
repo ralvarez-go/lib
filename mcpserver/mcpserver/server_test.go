@@ -10,9 +10,9 @@ import (
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"go.ralvarez.dev/corekit"
+	"go.ralva.dev/corekit"
 
-	"go.ralvarez.dev/mcpkit/mcpserver"
+	"go.ralva.dev/mcpkit/mcpserver"
 )
 
 // The schemas the tests register: a tool taking one integer and returning one.

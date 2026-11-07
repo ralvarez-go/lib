@@ -20,7 +20,7 @@ import (
 	"strings"
 	"time"
 
-	"go.ralvarez.dev/ratelimit"
+	"go.ralva.dev/ratelimit"
 )
 
 // headerRetryAfter tells a throttled client when to retry.

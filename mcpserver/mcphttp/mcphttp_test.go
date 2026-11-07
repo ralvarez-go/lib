@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"go.ralvarez.dev/mcpkit/mcphttp"
+	"go.ralva.dev/mcpkit/mcphttp"
 )
 
 // tag appends name to the X-Trail header on the way in, so a test reads the

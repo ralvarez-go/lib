@@ -1,3 +1,3 @@
-module go.ralvarez.dev/mcpkit/mcpconfig
+module go.ralva.dev/mcpkit/mcpconfig
 
 go 1.27.1

@@ -12,7 +12,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"go.ralvarez.dev/mcpkit"
+	"go.ralva.dev/mcpkit"
 )
 
 type toolIn struct {

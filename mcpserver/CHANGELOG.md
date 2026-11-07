@@ -6,10 +6,13 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-11-07
+
 ### Added
 - **`mcpconfig`**: a package that writes an MCP server into the project config the clients read — `.mcp.json` (Claude Code, `mcpServers`) and `opencode.json` (OpenCode, `mcp.servers`). One `Server` carries a command (local, stdio) or a URL (remote, streamable HTTP); the package spells each client's shape, preserves the servers and keys already in the file, and leaves a file that already holds the entry untouched. It accepts the flat `mcp.<name>` shape OpenCode still reads and rewrites it nested, as `opencode mcp add` does.
 
 ### Changed
+- **Breaking:** the module path is `go.ralva.dev/mcpkit` (was `go.ralvarez.dev/mcpkit`); every import changes. The old host keeps serving the earlier tags. Minor bump.
 
 - `httpguard.RateLimit` wraps its limiter with `ratelimit.FailOpen` instead of handling the limiter error inline; the behavior and the log line are the same. Needs the ratelimit release that adds `FailOpen`.
 - The backlog is one file per item now: `docs/backlog/project.md` plus one file per item under `pending/`, `active/`, `done/` and `archive/`, with the item id in the filename. `docs-architect` 1.1.0 documents both layouts (this one and the list). Documentation only: no runtime change.
