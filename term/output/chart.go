@@ -3,8 +3,8 @@ package output
 import (
 	"fmt"
 
-	"go.ralvarez.dev/termkit"
-	"go.ralvarez.dev/termkit/chart"
+	"go.ralva.dev/termkit"
+	"go.ralva.dev/termkit/chart"
 )
 
 // chartPanel adapts a line chart to termkit's Panel interface so a result view

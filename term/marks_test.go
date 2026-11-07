@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"go.ralvarez.dev/termkit"
+	"go.ralva.dev/termkit"
 )
 
 func TestDividerWidth(t *testing.T) {

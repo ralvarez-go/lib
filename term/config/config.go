@@ -29,8 +29,8 @@ import (
 
 	"github.com/spf13/viper"
 
-	"go.ralvarez.dev/termkit"
-	"go.ralvarez.dev/termkit/session"
+	"go.ralva.dev/termkit"
+	"go.ralva.dev/termkit/session"
 )
 
 type (

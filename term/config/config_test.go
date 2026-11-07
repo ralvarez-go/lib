@@ -6,9 +6,9 @@ import (
 
 	"github.com/spf13/viper"
 
-	"go.ralvarez.dev/termkit"
-	"go.ralvarez.dev/termkit/config"
-	"go.ralvarez.dev/termkit/session"
+	"go.ralva.dev/termkit"
+	"go.ralva.dev/termkit/config"
+	"go.ralva.dev/termkit/session"
 )
 
 const sample = `

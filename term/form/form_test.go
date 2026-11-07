@@ -8,7 +8,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/spf13/cobra"
 
-	"go.ralvarez.dev/termkit"
+	"go.ralva.dev/termkit"
 )
 
 func command(t *testing.T) *cobra.Command {

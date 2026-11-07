@@ -26,10 +26,10 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/spf13/cobra"
 
-	"go.ralvarez.dev/termkit"
-	"go.ralvarez.dev/termkit/form"
-	"go.ralvarez.dev/termkit/huhform"
-	"go.ralvarez.dev/termkit/markdown"
+	"go.ralva.dev/termkit"
+	"go.ralva.dev/termkit/form"
+	"go.ralva.dev/termkit/huhform"
+	"go.ralva.dev/termkit/markdown"
 )
 
 type (

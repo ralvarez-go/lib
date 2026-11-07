@@ -6,7 +6,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"go.ralvarez.dev/termkit"
+	"go.ralva.dev/termkit"
 )
 
 func TestMarkTableViewAndIsTableView(t *testing.T) {

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"go.ralvarez.dev/termkit"
+	"go.ralva.dev/termkit"
 )
 
 // art is a Capability for an art-capable terminal of a fixed width; color is

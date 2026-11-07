@@ -3,7 +3,7 @@ package chart
 import (
 	"github.com/guptarohit/asciigraph"
 
-	"go.ralvarez.dev/termkit"
+	"go.ralva.dev/termkit"
 )
 
 // Plain renders c as a line chart width columns wide using asciigraph, for

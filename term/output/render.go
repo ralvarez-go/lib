@@ -3,7 +3,7 @@ package output
 import (
 	"fmt"
 
-	"go.ralvarez.dev/termkit"
+	"go.ralva.dev/termkit"
 )
 
 // Table describes a list view: its column headers and how to project one item

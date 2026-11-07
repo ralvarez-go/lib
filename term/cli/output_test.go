@@ -9,9 +9,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"go.ralvarez.dev/termkit"
-	"go.ralvarez.dev/termkit/cli"
-	"go.ralvarez.dev/termkit/output"
+	"go.ralva.dev/termkit"
+	"go.ralva.dev/termkit/cli"
+	"go.ralva.dev/termkit/output"
 )
 
 // runFlag registers the flag on a throwaway command, sets it, and executes, so

@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"go.ralvarez.dev/termkit"
-	"go.ralvarez.dev/termkit/chart"
+	"go.ralva.dev/termkit"
+	"go.ralva.dev/termkit/chart"
 )
 
 // artFormatter returns a table formatter whose capability claims an art-capable
