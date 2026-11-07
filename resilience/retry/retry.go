@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"time"
 
-	"go.ralvarez.dev/resilience/backoff"
+	"go.ralva.dev/resilience/backoff"
 )
 
 // DefaultMaxAttempts is used when [Policy.MaxAttempts] is zero.

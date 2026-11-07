@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"go.ralvarez.dev/resilience/backoff"
-	"go.ralvarez.dev/resilience/supervise"
+	"go.ralva.dev/resilience/backoff"
+	"go.ralva.dev/resilience/supervise"
 )
 
 var errBoom = errors.New("boom")
