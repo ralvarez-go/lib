@@ -13,7 +13,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	email "go.ralvarez.dev/email"
+	email "go.ralva.dev/email"
 )
 
 const (

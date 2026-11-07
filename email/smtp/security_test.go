@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"go.ralvarez.dev/email"
-	"go.ralvarez.dev/email/smtp"
+	"go.ralva.dev/email"
+	"go.ralva.dev/email/smtp"
 )
 
 const scramMechs = "SCRAM-SHA-256 SCRAM-SHA-1 CRAM-MD5 PLAIN LOGIN"

@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"sync"
 
-	email "go.ralvarez.dev/email"
+	email "go.ralva.dev/email"
 )
 
 // Mailer captures every sent Message for assertion in tests. It satisfies email.Mailer.

@@ -16,7 +16,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"go.ralvarez.dev/email"
+	"go.ralva.dev/email"
 )
 
 func testConfig(from email.Address) Config {
