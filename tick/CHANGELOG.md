@@ -6,6 +6,12 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-07
+
+### Changed
+
+- **Breaking:** the module path is `go.ralva.dev/tick` (was `go.ralvarez.dev/tick`); every import changes. The old host keeps serving the earlier tags. Minor bump.
+
 ### Added
 
 - `tick.Every`: blocking periodic runner with drift-free ticking, optional
