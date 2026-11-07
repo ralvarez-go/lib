@@ -1,4 +1,4 @@
-module go.ralvarez.dev/natskit
+module go.ralva.dev/natskit
 
 go 1.27.1
 
