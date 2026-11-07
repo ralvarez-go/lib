@@ -157,10 +157,10 @@ go.opentelemetry.io/otel/sdk/metric v1.47.0 h1:lfISg2j93VT6yqdk9OfUaZmw/GfcZqCCV
 go.opentelemetry.io/otel/sdk/metric v1.47.0/go.mod h1:ypLp+mW1Nt2x+Szt3b5/i1syodyts49lMOwxpDI3VGw=
 go.opentelemetry.io/otel/trace v1.47.0 h1:JOjX/Oci8K94QHddo+bbfya/Ai/nf6/dt9ZfrFNWSrM=
 go.opentelemetry.io/otel/trace v1.47.0/go.mod h1:jNaSLa2PZEYFG6fRjJABAu+bw4FS08uDmPg28lTghu0=
-go.ralvarez.dev/corekit v0.5.0 h1:MC58pUdrq1nvhfhRxWuqDnvvUJoBQm+xr6yNEj+8+gA=
-go.ralvarez.dev/corekit v0.5.0/go.mod h1:t7jc34r7b3pdLvhtQGWvNjfHiPUxRdHbI/cKeOxskDs=
-go.ralvarez.dev/restkit v0.18.1 h1:zcxIYrkf67MlePXCJGEmaYU2BMf3K1JiEtZ7NFI6EJE=
-go.ralvarez.dev/restkit v0.18.1/go.mod h1:qEQxbRtFiGIY0z05G3dx0n1e/wa6lmAbJcy7NNfGWnA=
+go.ralva.dev/corekit v0.6.0 h1:H7HIx5bC7s1MX+W9dSbrrkBM1PUInEuo43vA4eSz0pM=
+go.ralva.dev/corekit v0.6.0/go.mod h1:rPd/nkoZLlf4DhH0dMiZ7IJmEzQEXnDF9ceWHC67e1c=
+go.ralva.dev/restkit v0.19.0 h1:yBOl2FNftVAR7YBUfPR3ZcFBvx+pCIJzxNGHs6w07yw=
+go.ralva.dev/restkit v0.19.0/go.mod h1:ZnOAkvTlNnT6/zdYPmlnKhOtjivFhwvVCLe12l6K6mY=
 go.uber.org/goleak v1.3.0 h1:2K3zAYmnTNqV73imy9J1T3WC+gmCePx2hEGkimedGto=
 go.uber.org/goleak v1.3.0/go.mod h1:CoHD4mav9JJNrW/WLlf7HGZPjdw8EucARQHekz1X6bE=
 go.uber.org/multierr v1.11.0 h1:blXXJkSxSSfBVBlC76pxqeO+LN3aDfLQo+309xJstO0=

@@ -8,8 +8,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"go.ralvarez.dev/pgkit"
-	"go.ralvarez.dev/pgkit/pgtest"
+	"go.ralva.dev/pgkit"
+	"go.ralva.dev/pgkit/pgtest"
 )
 
 func txPool(t *testing.T) *pgxpool.Pool {

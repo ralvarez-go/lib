@@ -6,8 +6,8 @@ import (
 	"errors"
 	"testing"
 
-	"go.ralvarez.dev/pgkit"
-	"go.ralvarez.dev/pgkit/pgtest"
+	"go.ralva.dev/pgkit"
+	"go.ralva.dev/pgkit/pgtest"
 )
 
 func sqlTxDB(t *testing.T) *sql.DB {

@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"go.ralvarez.dev/pgkit/pgtest"
+	"go.ralva.dev/pgkit/pgtest"
 )
 
 func TestNewPoolAndMigrate(t *testing.T) {

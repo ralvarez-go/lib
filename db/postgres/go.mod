@@ -1,4 +1,4 @@
-module go.ralvarez.dev/pgkit
+module go.ralva.dev/pgkit
 
 go 1.27.1
 
@@ -9,8 +9,8 @@ require (
 	github.com/shopspring/decimal v1.6.0
 	github.com/testcontainers/testcontainers-go v0.44.0
 	github.com/testcontainers/testcontainers-go/modules/postgres v0.44.0
-	go.ralvarez.dev/corekit v0.5.0
-	go.ralvarez.dev/restkit v0.18.1
+	go.ralva.dev/corekit v0.6.0
+	go.ralva.dev/restkit v0.19.0
 )
 
 require (

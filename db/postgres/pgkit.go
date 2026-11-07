@@ -11,10 +11,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
-	"go.ralvarez.dev/corekit"
+	"go.ralva.dev/corekit"
 	"github.com/shopspring/decimal"
 
-	"go.ralvarez.dev/pgkit/pgerr"
+	"go.ralva.dev/pgkit/pgerr"
 )
 
 // Text converts a plain Go string to a nullable pgtype.Text for INSERT/UPDATE params.

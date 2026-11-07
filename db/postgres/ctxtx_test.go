@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"go.ralvarez.dev/pgkit"
+	"go.ralva.dev/pgkit"
 )
 
 func insert(ctx context.Context, t *testing.T, db pgkit.DBTX, v int) {

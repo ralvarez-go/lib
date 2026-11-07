@@ -7,7 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"go.ralvarez.dev/pgkit/pgerr"
+	"go.ralva.dev/pgkit/pgerr"
 )
 
 func TestPredicates(t *testing.T) {

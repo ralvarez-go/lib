@@ -23,7 +23,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	contract "go.ralvarez.dev/restkit/idempotency"
+	contract "go.ralva.dev/restkit/idempotency"
 )
 
 // Record states, re-exported from the shared contract.
