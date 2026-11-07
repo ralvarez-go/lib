@@ -71,6 +71,26 @@ injected. Three things a phone shell must still handle itself (the finance spike
 - **System-bar insets.** Android 15 and later draws edge-to-edge for apps targeting API 35 or newer; pad the root
   view by the insets in `MainActivity` (the scaffold's file, which regenerating the scaffold overwrites).
 - **A full JDK.** Gradle needs `javac`; a runtime-only JDK fails with "does not provide the required capabilities".
+- **API calls from the web view.** A Wails v3 Android web view gives the asset handler every request as a bodiless
+  `GET` and turns any status but 200 into "asset not found", so a sign-in `POST` never reaches the API and the app
+  shows a network error. Turn on `Config.FetchShim` and register a `Fetcher` as a service:
+
+  ```go
+  handler, _, err := wailskit.Handler(wailskit.Config{
+      Assets: dist, API: wailskit.ProxyConfig{Target: target}, Routes: []string{"/v1/", "/health"},
+      FetchShim: runtime.GOOS == "android",
+  })
+  app := application.New(application.Options{
+      Assets:   application.AssetOptions{Handler: handler},
+      Services: []application.Service{application.NewService(wailskit.NewFetcher(handler))},
+  })
+  ```
+
+  The shim is a script injected at the top of `index.html`. It wraps `window.fetch` for the `Routes` and sends
+  each call (method, headers, base64 body) over the Wails JavaScript bridge to `Fetcher.Fetch`, which runs it
+  through the same handler, proxy and cookie jar and returns the real status, headers and body. Everything else
+  keeps the native `fetch`. It does nothing where `window.wails` is missing, and it coexists with the Wails
+  runtime's own callback.
 
 ## Testing
 
@@ -86,6 +106,9 @@ options per OS. The `window` tests need cgo and the GTK 4 and WebKitGTK 6.0 head
   planned.
 - The jar is in memory, so a restart signs the user out; an OS keychain store is planned as a separate subpackage.
 - Windows and macOS window branches compile but have never run.
+- The fetch shim covers `fetch` only: not `XMLHttpRequest`, streaming bodies, or `EventSource`. It does not follow
+  redirects (the response is returned as is), and an abort after the call has started is not propagated to the API.
+  It has run on an Android 36 emulator, not yet on a phone.
 
 ## Not included
 

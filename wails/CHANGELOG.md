@@ -6,6 +6,16 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-07
+
+### Added
+
+- `Fetcher`, `FetchRequest`, `FetchResponse` and `NewFetcher`: run API calls through an `http.Handler` with the real
+  method, headers, body and status. Bound as `go.ralva.dev/wailskit.Fetcher.Fetch`.
+- `FetchShim(routes)` and `Config.FetchShim`: a script injected into `index.html` that sends the web app's API calls
+  over the Wails JavaScript bridge to a `Fetcher`. A Wails Android web view otherwise downgrades every request to a
+  bodiless `GET` and fails any status but 200, so sign-in cannot work. Opt-in; desktop is unchanged.
+
 ## [0.2.0] - 2026-11-07
 
 ### Changed

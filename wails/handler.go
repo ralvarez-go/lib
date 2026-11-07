@@ -15,6 +15,9 @@ type Config struct {
 	// Routes are the http.ServeMux patterns sent to the API, such as "/v1/" and
 	// "GET /health". Everything else is served from Assets. Required.
 	Routes []string
+	// FetchShim injects [FetchShim] into index.html. Turn it on for a Wails
+	// Android shell, where it pairs with a [Fetcher] registered as a service.
+	FetchShim bool
 }
 
 // Handler returns the shell's asset handler: the API routes go to a [Proxy],
@@ -34,7 +37,11 @@ func Handler(cfg Config) (http.Handler, *Proxy, error) {
 	for _, pattern := range cfg.Routes {
 		mux.Handle(pattern, proxy)
 	}
-	mux.Handle("/", SPA(cfg.Assets))
+	head := ""
+	if cfg.FetchShim {
+		head = FetchShim(cfg.Routes)
+	}
+	mux.Handle("/", spa(cfg.Assets, head))
 
 	return mux, proxy, nil
 }
