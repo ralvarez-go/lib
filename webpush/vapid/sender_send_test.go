@@ -15,7 +15,7 @@ import (
 
 	webpushgo "github.com/SherClockHolmes/webpush-go"
 
-	"go.ralvarez.dev/webpush"
+	"go.ralva.dev/webpush"
 )
 
 // pushSubscription returns a subscription pointing at endpoint, with the

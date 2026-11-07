@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"testing"
 
-	"go.ralvarez.dev/webpush"
+	"go.ralva.dev/webpush"
 )
 
 func TestSendErrorClassification(t *testing.T) {

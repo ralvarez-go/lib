@@ -14,9 +14,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"go.ralvarez.dev/webpush"
-	"go.ralvarez.dev/webpush/internal/testhelper"
-	"go.ralvarez.dev/webpush/postgres"
+	"go.ralva.dev/webpush"
+	"go.ralva.dev/webpush/internal/testhelper"
+	"go.ralva.dev/webpush/postgres"
 )
 
 // authKey derives a valid 16 byte auth secret (base64url) from seed.

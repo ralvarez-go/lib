@@ -17,8 +17,8 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"go.ralvarez.dev/webpush"
-	db "go.ralvarez.dev/webpush/postgres/db"
+	"go.ralva.dev/webpush"
+	db "go.ralva.dev/webpush/postgres/db"
 )
 
 // decodeKey decodes a base64url-encoded Web Push key (auth or p256dh) as

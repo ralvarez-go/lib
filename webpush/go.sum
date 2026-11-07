@@ -150,8 +150,8 @@ go.opentelemetry.io/otel/sdk/metric v1.47.0 h1:lfISg2j93VT6yqdk9OfUaZmw/GfcZqCCV
 go.opentelemetry.io/otel/sdk/metric v1.47.0/go.mod h1:ypLp+mW1Nt2x+Szt3b5/i1syodyts49lMOwxpDI3VGw=
 go.opentelemetry.io/otel/trace v1.47.0 h1:JOjX/Oci8K94QHddo+bbfya/Ai/nf6/dt9ZfrFNWSrM=
 go.opentelemetry.io/otel/trace v1.47.0/go.mod h1:jNaSLa2PZEYFG6fRjJABAu+bw4FS08uDmPg28lTghu0=
-go.ralvarez.dev/pgkit v0.12.0 h1:ZtA9yao7g+17Yv349Sx33koByquvleHqNkvma91VLjw=
-go.ralvarez.dev/pgkit v0.12.0/go.mod h1:sXwEjg/mn+Luz7PuMlo/usXFEZ8tmu5p1I3qqmzdfhQ=
+go.ralva.dev/pgkit v0.13.0 h1:bECXtCWpqMjZ6VO3Q1RA5MPo34tI9b3VGyiBtHMvYKc=
+go.ralva.dev/pgkit v0.13.0/go.mod h1:0MT7kOgiHhfvN7mj0vI4GbarLRtl0AcYl1hBATgNoaA=
 go.uber.org/multierr v1.11.0 h1:blXXJkSxSSfBVBlC76pxqeO+LN3aDfLQo+309xJstO0=
 go.uber.org/multierr v1.11.0/go.mod h1:20+QtiLqy0Nd6FdQB9TLXag12DsQkrbs3htMFfDN80Y=
 go.yaml.in/yaml/v3 v3.0.5 h1:N6y/pJk8buWs9NY5ERU2HSMfm+IuD/OtfdAnq6kESPw=

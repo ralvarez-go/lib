@@ -1,4 +1,4 @@
-module go.ralvarez.dev/webpush
+module go.ralva.dev/webpush
 
 go 1.27.1
 
@@ -6,7 +6,7 @@ require (
 	github.com/SherClockHolmes/webpush-go v1.4.0
 	github.com/jackc/pgx/v5 v5.11.0
 	github.com/pressly/goose/v3 v3.29.0
-	go.ralvarez.dev/pgkit v0.12.0
+	go.ralva.dev/pgkit v0.13.0
 )
 
 require (

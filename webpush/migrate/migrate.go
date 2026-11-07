@@ -21,9 +21,9 @@ import (
 	"github.com/pressly/goose/v3"
 	"github.com/pressly/goose/v3/database"
 
-	pgmigrate "go.ralvarez.dev/pgkit/migrate"
+	pgmigrate "go.ralva.dev/pgkit/migrate"
 
-	"go.ralvarez.dev/webpush/migrations"
+	"go.ralva.dev/webpush/migrations"
 )
 
 // Dialect is the database dialect webpush's migrations target.

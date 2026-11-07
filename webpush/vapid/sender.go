@@ -17,7 +17,7 @@ import (
 
 	webpushgo "github.com/SherClockHolmes/webpush-go"
 
-	"go.ralvarez.dev/webpush"
+	"go.ralva.dev/webpush"
 )
 
 // Config holds the VAPID keypair and JWT subject required to send, and the

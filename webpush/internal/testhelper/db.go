@@ -12,9 +12,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib" // sql.Open("pgx", ...) driver
 
-	"go.ralvarez.dev/pgkit/pgtest"
+	"go.ralva.dev/pgkit/pgtest"
 
-	"go.ralvarez.dev/webpush/migrate"
+	"go.ralva.dev/webpush/migrate"
 )
 
 // Container wraps a running Postgres test container and its connection pool.
