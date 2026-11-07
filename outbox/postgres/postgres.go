@@ -1,6 +1,6 @@
 // Package postgres is the Postgres outbox adapter over pgx.
 //
-// Apply [Migrations] with go.ralvarez.dev/pgkit/migrate (directory [MigrationsDir],
+// Apply [Migrations] with go.ralva.dev/pgkit/migrate (directory [MigrationsDir],
 // version table [SchemaVersionTable]), then wire one pgkit.Transactor into both
 // the use cases and the kit: an Append made inside WithinTx commits or rolls back
 // with the rest of the transaction.
@@ -20,9 +20,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"go.ralvarez.dev/pgkit"
+	"go.ralva.dev/pgkit"
 
-	"go.ralvarez.dev/outbox"
+	"go.ralva.dev/outbox"
 )
 
 const (

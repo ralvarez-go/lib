@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"go.ralvarez.dev/outbox"
+	"go.ralva.dev/outbox"
 )
 
 func TestBackoffDoublesFromBaseAndCaps(t *testing.T) {

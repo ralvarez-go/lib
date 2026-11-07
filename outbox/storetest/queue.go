@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"go.ralvarez.dev/outbox"
+	"go.ralva.dev/outbox"
 )
 
 const firstPayload = "payload-1"

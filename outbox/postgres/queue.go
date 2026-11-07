@@ -9,9 +9,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"go.ralvarez.dev/pgkit"
+	"go.ralva.dev/pgkit"
 
-	"go.ralvarez.dev/outbox"
+	"go.ralva.dev/outbox"
 )
 
 const (

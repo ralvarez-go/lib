@@ -3,8 +3,8 @@ package memory_test
 import (
 	"testing"
 
-	"go.ralvarez.dev/outbox/memory"
-	"go.ralvarez.dev/outbox/storetest"
+	"go.ralva.dev/outbox/memory"
+	"go.ralva.dev/outbox/storetest"
 )
 
 func TestConformance(t *testing.T) {

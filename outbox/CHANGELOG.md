@@ -6,7 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-07
+
 ### Changed
+- **Breaking:** the module path is `go.ralva.dev/outbox` (was `go.ralvarez.dev/outbox`); every import changes. The old host keeps serving the earlier tags. Minor bump.
 
 - The backlog is one file per item now: `docs/backlog/project.md` plus one file per item under `pending/`, `active/`, `done/` and `archive/`, with the item id in the filename. `docs-architect` 1.1.0 documents both layouts (this one and the list). Documentation only: no runtime change.
 
@@ -35,7 +38,7 @@ Found while moving the notifier's event relay onto the kit; no breaking changes.
 First release: the **Relay** half of the design in identity's
 `docs/designs/2026-10-31-outbox-and-notifier-libraries.md` (ADR 0003). The job
 Queue is specified there and deliberately not shipped. Module path
-`go.ralvarez.dev/outbox`; Go 1.27.1.
+`go.ralva.dev/outbox`; Go 1.27.1.
 
 ### Added
 
@@ -139,8 +142,8 @@ Queue is specified there and deliberately not shipped. Module path
 - Deliberately not shipped: the Queue (claim/lease/finish for work to be done),
   the NATS dispatcher, a configurable table name, and an `outboxtest` helper
   package (the `memory` adapter serves consumers' tests).
-- The root package imports the standard library and `go.ralvarez.dev/tick` only.
-  The `postgres` package pulls in `pgx` and `go.ralvarez.dev/pgkit`.
+- The root package imports the standard library and `go.ralva.dev/tick` only.
+  The `postgres` package pulls in `pgx` and `go.ralva.dev/pgkit`.
 
 [Unreleased]: https://github.com/ralvarez-go/outbox/compare/v0.4.0...HEAD
 [0.4.0]: https://github.com/ralvarez-go/outbox/compare/v0.3.0...v0.4.0

@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"go.ralvarez.dev/tick"
+	"go.ralva.dev/tick"
 )
 
 const (

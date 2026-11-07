@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"go.ralvarez.dev/outbox"
-	"go.ralvarez.dev/outbox/memory"
+	"go.ralva.dev/outbox"
+	"go.ralva.dev/outbox/memory"
 )
 
 type queueHarness struct {

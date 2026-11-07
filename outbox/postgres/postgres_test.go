@@ -9,13 +9,13 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"go.ralvarez.dev/pgkit"
-	"go.ralvarez.dev/pgkit/migrate"
-	"go.ralvarez.dev/pgkit/pgtest"
+	"go.ralva.dev/pgkit"
+	"go.ralva.dev/pgkit/migrate"
+	"go.ralva.dev/pgkit/pgtest"
 
-	"go.ralvarez.dev/outbox"
-	"go.ralvarez.dev/outbox/postgres"
-	"go.ralvarez.dev/outbox/storetest"
+	"go.ralva.dev/outbox"
+	"go.ralva.dev/outbox/postgres"
+	"go.ralva.dev/outbox/storetest"
 )
 
 func newPool(t *testing.T) *pgxpool.Pool {

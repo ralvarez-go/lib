@@ -1,11 +1,11 @@
-module go.ralvarez.dev/outbox
+module go.ralva.dev/outbox
 
 go 1.27.1
 
 require (
 	github.com/jackc/pgx/v5 v5.11.0
-	go.ralvarez.dev/pgkit v0.12.0
-	go.ralvarez.dev/tick v0.2.0
+	go.ralva.dev/pgkit v0.13.0
+	go.ralva.dev/tick v0.3.0
 )
 
 require (
@@ -64,7 +64,7 @@ require (
 	go.opentelemetry.io/otel/log v1.47.0 // indirect
 	go.opentelemetry.io/otel/metric v1.47.0 // indirect
 	go.opentelemetry.io/otel/trace v1.47.0 // indirect
-	go.ralvarez.dev/corekit v0.5.0 // indirect
+	go.ralva.dev/corekit v0.6.0 // indirect
 	go.uber.org/multierr v1.11.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.5 // indirect
 	golang.org/x/crypto v0.58.0 // indirect

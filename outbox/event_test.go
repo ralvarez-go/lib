@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"go.ralvarez.dev/outbox"
+	"go.ralva.dev/outbox"
 )
 
 func TestNewEventMintsAUUIDv7FromTheTime(t *testing.T) {

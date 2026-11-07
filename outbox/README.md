@@ -52,7 +52,7 @@ go outbox.NewPollDispatcher(queue, outbox.PollConfig{Topics: []string{"email"}})
 | `outbox/memory` | in-memory adapter that also stages and rolls back appends, for tests |
 | `outbox/storetest` | conformance suites (`Run` for a `Store`, `RunQueue` for a `Queue`) both adapters run; run them against your own |
 
-Apply the migration with `go.ralvarez.dev/pgkit/migrate`:
+Apply the migration with `go.ralva.dev/pgkit/migrate`:
 `migrate.Config{FS: postgres.Migrations, Dir: postgres.MigrationsDir, TableName: postgres.SchemaVersionTable}`.
 A consumer with its own table implements `Store` and `Writer` itself and runs `storetest.Run`.
 

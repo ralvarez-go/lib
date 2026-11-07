@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"go.ralvarez.dev/tick"
+	"go.ralva.dev/tick"
 )
 
 const (
