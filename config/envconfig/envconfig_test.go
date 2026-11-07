@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"go.ralvarez.dev/viperkit/envconfig"
+	"go.ralva.dev/viperkit/envconfig"
 )
 
 const key = "ENVCONFIG_TEST_VALUE"

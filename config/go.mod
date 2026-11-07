@@ -1,4 +1,4 @@
-module go.ralvarez.dev/viperkit
+module go.ralva.dev/viperkit
 
 go 1.27.1
 

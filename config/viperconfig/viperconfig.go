@@ -13,7 +13,7 @@ import (
 
 	"github.com/spf13/viper"
 
-	"go.ralvarez.dev/viperkit"
+	"go.ralva.dev/viperkit"
 )
 
 // RejectFileSecrets returns an error when v's loaded config file is TOML and

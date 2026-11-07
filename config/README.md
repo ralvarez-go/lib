@@ -26,12 +26,12 @@ difference.
 ## API
 
 ```go
-// go.ralvarez.dev/viperkit
+// go.ralva.dev/viperkit
 func FileSecretName(variable string) string          // variable + "_FILE"
 func ResolveFileSecret(variable string) (ok bool, err error)
 func ResolveFileSecrets(vars ...string) error
 
-// go.ralvarez.dev/viperkit/viperconfig
+// go.ralva.dev/viperkit/viperconfig
 func RejectFileSecrets(v *viper.Viper, keys ...string) error
 func BindEnv(v *viper.Viper, key, envVar string) error
 ```

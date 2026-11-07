@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"go.ralvarez.dev/viperkit"
+	"go.ralva.dev/viperkit"
 )
 
 const testVar = "VIPERKIT_TEST_SECRET"
