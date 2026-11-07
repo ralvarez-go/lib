@@ -8,11 +8,11 @@ import (
 	"testing"
 	"time"
 
-	"go.ralvarez.dev/ginkit/cors"
+	"go.ralva.dev/ginkit/cors"
 
 	"github.com/gin-gonic/gin"
 
-	"go.ralvarez.dev/ginkit"
+	"go.ralva.dev/ginkit"
 )
 
 const appOrigin = "https://app.example.com"

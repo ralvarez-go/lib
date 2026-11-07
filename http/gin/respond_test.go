@@ -10,10 +10,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"go.ralvarez.dev/restkit"
-	"go.ralvarez.dev/restkit/problem"
+	"go.ralva.dev/restkit"
+	"go.ralva.dev/restkit/problem"
 
-	"go.ralvarez.dev/ginkit"
+	"go.ralva.dev/ginkit"
 )
 
 func serve(t *testing.T, h gin.HandlerFunc) *httptest.ResponseRecorder {

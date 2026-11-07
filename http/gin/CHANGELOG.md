@@ -7,7 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-11-07
+
 ### Changed
+- **Breaking:** the module path is `go.ralva.dev/ginkit` (was `go.ralvarez.dev/ginkit`); every import changes. The old host keeps serving the earlier tags. Minor bump.
 
 - `ratelimit.With` gets both failure policies from `ratelimit.FailOpen` and `ratelimit.FailClosed` instead of handling the limiter error itself. The responses are unchanged: a limiter error still lets the request through (no headers, no refund) or answers 503 with `Retry-After` under `Options.FailClosed`. Needs the ratelimit release that adds them.
 

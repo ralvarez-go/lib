@@ -1,4 +1,4 @@
-module go.ralvarez.dev/ginkit
+module go.ralva.dev/ginkit
 
 go 1.27.1
 
@@ -7,9 +7,9 @@ require (
 	github.com/gin-contrib/gzip v1.2.8
 	github.com/gin-gonic/gin v1.12.0
 	github.com/go-playground/validator/v10 v10.30.5
-	go.ralvarez.dev/corekit v0.5.0
-	go.ralvarez.dev/ratelimit v0.7.0
-	go.ralvarez.dev/restkit v0.18.1
+	go.ralva.dev/corekit v0.6.0
+	go.ralva.dev/ratelimit v0.8.0
+	go.ralva.dev/restkit v0.19.0
 )
 
 require (

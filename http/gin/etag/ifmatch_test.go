@@ -6,11 +6,11 @@ import (
 	"testing"
 	"time"
 
-	gketag "go.ralvarez.dev/ginkit/etag"
+	gketag "go.ralva.dev/ginkit/etag"
 
 	"github.com/gin-gonic/gin"
 
-	"go.ralvarez.dev/restkit/etag"
+	"go.ralva.dev/restkit/etag"
 )
 
 // ifMatchEngine serves PUT /x through IfMatch against a resource last modified

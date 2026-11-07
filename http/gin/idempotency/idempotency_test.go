@@ -14,14 +14,14 @@ import (
 	"sync/atomic"
 	"testing"
 
-	gkidempotency "go.ralvarez.dev/ginkit/idempotency"
+	gkidempotency "go.ralva.dev/ginkit/idempotency"
 
 	"github.com/gin-gonic/gin"
 
-	"go.ralvarez.dev/restkit/httpx"
-	"go.ralvarez.dev/restkit/idempotency"
+	"go.ralva.dev/restkit/httpx"
+	"go.ralva.dev/restkit/idempotency"
 
-	"go.ralvarez.dev/ginkit"
+	"go.ralva.dev/ginkit"
 )
 
 // fakeStore is an in-memory idempotency.Store whose claim token is a string.

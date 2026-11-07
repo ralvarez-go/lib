@@ -9,13 +9,13 @@ import (
 	"strings"
 	"time"
 
-	"go.ralvarez.dev/ginkit"
+	"go.ralva.dev/ginkit"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 
-	"go.ralvarez.dev/restkit/httpx"
-	"go.ralvarez.dev/restkit/problem"
+	"go.ralva.dev/restkit/httpx"
+	"go.ralva.dev/restkit/problem"
 )
 
 const (

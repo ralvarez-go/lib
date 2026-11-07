@@ -13,10 +13,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"go.ralvarez.dev/restkit/httpx"
-	"go.ralvarez.dev/restkit/problem"
+	"go.ralva.dev/restkit/httpx"
+	"go.ralva.dev/restkit/problem"
 
-	"go.ralvarez.dev/ginkit"
+	"go.ralva.dev/ginkit"
 )
 
 type signup struct {

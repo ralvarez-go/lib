@@ -11,12 +11,12 @@ import (
 	"net/http"
 	"strconv"
 
-	"go.ralvarez.dev/ginkit"
+	"go.ralva.dev/ginkit"
 
 	"github.com/gin-gonic/gin"
 
-	"go.ralvarez.dev/restkit/idempotency"
-	"go.ralvarez.dev/restkit/problem"
+	"go.ralva.dev/restkit/idempotency"
+	"go.ralva.dev/restkit/problem"
 )
 
 const (

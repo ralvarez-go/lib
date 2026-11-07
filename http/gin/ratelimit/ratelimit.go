@@ -8,12 +8,12 @@ import (
 	"strings"
 	"time"
 
-	"go.ralvarez.dev/ginkit"
+	"go.ralva.dev/ginkit"
 
 	"github.com/gin-gonic/gin"
 
-	"go.ralvarez.dev/ratelimit"
-	"go.ralvarez.dev/restkit/problem"
+	"go.ralva.dev/ratelimit"
+	"go.ralva.dev/restkit/problem"
 )
 
 const (

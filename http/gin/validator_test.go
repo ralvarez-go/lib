@@ -9,7 +9,7 @@ import (
 
 	"github.com/gin-gonic/gin/binding"
 
-	"go.ralvarez.dev/ginkit"
+	"go.ralva.dev/ginkit"
 )
 
 type dates struct {

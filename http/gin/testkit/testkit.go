@@ -17,7 +17,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"go.ralvarez.dev/restkit/problem"
+	"go.ralva.dev/restkit/problem"
 )
 
 const (

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"go.ralvarez.dev/restkit/problem"
+	"go.ralva.dev/restkit/problem"
 )
 
 // problemRender is a gin render.Render writing a problem+json body.

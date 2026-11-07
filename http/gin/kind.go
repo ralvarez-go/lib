@@ -6,8 +6,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"go.ralvarez.dev/corekit"
-	"go.ralvarez.dev/restkit/problem"
+	"go.ralva.dev/corekit"
+	"go.ralva.dev/restkit/problem"
 )
 
 // AbortKind aborts the request with the problem a typed [corekit.Error] maps
