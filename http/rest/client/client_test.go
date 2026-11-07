@@ -9,9 +9,9 @@ import (
 	"net/url"
 	"testing"
 
-	"go.ralvarez.dev/restkit"
-	"go.ralvarez.dev/restkit/client"
-	"go.ralvarez.dev/restkit/problem"
+	"go.ralva.dev/restkit"
+	"go.ralva.dev/restkit/client"
+	"go.ralva.dev/restkit/problem"
 )
 
 func newClient(t *testing.T, h http.Handler, cfg client.Config) *client.Client {

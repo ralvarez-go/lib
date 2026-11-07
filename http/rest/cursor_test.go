@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"go.ralvarez.dev/restkit"
+	"go.ralva.dev/restkit"
 )
 
 func TestCursor_roundTrip(t *testing.T) {

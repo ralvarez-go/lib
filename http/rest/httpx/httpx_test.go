@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"go.ralvarez.dev/restkit/httpx"
-	"go.ralvarez.dev/restkit/problem"
+	"go.ralva.dev/restkit/httpx"
+	"go.ralva.dev/restkit/problem"
 )
 
 func quiet() *slog.Logger { return slog.New(slog.DiscardHandler) }

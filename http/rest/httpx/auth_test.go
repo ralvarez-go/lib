@@ -5,8 +5,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"go.ralvarez.dev/restkit/httpx"
-	"go.ralvarez.dev/restkit/problem"
+	"go.ralva.dev/restkit/httpx"
+	"go.ralva.dev/restkit/problem"
 )
 
 func TestRequireBearer(t *testing.T) {

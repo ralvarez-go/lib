@@ -5,7 +5,7 @@ import (
 	"math"
 	"testing"
 
-	"go.ralvarez.dev/restkit"
+	"go.ralva.dev/restkit"
 )
 
 // The wire format is a contract with existing clients (web frontend, CLI, MCP

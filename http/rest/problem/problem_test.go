@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"testing"
 
-	"go.ralvarez.dev/restkit/problem"
+	"go.ralva.dev/restkit/problem"
 )
 
 func TestFromStatus(t *testing.T) {

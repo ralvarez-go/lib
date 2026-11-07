@@ -5,7 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"go.ralvarez.dev/restkit/httpx"
+	"go.ralva.dev/restkit/httpx"
 )
 
 func TestQueryPageSize(t *testing.T) {

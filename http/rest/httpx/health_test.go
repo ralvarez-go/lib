@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"go.ralvarez.dev/restkit/httpx"
+	"go.ralva.dev/restkit/httpx"
 )
 
 func TestHealth(t *testing.T) {

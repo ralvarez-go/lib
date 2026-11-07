@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"go.ralvarez.dev/restkit"
+	"go.ralva.dev/restkit"
 )
 
 func TestPageSize(t *testing.T) {

@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"go.ralvarez.dev/restkit/httpcache"
+	"go.ralva.dev/restkit/httpcache"
 )
 
 // Compile-time check that memStore satisfies the Store contract.
