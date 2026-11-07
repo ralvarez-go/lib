@@ -1,4 +1,4 @@
-module go.ralvarez.dev/wailskit
+module go.ralva.dev/wailskit
 
 go 1.27.1
 
