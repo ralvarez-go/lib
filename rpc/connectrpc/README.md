@@ -17,7 +17,7 @@ from the same generated service, with:
 ## Install
 
 ```sh
-go get go.ralvarez.dev/connectrpckit
+go get go.ralva.dev/connectrpckit
 ```
 
 ## Server

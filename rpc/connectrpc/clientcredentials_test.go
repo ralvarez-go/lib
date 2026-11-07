@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"go.ralvarez.dev/connectrpckit"
+	"go.ralva.dev/connectrpckit"
 )
 
 // tokenServer answers client_credentials requests and counts them.
