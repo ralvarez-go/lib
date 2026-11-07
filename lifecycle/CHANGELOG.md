@@ -6,6 +6,12 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-07
+
+### Changed
+
+- **Breaking:** the module path is `go.ralva.dev/svckit` (was `go.ralvarez.dev/svckit`); every import changes. The old host keeps serving the earlier tags. Minor bump.
+
 ## [0.4.0] - 2026-10-31
 
 ### Changed

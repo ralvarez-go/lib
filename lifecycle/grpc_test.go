@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"go.ralvarez.dev/svckit"
+	"go.ralva.dev/svckit"
 )
 
 type failingGRPC struct{ err error }
