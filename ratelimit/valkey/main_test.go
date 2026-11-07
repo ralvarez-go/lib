@@ -8,7 +8,7 @@ import (
 
 	"github.com/valkey-io/valkey-go"
 
-	"go.ralvarez.dev/ratelimit/valkeytest"
+	"go.ralva.dev/ratelimit/valkeytest"
 )
 
 // testClient is shared by every test in this package: TestMain starts one

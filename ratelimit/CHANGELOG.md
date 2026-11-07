@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-11-07
+
 ### Added
 
 - `FailOpen(l, onError)` and `FailClosed(l, onError)`: one wrapper (`FailPolicyLimiter`) with the failure policy as its only difference, instead of every consumer repeating the same branch. On a limiter error both call `onError`; `FailOpen` then returns an allowed `Result` with the new `Degraded` flag and a nil error, `FailClosed` returns an error matching the new `ErrLimiterUnavailable` so a caller can answer 503 rather than 429. Both keep the wrapped limiter's `Refund` and `Policy`.
@@ -14,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `PerWindow(n, window)`: the `Config` for "n requests per window" (`Burst` n, `Rate` n/window), for quotas such as "3 mails per hour".
 
 ### Changed
+- **Breaking:** the module path is `go.ralva.dev/ratelimit` (was `go.ralvarez.dev/ratelimit`); every import changes. The old host keeps serving the earlier tags. Minor bump.
 
 - Centralize the Valkey key namespace
 

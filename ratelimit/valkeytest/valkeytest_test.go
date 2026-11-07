@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"go.ralvarez.dev/ratelimit/valkeytest"
+	"go.ralva.dev/ratelimit/valkeytest"
 )
 
 func TestStartClient_RoundTrip(t *testing.T) {

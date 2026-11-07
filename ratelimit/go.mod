@@ -1,4 +1,4 @@
-module go.ralvarez.dev/ratelimit
+module go.ralva.dev/ratelimit
 
 go 1.27.1
 

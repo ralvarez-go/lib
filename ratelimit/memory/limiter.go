@@ -16,7 +16,7 @@ import (
 	"sync"
 	"time"
 
-	"go.ralvarez.dev/ratelimit"
+	"go.ralva.dev/ratelimit"
 )
 
 // bucket is one key's token-bucket state.
