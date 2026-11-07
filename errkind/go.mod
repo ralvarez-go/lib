@@ -1,4 +1,4 @@
-module go.ralvarez.dev/corekit
+module go.ralva.dev/corekit
 
 go 1.27.1
 
