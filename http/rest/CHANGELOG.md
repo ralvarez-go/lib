@@ -6,6 +6,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `client.Get`, `client.List`, `client.Post`, `client.Put` and `client.Delete` — the request helpers every consumer wrote around `Do` (`ralvafi/internal/restwire`, `identityclient/rest`, the `uns-platform` REST adapters): they pick the method, keep the envelope and the `APIError` mapping, and `List` returns the pagination metadata. `Do` and `Pages` are unchanged.
+
 ## [0.19.0] - 2026-11-07
 
 ### Changed

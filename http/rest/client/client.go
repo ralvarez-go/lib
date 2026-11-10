@@ -225,6 +225,48 @@ func Do[T any](
 	return env.Data, env.Meta, nil
 }
 
+// Get sends a GET and returns the envelope's data.
+//
+//nolint:ireturn // generic type parameter, not a concrete interface
+func Get[T any](ctx context.Context, c *Client, path string, query url.Values) (T, error) {
+	data, _, err := Do[T](ctx, c, http.MethodGet, path, query, nil)
+
+	return data, err
+}
+
+// List sends a GET expecting a list envelope, returning the items and the
+// pagination metadata.
+func List[T any](
+	ctx context.Context, c *Client, path string, query url.Values,
+) ([]T, *restkit.Meta, error) {
+	return Do[[]T](ctx, c, http.MethodGet, path, query, nil)
+}
+
+// Post sends a POST with body and returns the envelope's data.
+//
+//nolint:ireturn // generic type parameter, not a concrete interface
+func Post[T any](ctx context.Context, c *Client, path string, body any) (T, error) {
+	data, _, err := Do[T](ctx, c, http.MethodPost, path, nil, body)
+
+	return data, err
+}
+
+// Put sends a PUT with body and returns the envelope's data.
+//
+//nolint:ireturn // generic type parameter, not a concrete interface
+func Put[T any](ctx context.Context, c *Client, path string, body any) (T, error) {
+	data, _, err := Do[T](ctx, c, http.MethodPut, path, nil, body)
+
+	return data, err
+}
+
+// Delete sends a DELETE and discards the envelope's data.
+func Delete(ctx context.Context, c *Client, path string) error {
+	_, _, err := Do[any](ctx, c, http.MethodDelete, path, nil, nil)
+
+	return err
+}
+
 // Pages iterates a cursor-paginated list endpoint, yielding one page at a time
 // until the server reports no further cursor. On error it yields the error and
 // stops. q is not modified.
