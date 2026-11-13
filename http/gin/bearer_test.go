@@ -1,4 +1,4 @@
-package ginkit_test
+package gin_test
 
 import (
 	"context"
@@ -9,13 +9,13 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"go.ralva.dev/ginkit"
+	ginlib "go.ralva.dev/lib/http/gin"
 )
 
 func bearerRequest(t *testing.T, secret, header string) (*httptest.ResponseRecorder, bool) {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
-	mw, _ := ginkit.RequireBearer(secret)
+	mw, _ := ginlib.RequireBearer(secret)
 	reached := false
 	r := gin.New()
 	r.Use(mw)
@@ -64,8 +64,8 @@ func TestRequireBearer(t *testing.T) {
 
 func TestRequireBearer_EmptySecretErrors(t *testing.T) {
 	t.Parallel()
-	mw, err := ginkit.RequireBearer("")
-	if !errors.Is(err, ginkit.ErrEmptyBearerSecret) || mw == nil {
+	mw, err := ginlib.RequireBearer("")
+	if !errors.Is(err, ginlib.ErrEmptyBearerSecret) || mw == nil {
 		t.Fatalf("got %v, mw nil = %v", err, mw == nil)
 	}
 }

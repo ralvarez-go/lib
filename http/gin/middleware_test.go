@@ -1,4 +1,4 @@
-package ginkit_test
+package gin_test
 
 import (
 	"bytes"
@@ -16,7 +16,7 @@ import (
 	"go.ralva.dev/restkit/httpx"
 	"go.ralva.dev/restkit/problem"
 
-	"go.ralva.dev/ginkit"
+	ginlib "go.ralva.dev/lib/http/gin"
 )
 
 type signup struct {
@@ -59,8 +59,8 @@ func quietLogger() *slog.Logger { return slog.New(slog.DiscardHandler) }
 func TestRequestID_setsHeaderAndContext(t *testing.T) {
 	t.Parallel()
 	var got string
-	e := engine(ginkit.RequestID())
-	e.GET("/x", func(c *gin.Context) { got = ginkit.CorrelationID(c) })
+	e := engine(ginlib.RequestID())
+	e.GET("/x", func(c *gin.Context) { got = ginlib.CorrelationID(c) })
 	rec := do(t, e, http.MethodGet, "/x", nil)
 
 	if got == "" || rec.Header().Get(httpx.RequestIDHeader) != got {
@@ -70,7 +70,7 @@ func TestRequestID_setsHeaderAndContext(t *testing.T) {
 
 func TestRequestID_rejectsUnsafeInbound(t *testing.T) {
 	t.Parallel()
-	e := engine(ginkit.RequestID())
+	e := engine(ginlib.RequestID())
 	e.GET("/x", func(*gin.Context) {})
 	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/x", http.NoBody)
 	req.Header["X-Request-Id"] = []string{"bad id\nforged"}
@@ -85,8 +85,8 @@ func TestRequestID_rejectsUnsafeInbound(t *testing.T) {
 func TestAbortProblem_stampsAndStopsChain(t *testing.T) {
 	t.Parallel()
 	reached := false
-	e := engine(ginkit.RequestID(), func(c *gin.Context) {
-		ginkit.AbortProblem(c, problem.FromStatus(http.StatusUnauthorized, "no token"))
+	e := engine(ginlib.RequestID(), func(c *gin.Context) {
+		ginlib.AbortProblem(c, problem.FromStatus(http.StatusUnauthorized, "no token"))
 	})
 	e.GET("/secure", func(*gin.Context) { reached = true })
 	rec := do(t, e, http.MethodGet, "/secure", nil)
@@ -107,7 +107,7 @@ func TestAbortProblem_stampsAndStopsChain(t *testing.T) {
 func TestAbortProblem_zeroStatusIs500(t *testing.T) {
 	t.Parallel()
 	e := engine()
-	e.GET("/x", func(c *gin.Context) { ginkit.AbortProblem(c, problem.Problem{}) })
+	e.GET("/x", func(c *gin.Context) { ginlib.AbortProblem(c, problem.Problem{}) })
 	if rec := do(t, e, http.MethodGet, "/x", nil); rec.Code != http.StatusInternalServerError {
 		t.Fatalf("status = %d", rec.Code)
 	}
@@ -121,8 +121,8 @@ func TestRecovery_returnsProblemAndOuterMiddlewareResumes(t *testing.T) {
 			c.Next()
 			outerStatus = c.Writer.Status()
 		},
-		ginkit.RequestID(),
-		ginkit.Recovery(httpx.Config{Logger: quietLogger()}),
+		ginlib.RequestID(),
+		ginlib.Recovery(httpx.Config{Logger: quietLogger()}),
 	)
 	e.GET("/boom", func(*gin.Context) { panic("secret internals") })
 	rec := do(t, e, http.MethodGet, "/boom", nil)
@@ -144,7 +144,7 @@ func TestRecovery_returnsProblemAndOuterMiddlewareResumes(t *testing.T) {
 
 func TestRecovery_passesThroughWithoutPanic(t *testing.T) {
 	t.Parallel()
-	e := engine(ginkit.Recovery(httpx.Config{Logger: quietLogger()}))
+	e := engine(ginlib.Recovery(httpx.Config{Logger: quietLogger()}))
 	e.GET("/ok", func(c *gin.Context) { c.String(http.StatusTeapot, "tea") })
 	rec := do(t, e, http.MethodGet, "/ok", nil)
 	if rec.Code != http.StatusTeapot || rec.Body.String() != "tea" {
@@ -156,7 +156,7 @@ func TestLogger_recordsRequestWithoutQuery(t *testing.T) {
 	t.Parallel()
 	var buf bytes.Buffer
 	logger := slog.New(slog.NewJSONHandler(&buf, nil))
-	e := engine(ginkit.RequestID(), ginkit.Logger(ginkit.LoggerConfig{
+	e := engine(ginlib.RequestID(), ginlib.Logger(ginlib.LoggerConfig{
 		Logger: logger,
 		UserID: func(c *gin.Context) string { return c.GetString("uid") },
 	}))
@@ -194,7 +194,7 @@ func TestLogger_recordsRequestWithoutQuery(t *testing.T) {
 func TestLogger_skipsPathsAndOmitsEmptyUser(t *testing.T) {
 	t.Parallel()
 	var buf bytes.Buffer
-	e := engine(ginkit.Logger(ginkit.LoggerConfig{
+	e := engine(ginlib.Logger(ginlib.LoggerConfig{
 		Logger:    slog.New(slog.NewJSONHandler(&buf, nil)),
 		UserID:    func(*gin.Context) string { return "" },
 		SkipPaths: []string{"/healthz"},
@@ -215,7 +215,7 @@ func TestLogger_skipsPathsAndOmitsEmptyUser(t *testing.T) {
 func TestLogger_serverErrorIsErrorLevel(t *testing.T) {
 	t.Parallel()
 	var buf bytes.Buffer
-	e := engine(ginkit.Logger(ginkit.LoggerConfig{Logger: slog.New(slog.NewJSONHandler(&buf, nil))}))
+	e := engine(ginlib.Logger(ginlib.LoggerConfig{Logger: slog.New(slog.NewJSONHandler(&buf, nil))}))
 	e.GET("/x", func(c *gin.Context) { c.Status(http.StatusInternalServerError) })
 	do(t, e, http.MethodGet, "/x", nil)
 	if !strings.Contains(buf.String(), `"level":"ERROR"`) {
@@ -225,10 +225,10 @@ func TestLogger_serverErrorIsErrorLevel(t *testing.T) {
 
 func TestMaxBodySize_mapsTo413(t *testing.T) {
 	t.Parallel()
-	e := engine(ginkit.MaxBodySize(8))
+	e := engine(ginlib.MaxBodySize(8))
 	e.POST("/x", func(c *gin.Context) {
 		if _, err := io.ReadAll(c.Request.Body); err != nil {
-			ginkit.AbortProblem(c, ginkit.ValidationProblem(err, http.StatusBadRequest))
+			ginlib.AbortProblem(c, ginlib.ValidationProblem(err, http.StatusBadRequest))
 
 			return
 		}
@@ -246,17 +246,17 @@ func TestMaxBodySize_mapsTo413(t *testing.T) {
 
 func TestIsBodyTooLarge(t *testing.T) {
 	t.Parallel()
-	if ginkit.IsBodyTooLarge(errors.New("other")) {
+	if ginlib.IsBodyTooLarge(errors.New("other")) {
 		t.Fatal("unrelated error reported as too large")
 	}
-	if !ginkit.IsBodyTooLarge(&http.MaxBytesError{Limit: 1}) {
+	if !ginlib.IsBodyTooLarge(&http.MaxBytesError{Limit: 1}) {
 		t.Fatal("MaxBytesError not recognised")
 	}
 }
 
 func bindErr(t *testing.T) error {
 	t.Helper()
-	ginkit.RegisterValidators()
+	ginlib.RegisterValidators()
 	e := engine()
 	var out error
 	e.POST("/x", func(c *gin.Context) {
@@ -273,8 +273,8 @@ func bindErr(t *testing.T) error {
 
 func TestValidationProblem_map(t *testing.T) {
 	t.Parallel()
-	p := ginkit.ValidationProblem(bindErr(t), http.StatusUnprocessableEntity)
-	if p.Status != http.StatusUnprocessableEntity || p.Detail != ginkit.MsgValidationFailed {
+	p := ginlib.ValidationProblem(bindErr(t), http.StatusUnprocessableEntity)
+	if p.Status != http.StatusUnprocessableEntity || p.Detail != ginlib.MsgValidationFailed {
 		t.Fatalf("problem = %+v", p)
 	}
 	fields := p.Fields()
@@ -285,7 +285,7 @@ func TestValidationProblem_map(t *testing.T) {
 
 func TestValidationProblemList_sortedPointers(t *testing.T) {
 	t.Parallel()
-	p := ginkit.ValidationProblemList(bindErr(t), http.StatusBadRequest)
+	p := ginlib.ValidationProblemList(bindErr(t), http.StatusBadRequest)
 	list := p.FieldErrors()
 	if len(list) != 2 || list[0].Pointer != "/age" || list[1].Pointer != "/first_name" {
 		t.Fatalf("list = %+v", list)
@@ -298,7 +298,7 @@ func TestValidationProblemList_sortedPointers(t *testing.T) {
 func TestLogger_skipPrefixes(t *testing.T) {
 	t.Parallel()
 	var buf bytes.Buffer
-	e := engine(ginkit.Logger(ginkit.LoggerConfig{
+	e := engine(ginlib.Logger(ginlib.LoggerConfig{
 		Logger:       slog.New(slog.NewJSONHandler(&buf, nil)),
 		SkipPrefixes: []string{"/assets/"},
 	}))
@@ -323,7 +323,7 @@ func TestLogger_skipPrefixes(t *testing.T) {
 
 func TestMaxBodySizeFunc_capIsChosenPerRequest(t *testing.T) {
 	t.Parallel()
-	e := engine(ginkit.MaxBodySizeFunc(func(c *gin.Context) int64 {
+	e := engine(ginlib.MaxBodySizeFunc(func(c *gin.Context) int64 {
 		switch c.FullPath() {
 		case "/small":
 			return 4
@@ -373,9 +373,9 @@ func TestRecoveryWith_respondsInTheCallersShapeAndLogsThePanic(t *testing.T) {
 	t.Parallel()
 	var logged bytes.Buffer
 	e := engine(
-		ginkit.RequestID(),
-		ginkit.RecoveryWith(httpx.Config{Logger: slog.New(slog.NewTextHandler(&logged, nil))}, func(c *gin.Context) {
-			ginkit.Abort(c, http.StatusInternalServerError, "internal server error")
+		ginlib.RequestID(),
+		ginlib.RecoveryWith(httpx.Config{Logger: slog.New(slog.NewTextHandler(&logged, nil))}, func(c *gin.Context) {
+			ginlib.Abort(c, http.StatusInternalServerError, "internal server error")
 		}),
 	)
 	e.GET("/boom", func(*gin.Context) { panic("kaboom secret") })
@@ -406,10 +406,10 @@ func TestRecoveryWith_correlationIDIsAvailableToRespond(t *testing.T) {
 	t.Parallel()
 	var seen string
 	e := engine(
-		ginkit.RequestID(),
-		ginkit.RecoveryWith(httpx.Config{Logger: slog.New(slog.DiscardHandler)}, func(c *gin.Context) {
-			seen = ginkit.CorrelationID(c)
-			ginkit.Abort(c, http.StatusInternalServerError, "internal server error")
+		ginlib.RequestID(),
+		ginlib.RecoveryWith(httpx.Config{Logger: slog.New(slog.DiscardHandler)}, func(c *gin.Context) {
+			seen = ginlib.CorrelationID(c)
+			ginlib.Abort(c, http.StatusInternalServerError, "internal server error")
 		}),
 	)
 	e.GET("/boom", func(*gin.Context) { panic("x") })
@@ -425,7 +425,7 @@ func TestRecoveryWith_passesThroughWhenNothingPanics(t *testing.T) {
 	t.Parallel()
 	called := false
 	e := engine(
-		ginkit.RecoveryWith(httpx.Config{Logger: slog.New(slog.DiscardHandler)}, func(*gin.Context) { called = true }),
+		ginlib.RecoveryWith(httpx.Config{Logger: slog.New(slog.DiscardHandler)}, func(*gin.Context) { called = true }),
 	)
 	e.GET("/ok", func(c *gin.Context) { c.String(http.StatusOK, "fine") })
 

@@ -1,4 +1,4 @@
-// Package wailskit holds the stdlib-only pieces a Wails desktop shell needs to
+// Package wails holds the stdlib-only pieces a Wails desktop shell needs to
 // wrap a web app that already talks to a remote API.
 //
 // A webview loads the app from a custom scheme, and WebKit ignores Set-Cookie
@@ -10,4 +10,4 @@
 //
 // The package depends on the standard library only. The Wails-facing helpers
 // (window options, injected window controls) live in the window subpackage.
-package wailskit
+package wails

@@ -12,8 +12,6 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"go.ralva.dev/corekit"
 	"go.ralva.dev/resilience/retry"
-
-	"go.ralva.dev/mcpkit"
 )
 
 // ToolSpec is the static description of one tool: what the agent reads in
@@ -119,7 +117,7 @@ func New(cfg Config) *Server {
 		&mcp.Implementation{Name: cfg.Name, Version: advertisedVersion(cfg.Version)},
 		&mcp.ServerOptions{Instructions: cfg.Instructions, SetCacheable: cacheable(ttl)},
 	)
-	server.AddReceivingMiddleware(mcpkit.RecoverWith(mcpkit.RecoverConfig{Logger: logger}))
+	server.AddReceivingMiddleware(RecoverWith(RecoverConfig{Logger: logger}))
 
 	return &Server{
 		server:       server,

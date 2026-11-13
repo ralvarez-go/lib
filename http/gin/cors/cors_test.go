@@ -8,11 +8,11 @@ import (
 	"testing"
 	"time"
 
-	"go.ralva.dev/ginkit/cors"
+	"go.ralva.dev/lib/http/gin/cors"
 
 	"github.com/gin-gonic/gin"
 
-	"go.ralva.dev/ginkit"
+	ginlib "go.ralva.dev/lib/http/gin"
 )
 
 const appOrigin = "https://app.example.com"
@@ -232,7 +232,7 @@ func newRequireOriginRouter(t *testing.T, origins []string) *gin.Engine {
 		t.Fatalf("RequireOrigin: %v", err)
 	}
 	r := gin.New()
-	r.Use(ginkit.RequestID(), mw)
+	r.Use(ginlib.RequestID(), mw)
 	r.POST("/x", func(c *gin.Context) { c.String(http.StatusOK, "ok") })
 
 	return r

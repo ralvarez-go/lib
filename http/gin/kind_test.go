@@ -1,4 +1,4 @@
-package ginkit_test
+package gin_test
 
 import (
 	"encoding/json"
@@ -11,7 +11,7 @@ import (
 	"go.ralva.dev/corekit"
 	"go.ralva.dev/restkit/problem"
 
-	"go.ralva.dev/ginkit"
+	ginlib "go.ralva.dev/lib/http/gin"
 )
 
 func TestAbortKind(t *testing.T) {
@@ -33,7 +33,7 @@ func TestAbortKind(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			rec := serve(t, func(c *gin.Context) { ginkit.AbortKind(c, tc.err) })
+			rec := serve(t, func(c *gin.Context) { ginlib.AbortKind(c, tc.err) })
 			if rec.Code != tc.status {
 				t.Fatalf("status = %d, want %d", rec.Code, tc.status)
 			}
@@ -48,7 +48,7 @@ func TestAbortKindValidation(t *testing.T) {
 		{Pointer: "/amount", Code: "required", Message: "amount is required", Severity: corekit.SeverityError},
 		{Pointer: "/note", Code: "too_long", Message: "note is too long", Severity: corekit.SeverityWarning},
 	})
-	rec := serve(t, func(c *gin.Context) { ginkit.AbortKind(c, err) })
+	rec := serve(t, func(c *gin.Context) { ginlib.AbortKind(c, err) })
 	if rec.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("status = %d, want 422", rec.Code)
 	}

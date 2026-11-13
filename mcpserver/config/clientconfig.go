@@ -1,4 +1,4 @@
-// Package mcpconfig writes an MCP server into the project configuration the
+// Package config writes an MCP server into the project configuration the
 // clients read: .mcp.json for Claude Code and opencode.json for OpenCode.
 //
 // The two clients spell the same server differently. Claude Code keeps a
@@ -10,16 +10,26 @@
 // Every write preserves the servers and keys already in the file, and a file
 // that already holds the entry is left byte for byte as it was, so a repeated
 // install changes nothing.
-package mcpconfig
+package config
 
 import (
 	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
+)
+
+// The keys of an MCP client's server entry.
+const (
+	keyType    = "type"
+	keyURL     = "url"
+	keyCommand = "command"
+	keyHeaders = "headers"
+	keyArgs    = "args"
 )
 
 // Tool is a client whose project configuration this package writes.
@@ -84,7 +94,6 @@ func Install(dir string, tools []Tool, server Server) ([]string, error) {
 			path, key string
 			entry     map[string]any
 			nested    bool
-			err       error
 		)
 		switch t {
 		case ClaudeCode:
@@ -96,7 +105,7 @@ func Install(dir string, tools []Tool, server Server) ([]string, error) {
 		default:
 			return nil, fmt.Errorf("mcpconfig: unknown tool %q: use %s or %s", t, ClaudeCode, OpenCode)
 		}
-		if err = write(path, key, nested, server.Name, entry); err != nil {
+		if err := write(path, key, nested, server.Name, entry); err != nil {
 			return nil, err
 		}
 		paths = append(paths, path)
@@ -108,13 +117,13 @@ func Install(dir string, tools []Tool, server Server) ([]string, error) {
 // server, "type": "http" and "url" for a remote one.
 func claudeEntry(s Server) map[string]any {
 	if s.URL != "" {
-		entry := map[string]any{"type": "http", "url": s.URL}
+		entry := map[string]any{keyType: "http", keyURL: s.URL}
 		if len(s.Headers) > 0 {
 			entry["headers"] = headers(s.Headers)
 		}
 		return entry
 	}
-	entry := map[string]any{"command": s.Command[0]}
+	entry := map[string]any{keyCommand: s.Command[0]}
 	if len(s.Command) > 1 {
 		entry["args"] = anySlice(s.Command[1:])
 	}
@@ -125,13 +134,13 @@ func claudeEntry(s Server) map[string]any {
 // "type": "local", or "type": "remote" with a URL.
 func openCodeEntry(s Server) map[string]any {
 	if s.URL != "" {
-		entry := map[string]any{"type": "remote", "url": s.URL}
+		entry := map[string]any{keyType: "remote", keyURL: s.URL}
 		if len(s.Headers) > 0 {
 			entry["headers"] = headers(s.Headers)
 		}
 		return entry
 	}
-	return map[string]any{"type": "local", "command": anySlice(s.Command)}
+	return map[string]any{keyType: "local", keyCommand: anySlice(s.Command)}
 }
 
 func headers(in map[string]string) map[string]any {
@@ -183,11 +192,7 @@ func serversOf(cfg map[string]any, key string) map[string]any {
 	}
 	// Flat: every key under "mcp" is a server. OpenCode normalises this shape
 	// on load, and a file written by an older tool may still have it.
-	flat := make(map[string]any, len(block))
-	for k, v := range block {
-		flat[k] = v
-	}
-	return flat
+	return maps.Clone(block)
 }
 
 // read decodes a JSON object and returns an empty one when the file does not

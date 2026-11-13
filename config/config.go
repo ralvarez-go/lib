@@ -1,4 +1,7 @@
-// Package viperkit resolves file-sourced secrets: for an environment variable
+// Package config holds the house configuration helpers: file-sourced secrets,
+// environment decoding and the viper binding.
+//
+// It resolves file-sourced secrets: for an environment variable
 // VAR, an accompanying VAR_FILE may point at a file whose contents become VAR.
 // This lets a deployment mount secrets as files -- Docker Compose `secrets:`,
 // systemd `LoadCredential=` -- instead of putting the value in the environment,
@@ -7,7 +10,7 @@
 // The root package is stdlib-only; the viper-specific helpers live in the
 // viperconfig subpackage, so a consumer that only needs file resolution never
 // compiles viper.
-package viperkit
+package config
 
 import (
 	"fmt"

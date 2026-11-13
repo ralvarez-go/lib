@@ -1,4 +1,4 @@
-package mcpapp
+package ui
 
 import (
 	"encoding/json"
@@ -70,8 +70,6 @@ func setUI(meta *mcp.Meta, v any) {
 
 // readUI decodes the _meta.ui object as V, whether it was set here (a struct) or
 // read off the wire (a map).
-//
-//nolint:ireturn // V is the caller's concrete metadata type
 func readUI[V any](meta mcp.Meta) (V, bool) {
 	var zero V
 	raw, ok := meta[keyUI]

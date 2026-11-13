@@ -1,11 +1,11 @@
-// Package testkit has small helpers for testing gin handlers and middleware
+// Package gintest has small helpers for testing gin handlers and middleware
 // with net/http/httptest: build a JSON request, add a bearer token, and decode
 // the JSON or problem+json response. It has no dependency beyond gin and
 // restkit, and it is a separate package so production code never imports it.
 //
 // Deprecated: no caller in the workspace uses this package; use net/http/httptest
 // directly. It will be removed in the next major.
-package testkit
+package gintest
 
 import (
 	"bytes"
@@ -43,7 +43,7 @@ func NewRequest(tb testing.TB, method, path string, body any) (*http.Request, *h
 	var buf bytes.Buffer
 	if body != nil {
 		if err := json.NewEncoder(&buf).Encode(body); err != nil {
-			tb.Fatalf("testkit.NewRequest: encode body: %v", err)
+			tb.Fatalf("gintest.NewRequest: encode body: %v", err)
 		}
 	}
 	req := httptest.NewRequestWithContext(tb.Context(), method, path, &buf)
@@ -81,7 +81,7 @@ func Serve(h http.Handler, req *http.Request) *httptest.ResponseRecorder {
 // DecodeJSON decodes the recorded body into a T and fails the test if it is not
 // valid JSON for T. Unknown fields are rejected, so a response that grows a
 // field fails loudly instead of being ignored.
-func DecodeJSON[T any]( //nolint:ireturn // T is the caller's concrete type
+func DecodeJSON[T any](
 	tb testing.TB,
 	rec *httptest.ResponseRecorder,
 ) T {
@@ -91,7 +91,7 @@ func DecodeJSON[T any]( //nolint:ireturn // T is the caller's concrete type
 	dec := json.NewDecoder(bytes.NewReader(rec.Body.Bytes()))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&out); err != nil {
-		tb.Fatalf("testkit.DecodeJSON: %v; body: %s", err, rec.Body.String())
+		tb.Fatalf("gintest.DecodeJSON: %v; body: %s", err, rec.Body.String())
 	}
 
 	return out
@@ -105,7 +105,7 @@ func DecodeProblem(tb testing.TB, rec *httptest.ResponseRecorder) problem.Proble
 
 	if ct := rec.Header().Get(headerContentType); !strings.HasPrefix(ct, contentTypeProblem) {
 		tb.Fatalf(
-			"testkit.DecodeProblem: Content-Type = %q, want %s; body: %s",
+			"gintest.DecodeProblem: Content-Type = %q, want %s; body: %s",
 			ct,
 			contentTypeProblem,
 			rec.Body.String(),
@@ -113,7 +113,7 @@ func DecodeProblem(tb testing.TB, rec *httptest.ResponseRecorder) problem.Proble
 	}
 	var p problem.Problem
 	if err := json.Unmarshal(rec.Body.Bytes(), &p); err != nil {
-		tb.Fatalf("testkit.DecodeProblem: %v; body: %s", err, rec.Body.String())
+		tb.Fatalf("gintest.DecodeProblem: %v; body: %s", err, rec.Body.String())
 	}
 
 	return p

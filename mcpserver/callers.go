@@ -1,4 +1,4 @@
-package mcpkit
+package mcpserver
 
 import (
 	"context"
@@ -33,8 +33,6 @@ func callerKey(ctx context.Context) string {
 }
 
 // Get returns ctx's caller's value and whether one was set.
-//
-//nolint:ireturn // V is the caller's own type parameter, returning it is the point of a generic container
 func (s *Callers[V]) Get(ctx context.Context) (V, bool) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()

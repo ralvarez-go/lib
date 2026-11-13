@@ -1,4 +1,4 @@
-// Package mcpapp holds the thin helpers an MCP server needs to expose an MCP
+// Package ui holds the thin helpers an MCP server needs to expose an MCP
 // App: the UI-extension capability, the ui:// resource MIME type, the typed
 // _meta.ui.* metadata for tools and resources, and the registration wrappers.
 //
@@ -9,7 +9,7 @@
 // Every UI tool must still return meaningful text content: correctness never
 // depends on the host supporting MCP Apps. The host (Claude, VS Code, goose)
 // and the browser view live outside this module; only the server side is Go.
-package mcpapp
+package ui
 
 // The draft MCP Apps constants.
 const (

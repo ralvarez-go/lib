@@ -9,13 +9,13 @@ import (
 	"testing"
 	"time"
 
-	gkratelimit "go.ralva.dev/ginkit/ratelimit"
+	gkratelimit "go.ralva.dev/lib/http/gin/ratelimit"
 
 	"github.com/gin-gonic/gin"
 
 	"go.ralva.dev/ratelimit"
 
-	"go.ralva.dev/ginkit"
+	ginlib "go.ralva.dev/lib/http/gin"
 )
 
 // fakeLimiter returns a fixed Result/error regardless of key: these tests
@@ -68,7 +68,7 @@ func doRateLimitRequest(r *gin.Engine) *httptest.ResponseRecorder {
 func TestRateLimit_KeyNotOK_StopsWithoutLimiting(t *testing.T) {
 	t.Parallel()
 	key := func(c *gin.Context) (string, bool) {
-		ginkit.Abort(c, http.StatusUnauthorized, "unauthorized")
+		ginlib.Abort(c, http.StatusUnauthorized, "unauthorized")
 
 		return "", false
 	}

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"go.ralva.dev/ginkit"
+	ginlib "go.ralva.dev/lib/http/gin"
 
 	"github.com/gin-gonic/gin"
 
@@ -52,7 +52,7 @@ func IfMatch(c *gin.Context, current time.Time) bool {
 	}
 
 	c.Writer.Header().Set(headerETag, etag.Encode(current))
-	ginkit.AbortProblem(c, problem.FromStatus(http.StatusPreconditionFailed, msgPreconditionFailed))
+	ginlib.AbortProblem(c, problem.FromStatus(http.StatusPreconditionFailed, msgPreconditionFailed))
 
 	return false
 }

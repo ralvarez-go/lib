@@ -1,4 +1,4 @@
-package wailskit
+package wails
 
 import (
 	"net/http/httptest"
@@ -38,7 +38,7 @@ func TestFetchShimRoutes(t *testing.T) {
 	if strings.Contains(script, "__ROUTES__") {
 		t.Fatal("the routes placeholder was not replaced")
 	}
-	for _, want := range []string{`{"path":"/v1/","prefix":true}`, `{"path":"/health","prefix":false}`, "wailskit.Fetcher.Fetch"} {
+	for _, want := range []string{`{"path":"/v1/","prefix":true}`, `{"path":"/health","prefix":false}`, "wails.Fetcher.Fetch"} {
 		if !strings.Contains(script, want) {
 			t.Errorf("script is missing %s", want)
 		}
@@ -54,7 +54,7 @@ func TestHandlerInjectsShimOnlyWhenAsked(t *testing.T) {
 			t.Fatal(err)
 		}
 		_, body := get(t, h, "/login")
-		if got := strings.Contains(body, "wailskit.Fetcher.Fetch"); got != on {
+		if got := strings.Contains(body, "wails.Fetcher.Fetch"); got != on {
 			t.Errorf("FetchShim=%v: shim present = %v", on, got)
 		}
 		_, js := get(t, h, "/v1/x")

@@ -1,4 +1,4 @@
-package mcpapp
+package ui
 
 import (
 	"context"

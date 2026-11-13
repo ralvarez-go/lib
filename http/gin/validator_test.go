@@ -1,4 +1,4 @@
-package ginkit_test
+package gin_test
 
 import (
 	"encoding/json"
@@ -9,7 +9,7 @@ import (
 
 	"github.com/gin-gonic/gin/binding"
 
-	"go.ralva.dev/ginkit"
+	ginlib "go.ralva.dev/lib/http/gin"
 )
 
 type dates struct {
@@ -52,19 +52,19 @@ func TestRegisterValidators_ConcurrentCallsAreSafe(t *testing.T) {
 
 	var wg sync.WaitGroup
 	for range 8 {
-		wg.Go(ginkit.RegisterValidators)
+		wg.Go(ginlib.RegisterValidators)
 	}
 	wg.Wait()
 }
 
 func TestFormatValidationErrors(t *testing.T) {
 	t.Parallel()
-	ginkit.RegisterValidators()
+	ginlib.RegisterValidators()
 
 	err := binding.Validator.ValidateStruct(&dates{
 		Start: "nope", End: "2020-01-01", Kind: "c", Size: 0,
 	})
-	got := ginkit.FormatValidationErrors(err)
+	got := ginlib.FormatValidationErrors(err)
 	want := map[string]string{
 		"start_date": "must be a valid date (YYYY-MM-DD)",
 		"end_date":   "must be on or after Start",
@@ -83,12 +83,12 @@ func TestFormatValidationErrors(t *testing.T) {
 
 func TestGTEDate(t *testing.T) {
 	t.Parallel()
-	ginkit.RegisterValidators()
+	ginlib.RegisterValidators()
 
 	err := binding.Validator.ValidateStruct(&dates{
 		Start: "2020-02-01", End: "2020-01-01", Kind: "a", Size: 5,
 	})
-	got := ginkit.FormatValidationErrors(err)
+	got := ginlib.FormatValidationErrors(err)
 	if got["end_date"] != "must be on or after Start" {
 		t.Errorf("errors = %v", got)
 	}
@@ -102,7 +102,7 @@ func TestGTEDate(t *testing.T) {
 
 func TestFormatValidationErrors_PlainError(t *testing.T) {
 	t.Parallel()
-	got := ginkit.FormatValidationErrors(errors.New("boom"))
+	got := ginlib.FormatValidationErrors(errors.New("boom"))
 	if len(got) != 1 || got["_"] != "boom" {
 		t.Errorf("errors = %v", got)
 	}
@@ -110,12 +110,12 @@ func TestFormatValidationErrors_PlainError(t *testing.T) {
 
 func TestFormatValidationErrors_camelCaseAndNested(t *testing.T) {
 	t.Parallel()
-	ginkit.RegisterValidators()
+	ginlib.RegisterValidators()
 
 	err := binding.Validator.ValidateStruct(&camelNested{
 		Items: []lineItem{{Name: "ok"}, {}, {}},
 	})
-	got := ginkit.FormatValidationErrors(err)
+	got := ginlib.FormatValidationErrors(err)
 	want := map[string]string{
 		"firstName":     "required",
 		"items[1].name": "required",
@@ -135,10 +135,10 @@ func TestFormatValidationErrors_camelCaseAndNested(t *testing.T) {
 
 func TestValidationProblemList_nestedPointers(t *testing.T) {
 	t.Parallel()
-	ginkit.RegisterValidators()
+	ginlib.RegisterValidators()
 
 	err := binding.Validator.ValidateStruct(&camelNested{Items: []lineItem{{}}, PerPage: 1})
-	p := ginkit.ValidationProblemList(err, 422)
+	p := ginlib.ValidationProblemList(err, 422)
 	b, mErr := p.MarshalJSON()
 	if mErr != nil {
 		t.Fatal(mErr)
@@ -153,7 +153,7 @@ func TestValidationProblemList_nestedPointers(t *testing.T) {
 
 func TestGTEDate_missingParamFieldFailsClosed(t *testing.T) {
 	t.Parallel()
-	ginkit.RegisterValidators()
+	ginlib.RegisterValidators()
 
 	if err := binding.Validator.ValidateStruct(&badParam{End: "2020-01-01"}); err == nil {
 		t.Fatal("gte_date with a missing param field must not pass silently")
@@ -165,7 +165,7 @@ func TestGTEDate_missingParamFieldFailsClosed(t *testing.T) {
 
 func pointersOf(t *testing.T, err error) []string {
 	t.Helper()
-	p := ginkit.ValidationProblemList(err, 422)
+	p := ginlib.ValidationProblemList(err, 422)
 	b, mErr := p.MarshalJSON()
 	if mErr != nil {
 		t.Fatal(mErr)
@@ -188,7 +188,7 @@ func pointersOf(t *testing.T, err error) []string {
 
 func TestValidationProblemList_escapesMapKeys(t *testing.T) {
 	t.Parallel()
-	ginkit.RegisterValidators()
+	ginlib.RegisterValidators()
 
 	err := binding.Validator.ValidateStruct(&mapHolder{Tags: map[string]lineItem{
 		"a/b":   {},
@@ -206,13 +206,13 @@ func TestValidationProblemList_escapesMapKeys(t *testing.T) {
 
 func TestValidationErrors_CappedAtMax(t *testing.T) {
 	t.Parallel()
-	ginkit.RegisterValidators()
+	ginlib.RegisterValidators()
 
-	err := binding.Validator.ValidateStruct(&manyItems{Items: make([]lineItem, ginkit.MaxValidationErrors*3)})
-	if got := len(ginkit.FormatValidationErrors(err)); got != ginkit.MaxValidationErrors {
-		t.Errorf("FormatValidationErrors len = %d, want %d", got, ginkit.MaxValidationErrors)
+	err := binding.Validator.ValidateStruct(&manyItems{Items: make([]lineItem, ginlib.MaxValidationErrors*3)})
+	if got := len(ginlib.FormatValidationErrors(err)); got != ginlib.MaxValidationErrors {
+		t.Errorf("FormatValidationErrors len = %d, want %d", got, ginlib.MaxValidationErrors)
 	}
-	if got := len(pointersOf(t, err)); got != ginkit.MaxValidationErrors {
-		t.Errorf("ValidationProblemList len = %d, want %d", got, ginkit.MaxValidationErrors)
+	if got := len(pointersOf(t, err)); got != ginlib.MaxValidationErrors {
+		t.Errorf("ValidationProblemList len = %d, want %d", got, ginlib.MaxValidationErrors)
 	}
 }

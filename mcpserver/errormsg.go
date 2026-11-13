@@ -1,4 +1,4 @@
-package mcpkit
+package mcpserver
 
 import (
 	"errors"

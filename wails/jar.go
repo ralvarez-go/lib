@@ -1,4 +1,4 @@
-package wailskit
+package wails
 
 import (
 	"net/http"

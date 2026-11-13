@@ -1,4 +1,4 @@
-// Package mcphttp is the HTTP skeleton every MCP server built on the go-sdk
+// Package http is the HTTP skeleton every MCP server built on the go-sdk
 // ends up writing: a mux with the MCP handler on /mcp behind an ordered chain
 // of middleware, an unauthenticated /healthz a container probe can reach, a
 // header timeout and a graceful shutdown.
@@ -8,7 +8,7 @@
 // the token is verified, so a rebinding Host or a flood of invalid tokens never
 // reaches the backend; the per-caller limit runs after, keyed by the verified
 // user. Config.Before, Auth and After are those three stages.
-package mcphttp
+package http
 
 import (
 	"context"

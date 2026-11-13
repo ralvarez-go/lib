@@ -1,4 +1,4 @@
-package natskit
+package nats
 
 import (
 	"fmt"

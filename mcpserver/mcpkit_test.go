@@ -1,4 +1,4 @@
-package mcpkit_test
+package mcpserver_test
 
 import (
 	"context"
@@ -15,7 +15,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/auth"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"go.ralva.dev/mcpkit"
+	"go.ralva.dev/lib/mcpserver"
 )
 
 const extraKey = "backend_token"
@@ -55,7 +55,7 @@ func ctxForCaller(t *testing.T, userID string) context.Context {
 func TestRecoverMiddleware_ConvertsPanicToError(t *testing.T) {
 	t.Parallel()
 
-	handler := mcpkit.RecoverMiddleware(func(context.Context, string, mcp.Request) (mcp.Result, error) {
+	handler := mcpserver.RecoverMiddleware(func(context.Context, string, mcp.Request) (mcp.Result, error) {
 		panic("boom")
 	})
 
@@ -72,7 +72,7 @@ func TestRecoverMiddleware_PassesThroughNormalResult(t *testing.T) {
 	t.Parallel()
 
 	wantErr := errors.New("boom")
-	handler := mcpkit.RecoverMiddleware(func(context.Context, string, mcp.Request) (mcp.Result, error) {
+	handler := mcpserver.RecoverMiddleware(func(context.Context, string, mcp.Request) (mcp.Result, error) {
 		return nil, wantErr
 	})
 
@@ -92,7 +92,7 @@ func TestBackendVerifier_StashesToken(t *testing.T) {
 
 		return "user-1", nil
 	}
-	ti, err := mcpkit.BackendVerifier(check, extraKey)(context.Background(), "good", nil)
+	ti, err := mcpserver.BackendVerifier(check, extraKey)(context.Background(), "good", nil)
 	if err != nil {
 		t.Fatalf("verifier: %v", err)
 	}
@@ -110,7 +110,7 @@ func TestBackendVerifier_WrapsInvalidToken(t *testing.T) {
 	cause := errors.New("backend said no")
 	check := func(context.Context, string) (string, error) { return "", cause }
 
-	ti, err := mcpkit.BackendVerifier(check, extraKey)(context.Background(), "bad", nil)
+	ti, err := mcpserver.BackendVerifier(check, extraKey)(context.Background(), "bad", nil)
 	if ti != nil {
 		t.Errorf("TokenInfo = %v, want nil", ti)
 	}
@@ -125,13 +125,13 @@ func TestBackendVerifier_WrapsInvalidToken(t *testing.T) {
 func TestCallerToken_Precedence(t *testing.T) {
 	t.Parallel()
 
-	if got := mcpkit.CallerToken(context.Background(), extraKey, "fallback"); got != "fallback" {
+	if got := mcpserver.CallerToken(context.Background(), extraKey, "fallback"); got != "fallback" {
 		t.Errorf("no token info: got %q, want fallback", got)
 	}
 
 	check := func(context.Context, string) (string, error) { return "user-1", nil }
 	verifier := func(ctx context.Context, token string, r *http.Request) (*auth.TokenInfo, error) {
-		ti, err := mcpkit.BackendVerifier(check, extraKey)(ctx, token, r)
+		ti, err := mcpserver.BackendVerifier(check, extraKey)(ctx, token, r)
 		if err != nil {
 			return nil, err
 		}
@@ -143,17 +143,17 @@ func TestCallerToken_Precedence(t *testing.T) {
 	if ctx == nil {
 		t.Fatal("request rejected")
 	}
-	if got := mcpkit.CallerToken(ctx, extraKey, "fallback"); got != "caller-tok" {
+	if got := mcpserver.CallerToken(ctx, extraKey, "fallback"); got != "caller-tok" {
 		t.Errorf("verified caller: got %q, want caller-tok", got)
 	}
-	if got := mcpkit.CallerToken(ctx, "other_key", "fallback"); got != "fallback" {
+	if got := mcpserver.CallerToken(ctx, "other_key", "fallback"); got != "fallback" {
 		t.Errorf("missing extra key: got %q, want fallback", got)
 	}
 }
 
 func TestCallers_DefaultsToUnset(t *testing.T) {
 	t.Parallel()
-	c := mcpkit.NewCallers[string]()
+	c := mcpserver.NewCallers[string]()
 
 	if v, ok := c.Get(ctxForCaller(t, "user-1")); ok || v != "" {
 		t.Errorf("Get before Set = (%q, %v), want zero, false", v, ok)
@@ -162,7 +162,7 @@ func TestCallers_DefaultsToUnset(t *testing.T) {
 
 func TestCallers_IsPerCaller(t *testing.T) {
 	t.Parallel()
-	c := mcpkit.NewCallers[string]()
+	c := mcpserver.NewCallers[string]()
 
 	c.Set(ctxForCaller(t, "user-1"), "a")
 	c.Set(ctxForCaller(t, "user-2"), "b")
@@ -180,7 +180,7 @@ func TestCallers_IsPerCaller(t *testing.T) {
 
 func TestCallers_NoCallerSharesOneKey(t *testing.T) {
 	t.Parallel()
-	c := mcpkit.NewCallers[int]()
+	c := mcpserver.NewCallers[int]()
 
 	c.Set(context.Background(), 7)
 	if v, ok := c.Get(context.Background()); !ok || v != 7 {
@@ -193,7 +193,7 @@ func TestCallers_NoCallerSharesOneKey(t *testing.T) {
 
 func TestCallers_ConcurrentUse(t *testing.T) {
 	t.Parallel()
-	c := mcpkit.NewCallers[string]()
+	c := mcpserver.NewCallers[string]()
 
 	const callers = 8
 	var wg sync.WaitGroup
@@ -218,7 +218,7 @@ func TestCallers_ConcurrentUse(t *testing.T) {
 
 func TestCallers_Delete(t *testing.T) {
 	t.Parallel()
-	c := mcpkit.NewCallers[string]()
+	c := mcpserver.NewCallers[string]()
 
 	c.Delete(ctxForCaller(t, "user-1")) // no-op when unset
 	c.Set(ctxForCaller(t, "user-1"), "a")
@@ -238,7 +238,7 @@ func TestRecoverWith_LogsStackAndHidesIt(t *testing.T) {
 
 	var buf strings.Builder
 	logger := slog.New(slog.NewTextHandler(&buf, nil))
-	handler := mcpkit.RecoverWith(mcpkit.RecoverConfig{Logger: logger})(
+	handler := mcpserver.RecoverWith(mcpserver.RecoverConfig{Logger: logger})(
 		func(context.Context, string, mcp.Request) (mcp.Result, error) { panic("kaboom") },
 	)
 
@@ -257,7 +257,7 @@ func TestRecoverWith_NilLoggerAndPassthrough(t *testing.T) {
 	t.Parallel()
 
 	want := &mcp.ListToolsResult{}
-	handler := mcpkit.RecoverWith(mcpkit.RecoverConfig{})(
+	handler := mcpserver.RecoverWith(mcpserver.RecoverConfig{})(
 		func(context.Context, string, mcp.Request) (mcp.Result, error) { return want, nil },
 	)
 	got, err := handler(context.Background(), "tools/list", nil)

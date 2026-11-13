@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"go.ralva.dev/ginkit"
+	ginlib "go.ralva.dev/lib/http/gin"
 
 	"github.com/gin-gonic/gin"
 
@@ -123,7 +123,7 @@ func With(
 		k, ok := key(c)
 		if !ok {
 			if !c.IsAborted() {
-				ginkit.AbortProblem(c, problem.FromStatus(http.StatusInternalServerError, msgKeyNotResolved))
+				ginlib.AbortProblem(c, problem.FromStatus(http.StatusInternalServerError, msgKeyNotResolved))
 			}
 
 			return
@@ -132,8 +132,8 @@ func With(
 		result, err := guarded.Allow(c.Request.Context(), k)
 		if err != nil {
 			// Only a FailClosed limiter returns an error; it already logged it.
-			c.Header(ginkit.HeaderRetryAfter, failClosedRetryAfter)
-			ginkit.AbortProblem(c, problem.FromStatus(http.StatusServiceUnavailable, msgLimiterDown))
+			c.Header(ginlib.HeaderRetryAfter, failClosedRetryAfter)
+			ginlib.AbortProblem(c, problem.FromStatus(http.StatusServiceUnavailable, msgLimiterDown))
 
 			return
 		}
@@ -152,8 +152,8 @@ func With(
 		if !result.Allowed {
 			// Round up: a client that respects Retry-After should never be
 			// told to wait less than it actually needs to.
-			c.Header(ginkit.HeaderRetryAfter, strconv.Itoa(ceilSeconds(result.RetryAfter)))
-			ginkit.Abort(c, http.StatusTooManyRequests, msgTooManyRequests)
+			c.Header(ginlib.HeaderRetryAfter, strconv.Itoa(ceilSeconds(result.RetryAfter)))
+			ginlib.Abort(c, http.StatusTooManyRequests, msgTooManyRequests)
 
 			return
 		}

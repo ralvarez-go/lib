@@ -369,6 +369,7 @@ linters:
           - gosec
           - funlen
           - gocyclo
+          - forcetypeassert
 
 
 

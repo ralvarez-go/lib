@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	gketag "go.ralva.dev/ginkit/etag"
+	gketag "go.ralva.dev/lib/http/gin/etag"
 
 	"github.com/gin-gonic/gin"
 

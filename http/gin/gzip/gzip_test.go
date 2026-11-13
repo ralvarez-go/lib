@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	gkgzip "go.ralva.dev/ginkit/gzip"
+	gkgzip "go.ralva.dev/lib/http/gin/gzip"
 
 	"github.com/gin-gonic/gin"
 )

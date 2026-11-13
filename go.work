@@ -3,35 +3,47 @@ go 1.27.3
 // One module per directory. The replaces pin the unpublished internal modules to their
 // directories; drop them once the modules are tagged and published on go.ralva.dev/lib.
 use (
+	./config
 	./conv
 	./db/postgres
 	./db/sqlite
 	./email
 	./errkind
+	./http/gin
 	./http/nethttp
 	./http/rest
 	./lifecycle
+	./mcpserver
+	./mcpserver/config
+	./nats
 	./outbox
 	./ratelimit
 	./resilience
 	./rpc/connectrpc
 	./rpc/grpc
 	./tick
+	./wails
 	./webpush
 )
 
+replace go.ralva.dev/lib/config v0.0.0 => ./config
 replace go.ralva.dev/lib/conv v0.0.0 => ./conv
 replace go.ralva.dev/lib/db/postgres v0.0.0 => ./db/postgres
 replace go.ralva.dev/lib/db/sqlite v0.0.0 => ./db/sqlite
 replace go.ralva.dev/lib/email v0.0.0 => ./email
 replace go.ralva.dev/lib/errkind v0.0.0 => ./errkind
+replace go.ralva.dev/lib/http/gin v0.0.0 => ./http/gin
 replace go.ralva.dev/lib/http/nethttp v0.0.0 => ./http/nethttp
 replace go.ralva.dev/lib/http/rest v0.0.0 => ./http/rest
 replace go.ralva.dev/lib/lifecycle v0.0.0 => ./lifecycle
+replace go.ralva.dev/lib/mcpserver v0.0.0 => ./mcpserver
+replace go.ralva.dev/lib/mcpserver/config v0.0.0 => ./mcpserver/config
+replace go.ralva.dev/lib/nats v0.0.0 => ./nats
 replace go.ralva.dev/lib/outbox v0.0.0 => ./outbox
 replace go.ralva.dev/lib/ratelimit v0.0.0 => ./ratelimit
 replace go.ralva.dev/lib/resilience v0.0.0 => ./resilience
 replace go.ralva.dev/lib/rpc/connectrpc v0.0.0 => ./rpc/connectrpc
 replace go.ralva.dev/lib/rpc/grpc v0.0.0 => ./rpc/grpc
 replace go.ralva.dev/lib/tick v0.0.0 => ./tick
+replace go.ralva.dev/lib/wails v0.0.0 => ./wails
 replace go.ralva.dev/lib/webpush v0.0.0 => ./webpush

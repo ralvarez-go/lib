@@ -1,11 +1,11 @@
-package viperkit_test
+package config_test
 
 import (
 	"os"
 	"path/filepath"
 	"testing"
 
-	"go.ralva.dev/viperkit"
+	"go.ralva.dev/lib/config"
 )
 
 const testVar = "VIPERKIT_TEST_SECRET"
@@ -19,9 +19,9 @@ func TestResolveFileSecret(t *testing.T) {
 
 	t.Run("reads <VAR>_FILE into <VAR>, trimming the trailing newline", func(t *testing.T) {
 		t.Setenv(testVar, "inline")
-		t.Setenv(viperkit.FileSecretName(testVar), path)
+		t.Setenv(config.FileSecretName(testVar), path)
 
-		ok, err := viperkit.ResolveFileSecret(testVar)
+		ok, err := config.ResolveFileSecret(testVar)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -35,9 +35,9 @@ func TestResolveFileSecret(t *testing.T) {
 
 	t.Run("an unset <VAR>_FILE leaves the inline value alone", func(t *testing.T) {
 		t.Setenv(testVar, "inline")
-		t.Setenv(viperkit.FileSecretName(testVar), "")
+		t.Setenv(config.FileSecretName(testVar), "")
 
-		ok, err := viperkit.ResolveFileSecret(testVar)
+		ok, err := config.ResolveFileSecret(testVar)
 		if err != nil || ok {
 			t.Fatalf("ok=%v err=%v, want false, nil", ok, err)
 		}
@@ -47,9 +47,9 @@ func TestResolveFileSecret(t *testing.T) {
 	})
 
 	t.Run("a set but unreadable file is an error", func(t *testing.T) {
-		t.Setenv(viperkit.FileSecretName(testVar), filepath.Join(dir, "missing"))
+		t.Setenv(config.FileSecretName(testVar), filepath.Join(dir, "missing"))
 
-		if _, err := viperkit.ResolveFileSecret(testVar); err == nil {
+		if _, err := config.ResolveFileSecret(testVar); err == nil {
 			t.Fatal("expected an error for a missing file")
 		}
 	})
@@ -63,10 +63,10 @@ func TestResolveFileSecrets(t *testing.T) {
 	}
 
 	t.Setenv("VIPERKIT_TEST_A", "")
-	t.Setenv(viperkit.FileSecretName("VIPERKIT_TEST_A"), path)
+	t.Setenv(config.FileSecretName("VIPERKIT_TEST_A"), path)
 	t.Setenv("VIPERKIT_TEST_B", "")
 
-	if err := viperkit.ResolveFileSecrets("VIPERKIT_TEST_A", "VIPERKIT_TEST_B"); err != nil {
+	if err := config.ResolveFileSecrets("VIPERKIT_TEST_A", "VIPERKIT_TEST_B"); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if got := os.Getenv("VIPERKIT_TEST_A"); got != "value" {
@@ -80,7 +80,7 @@ func TestResolveFileSecrets(t *testing.T) {
 func TestFileSecretName(t *testing.T) {
 	t.Parallel()
 
-	if got, want := viperkit.FileSecretName("FOO"), "FOO_FILE"; got != want {
+	if got, want := config.FileSecretName("FOO"), "FOO_FILE"; got != want {
 		t.Fatalf("got %q, want %q", got, want)
 	}
 }
@@ -93,9 +93,9 @@ func TestReadFileSecret(t *testing.T) {
 
 	t.Run("returns the trimmed contents and leaves the environment alone", func(t *testing.T) {
 		t.Setenv(testVar, "inline")
-		t.Setenv(viperkit.FileSecretName(testVar), path)
+		t.Setenv(config.FileSecretName(testVar), path)
 
-		got, ok, err := viperkit.ReadFileSecret(testVar)
+		got, ok, err := config.ReadFileSecret(testVar)
 		if err != nil || !ok || got != "from-file" {
 			t.Fatalf("got %q ok=%v err=%v", got, ok, err)
 		}
@@ -105,18 +105,18 @@ func TestReadFileSecret(t *testing.T) {
 	})
 
 	t.Run("an unset or blank file variable is a no-op", func(t *testing.T) {
-		t.Setenv(viperkit.FileSecretName(testVar), "  ")
+		t.Setenv(config.FileSecretName(testVar), "  ")
 
-		got, ok, err := viperkit.ReadFileSecret(testVar)
+		got, ok, err := config.ReadFileSecret(testVar)
 		if err != nil || ok || got != "" {
 			t.Fatalf("got %q ok=%v err=%v", got, ok, err)
 		}
 	})
 
 	t.Run("a set but unreadable file is an error", func(t *testing.T) {
-		t.Setenv(viperkit.FileSecretName(testVar), filepath.Join(t.TempDir(), "missing"))
+		t.Setenv(config.FileSecretName(testVar), filepath.Join(t.TempDir(), "missing"))
 
-		if _, ok, err := viperkit.ReadFileSecret(testVar); err == nil || ok {
+		if _, ok, err := config.ReadFileSecret(testVar); err == nil || ok {
 			t.Fatalf("ok=%v err=%v, want an error", ok, err)
 		}
 	})

@@ -12,7 +12,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"go.ralva.dev/corekit"
 
-	"go.ralva.dev/mcpkit/mcpserver"
+	"go.ralva.dev/lib/mcpserver"
 )
 
 // The schemas the tests register: a tool taking one integer and returning one.

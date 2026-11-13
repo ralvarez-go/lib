@@ -1,16 +1,4 @@
-// Package envconfig reads a service's runtime configuration from the process
-// environment: strings, numbers, durations, booleans and lists with defaults,
-// and secrets that may come from a mounted file.
-//
-// The getters are lenient by design for plain settings: an unset, blank or
-// unparsable value yields the fallback, so a typo degrades to the documented
-// default. Secrets are the opposite. A secret named by <KEY>_FILE that cannot be
-// read is an error, never a silent fallback to the inline value or to empty,
-// because running without the secret you asked for hides a broken deployment.
-//
-// The package is stdlib-only (it reuses the root viperkit file resolution), so a
-// service that does not use viper can take it without compiling viper.
-package envconfig
+package config
 
 import (
 	"errors"
@@ -19,8 +7,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"go.ralva.dev/viperkit"
 )
 
 // Secrets collects the errors of many Secret reads, so a Load function that
@@ -102,7 +88,7 @@ func List(key string) []string {
 // trimmed. A <key>_FILE that is set but cannot be read is an error and the
 // inline value is not used; an unset secret is "" with no error.
 func Secret(key string) (string, error) {
-	value, ok, err := viperkit.ReadFileSecret(key)
+	value, ok, err := ReadFileSecret(key)
 	if err != nil {
 		return "", fmt.Errorf("envconfig: %w", err)
 	}
@@ -129,7 +115,7 @@ func (s *Secrets) Get(key string) string {
 // Err returns the recorded read errors joined, or nil when every secret read
 // succeeded.
 func (s *Secrets) Err() error {
-	return errors.Join(s.errs...) //nolint:wrapcheck // the joined errors are already wrapped
+	return errors.Join(s.errs...)
 }
 
 // parseInt parses key as a base-10 integer.

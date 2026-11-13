@@ -1,4 +1,4 @@
-package ginkit
+package gin
 
 // Header names shared by the middleware subpackages (cors, idempotency,
 // ratelimit), kept in the root so none of them imports a sibling.

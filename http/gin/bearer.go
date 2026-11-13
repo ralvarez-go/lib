@@ -1,4 +1,4 @@
-package ginkit
+package gin
 
 import (
 	"crypto/sha256"

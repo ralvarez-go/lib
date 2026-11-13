@@ -10,7 +10,7 @@ import (
 	"go.ralva.dev/ratelimit"
 	ratelimitmem "go.ralva.dev/ratelimit/memory"
 
-	"go.ralva.dev/mcpkit/httpguard"
+	"go.ralva.dev/lib/mcpserver/httpguard"
 )
 
 var ok = http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })

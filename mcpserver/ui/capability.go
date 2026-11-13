@@ -1,4 +1,4 @@
-package mcpapp
+package ui
 
 import "github.com/modelcontextprotocol/go-sdk/mcp"
 

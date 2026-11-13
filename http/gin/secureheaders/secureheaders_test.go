@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"go.ralva.dev/ginkit/secureheaders"
+	"go.ralva.dev/lib/http/gin/secureheaders"
 
 	"github.com/gin-gonic/gin"
 )

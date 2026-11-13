@@ -5,7 +5,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"go.ralva.dev/mcpkit/mcpserver"
+	"go.ralva.dev/lib/mcpserver"
 )
 
 func TestSchemaSet(t *testing.T) {

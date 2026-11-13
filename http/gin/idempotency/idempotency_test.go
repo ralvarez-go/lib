@@ -14,14 +14,14 @@ import (
 	"sync/atomic"
 	"testing"
 
-	gkidempotency "go.ralva.dev/ginkit/idempotency"
+	gkidempotency "go.ralva.dev/lib/http/gin/idempotency"
 
 	"github.com/gin-gonic/gin"
 
 	"go.ralva.dev/restkit/httpx"
 	"go.ralva.dev/restkit/idempotency"
 
-	"go.ralva.dev/ginkit"
+	ginlib "go.ralva.dev/lib/http/gin"
 )
 
 // fakeStore is an in-memory idempotency.Store whose claim token is a string.
@@ -102,7 +102,7 @@ func idemEngine(cfg gkidempotency.Config[string], extra ...gin.HandlerFunc) *gin
 	if cfg.Logger == nil {
 		cfg.Logger = quietLogger()
 	}
-	mw := append([]gin.HandlerFunc{ginkit.RequestID()}, extra...)
+	mw := append([]gin.HandlerFunc{ginlib.RequestID()}, extra...)
 	mw = append(mw, gkidempotency.New(cfg))
 
 	return engine(mw...)
@@ -138,12 +138,12 @@ func TestIdempotency_retryReplaysWithoutRunningTheHandler(t *testing.T) {
 	if retry.Code != http.StatusCreated || retry.Body.String() != first.Body.String() {
 		t.Fatalf("replay = %d %q, want %d %q", retry.Code, retry.Body, first.Code, first.Body)
 	}
-	if retry.Header().Get(ginkit.HeaderIdempotencyReplayed) != "true" ||
-		first.Header().Get(ginkit.HeaderIdempotencyReplayed) != "" {
+	if retry.Header().Get(ginlib.HeaderIdempotencyReplayed) != "true" ||
+		first.Header().Get(ginlib.HeaderIdempotencyReplayed) != "" {
 		t.Fatalf(
 			"replayed header: first=%q retry=%q",
-			first.Header().Get(ginkit.HeaderIdempotencyReplayed),
-			retry.Header().Get(ginkit.HeaderIdempotencyReplayed),
+			first.Header().Get(ginlib.HeaderIdempotencyReplayed),
+			retry.Header().Get(ginlib.HeaderIdempotencyReplayed),
 		)
 	}
 	if ct := retry.Header().Get("Content-Type"); !strings.HasPrefix(ct, "application/json") {
@@ -248,7 +248,7 @@ func TestIdempotency_panicReleasesTheKey(t *testing.T) {
 	var runs atomic.Int32
 	store := newFakeStore()
 	e := idemEngine(gkidempotency.Config[string]{Store: store},
-		ginkit.Recovery(httpx.Config{Logger: quietLogger()}))
+		ginlib.Recovery(httpx.Config{Logger: quietLogger()}))
 	// Recovery sits before Idempotency here, so it catches the re-thrown panic.
 	e.POST("/boom", func(*gin.Context) {
 		if runs.Add(1) == 1 {
@@ -376,7 +376,7 @@ func TestIdempotency_keyIsScopedByOwner(t *testing.T) {
 	who.Store("alice")
 	e := idemEngine(gkidempotency.Config[string]{
 		Store: newFakeStore(),
-		Owner: func(*gin.Context) (string, bool) { return who.Load().(string), true }, //nolint:forcetypeassert // test
+		Owner: func(*gin.Context) (string, bool) { return who.Load().(string), true },
 	})
 	e.POST("/x", func(c *gin.Context) { runs.Add(1); c.Status(http.StatusCreated) })
 

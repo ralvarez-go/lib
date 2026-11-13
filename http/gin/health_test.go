@@ -1,4 +1,4 @@
-package ginkit_test
+package gin_test
 
 import (
 	"context"
@@ -11,7 +11,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"go.ralva.dev/ginkit"
+	ginlib "go.ralva.dev/lib/http/gin"
 )
 
 func healthRouter(handler gin.HandlerFunc) *gin.Engine {
@@ -32,7 +32,7 @@ func probe(r *gin.Engine, path string) *httptest.ResponseRecorder {
 func TestHealth(t *testing.T) {
 	t.Parallel()
 
-	rec := probe(healthRouter(ginkit.Health()), "/probe")
+	rec := probe(healthRouter(ginlib.Health()), "/probe")
 	if rec.Code != http.StatusOK || rec.Body.String() != "ok" {
 		t.Fatalf("Health = %d %q, want 200 ok", rec.Code, rec.Body.String())
 	}
@@ -44,12 +44,12 @@ func TestReadiness(t *testing.T) {
 	ok := func(context.Context) error { return nil }
 	fail := func(context.Context) error { return errors.New("db down") }
 
-	ready := probe(healthRouter(ginkit.Readiness(map[string]ginkit.Check{"db": ok})), "/probe")
+	ready := probe(healthRouter(ginlib.Readiness(map[string]ginlib.Check{"db": ok})), "/probe")
 	if ready.Code != http.StatusOK {
 		t.Fatalf("ready = %d, want 200", ready.Code)
 	}
 
-	rec := probe(healthRouter(ginkit.Readiness(map[string]ginkit.Check{"db": fail})), "/probe")
+	rec := probe(healthRouter(ginlib.Readiness(map[string]ginlib.Check{"db": fail})), "/probe")
 	if rec.Code != http.StatusServiceUnavailable {
 		t.Fatalf("not ready = %d, want 503", rec.Code)
 	}
@@ -76,7 +76,7 @@ func TestReadinessWithTimeout(t *testing.T) {
 	}
 
 	rec := probe(
-		healthRouter(ginkit.ReadinessWithTimeout(10*time.Millisecond, map[string]ginkit.Check{"slow": slow})),
+		healthRouter(ginlib.ReadinessWithTimeout(10*time.Millisecond, map[string]ginlib.Check{"slow": slow})),
 		"/probe",
 	)
 	if rec.Code != http.StatusServiceUnavailable {
@@ -90,12 +90,12 @@ func TestQueryPageSize(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	c, _ := gin.CreateTestContext(httptest.NewRecorder())
 	c.Request = httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/x?limit=999", http.NoBody)
-	if got := ginkit.QueryPageSize(c, "limit", 50, 100); got != 100 {
+	if got := ginlib.QueryPageSize(c, "limit", 50, 100); got != 100 {
 		t.Fatalf("QueryPageSize = %d, want the 100 clamp", got)
 	}
 
 	c.Request = httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/x?page=0", http.NoBody)
-	if got := ginkit.QueryPageNumber(c, "page", 1); got != 1 {
+	if got := ginlib.QueryPageNumber(c, "page", 1); got != 1 {
 		t.Fatalf("QueryPageNumber = %d, want the 1 default", got)
 	}
 }
@@ -113,10 +113,10 @@ func pageCtx(rawURL string) *gin.Context {
 func TestQueryPageStrict(t *testing.T) {
 	t.Parallel()
 
-	if _, err := ginkit.QueryPageSizeStrict(pageCtx("/x?limit=999"), "limit", 20, 100); err == nil {
+	if _, err := ginlib.QueryPageSizeStrict(pageCtx("/x?limit=999"), "limit", 20, 100); err == nil {
 		t.Error("over-max page size: want an error")
 	}
-	if got, err := ginkit.QueryPageSizeStrict(pageCtx("/x?limit=20"), "limit", 20, 100); err != nil || got != 20 {
+	if got, err := ginlib.QueryPageSizeStrict(pageCtx("/x?limit=20"), "limit", 20, 100); err != nil || got != 20 {
 		t.Errorf("valid page size = %d, %v; want 20, nil", got, err)
 	}
 }

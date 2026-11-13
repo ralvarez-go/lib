@@ -1,4 +1,4 @@
-package mcphttp_test
+package http_test
 
 import (
 	"context"
@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"go.ralva.dev/mcpkit/mcphttp"
+	mcphttp "go.ralva.dev/lib/mcpserver/http"
 )
 
 // tag appends name to the X-Trail header on the way in, so a test reads the

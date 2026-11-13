@@ -6,8 +6,6 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"go.ralva.dev/corekit"
-
-	"go.ralva.dev/mcpkit"
 )
 
 // Messages is the public text one failed tool call returns per corekit kind.
@@ -130,7 +128,7 @@ func (s *Server) rejectionText(err error) string {
 // failure is the generic tool error for a fault the model cannot fix: the cause
 // goes to the log and, only when debugging, into the message.
 func (s *Server) failure(name string, err error) *mcp.CallToolResult {
-	message := mcpkit.ErrorMsg{Public: "The backend failed to handle " + name + "."}
+	message := ErrorMsg{Public: "The backend failed to handle " + name + "."}
 	s.log.Warn("tool error", "tool", name, "cause", err)
 
 	return toolError(message.Get(s.debug, err))

@@ -1,4 +1,4 @@
-package mcpapp_test
+package ui_test
 
 import (
 	"context"
@@ -7,8 +7,8 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"go.ralva.dev/mcpkit"
-	"go.ralva.dev/mcpkit/mcpapp"
+	"go.ralva.dev/lib/mcpserver"
+	mcpapp "go.ralva.dev/lib/mcpserver/ui"
 )
 
 const uiURI = "ui://app/chart.html"
@@ -75,7 +75,7 @@ func TestAppToolMeta(t *testing.T) {
 	t.Parallel()
 
 	session := connect(t, func(s *mcp.Server) {
-		mcpapp.AddAppTool(s, mcpkit.ToolConfig{}, &mcp.Tool{Name: "chart"}, uiURI, handler)
+		mcpapp.AddAppTool(s, mcpserver.ToolConfig{}, &mcp.Tool{Name: "chart"}, uiURI, handler)
 	})
 	res, err := session.ListTools(t.Context(), nil)
 	if err != nil {
@@ -97,7 +97,7 @@ func TestAppOnlyToolVisibility(t *testing.T) {
 	t.Parallel()
 
 	session := connect(t, func(s *mcp.Server) {
-		mcpapp.AddAppOnlyTool(s, mcpkit.ToolConfig{}, &mcp.Tool{Name: "chart"}, uiURI, handler)
+		mcpapp.AddAppOnlyTool(s, mcpserver.ToolConfig{}, &mcp.Tool{Name: "chart"}, uiURI, handler)
 	})
 	res, err := session.ListTools(t.Context(), nil)
 	if err != nil {
@@ -154,7 +154,7 @@ func TestValidateApp(t *testing.T) {
 	t.Parallel()
 
 	tool := &mcp.Tool{Name: "chart"}
-	mcpapp.AddAppTool(newServer(), mcpkit.ToolConfig{}, tool, uiURI, handler)
+	mcpapp.AddAppTool(newServer(), mcpserver.ToolConfig{}, tool, uiURI, handler)
 
 	if err := mcpapp.ValidateApp([]*mcp.Tool{tool}, nil); err == nil {
 		t.Error("ValidateApp accepted a tool with a dangling resourceUri")

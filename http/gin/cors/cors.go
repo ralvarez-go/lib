@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"go.ralva.dev/ginkit"
+	ginlib "go.ralva.dev/lib/http/gin"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
@@ -101,10 +101,10 @@ func New(cfg Config) (gin.HandlerFunc, error) {
 		}
 	}
 	if c.AllowHeaders == nil {
-		c.AllowHeaders = []string{"Authorization", "Content-Type", "Accept", ginkit.DefaultIdempotencyHeader}
+		c.AllowHeaders = []string{"Authorization", "Content-Type", "Accept", ginlib.DefaultIdempotencyHeader}
 	}
 	if c.ExposeHeaders == nil {
-		c.ExposeHeaders = []string{httpx.RequestIDHeader, ginkit.HeaderRetryAfter, ginkit.HeaderIdempotencyReplayed}
+		c.ExposeHeaders = []string{httpx.RequestIDHeader, ginlib.HeaderRetryAfter, ginlib.HeaderIdempotencyReplayed}
 	}
 	if c.MaxAge <= 0 {
 		c.MaxAge = defaultCORSMaxAge
@@ -151,7 +151,7 @@ func RequireOrigin(origins []string) (gin.HandlerFunc, error) {
 	return func(c *gin.Context) {
 		c.Writer.Header().Add(headerVary, headerOrigin)
 		if _, ok := allowed[strings.ToLower(c.GetHeader(headerOrigin))]; !ok {
-			ginkit.AbortProblem(c, problem.FromStatus(http.StatusForbidden, msgOriginNotAllowed))
+			ginlib.AbortProblem(c, problem.FromStatus(http.StatusForbidden, msgOriginNotAllowed))
 
 			return
 		}

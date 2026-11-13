@@ -1,6 +1,6 @@
-module go.ralva.dev/natskit
+module go.ralva.dev/lib/nats
 
-go 1.27.1
+go 1.27.3
 
 require (
 	github.com/nats-io/nats-server/v2 v2.15.1

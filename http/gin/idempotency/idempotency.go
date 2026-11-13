@@ -11,7 +11,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"go.ralva.dev/ginkit"
+	ginlib "go.ralva.dev/lib/http/gin"
 
 	"github.com/gin-gonic/gin"
 
@@ -101,7 +101,7 @@ func New[C any](cfg Config[C]) gin.HandlerFunc {
 		key := c.GetHeader(cfg.Header)
 		if key == "" {
 			if cfg.Required {
-				ginkit.AbortProblem(c, problem.FromStatus(http.StatusBadRequest, msgKeyRequired))
+				ginlib.AbortProblem(c, problem.FromStatus(http.StatusBadRequest, msgKeyRequired))
 
 				return
 			}
@@ -110,13 +110,13 @@ func New[C any](cfg Config[C]) gin.HandlerFunc {
 			return
 		}
 		if !validIdempotencyKey(key) {
-			ginkit.AbortProblem(c, problem.FromStatus(http.StatusBadRequest, msgKeyInvalid))
+			ginlib.AbortProblem(c, problem.FromStatus(http.StatusBadRequest, msgKeyInvalid))
 
 			return
 		}
 		owner, ok := cfg.Owner(c)
 		if !ok {
-			ginkit.AbortProblem(c, problem.FromStatus(http.StatusUnauthorized, msgNoOwner))
+			ginlib.AbortProblem(c, problem.FromStatus(http.StatusUnauthorized, msgNoOwner))
 
 			return
 		}
@@ -124,7 +124,7 @@ func New[C any](cfg Config[C]) gin.HandlerFunc {
 		route := c.Request.Method + " " + c.FullPath()
 		hash, err := requestHash(c, route, cfg.BodyLimit)
 		if err != nil {
-			ginkit.AbortProblem(c, ginkit.ValidationProblem(err, http.StatusBadRequest))
+			ginlib.AbortProblem(c, ginlib.ValidationProblem(err, http.StatusBadRequest))
 
 			return
 		}
@@ -132,8 +132,8 @@ func New[C any](cfg Config[C]) gin.HandlerFunc {
 		claim, existing, err := cfg.Store.Reserve(c.Request.Context(), key, owner, route, hash)
 		if err != nil {
 			cfg.Logger.ErrorContext(c.Request.Context(), "idempotency reserve failed",
-				"error", err, "correlation_id", ginkit.CorrelationID(c))
-			ginkit.AbortProblem(c, problem.FromStatus(http.StatusServiceUnavailable, msgStoreDown))
+				"error", err, "correlation_id", ginlib.CorrelationID(c))
+			ginlib.AbortProblem(c, problem.FromStatus(http.StatusServiceUnavailable, msgStoreDown))
 
 			return
 		}
@@ -149,7 +149,7 @@ func New[C any](cfg Config[C]) gin.HandlerFunc {
 
 func (cfg Config[C]) withDefaults() Config[C] {
 	if cfg.Header == "" {
-		cfg.Header = ginkit.DefaultIdempotencyHeader
+		cfg.Header = ginlib.DefaultIdempotencyHeader
 	}
 	if cfg.BodyLimit <= 0 {
 		cfg.BodyLimit = DefaultBodyLimit
@@ -187,7 +187,7 @@ func (cfg Config[C]) run(c *gin.Context, claim C) {
 		cfg.release(c, claim)
 	case capture.overflow:
 		cfg.Logger.WarnContext(c.Request.Context(), logResponseSize,
-			"limit", cfg.ResponseLimit, "correlation_id", ginkit.CorrelationID(c))
+			"limit", cfg.ResponseLimit, "correlation_id", ginlib.CorrelationID(c))
 		cfg.release(c, claim)
 	default:
 		cfg.complete(c, claim, status, capture)
@@ -211,13 +211,13 @@ func (cfg Config[C]) logOutcome(c *gin.Context, op string, err error) {
 	case err == nil:
 	case errors.Is(err, idempotency.ErrLostClaim):
 		cfg.Logger.WarnContext(c.Request.Context(), "idempotency claim lost",
-			"op", op, "correlation_id", ginkit.CorrelationID(c))
+			"op", op, "correlation_id", ginlib.CorrelationID(c))
 	case op == opComplete:
 		cfg.Logger.ErrorContext(c.Request.Context(), "idempotency complete failed",
-			"error", err, "correlation_id", ginkit.CorrelationID(c))
+			"error", err, "correlation_id", ginlib.CorrelationID(c))
 	default:
 		cfg.Logger.ErrorContext(c.Request.Context(), "idempotency release failed",
-			"error", err, "correlation_id", ginkit.CorrelationID(c))
+			"error", err, "correlation_id", ginlib.CorrelationID(c))
 	}
 }
 
@@ -225,9 +225,9 @@ func (cfg Config[C]) logOutcome(c *gin.Context, op string, err error) {
 func replayOrReject(c *gin.Context, rec *idempotency.Record, hash string) {
 	switch {
 	case rec.RequestHash != hash:
-		ginkit.AbortProblem(c, problem.FromStatus(http.StatusUnprocessableEntity, msgKeyReused))
+		ginlib.AbortProblem(c, problem.FromStatus(http.StatusUnprocessableEntity, msgKeyReused))
 	case rec.Status == idempotency.StatusCompleted:
-		c.Header(ginkit.HeaderIdempotencyReplayed, "true")
+		c.Header(ginlib.HeaderIdempotencyReplayed, "true")
 		if rec.ResponseContentType != "" {
 			c.Header("Content-Type", rec.ResponseContentType)
 		}
@@ -236,7 +236,7 @@ func replayOrReject(c *gin.Context, rec *idempotency.Record, hash string) {
 		_, _ = c.Writer.Write(rec.ResponseBody)
 	default:
 		c.Header("Retry-After", "1")
-		ginkit.AbortProblem(c, problem.FromStatus(http.StatusConflict, msgKeyInFlight))
+		ginlib.AbortProblem(c, problem.FromStatus(http.StatusConflict, msgKeyInFlight))
 	}
 }
 

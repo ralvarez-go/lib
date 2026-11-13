@@ -1,4 +1,4 @@
-package mcpkit_test
+package mcpserver_test
 
 import (
 	"bytes"
@@ -12,7 +12,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"go.ralva.dev/mcpkit"
+	"go.ralva.dev/lib/mcpserver"
 )
 
 type toolIn struct {
@@ -58,17 +58,6 @@ func callTool(
 	return res, nil
 }
 
-func text(res *mcp.CallToolResult) string {
-	var b strings.Builder
-	for _, c := range res.Content {
-		if tc, ok := c.(*mcp.TextContent); ok {
-			b.WriteString(tc.Text)
-		}
-	}
-
-	return b.String()
-}
-
 func failing(err error) mcp.ToolHandlerFor[toolIn, toolOut] {
 	return func(context.Context, *mcp.CallToolRequest, toolIn) (*mcp.CallToolResult, toolOut, error) {
 		return nil, toolOut{}, err
@@ -95,16 +84,16 @@ func TestAddToolKeepsInternalsFromTheAgent(t *testing.T) {
 		}
 	})
 
-	register := func(cfg mcpkit.ToolConfig) func(*mcp.Server, mcp.ToolHandlerFor[toolIn, toolOut]) {
+	register := func(cfg mcpserver.ToolConfig) func(*mcp.Server, mcp.ToolHandlerFor[toolIn, toolOut]) {
 		return func(s *mcp.Server, h mcp.ToolHandlerFor[toolIn, toolOut]) {
-			mcpkit.AddTool(s, cfg, &mcp.Tool{Name: "double"}, h)
+			mcpserver.AddTool(s, cfg, &mcp.Tool{Name: "double"}, h)
 		}
 	}
 
 	t.Run("a plain error becomes the static text and is logged", func(t *testing.T) {
 		t.Parallel()
 		var logs bytes.Buffer
-		cfg := mcpkit.ToolConfig{Logger: slog.New(slog.NewTextHandler(&logs, nil))}
+		cfg := mcpserver.ToolConfig{Logger: slog.New(slog.NewTextHandler(&logs, nil))}
 
 		res, err := callTool(t, register(cfg), failing(cause))
 		if err != nil {
@@ -122,11 +111,11 @@ func TestAddToolKeepsInternalsFromTheAgent(t *testing.T) {
 		t.Parallel()
 		detail := httpFailureError{detail: "no such runtime", debug: "GET /runtimes/9 -> 404"}
 
-		res, err := callTool(t, register(mcpkit.ToolConfig{}), failing(detail))
+		res, err := callTool(t, register(mcpserver.ToolConfig{}), failing(detail))
 		if err != nil || text(res) != "no such runtime" {
 			t.Errorf("public: err=%v text=%q", err, text(res))
 		}
-		res, err = callTool(t, register(mcpkit.ToolConfig{Debug: true}), failing(detail))
+		res, err = callTool(t, register(mcpserver.ToolConfig{Debug: true}), failing(detail))
 		if err != nil || text(res) != "GET /runtimes/9 -> 404" {
 			t.Errorf("debug: err=%v text=%q", err, text(res))
 		}
@@ -134,7 +123,7 @@ func TestAddToolKeepsInternalsFromTheAgent(t *testing.T) {
 
 	t.Run("debug shows the cause of a plain error", func(t *testing.T) {
 		t.Parallel()
-		res, err := callTool(t, register(mcpkit.ToolConfig{Debug: true}), failing(cause))
+		res, err := callTool(t, register(mcpserver.ToolConfig{Debug: true}), failing(cause))
 		if err != nil || !strings.Contains(text(res), "credentials.json") {
 			t.Errorf("err=%v text=%q", err, text(res))
 		}
@@ -144,7 +133,7 @@ func TestAddToolKeepsInternalsFromTheAgent(t *testing.T) {
 		t.Parallel()
 		wire := &jsonrpc.Error{Code: jsonrpc.CodeInvalidParams, Message: "bad params"}
 
-		_, err := callTool(t, register(mcpkit.ToolConfig{}), failing(wire))
+		_, err := callTool(t, register(mcpserver.ToolConfig{}), failing(wire))
 		if err == nil || !strings.Contains(err.Error(), "bad params") {
 			t.Errorf("err = %v, want the protocol error", err)
 		}
@@ -156,7 +145,7 @@ func TestAddToolKeepsInternalsFromTheAgent(t *testing.T) {
 			return nil, toolOut{Doubled: in.N * 2}, nil
 		}
 
-		res, err := callTool(t, register(mcpkit.ToolConfig{}), ok)
+		res, err := callTool(t, register(mcpserver.ToolConfig{}), ok)
 		if err != nil || res.IsError {
 			t.Fatalf("err=%v isError=%v", err, res.IsError)
 		}

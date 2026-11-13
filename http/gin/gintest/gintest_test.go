@@ -1,4 +1,4 @@
-package testkit_test
+package gintest_test
 
 import (
 	"net/http"
@@ -6,8 +6,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"go.ralva.dev/ginkit"
-	"go.ralva.dev/ginkit/testkit"
+	ginlib "go.ralva.dev/lib/http/gin"
+	"go.ralva.dev/lib/http/gin/gintest"
 )
 
 type item struct {
@@ -15,13 +15,13 @@ type item struct {
 }
 
 func newRouter() *gin.Engine {
-	testkit.Setup()
+	gintest.Setup()
 	r := gin.New()
-	r.Use(ginkit.RequestID())
+	r.Use(ginlib.RequestID())
 	r.POST("/items", func(c *gin.Context) {
 		var in item
 		if err := c.ShouldBindJSON(&in); err != nil {
-			ginkit.AbortProblem(c, ginkit.ValidationProblem(err, http.StatusUnprocessableEntity))
+			ginlib.AbortProblem(c, ginlib.ValidationProblem(err, http.StatusUnprocessableEntity))
 
 			return
 		}
@@ -37,16 +37,16 @@ func newRouter() *gin.Engine {
 func TestNewRequest_encodesTheBodyAsJSON(t *testing.T) {
 	t.Parallel()
 
-	req, _ := testkit.NewRequest(t, http.MethodPost, "/items", item{Name: "a"})
+	req, _ := gintest.NewRequest(t, http.MethodPost, "/items", item{Name: "a"})
 	if got := req.Header.Get("Content-Type"); got != "application/json" {
 		t.Fatalf("Content-Type = %q", got)
 	}
 
-	rec := testkit.Serve(newRouter(), req)
+	rec := gintest.Serve(newRouter(), req)
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("status = %d, body %s", rec.Code, rec.Body.String())
 	}
-	if got := testkit.DecodeJSON[item](t, rec); got.Name != "a" {
+	if got := gintest.DecodeJSON[item](t, rec); got.Name != "a" {
 		t.Fatalf("decoded = %+v", got)
 	}
 }
@@ -54,7 +54,7 @@ func TestNewRequest_encodesTheBodyAsJSON(t *testing.T) {
 func TestNewRequest_nilBodySetsNoContentType(t *testing.T) {
 	t.Parallel()
 
-	req, rec := testkit.NewRequest(t, http.MethodGet, "/whoami", nil)
+	req, rec := gintest.NewRequest(t, http.MethodGet, "/whoami", nil)
 	if req.Header.Get("Content-Type") != "" || rec == nil {
 		t.Fatalf("Content-Type = %q, rec nil = %v", req.Header.Get("Content-Type"), rec == nil)
 	}
@@ -63,10 +63,10 @@ func TestNewRequest_nilBodySetsNoContentType(t *testing.T) {
 func TestWithBearerAndWithHeaderChain(t *testing.T) {
 	t.Parallel()
 
-	req, _ := testkit.NewRequest(t, http.MethodGet, "/whoami", nil)
-	req = testkit.WithHeader(testkit.WithBearer(req, "tok"), "X-Trace", "t1")
+	req, _ := gintest.NewRequest(t, http.MethodGet, "/whoami", nil)
+	req = gintest.WithHeader(gintest.WithBearer(req, "tok"), "X-Trace", "t1")
 
-	if got := testkit.Serve(newRouter(), req).Body.String(); got != "Bearer tok|t1" {
+	if got := gintest.Serve(newRouter(), req).Body.String(); got != "Bearer tok|t1" {
 		t.Fatalf("handler saw %q", got)
 	}
 }
@@ -74,14 +74,14 @@ func TestWithBearerAndWithHeaderChain(t *testing.T) {
 func TestDecodeProblem(t *testing.T) {
 	t.Parallel()
 
-	req, _ := testkit.NewRequest(t, http.MethodPost, "/items", map[string]any{"name": 1})
-	rec := testkit.Serve(newRouter(), req)
+	req, _ := gintest.NewRequest(t, http.MethodPost, "/items", map[string]any{"name": 1})
+	rec := gintest.Serve(newRouter(), req)
 
 	// A number where the handler wants a string cannot bind, so it answers 422 as a problem.
 	if rec.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("status = %d, want 422; body %s", rec.Code, rec.Body.String())
 	}
-	p := testkit.DecodeProblem(t, rec)
+	p := gintest.DecodeProblem(t, rec)
 	if p.Status != rec.Code {
 		t.Fatalf("problem status %d != response status %d", p.Status, rec.Code)
 	}

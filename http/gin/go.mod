@@ -1,6 +1,6 @@
-module go.ralva.dev/ginkit
+module go.ralva.dev/lib/http/gin
 
-go 1.27.1
+go 1.27.3
 
 require (
 	github.com/gin-contrib/cors v1.7.11

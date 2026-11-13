@@ -1,4 +1,4 @@
-package envconfig_test
+package config_test
 
 import (
 	"errors"
@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"go.ralva.dev/viperkit/envconfig"
+	"go.ralva.dev/lib/config"
 )
 
 const key = "ENVCONFIG_TEST_VALUE"
@@ -27,7 +27,7 @@ func TestString(t *testing.T) {
 			if tt.set {
 				t.Setenv(key, tt.value)
 			}
-			if got := envconfig.String(key, "fb"); got != tt.want {
+			if got := config.String(key, "fb"); got != tt.want {
 				t.Fatalf("String = %q, want %q", got, tt.want)
 			}
 		})
@@ -50,7 +50,7 @@ func TestInt(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Setenv(key, tt.value)
-			if got := envconfig.Int(key, 9); got != tt.want {
+			if got := config.Int(key, 9); got != tt.want {
 				t.Fatalf("Int(%q) = %d, want %d", tt.value, got, tt.want)
 			}
 		})
@@ -71,7 +71,7 @@ func TestNonNegativeInt(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Setenv(key, tt.value)
-			if got := envconfig.NonNegativeInt(key, 9); got != tt.want {
+			if got := config.NonNegativeInt(key, 9); got != tt.want {
 				t.Fatalf("NonNegativeInt(%q) = %d, want %d", tt.value, got, tt.want)
 			}
 		})
@@ -94,7 +94,7 @@ func TestDuration(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Setenv(key, tt.value)
-			if got := envconfig.Duration(key, time.Minute); got != tt.want {
+			if got := config.Duration(key, time.Minute); got != tt.want {
 				t.Fatalf("Duration(%q) = %v, want %v", tt.value, got, tt.want)
 			}
 		})
@@ -112,7 +112,7 @@ func TestBool(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.value, func(t *testing.T) {
 			t.Setenv(key, tt.value)
-			if got := envconfig.Bool(key); got != tt.want {
+			if got := config.Bool(key); got != tt.want {
 				t.Fatalf("Bool(%q) = %v, want %v", tt.value, got, tt.want)
 			}
 		})
@@ -132,7 +132,7 @@ func TestList(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Setenv(key, tt.value)
-			if got := envconfig.List(key); !slices.Equal(got, tt.want) {
+			if got := config.List(key); !slices.Equal(got, tt.want) {
 				t.Fatalf("List(%q) = %v, want %v", tt.value, got, tt.want)
 			}
 		})
@@ -153,14 +153,14 @@ func writeSecret(t *testing.T, body string) string {
 func TestSecret(t *testing.T) {
 	t.Run("unset is empty without error", func(t *testing.T) {
 		t.Setenv(key, "")
-		got, err := envconfig.Secret(key)
+		got, err := config.Secret(key)
 		if err != nil || got != "" {
 			t.Fatalf("Secret = %q, %v", got, err)
 		}
 	})
 	t.Run("inline value is trimmed", func(t *testing.T) {
 		t.Setenv(key, "  inline \n")
-		got, err := envconfig.Secret(key)
+		got, err := config.Secret(key)
 		if err != nil || got != "inline" {
 			t.Fatalf("Secret = %q, %v", got, err)
 		}
@@ -168,7 +168,7 @@ func TestSecret(t *testing.T) {
 	t.Run("file wins over the inline value", func(t *testing.T) {
 		t.Setenv(key, "inline")
 		t.Setenv(key+"_FILE", writeSecret(t, "  from-file\r\n"))
-		got, err := envconfig.Secret(key)
+		got, err := config.Secret(key)
 		if err != nil || got != "from-file" {
 			t.Fatalf("Secret = %q, %v", got, err)
 		}
@@ -176,7 +176,7 @@ func TestSecret(t *testing.T) {
 	t.Run("a blank _FILE falls back to the inline value", func(t *testing.T) {
 		t.Setenv(key, "inline")
 		t.Setenv(key+"_FILE", "  ")
-		got, err := envconfig.Secret(key)
+		got, err := config.Secret(key)
 		if err != nil || got != "inline" {
 			t.Fatalf("Secret = %q, %v", got, err)
 		}
@@ -184,7 +184,7 @@ func TestSecret(t *testing.T) {
 	t.Run("an empty file is an empty secret, not the inline value", func(t *testing.T) {
 		t.Setenv(key, "inline")
 		t.Setenv(key+"_FILE", writeSecret(t, "\n"))
-		got, err := envconfig.Secret(key)
+		got, err := config.Secret(key)
 		if err != nil || got != "" {
 			t.Fatalf("Secret = %q, %v", got, err)
 		}
@@ -192,7 +192,7 @@ func TestSecret(t *testing.T) {
 	t.Run("an unreadable _FILE fails closed even with an inline value", func(t *testing.T) {
 		t.Setenv(key, "inline")
 		t.Setenv(key+"_FILE", filepath.Join(t.TempDir(), "missing"))
-		got, err := envconfig.Secret(key)
+		got, err := config.Secret(key)
 		if err == nil || got != "" {
 			t.Fatalf("Secret = %q, %v, want an error and no value", got, err)
 		}
@@ -202,7 +202,7 @@ func TestSecret(t *testing.T) {
 	})
 	t.Run("a directory as _FILE fails closed", func(t *testing.T) {
 		t.Setenv(key+"_FILE", t.TempDir())
-		if _, err := envconfig.Secret(key); err == nil {
+		if _, err := config.Secret(key); err == nil {
 			t.Fatal("want an error for a directory")
 		}
 	})
@@ -214,7 +214,7 @@ func TestSecrets(t *testing.T) {
 		t.Setenv("ENVCONFIG_B_FILE", filepath.Join(t.TempDir(), "gone"))
 		t.Setenv("ENVCONFIG_C", "ok")
 
-		var s envconfig.Secrets
+		var s config.Secrets
 		a, b, c := s.Get("ENVCONFIG_A"), s.Get("ENVCONFIG_B"), s.Get("ENVCONFIG_C")
 		if a != "" || b != "" || c != "ok" {
 			t.Fatalf("values = %q %q %q", a, b, c)
@@ -229,7 +229,7 @@ func TestSecrets(t *testing.T) {
 	})
 	t.Run("no failures is a nil error", func(t *testing.T) {
 		t.Setenv("ENVCONFIG_UNSET", "")
-		var s envconfig.Secrets
+		var s config.Secrets
 		_ = s.Get("ENVCONFIG_UNSET")
 		if err := s.Err(); err != nil {
 			t.Fatalf("Err = %v", err)

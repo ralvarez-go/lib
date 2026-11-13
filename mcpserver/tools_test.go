@@ -1,4 +1,4 @@
-package mcpkit_test
+package mcpserver_test
 
 import (
 	"bytes"
@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"go.ralva.dev/mcpkit"
+	"go.ralva.dev/lib/mcpserver"
 )
 
-// httpFailureError is an error that implements mcpkit.DetailError, as an HTTP
+// httpFailureError is an error that implements mcpserver.DetailError, as an HTTP
 // client's error type would.
 type httpFailureError struct{ detail, debug string }
 
@@ -24,44 +24,44 @@ func TestErrorMsg_Get(t *testing.T) {
 	plain := errors.New("dial tcp 10.0.0.5:5432: refused")
 	detail := httpFailureError{detail: "no such runtime", debug: "GET /runtimes/9 -> 404: no such runtime"}
 	tests := []struct {
-		msg   mcpkit.ErrorMsg
+		msg   mcpserver.ErrorMsg
 		err   error
 		name  string
 		want  string
 		debug bool
 	}{
-		{mcpkit.ErrorMsg{Public: "failed."}, nil, "nil error is the public text", "failed.", true},
-		{mcpkit.ErrorMsg{Public: "failed."}, plain, "public mode hides the cause", "failed.", false},
+		{mcpserver.ErrorMsg{Public: "failed."}, nil, "nil error is the public text", "failed.", true},
+		{mcpserver.ErrorMsg{Public: "failed."}, plain, "public mode hides the cause", "failed.", false},
 		{
-			mcpkit.ErrorMsg{Public: "failed."},
+			mcpserver.ErrorMsg{Public: "failed."},
 			plain,
 			"debug mode appends the cause",
 			"failed.: dial tcp 10.0.0.5:5432: refused",
 			true,
 		},
 		{
-			mcpkit.ErrorMsg{Public: "failed", Debug: "%s (%v)"},
+			mcpserver.ErrorMsg{Public: "failed", Debug: "%s (%v)"},
 			plain,
 			"custom debug format",
 			"failed (dial tcp 10.0.0.5:5432: refused)",
 			true,
 		},
 		{
-			mcpkit.ErrorMsg{Public: "failed."},
+			mcpserver.ErrorMsg{Public: "failed."},
 			detail,
 			"detail error, public mode gives the server message",
 			"no such runtime",
 			false,
 		},
 		{
-			mcpkit.ErrorMsg{Public: "failed."},
+			mcpserver.ErrorMsg{Public: "failed."},
 			detail,
 			"detail error, debug mode gives the debug string",
 			detail.debug,
 			true,
 		},
 		{
-			mcpkit.ErrorMsg{Public: "failed."},
+			mcpserver.ErrorMsg{Public: "failed."},
 			fmt.Errorf("call: %w", detail),
 			"wrapped detail error is found",
 			"no such runtime",
@@ -84,11 +84,11 @@ func TestErrorMsg_ToolError(t *testing.T) {
 	plain := errors.New("dial tcp 10.0.0.5:5432: refused")
 	detail := httpFailureError{detail: "no such runtime", debug: "GET /runtimes/9 -> 404: no such runtime"}
 
-	if got := (mcpkit.ErrorMsg{Public: "failed."}).ToolError(logger, nil); got != nil {
+	if got := (mcpserver.ErrorMsg{Public: "failed."}).ToolError(logger, nil); got != nil {
 		t.Errorf("nil err: ToolError = %v, want nil", got)
 	}
 
-	got := (mcpkit.ErrorMsg{Public: "failed."}).ToolError(logger, plain)
+	got := (mcpserver.ErrorMsg{Public: "failed."}).ToolError(logger, plain)
 	if got == nil || got.Error() != "failed." {
 		t.Errorf("ToolError = %v, want the public text only", got)
 	}
@@ -96,7 +96,7 @@ func TestErrorMsg_ToolError(t *testing.T) {
 		t.Errorf("log = %q, want the cause logged server-side", buf.String())
 	}
 
-	got = (mcpkit.ErrorMsg{Public: "failed."}).ToolError(nil, detail)
+	got = (mcpserver.ErrorMsg{Public: "failed."}).ToolError(nil, detail)
 	if got == nil || got.Error() != "no such runtime" {
 		t.Errorf("ToolError = %v, want a DetailError's own message", got)
 	}
