@@ -1,7 +1,8 @@
-// Package xconv holds the domain-agnostic conversions the house services
-// otherwise copy: slice maps, optional pointers and date/decimal parsing. It
-// is the only corekit subpackage with a dependency (shopspring/decimal).
-package xconv
+// Package conv holds the domain-agnostic conversions the house services
+// otherwise copy: slice maps, optional pointers, saturating narrowing and
+// date/decimal parsing. It is the one vocabulary module with a dependency
+// (shopspring/decimal), which is why it sits outside the stdlib-only rule.
+package conv
 
 import (
 	"time"

@@ -1,5 +1,3 @@
-module go.ralva.dev/corekit
+module go.ralva.dev/lib/errkind
 
-go 1.27.1
-
-require github.com/shopspring/decimal v1.6.0
+go 1.27.3

@@ -1,4 +1,7 @@
 go 1.27.3
 
-# One module per directory. `go work use ./...` after a module lands.
-# Nothing is listed until the first module is grafted; see docs/designs/.
+// One module per directory; add with `go work use ./<module>`.
+use (
+	./conv
+	./errkind
+)

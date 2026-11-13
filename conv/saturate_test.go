@@ -1,10 +1,10 @@
-package corekit_test
+package conv_test
 
 import (
 	"math"
 	"testing"
 
-	"go.ralva.dev/corekit"
+	"go.ralva.dev/lib/conv"
 )
 
 type attempts int
@@ -31,7 +31,7 @@ func TestSatInt32(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			if got := corekit.SatInt32(tt.in); got != tt.want {
+			if got := conv.SatInt32(tt.in); got != tt.want {
 				t.Fatalf("SatInt32(%d) = %d, want %d", tt.in, got, tt.want)
 			}
 		})
@@ -41,19 +41,19 @@ func TestSatInt32(t *testing.T) {
 func TestSatInt32_otherIntegerTypes(t *testing.T) {
 	t.Parallel()
 
-	if got := corekit.SatInt32(math.MaxInt); got != math.MaxInt32 {
+	if got := conv.SatInt32(math.MaxInt); got != math.MaxInt32 {
 		t.Errorf("SatInt32(MaxInt) = %d", got)
 	}
-	if got := corekit.SatInt32(math.MinInt); got != math.MinInt32 {
+	if got := conv.SatInt32(math.MinInt); got != math.MinInt32 {
 		t.Errorf("SatInt32(MinInt) = %d", got)
 	}
-	if got := corekit.SatInt32(int8(-5)); got != -5 {
+	if got := conv.SatInt32(int8(-5)); got != -5 {
 		t.Errorf("SatInt32(int8(-5)) = %d", got)
 	}
-	if got := corekit.SatInt32(attempts(3)); got != 3 {
+	if got := conv.SatInt32(attempts(3)); got != 3 {
 		t.Errorf("SatInt32(attempts(3)) = %d", got)
 	}
-	if got := corekit.SatInt32(int32(math.MinInt32)); got != math.MinInt32 {
+	if got := conv.SatInt32(int32(math.MinInt32)); got != math.MinInt32 {
 		t.Errorf("SatInt32(int32 min) = %d", got)
 	}
 }
@@ -78,7 +78,7 @@ func TestSatUint32(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			if got := corekit.SatUint32(tt.in); got != tt.want {
+			if got := conv.SatUint32(tt.in); got != tt.want {
 				t.Fatalf("SatUint32(%d) = %d, want %d", tt.in, got, tt.want)
 			}
 		})

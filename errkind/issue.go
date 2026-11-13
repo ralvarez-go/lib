@@ -1,4 +1,4 @@
-package corekit
+package errkind
 
 // Severity classifies an [Issue].
 type Severity uint8

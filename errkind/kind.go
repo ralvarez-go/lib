@@ -1,4 +1,4 @@
-package corekit
+package errkind
 
 // Kind classifies a failure so every transport can map it once: an HTTP
 // status, a gRPC code, or an MCP tool-error message.

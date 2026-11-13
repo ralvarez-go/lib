@@ -1,4 +1,4 @@
-package corekit
+package conv
 
 import "math"
 

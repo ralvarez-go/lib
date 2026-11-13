@@ -1,4 +1,4 @@
-// Package corekit is the transport-neutral error vocabulary shared by the
+// Package errkind is the transport-neutral error vocabulary shared by the
 // house Go services: one [Kind] set and one [Error] shape that each transport
 // maps once, through its own adapter.
 //
@@ -13,6 +13,5 @@
 // protovalidate BadRequest all reduce to, so a validation failure is carried
 // once and rendered per transport.
 //
-// The domain-agnostic conversions live in the corekit/xconv subpackage, the
-// only one with a dependency.
-package corekit
+// The domain-agnostic conversions live in go.ralva.dev/lib/conv.
+package errkind

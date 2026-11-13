@@ -90,5 +90,5 @@ tags and pushes.
 
 ## Status
 
-Scaffolding only. No module has been grafted yet; the order is in the
+`errkind` and `conv` are grafted from `corekit`. The rest follow the order in the
 [design](docs/designs/2026-11-13-library-consolidation.md#migration-order).
