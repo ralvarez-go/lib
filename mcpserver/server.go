@@ -10,8 +10,9 @@ import (
 
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"go.ralva.dev/corekit"
-	"go.ralva.dev/resilience/retry"
+
+	"go.ralva.dev/lib/errkind"
+	"go.ralva.dev/lib/resilience/retry"
 )
 
 // ToolSpec is the static description of one tool: what the agent reads in
@@ -241,7 +242,7 @@ func (s *Server) invoke(ctx context.Context, spec ToolSpec, h Handler, args json
 	err := retry.DoErr(ctx, retry.Policy{
 		MaxAttempts: s.maxAttempts,
 		Retryable: func(err error) bool {
-			kind, ok := corekit.KindOf(err)
+			kind, ok := errkind.KindOf(err)
 
 			return ok && kind.Retryable()
 		},

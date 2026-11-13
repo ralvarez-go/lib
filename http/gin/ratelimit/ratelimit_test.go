@@ -13,7 +13,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"go.ralva.dev/ratelimit"
+	"go.ralva.dev/lib/ratelimit"
 
 	ginlib "go.ralva.dev/lib/http/gin"
 )

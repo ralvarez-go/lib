@@ -6,8 +6,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"go.ralva.dev/restkit"
-	"go.ralva.dev/restkit/problem"
+	"go.ralva.dev/lib/http/rest"
+	"go.ralva.dev/lib/http/rest/problem"
 )
 
 // MsgValidationFailed is the message of a 400 validation response.
@@ -15,14 +15,14 @@ const MsgValidationFailed = "validation failed"
 
 // OK writes a 200 response carrying data.
 func OK[T any](c *gin.Context, data T) {
-	c.JSON(http.StatusOK, restkit.Response[T]{Status: http.StatusOK, Data: data})
+	c.JSON(http.StatusOK, rest.Response[T]{Status: http.StatusOK, Data: data})
 }
 
 // OKList writes a 200 response carrying data and list metadata.
-func OKList[T any](c *gin.Context, data T, meta *restkit.Meta) {
+func OKList[T any](c *gin.Context, data T, meta *rest.Meta) {
 	c.JSON(
 		http.StatusOK,
-		restkit.Response[T]{Status: http.StatusOK, Data: data, Meta: meta},
+		rest.Response[T]{Status: http.StatusOK, Data: data, Meta: meta},
 	)
 }
 
@@ -30,7 +30,7 @@ func OKList[T any](c *gin.Context, data T, meta *restkit.Meta) {
 func OKMessage[T any](c *gin.Context, data T, message string) {
 	c.JSON(
 		http.StatusOK,
-		restkit.Response[T]{Status: http.StatusOK, Data: data, Message: message},
+		rest.Response[T]{Status: http.StatusOK, Data: data, Message: message},
 	)
 }
 
@@ -69,7 +69,7 @@ func ValidationStatus(c *gin.Context, err error, status int) {
 
 		return
 	}
-	c.JSON(status, restkit.Response[any]{
+	c.JSON(status, rest.Response[any]{
 		Status:  status,
 		Message: MsgValidationFailed,
 		Errors:  FormatValidationErrors(err),
@@ -92,6 +92,6 @@ func Abort(c *gin.Context, status int, message string) {
 	c.AbortWithStatusJSON(status, errorBody(status, message))
 }
 
-func errorBody(status int, message string) restkit.Response[any] {
-	return restkit.Response[any]{Status: status, Message: message}
+func errorBody(status int, message string) rest.Response[any] {
+	return rest.Response[any]{Status: status, Message: message}
 }

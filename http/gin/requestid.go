@@ -5,24 +5,24 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"go.ralva.dev/restkit/httpx"
+	"go.ralva.dev/lib/http/nethttp"
 )
 
 // RequestID assigns a correlation id to each request and echoes it in the
 // X-Request-Id response header. An inbound id is reused only when
-// httpx.ValidRequestID accepts it; otherwise a new one is minted.
+// nethttp.ValidRequestID accepts it; otherwise a new one is minted.
 //
 // The id is stored on the request context under the httpx key, so
-// CorrelationID, httpx.RequestIDFromContext and outbound clients all read the
+// CorrelationID, nethttp.RequestIDFromContext and outbound clients all read the
 // same value. Install it first, ahead of Logger and Recovery.
 func RequestID() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		id := c.GetHeader(httpx.RequestIDHeader)
-		if !httpx.ValidRequestID(id) {
+		id := c.GetHeader(nethttp.RequestIDHeader)
+		if !nethttp.ValidRequestID(id) {
 			id = rand.Text()
 		}
-		c.Header(httpx.RequestIDHeader, id)
-		c.Request = c.Request.WithContext(httpx.WithRequestID(c.Request.Context(), id))
+		c.Header(nethttp.RequestIDHeader, id)
+		c.Request = c.Request.WithContext(nethttp.WithRequestID(c.Request.Context(), id))
 		c.Next()
 	}
 }
@@ -30,5 +30,5 @@ func RequestID() gin.HandlerFunc {
 // CorrelationID returns the request id set by RequestID, or "" when the
 // middleware is not installed.
 func CorrelationID(c *gin.Context) string {
-	return httpx.RequestIDFromContext(c.Request.Context())
+	return nethttp.RequestIDFromContext(c.Request.Context())
 }

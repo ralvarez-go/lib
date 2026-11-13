@@ -12,7 +12,8 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/shopspring/decimal"
-	"go.ralva.dev/corekit"
+
+	"go.ralva.dev/lib/errkind"
 )
 
 const sampleUUID = "0190a5b2-7c1e-7d3a-9f4b-1234567890ab"
@@ -232,16 +233,16 @@ func TestMapErr(t *testing.T) {
 	}
 
 	notFound := postgres.MapErr(pgx.ErrNoRows, "get account")
-	if !errors.Is(notFound, corekit.ErrNotFound) {
-		t.Errorf("MapErr(ErrNoRows) = %v, want corekit.ErrNotFound", notFound)
+	if !errors.Is(notFound, errkind.ErrNotFound) {
+		t.Errorf("MapErr(ErrNoRows) = %v, want errkind.ErrNotFound", notFound)
 	}
-	if kind, ok := corekit.KindOf(notFound); !ok || kind != corekit.KindNotFound {
+	if kind, ok := errkind.KindOf(notFound); !ok || kind != errkind.KindNotFound {
 		t.Errorf("KindOf(MapErr(ErrNoRows)) = %v, %v", kind, ok)
 	}
 
 	conflict := postgres.MapErr(&pgconn.PgError{Code: postgres.UniqueViolation}, "insert account")
-	if !errors.Is(conflict, corekit.ErrConflict) {
-		t.Errorf("MapErr(unique) = %v, want corekit.ErrConflict", conflict)
+	if !errors.Is(conflict, errkind.ErrConflict) {
+		t.Errorf("MapErr(unique) = %v, want errkind.ErrConflict", conflict)
 	}
 
 	plain := errors.New("boom")
@@ -249,7 +250,7 @@ func TestMapErr(t *testing.T) {
 	if !errors.Is(wrapped, plain) || wrapped.Error() != "get account: boom" {
 		t.Errorf("MapErr(plain) = %v, want it wrapped with op", wrapped)
 	}
-	if _, ok := corekit.KindOf(wrapped); ok {
+	if _, ok := errkind.KindOf(wrapped); ok {
 		t.Errorf("a plain error must stay unclassified, got a corekit kind")
 	}
 }

@@ -12,8 +12,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"go.ralva.dev/ratelimit"
-	"go.ralva.dev/restkit/problem"
+	"go.ralva.dev/lib/http/rest/problem"
+	"go.ralva.dev/lib/ratelimit"
 )
 
 const (

@@ -18,8 +18,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"go.ralva.dev/restkit/httpx"
-	"go.ralva.dev/restkit/idempotency"
+	"go.ralva.dev/lib/http/nethttp"
+	"go.ralva.dev/lib/http/rest/idempotency"
 
 	ginlib "go.ralva.dev/lib/http/gin"
 )
@@ -248,7 +248,7 @@ func TestIdempotency_panicReleasesTheKey(t *testing.T) {
 	var runs atomic.Int32
 	store := newFakeStore()
 	e := idemEngine(gkidempotency.Config[string]{Store: store},
-		ginlib.Recovery(httpx.Config{Logger: quietLogger()}))
+		ginlib.Recovery(nethttp.Config{Logger: quietLogger()}))
 	// Recovery sits before Idempotency here, so it catches the re-thrown panic.
 	e.POST("/boom", func(*gin.Context) {
 		if runs.Add(1) == 1 {

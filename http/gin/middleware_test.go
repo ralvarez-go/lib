@@ -13,8 +13,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"go.ralva.dev/restkit/httpx"
-	"go.ralva.dev/restkit/problem"
+	"go.ralva.dev/lib/http/nethttp"
+	"go.ralva.dev/lib/http/rest/problem"
 
 	ginlib "go.ralva.dev/lib/http/gin"
 )
@@ -63,8 +63,8 @@ func TestRequestID_setsHeaderAndContext(t *testing.T) {
 	e.GET("/x", func(c *gin.Context) { got = ginlib.CorrelationID(c) })
 	rec := do(t, e, http.MethodGet, "/x", nil)
 
-	if got == "" || rec.Header().Get(httpx.RequestIDHeader) != got {
-		t.Fatalf("context %q, header %q", got, rec.Header().Get(httpx.RequestIDHeader))
+	if got == "" || rec.Header().Get(nethttp.RequestIDHeader) != got {
+		t.Fatalf("context %q, header %q", got, rec.Header().Get(nethttp.RequestIDHeader))
 	}
 }
 
@@ -77,7 +77,7 @@ func TestRequestID_rejectsUnsafeInbound(t *testing.T) {
 	rec := httptest.NewRecorder()
 	e.ServeHTTP(rec, req)
 
-	if got := rec.Header().Get(httpx.RequestIDHeader); got == "bad id\nforged" || !httpx.ValidRequestID(got) {
+	if got := rec.Header().Get(nethttp.RequestIDHeader); got == "bad id\nforged" || !nethttp.ValidRequestID(got) {
 		t.Fatalf("unsafe id echoed: %q", got)
 	}
 }
@@ -98,7 +98,7 @@ func TestAbortProblem_stampsAndStopsChain(t *testing.T) {
 		t.Fatalf("status %d, content type %q", rec.Code, rec.Header().Get("Content-Type"))
 	}
 	p := decodeProblem(t, rec)
-	if p.Instance != "/secure" || p.CorrelationID() != rec.Header().Get(httpx.RequestIDHeader) ||
+	if p.Instance != "/secure" || p.CorrelationID() != rec.Header().Get(nethttp.RequestIDHeader) ||
 		p.CorrelationID() == "" {
 		t.Fatalf("problem = %+v", p)
 	}
@@ -122,7 +122,7 @@ func TestRecovery_returnsProblemAndOuterMiddlewareResumes(t *testing.T) {
 			outerStatus = c.Writer.Status()
 		},
 		ginlib.RequestID(),
-		ginlib.Recovery(httpx.Config{Logger: quietLogger()}),
+		ginlib.Recovery(nethttp.Config{Logger: quietLogger()}),
 	)
 	e.GET("/boom", func(*gin.Context) { panic("secret internals") })
 	rec := do(t, e, http.MethodGet, "/boom", nil)
@@ -136,7 +136,7 @@ func TestRecovery_returnsProblemAndOuterMiddlewareResumes(t *testing.T) {
 	if p := decodeProblem(
 		t,
 		rec,
-	); p.CorrelationID() != rec.Header().Get(httpx.RequestIDHeader) ||
+	); p.CorrelationID() != rec.Header().Get(nethttp.RequestIDHeader) ||
 		p.CorrelationID() == "" {
 		t.Fatalf("problem = %+v", p)
 	}
@@ -144,7 +144,7 @@ func TestRecovery_returnsProblemAndOuterMiddlewareResumes(t *testing.T) {
 
 func TestRecovery_passesThroughWithoutPanic(t *testing.T) {
 	t.Parallel()
-	e := engine(ginlib.Recovery(httpx.Config{Logger: quietLogger()}))
+	e := engine(ginlib.Recovery(nethttp.Config{Logger: quietLogger()}))
 	e.GET("/ok", func(c *gin.Context) { c.String(http.StatusTeapot, "tea") })
 	rec := do(t, e, http.MethodGet, "/ok", nil)
 	if rec.Code != http.StatusTeapot || rec.Body.String() != "tea" {
@@ -374,7 +374,7 @@ func TestRecoveryWith_respondsInTheCallersShapeAndLogsThePanic(t *testing.T) {
 	var logged bytes.Buffer
 	e := engine(
 		ginlib.RequestID(),
-		ginlib.RecoveryWith(httpx.Config{Logger: slog.New(slog.NewTextHandler(&logged, nil))}, func(c *gin.Context) {
+		ginlib.RecoveryWith(nethttp.Config{Logger: slog.New(slog.NewTextHandler(&logged, nil))}, func(c *gin.Context) {
 			ginlib.Abort(c, http.StatusInternalServerError, "internal server error")
 		}),
 	)
@@ -407,7 +407,7 @@ func TestRecoveryWith_correlationIDIsAvailableToRespond(t *testing.T) {
 	var seen string
 	e := engine(
 		ginlib.RequestID(),
-		ginlib.RecoveryWith(httpx.Config{Logger: slog.New(slog.DiscardHandler)}, func(c *gin.Context) {
+		ginlib.RecoveryWith(nethttp.Config{Logger: slog.New(slog.DiscardHandler)}, func(c *gin.Context) {
 			seen = ginlib.CorrelationID(c)
 			ginlib.Abort(c, http.StatusInternalServerError, "internal server error")
 		}),
@@ -425,7 +425,7 @@ func TestRecoveryWith_passesThroughWhenNothingPanics(t *testing.T) {
 	t.Parallel()
 	called := false
 	e := engine(
-		ginlib.RecoveryWith(httpx.Config{Logger: slog.New(slog.DiscardHandler)}, func(*gin.Context) { called = true }),
+		ginlib.RecoveryWith(nethttp.Config{Logger: slog.New(slog.DiscardHandler)}, func(*gin.Context) { called = true }),
 	)
 	e.GET("/ok", func(c *gin.Context) { c.String(http.StatusOK, "fine") })
 

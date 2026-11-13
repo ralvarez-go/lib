@@ -5,7 +5,8 @@ import (
 	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"go.ralva.dev/corekit"
+
+	"go.ralva.dev/lib/errkind"
 )
 
 // Messages is the public text one failed tool call returns per corekit kind.
@@ -74,27 +75,27 @@ func (m Messages) withDefaults() Messages {
 // It is this transport's single mapping of the backend's error kinds; an
 // unclassified error becomes the generic failure, whose cause stays in the log.
 func (s *Server) backendError(name string, err error) *mcp.CallToolResult {
-	kind, ok := corekit.KindOf(err)
+	kind, ok := errkind.KindOf(err)
 	if !ok {
 		return s.failure(name, err)
 	}
 
 	switch kind {
-	case corekit.KindInvalid:
+	case errkind.KindInvalid:
 		return toolError(s.rejectionText(err))
-	case corekit.KindNotFound:
+	case errkind.KindNotFound:
 		return toolError(s.messages.NotFound)
-	case corekit.KindConflict:
+	case errkind.KindConflict:
 		return toolError(s.messages.Conflict)
-	case corekit.KindForbidden:
+	case errkind.KindForbidden:
 		return toolError(s.messages.Forbidden)
-	case corekit.KindUnauthenticated:
+	case errkind.KindUnauthenticated:
 		return toolError(s.messages.Unauthenticated)
-	case corekit.KindUnavailable:
+	case errkind.KindUnavailable:
 		return toolError(s.messages.Unavailable)
-	case corekit.KindPrecondition:
+	case errkind.KindPrecondition:
 		return toolError(s.messages.Precondition)
-	case corekit.KindUnknown:
+	case errkind.KindUnknown:
 		return s.failure(name, err)
 	default:
 		return s.failure(name, err)
@@ -104,11 +105,11 @@ func (s *Server) backendError(name string, err error) *mcp.CallToolResult {
 // rejectionText lists the error-severity findings of a rejected call, as the
 // field violations an agent can fix.
 func (s *Server) rejectionText(err error) string {
-	issues := corekit.IssuesOf(err)
+	issues := errkind.IssuesOf(err)
 	lines := make([]string, 0, len(issues))
 
 	for _, issue := range issues {
-		if issue.Severity != corekit.SeverityError {
+		if issue.Severity != errkind.SeverityError {
 			continue
 		}
 		pointer := issue.Pointer

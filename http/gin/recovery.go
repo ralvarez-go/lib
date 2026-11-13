@@ -5,15 +5,15 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"go.ralva.dev/restkit/httpx"
+	"go.ralva.dev/lib/http/nethttp"
 )
 
 // Recovery turns a panic in a downstream handler into a 500 problem carrying
 // the correlation id, logs the stack, and keeps the panic value out of the
-// body. It delegates to httpx.Config.Recovery, so Logger, Catalog and Debug
+// body. It delegates to nethttp.Config.Recovery, so Logger, Catalog and Debug
 // mean the same as in the net/http adapter, and http.ErrAbortHandler is
 // re-panicked. Install it after RequestID.
-func Recovery(cfg httpx.Config) gin.HandlerFunc {
+func Recovery(cfg nethttp.Config) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		cfg.Recovery(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
 			c.Request = r
@@ -34,7 +34,7 @@ func Recovery(cfg httpx.Config) gin.HandlerFunc {
 //
 // It replaces cfg.PanicWriter. http.ErrAbortHandler is still re-panicked
 // without calling respond.
-func RecoveryWith(cfg httpx.Config, respond func(c *gin.Context)) gin.HandlerFunc {
+func RecoveryWith(cfg nethttp.Config, respond func(c *gin.Context)) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		perRequest := cfg
 		perRequest.PanicWriter = func(http.ResponseWriter, *http.Request) { respond(c) }

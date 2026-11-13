@@ -8,8 +8,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"go.ralva.dev/corekit"
-	"go.ralva.dev/restkit/problem"
+	"go.ralva.dev/lib/errkind"
+	"go.ralva.dev/lib/http/rest/problem"
 
 	ginlib "go.ralva.dev/lib/http/gin"
 )
@@ -22,13 +22,13 @@ func TestAbortKind(t *testing.T) {
 		name   string
 		status int
 	}{
-		{corekit.New(corekit.KindNotFound, errors.New("no row")), "not found", http.StatusNotFound},
-		{corekit.ErrConflict, "conflict", http.StatusConflict},
-		{corekit.ErrForbidden, "forbidden", http.StatusForbidden},
-		{corekit.ErrUnauthenticated, "unauthenticated", http.StatusUnauthorized},
-		{corekit.ErrUnavailable, "unavailable", http.StatusServiceUnavailable},
+		{errkind.New(errkind.KindNotFound, errors.New("no row")), "not found", http.StatusNotFound},
+		{errkind.ErrConflict, "conflict", http.StatusConflict},
+		{errkind.ErrForbidden, "forbidden", http.StatusForbidden},
+		{errkind.ErrUnauthenticated, "unauthenticated", http.StatusUnauthorized},
+		{errkind.ErrUnavailable, "unavailable", http.StatusServiceUnavailable},
 		{errors.New("boom"), "plain error", http.StatusInternalServerError},
-		{corekit.New(corekit.KindUnknown, errors.New("boom")), "unknown kind", http.StatusInternalServerError},
+		{errkind.New(errkind.KindUnknown, errors.New("boom")), "unknown kind", http.StatusInternalServerError},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -44,9 +44,9 @@ func TestAbortKind(t *testing.T) {
 func TestAbortKindValidation(t *testing.T) {
 	t.Parallel()
 
-	err := corekit.Invalid([]corekit.Issue{
-		{Pointer: "/amount", Code: "required", Message: "amount is required", Severity: corekit.SeverityError},
-		{Pointer: "/note", Code: "too_long", Message: "note is too long", Severity: corekit.SeverityWarning},
+	err := errkind.Invalid([]errkind.Issue{
+		{Pointer: "/amount", Code: "required", Message: "amount is required", Severity: errkind.SeverityError},
+		{Pointer: "/note", Code: "too_long", Message: "note is too long", Severity: errkind.SeverityWarning},
 	})
 	rec := serve(t, func(c *gin.Context) { ginlib.AbortKind(c, err) })
 	if rec.Code != http.StatusUnprocessableEntity {

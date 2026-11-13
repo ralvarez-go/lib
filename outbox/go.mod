@@ -5,7 +5,7 @@ go 1.27.3
 require (
 	github.com/jackc/pgx/v5 v5.13.0
 	go.ralva.dev/lib/db/postgres v0.0.0
-	go.ralva.dev/tick v0.3.0
+	go.ralva.dev/lib/tick v0.0.0
 )
 
 require (
@@ -64,7 +64,7 @@ require (
 	go.opentelemetry.io/otel/log v1.47.0 // indirect
 	go.opentelemetry.io/otel/metric v1.47.0 // indirect
 	go.opentelemetry.io/otel/trace v1.47.0 // indirect
-	go.ralva.dev/corekit v0.6.0 // indirect
+	go.ralva.dev/lib/errkind v0.0.0 // indirect
 	go.uber.org/multierr v1.11.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.5 // indirect
 	golang.org/x/crypto v0.58.0 // indirect

@@ -12,7 +12,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/shopspring/decimal"
-	"go.ralva.dev/corekit"
+
+	"go.ralva.dev/lib/errkind"
 )
 
 // Text converts a plain Go string to a nullable pgtype.Text for INSERT/UPDATE params.
@@ -203,8 +204,8 @@ func MapNoRows(err, notFound error, op string) error {
 // MapErr classifies a query error into a [corekit] kind and, for an
 // unclassified error, wraps it with op.
 //
-// A [pgx.ErrNoRows] becomes a [corekit.KindNotFound] error and a unique
-// constraint violation (SQLSTATE 23505) a [corekit.KindConflict] one: the two
+// A [pgx.ErrNoRows] becomes a [errkind.KindNotFound] error and a unique
+// constraint violation (SQLSTATE 23505) a [errkind.KindConflict] one: the two
 // cases every pgx store hand-classifies. The cause is kept, so a log still
 // shows the driver error. Any other error is wrapped with op and stays
 // unclassified, which a transport treats as an unexpected failure. A nil error
@@ -214,10 +215,10 @@ func MapErr(err error, op string) error {
 		return nil
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
-		return corekit.New(corekit.KindNotFound, err) //nolint:wrapcheck // the typed kind is the classification
+		return errkind.New(errkind.KindNotFound, err) //nolint:wrapcheck // the typed kind is the classification
 	}
 	if IsUniqueViolation(err) {
-		return corekit.New(corekit.KindConflict, err) //nolint:wrapcheck // the typed kind is the classification
+		return errkind.New(errkind.KindConflict, err) //nolint:wrapcheck // the typed kind is the classification
 	}
 
 	return fmt.Errorf("%s: %w", op, err)

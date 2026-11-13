@@ -9,8 +9,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"go.ralva.dev/restkit/etag"
-	"go.ralva.dev/restkit/problem"
+	"go.ralva.dev/lib/http/rest/etag"
+	"go.ralva.dev/lib/http/rest/problem"
 )
 
 const (

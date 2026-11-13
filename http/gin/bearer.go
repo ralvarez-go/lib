@@ -8,8 +8,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"go.ralva.dev/restkit/httpx"
-	"go.ralva.dev/restkit/problem"
+	"go.ralva.dev/lib/http/nethttp"
+	"go.ralva.dev/lib/http/rest/problem"
 )
 
 const (
@@ -42,7 +42,7 @@ func RequireBearer(secret string) (gin.HandlerFunc, error) {
 	want := sha256.Sum256([]byte(secret))
 
 	return func(c *gin.Context) {
-		token, ok := httpx.BearerToken(c.GetHeader(headerAuthorization))
+		token, ok := nethttp.BearerToken(c.GetHeader(headerAuthorization))
 		got := sha256.Sum256([]byte(token))
 		if !ok || subtle.ConstantTimeCompare(got[:], want[:]) != 1 {
 			denyBearer(c)

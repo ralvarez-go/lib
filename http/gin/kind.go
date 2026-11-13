@@ -6,23 +6,23 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"go.ralva.dev/corekit"
-	"go.ralva.dev/restkit/problem"
+	"go.ralva.dev/lib/errkind"
+	"go.ralva.dev/lib/http/rest/problem"
 )
 
-// AbortKind aborts the request with the problem a typed [corekit.Error] maps
+// AbortKind aborts the request with the problem a typed [errkind.Error] maps
 // to: Kind.HTTPStatus for the status and Kind.DefaultMessage for the detail,
 // with the error's error-severity Issues as "errors" field entries. It is the
 // REST transport's single mapping of the corekit vocabulary, so a handler
 // classifies a failure once and every transport renders it.
 //
-// An error that is not a corekit.Error, or one of [corekit.KindUnknown], is
+// An error that is not a errkind.Error, or one of [errkind.KindUnknown], is
 // treated as internal: it is recorded through [gin.Context.Error] for the log
 // (or the debug renderer) and answered as a bare 500, so internals never reach
 // the client. AbortProblem stamps the instance and correlation id.
 func AbortKind(c *gin.Context, err error) {
-	typed, ok := errors.AsType[*corekit.Error](err)
-	if !ok || typed.Kind == corekit.KindUnknown {
+	typed, ok := errors.AsType[*errkind.Error](err)
+	if !ok || typed.Kind == errkind.KindUnknown {
 		if err != nil {
 			_ = c.Error(err)
 		}
@@ -39,10 +39,10 @@ func AbortKind(c *gin.Context, err error) {
 
 // kindFieldErrors maps the error-severity issues to problem field entries,
 // dropping warnings, which do not invalidate the request.
-func kindFieldErrors(issues []corekit.Issue) []problem.FieldError {
+func kindFieldErrors(issues []errkind.Issue) []problem.FieldError {
 	fields := make([]problem.FieldError, 0, len(issues))
 	for _, issue := range issues {
-		if issue.Severity != corekit.SeverityError {
+		if issue.Severity != errkind.SeverityError {
 			continue
 		}
 		fields = append(fields, problem.FieldError{

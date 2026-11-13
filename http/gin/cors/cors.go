@@ -14,8 +14,8 @@ import (
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 
-	"go.ralva.dev/restkit/httpx"
-	"go.ralva.dev/restkit/problem"
+	"go.ralva.dev/lib/http/nethttp"
+	"go.ralva.dev/lib/http/rest/problem"
 )
 
 const (
@@ -104,7 +104,7 @@ func New(cfg Config) (gin.HandlerFunc, error) {
 		c.AllowHeaders = []string{"Authorization", "Content-Type", "Accept", ginlib.DefaultIdempotencyHeader}
 	}
 	if c.ExposeHeaders == nil {
-		c.ExposeHeaders = []string{httpx.RequestIDHeader, ginlib.HeaderRetryAfter, ginlib.HeaderIdempotencyReplayed}
+		c.ExposeHeaders = []string{nethttp.RequestIDHeader, ginlib.HeaderRetryAfter, ginlib.HeaderIdempotencyReplayed}
 	}
 	if c.MaxAge <= 0 {
 		c.MaxAge = defaultCORSMaxAge

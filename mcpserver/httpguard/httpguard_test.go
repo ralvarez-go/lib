@@ -7,8 +7,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"go.ralva.dev/ratelimit"
-	ratelimitmem "go.ralva.dev/ratelimit/memory"
+	"go.ralva.dev/lib/ratelimit"
+	ratelimitmem "go.ralva.dev/lib/ratelimit/memory"
 
 	"go.ralva.dev/lib/mcpserver/httpguard"
 )

@@ -10,8 +10,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"go.ralva.dev/restkit"
-	"go.ralva.dev/restkit/problem"
+	"go.ralva.dev/lib/http/rest"
+	"go.ralva.dev/lib/http/rest/problem"
 
 	ginlib "go.ralva.dev/lib/http/gin"
 )
@@ -48,7 +48,7 @@ func TestOKList(t *testing.T) {
 	t.Parallel()
 	next := "abc"
 	rec := serve(t, func(c *gin.Context) {
-		ginlib.OKList(c, []string{"a"}, restkit.NewCursorMeta(&next))
+		ginlib.OKList(c, []string{"a"}, rest.NewCursorMeta(&next))
 	})
 	assertResponse(t, rec, 200,
 		`{"data":["a"],"meta":{"nextCursor":"abc","hasMore":true},"status":200}`)

@@ -15,8 +15,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"go.ralva.dev/restkit/idempotency"
-	"go.ralva.dev/restkit/problem"
+	"go.ralva.dev/lib/http/rest/idempotency"
+	"go.ralva.dev/lib/http/rest/problem"
 )
 
 const (

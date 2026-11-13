@@ -10,7 +10,8 @@ import (
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"go.ralva.dev/corekit"
+
+	"go.ralva.dev/lib/errkind"
 
 	"go.ralva.dev/lib/mcpserver"
 )
@@ -129,14 +130,14 @@ func TestBackendErrorMapping(t *testing.T) {
 		err  error
 		want string
 	}{
-		{"not found", corekit.New(corekit.KindNotFound, errors.New("gone")), "Not found"},
-		{"conflict", corekit.New(corekit.KindConflict, errors.New("dup")), "Already exists"},
-		{"forbidden", corekit.New(corekit.KindForbidden, errors.New("ro")), "Not allowed"},
-		{"unauthenticated", corekit.New(corekit.KindUnauthenticated, errors.New("bad token")), "access token"},
-		{"unavailable", corekit.New(corekit.KindUnavailable, errors.New("down")), "unavailable"},
-		{"precondition", corekit.New(corekit.KindPrecondition, errors.New("stale")), "changed since"},
-		{"invalid", corekit.Invalid([]corekit.Issue{{
-			Pointer: "/n", Code: "required", Message: "n is required", Severity: corekit.SeverityError,
+		{"not found", errkind.New(errkind.KindNotFound, errors.New("gone")), "Not found"},
+		{"conflict", errkind.New(errkind.KindConflict, errors.New("dup")), "Already exists"},
+		{"forbidden", errkind.New(errkind.KindForbidden, errors.New("ro")), "Not allowed"},
+		{"unauthenticated", errkind.New(errkind.KindUnauthenticated, errors.New("bad token")), "access token"},
+		{"unavailable", errkind.New(errkind.KindUnavailable, errors.New("down")), "unavailable"},
+		{"precondition", errkind.New(errkind.KindPrecondition, errors.New("stale")), "changed since"},
+		{"invalid", errkind.Invalid([]errkind.Issue{{
+			Pointer: "/n", Code: "required", Message: "n is required", Severity: errkind.SeverityError,
 		}}), "/n: n is required (required)"},
 	}
 	for _, tc := range cases {
@@ -199,7 +200,7 @@ func TestReadOnlyToolIsRetried(t *testing.T) {
 	t.Parallel()
 
 	attempts := 0
-	unavailable := corekit.New(corekit.KindUnavailable, errors.New("down"))
+	unavailable := errkind.New(errkind.KindUnavailable, errors.New("down"))
 	session := connect(t, mcpserver.Config{}, readOnly,
 		func(_ context.Context, _ json.RawMessage) (any, error) {
 			attempts++
@@ -226,7 +227,7 @@ func TestWriteToolIsNotRetried(t *testing.T) {
 	t.Parallel()
 
 	attempts := 0
-	unavailable := corekit.New(corekit.KindUnavailable, errors.New("down"))
+	unavailable := errkind.New(errkind.KindUnavailable, errors.New("down"))
 	spec := mcpserver.ToolSpec{Name: "double", Destructive: true}
 	session := connect(t, mcpserver.Config{}, spec,
 		func(_ context.Context, _ json.RawMessage) (any, error) {
