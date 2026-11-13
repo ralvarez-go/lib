@@ -118,6 +118,12 @@ Three tiers, and the boundary between them is what makes a module generic:
 3. **`identityclient` / `identitygin`** — the identity product's client surfaces. Useless to anyone
    not running the identity service, so they belong to the identity repository, not to `lib`.
 
+They stay three sibling modules, not subpackages of one: the boundary is the dependency set.
+`identityclient` must stay framework-free (a CLI, a job or a gRPC service uses it without gin),
+`identitygin` adds gin, `ginkit` and `restkit`, and `identityotel` does not depend on the client at
+all — it adapts the library's `Observer` port to the OpenTelemetry API. Folding either into
+`identityclient` would put a framework, or a tracing SDK, in every client consumer's graph.
+
 `stylecheck` and `governance` stay two modules: the 2026-11-13 style-gates plan settles that they
 are the two repo kits, one for source rules and one for repository artifacts. Both names change
 (`stylekit` → `stylecheck`, `repokit` → `governance`), and that plan's text needs updating with them.
