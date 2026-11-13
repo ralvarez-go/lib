@@ -10,7 +10,10 @@ related:
 
 ## You are here
 
-- `lib` = `~/Dev/active/libraries/ralvarez-go/lib`. Git initialised, branch `main`, **zero commits**.
+- `lib` = `~/Dev/active/libraries/ralvarez-go/lib`. Branch `main`, **three commits**, four modules
+  grafted with their history: `errkind` + `conv` (from `corekit`), `tick`, `lifecycle` (from
+  `svckit`, package renamed). `task build`, `task test`, `task lint` and `task stdlib:check` are green
+  across all four; none is tagged yet.
   Scaffolding only: `go.work` (no `use` directives), `Taskfile.yml`, `README.md`, `AGENTS.md`,
   `CLAUDE.md`, `CHANGELOG.md`, `.golangci.yml`, `mise.toml`, `.github/workflows/ci.yml`, and the
   design at `docs/designs/2026-11-13-library-consolidation.md`. `task modules` prints
@@ -47,7 +50,7 @@ related:
 - **Import aliases**: `ginlib`, `grpclib`, `sqlitelib` when a file imports both the vendor and our
   leaf. Written once in the README, not negotiated per package.
 - **`corekit` dissolves** into `errkind` (taxonomy) and `conv` (conversions, including `saturate`).
-- **The stdlib rule covers `errkind`, `service`, `tick`, `resilience`** — standard library plus other
+- **The stdlib rule covers `errkind`, `lifecycle`, `tick`, `resilience`** — standard library plus other
   `go.ralva.dev/lib` modules. **`conv` is exempt**: `corekit/xconv` imports `shopspring/decimal`.
   Either keep the exemption or split `conv/decimal`; do not silently drop the check.
 - **`stylecheck` and `repokit` stay two modules** (the style-gates prompt settles it); only
@@ -75,7 +78,8 @@ Order matters: the vocabulary has no dependents, so it proves the mechanism chea
 
 1. `errkind` ← `corekit` root (`error.go`, `issue.go`, `kind.go`, `classifier.go`, `doc.go`) and
    `conv` ← `corekit/xconv` + `saturate.go`. Both land in one pass; `conv` keeps `decimal`.
-2. `service` ← `svckit`, `tick` ← `tick`, `resilience` ← `resilience`, `repokit` ← `repokit`.
+2. `resilience` ← `resilience` (`backoff`, `retry`, `supervise` all stay: it is one family
+   sharing `backoff`, not a bucket). `errkind`, `conv`, `tick` and `lifecycle` are done.
 3. **Deduplicate backoff while moving**: `resilience` owns `Delay`/`Jitter`/`Backoff`; `outbox`
    imports them instead of carrying its own copy.
 4. After the first module: `go work use ./...`, `task tidy`, `task stdlib:check`, `task check`,
