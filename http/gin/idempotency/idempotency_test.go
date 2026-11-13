@@ -376,7 +376,10 @@ func TestIdempotency_keyIsScopedByOwner(t *testing.T) {
 	who.Store("alice")
 	e := idemEngine(gkidempotency.Config[string]{
 		Store: newFakeStore(),
-		Owner: func(*gin.Context) (string, bool) { return who.Load().(string), true },
+		Owner: func(*gin.Context) (string, bool) {
+			owner, ok := who.Load().(string)
+			return owner, ok
+		},
 	})
 	e.POST("/x", func(c *gin.Context) { runs.Add(1); c.Status(http.StatusCreated) })
 

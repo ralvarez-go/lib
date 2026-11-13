@@ -344,49 +344,28 @@ linters:
       - common-false-positives
       - std-error-handling
 
+    # Every `path:` below is a regular expression matched against the file's path *relative to its
+    # module root* (`relative-path-mode: gomod`), not against the workspace path.
     rules:
-      # Test file exclusions
-      # Test-helper packages are fixtures: literal numbers, long tables and deep nesting
-      # are their subject, not a smell.
-      - path: '(storetest|pgtest|valkeytest|gintest|testcontainer)/'
-        linters:
-          - mnd
-          - goconst
-          - dupl
-          - funlen
-          - gocyclo
-          - thelper
-          - wrapcheck    # fixtures pass the store's error through so the test can assert on it
+      # Fixture packages are test tables: literal numbers, helpers that take a *testing.T without
+      # t.Helper, and errors passed through so the test can assert on them.
+      - path: '(storetest|pgtest)/'
+        linters: [mnd, thelper, wrapcheck]
 
-      # Example programs are demos: literal sizes and long main functions are the point.
+      # The demo programs under term/examples/ size their charts with literals.
       - path: 'examples/'
-        linters:
-          - mnd
-          - goconst
-          - dupl
-          - funlen
-          - gocyclo
-          - errcheck
+        linters: [mnd]
 
       # The migrate modules are thin wrappers over goose: their errors are goose's, and a second
-      # prefix adds nothing.
+      # prefix adds nothing. Paths here are relative to the module root (`relative-path-mode:
+      # gomod`), so this covers db/postgres/migrate, db/sqlite/migrate and webpush/migrate alike.
       - path: 'migrate/'
-        linters:
-          - wrapcheck
+        linters: [wrapcheck]
 
+      # Tests assert with literal strings, ignore errors on purpose, and assert on the shape of the
+      # fixtures they built (a JSON body they just decoded).
       - path: '_test\.go'
-        linters:
-          - dupl
-          - errcheck
-          - nestif
-          - goconst
-          - gosec
-          - funlen
-          - gocyclo
-          - forcetypeassert
-
-
-
+        linters: [goconst, errcheck, forcetypeassert]
 
 issues:
   max-issues-per-linter: 0
