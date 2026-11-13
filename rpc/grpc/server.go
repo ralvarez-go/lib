@@ -1,0 +1,105 @@
+package grpckit
+
+import (
+	"log/slog"
+
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/reflection"
+)
+
+// ServerConfig configures [NewServer]. The zero value is valid: recovery and
+// logging on the default slog logger, no validation and no reflection.
+type ServerConfig struct {
+	// Logger receives request and panic logs. Nil means slog.Default().
+	Logger *slog.Logger
+
+	// Validate, when set, runs on every incoming request message (see
+	// [Validator]). A nil Validate disables validation.
+	Validate Validator
+
+	// MapError, when set, converts a handler's error into the status the
+	// client sees. It runs innermost, after validation and the interceptors
+	// above. Nil leaves handler errors untouched.
+	MapError ErrorMapper
+
+	// UnaryInterceptors run after recovery and logging and before validation,
+	// in order. Typical use: authentication, metrics.
+	UnaryInterceptors []grpc.UnaryServerInterceptor
+
+	// StreamInterceptors is the streaming counterpart of UnaryInterceptors.
+	StreamInterceptors []grpc.StreamServerInterceptor
+
+	// MaxRecvMsgSize and MaxSendMsgSize bound one message, in bytes. Zero
+	// leaves the gRPC default; raise them for large payloads.
+	MaxRecvMsgSize int
+	MaxSendMsgSize int
+
+	// RequestID, when set, ensures every call carries an x-request-id on the
+	// handler context (see [RequestIDFromContext]).
+	RequestID bool
+
+	// EnableReflection registers the gRPC reflection service so tools such as
+	// grpcurl can introspect the schema. Leave it off outside development.
+	EnableReflection bool
+}
+
+// logger returns the configured logger or the default one.
+func (c ServerConfig) logger() *slog.Logger {
+	if c.Logger == nil {
+		return slog.Default()
+	}
+	return c.Logger
+}
+
+// NewServer returns a *grpc.Server whose interceptor chain is, outermost
+// first: recovery, logging, cfg.UnaryInterceptors / cfg.StreamInterceptors,
+// validation, cfg.MapError. Recovery is outermost so it also catches panics
+// raised by the interceptors below it. opts are appended after the options
+// grpckit sets, so extra grpc.ChainUnaryInterceptor options run inside the
+// grpckit chain.
+//
+// Register services on the returned server, then run it with svckit or
+// Serve directly.
+func NewServer(cfg ServerConfig, opts ...grpc.ServerOption) *grpc.Server {
+	logger := cfg.logger()
+
+	unary := make([]grpc.UnaryServerInterceptor, 0, len(cfg.UnaryInterceptors))
+	unary = append(unary, RecoveryUnary(logger), LoggingUnary(logger))
+	if cfg.RequestID {
+		unary = append(unary, RequestIDUnary())
+	}
+	unary = append(unary, cfg.UnaryInterceptors...)
+
+	stream := make([]grpc.StreamServerInterceptor, 0, len(cfg.StreamInterceptors))
+	stream = append(stream, RecoveryStream(logger), LoggingStream(logger))
+	if cfg.RequestID {
+		stream = append(stream, RequestIDStream())
+	}
+	stream = append(stream, cfg.StreamInterceptors...)
+
+	if cfg.Validate != nil {
+		unary = append(unary, ValidateUnary(cfg.Validate))
+		stream = append(stream, ValidateStream(cfg.Validate))
+	}
+
+	if cfg.MapError != nil {
+		unary = append(unary, MapErrorsUnary(cfg.MapError))
+		stream = append(stream, MapErrorsStream(cfg.MapError))
+	}
+
+	all := make([]grpc.ServerOption, 0, len(opts))
+	all = append(all, grpc.ChainUnaryInterceptor(unary...), grpc.ChainStreamInterceptor(stream...))
+	if cfg.MaxRecvMsgSize > 0 {
+		all = append(all, grpc.MaxRecvMsgSize(cfg.MaxRecvMsgSize))
+	}
+	if cfg.MaxSendMsgSize > 0 {
+		all = append(all, grpc.MaxSendMsgSize(cfg.MaxSendMsgSize))
+	}
+	all = append(all, opts...)
+
+	srv := grpc.NewServer(all...)
+	if cfg.EnableReflection {
+		reflection.Register(srv)
+	}
+	return srv
+}
