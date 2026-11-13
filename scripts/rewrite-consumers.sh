@@ -126,8 +126,12 @@ def rewrite_go(path: pathlib.Path) -> tuple[str, int]:
 
     for old_local, new_local, old_path, new_path, alias in renames:
         src = re.sub(r'(?<![A-Za-z0-9_.])' + re.escape(old_local) + r'\.', new_local + '.', src)
-        if alias:
-            src = src.replace(f'"{old_path}"', f'{alias} "{new_path}"', 1)
+        # An import that already carries an alias keeps it: only the path changes. Without one, an
+        # alias is added only when the new package name is not what we want to call it.
+        if alias is None:
+            src = src.replace(f'"{old_path}"', f'"{new_path}"', 1)
+        elif alias == new_local and not re.search(rf'\w+\s+"{re.escape(old_path)}"', src):
+            src = src.replace(f'"{old_path}"', f'{new_local} "{new_path}"', 1)
         else:
             src = src.replace(f'"{old_path}"', f'"{new_path}"', 1)
     return src, len(renames)

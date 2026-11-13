@@ -178,6 +178,13 @@ tasks:
           [ -z "$out" ] || { echo "== $dir"; echo "$out"; }
         done
 
+  # The graft rewrites hashes but keeps dates and messages; this proves it per graft merge. Needs the
+  # source repositories, so it is a manual check, not part of `check`.
+  history:check:
+    desc: Verify every grafted commit still matches its source repository's date and subject
+    cmds:
+      - python3 scripts/verify-history.py
+
   scan:fs:
     desc: Scan the filesystem for vulnerabilities in dependencies
     cmds:
