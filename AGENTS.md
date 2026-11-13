@@ -32,6 +32,9 @@ Every task loops over the modules it finds; a task taking `MODULE` runs on one.
   identity v1.5.0 release shipped 17 unreleased commits under an "additive" label.
 - **Each module keeps its own `CHANGELOG.md`** and its own tag line.
 - Extend a module only when a second consumer imports it.
+- **`task deadcode` is advisory.** For a library it reports exported API that no test calls, which is
+  normal for consumer-facing helpers — the caller lives in another module. A hit is a prompt to add a
+  test or confirm a consumer uses it, never a reason to delete on sight.
 
 ## Skills
 

@@ -164,6 +164,20 @@ tasks:
         [ -z "$out" ] || { echo "retired or unknown module paths:"; echo "$out" | sort -u; exit 1; }
         echo "paths: only go.ralva.dev/lib, identity, notifier and contracts"
 
+  # For a library, deadcode measures test coverage of the exported API, not dead code: nothing in a
+  # module is reachable from a main, so a consumer-facing helper always shows up. Advisory.
+  deadcode:
+    desc: Report exported API with no caller in this workspace (advisory)
+    cmds:
+      - |
+        set -e
+        mods="{{.MODULES}}"
+        [ -n "$mods" ] || { echo "no modules yet"; exit 0; }
+        for dir in $mods; do
+          out=$(cd "$dir" && deadcode -test ./... 2>/dev/null || true)
+          [ -z "$out" ] || { echo "== $dir"; echo "$out"; }
+        done
+
   scan:fs:
     desc: Scan the filesystem for vulnerabilities in dependencies
     cmds:

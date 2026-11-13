@@ -115,3 +115,23 @@ func TestGroupServersBindFailureStopsSibling(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+func TestGroupContextIsCancelledWithTheFirstFailure(t *testing.T) {
+	t.Parallel()
+
+	parent, cancel := context.WithCancel(t.Context())
+	defer cancel()
+
+	g := lifecycle.NewGroup(parent)
+	if g.Context() == nil {
+		t.Fatal("Context() is nil")
+	}
+
+	boom := errors.New("boom")
+	g.Go("db", func(context.Context) error { return boom })
+	_ = g.Wait()
+
+	if cause := context.Cause(g.Context()); !errors.Is(cause, boom) {
+		t.Fatalf("Context cause = %v, want the first failure", cause)
+	}
+}
