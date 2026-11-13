@@ -14,18 +14,27 @@
 #
 #   go get <the paths printed at the end>@latest && go mod tidy && task lint test
 #
-# It refuses to write on a dirty tree.
+# It refuses to write on a dirty tree. `--allow-dirty` overrides that, for a tree where the modified
+# files cannot be touched by the rewrite (check with `git diff --name-only | xargs grep -l go.ralva.dev`).
 set -euo pipefail
 
 apply=0
-if [ "${1:-}" = "--apply" ]; then apply=1; shift; fi
+allow_dirty=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --apply) apply=1; shift ;;
+    --allow-dirty) allow_dirty=1; shift ;;
+    *) break ;;
+  esac
+done
 [ $# -gt 0 ] || { echo "usage: $0 [--apply] <repo>..." >&2; exit 2; }
 
-python3 - "$apply" "$@" <<'PY'
+python3 - "$apply" "$allow_dirty" "$@" <<'PY'
 import pathlib, re, subprocess, sys
 
 apply = sys.argv[1] == '1'
-repos = [pathlib.Path(p).expanduser().resolve() for p in sys.argv[2:]]
+allow_dirty = sys.argv[2] == '1'
+repos = [pathlib.Path(p).expanduser().resolve() for p in sys.argv[3:]]
 
 # old import path -> new import path. Longest first: corekit/xconv before corekit.
 MAP = [
@@ -130,7 +139,7 @@ for repo in repos:
         sys.exit(2)
     dirty = subprocess.run(['git', '-C', str(repo), 'status', '--porcelain'],
                            capture_output=True, text=True).stdout.strip()
-    if dirty and apply:
+    if dirty and apply and not allow_dirty:
         print(f'{repo}: dirty tree, refusing to write. Commit or stash first.', file=sys.stderr)
         sys.exit(1)
     for f in sorted(repo.rglob('*.go')) + sorted(repo.rglob('go.mod')):
