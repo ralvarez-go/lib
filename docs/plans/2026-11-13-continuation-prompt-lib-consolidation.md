@@ -105,7 +105,7 @@ in the module cache; this is the check that makes it loud.
 
 ## Workstream D — the lib decisions
 
-`02jb3d` stylecheck/governance in or out · `vp1vr9` ADR 0008 · `m000jy` the deadcode hits (each is a
+`02jb3d` stylecheck/governance in or out · `vp1vr9` ADR 0001 (written) · `m000jy` the deadcode hits (each is a
 decision, not a deletion) · `gsrejh` read through the lint exclusions · `vq3bdd` `protobuf`'s home ·
 `h2007j` `ports`' home · `m93ccx` document the two date grammars.
 
@@ -114,7 +114,8 @@ decision, not a deletion) · `gsrejh` read through the lint exclusions · `vq3bd
 1. A (publish + tag) — nothing can be fetched until the vanity entry is live.
 2. B and C together: the guard lands before the rewrite so the rewrite cannot reintroduce a retired
    path.
-3. D as it comes; `vp1vr9` (ADR) before any further naming change.
+3. D as it comes. The ADR is written (`docs/adr/0001-one-library-repository.md`): read it before
+   any further naming change.
 
 ## Gotchas
 

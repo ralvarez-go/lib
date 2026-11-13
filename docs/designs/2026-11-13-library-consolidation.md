@@ -484,5 +484,6 @@ and the vanity host keeps serving old versions.
   and its consumers need the new name in the same change.
 - **`repokit` → `governance`** (or `repo`, `repocheck`): the name keeps the suffix this design drops,
   but the style-gates plan owns it, so confirm the replacement before touching its consumers.
-- **ADR**: if this is accepted, record it as `docs/adr/0008-…` — the path rename is hard to reverse
-  and deserves a decision record, not only a design.
+- **ADR**: recorded as [`docs/adr/0001-one-library-repository.md`](../adr/0001-one-library-repository.md).
+  The numbering restarts in this repository (ralvafi's 0007 is the directory-naming decision this
+  one leans on).
