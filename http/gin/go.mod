@@ -7,9 +7,10 @@ require (
 	github.com/gin-contrib/gzip v1.2.10
 	github.com/gin-gonic/gin v1.12.0
 	github.com/go-playground/validator/v10 v10.30.6
-	go.ralva.dev/lib/errkind v0.0.0
-	go.ralva.dev/lib/ratelimit v0.0.0
-	go.ralva.dev/lib/http/rest v0.0.0
+	go.ralva.dev/lib/errkind v0.7.0
+	go.ralva.dev/lib/http/nethttp v0.1.0
+	go.ralva.dev/lib/http/rest v0.21.0
+	go.ralva.dev/lib/ratelimit v0.9.0
 )
 
 require (

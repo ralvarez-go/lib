@@ -7,7 +7,7 @@ require (
 	connectrpc.com/grpchealth v1.5.0
 	connectrpc.com/grpcreflect v1.3.1
 	github.com/stretchr/testify v1.12.1
-	go.ralva.dev/lib/errkind v0.0.0
+	go.ralva.dev/lib/errkind v0.7.0
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261110000943-09e21b237f2c
 	google.golang.org/protobuf v1.36.12
 )
