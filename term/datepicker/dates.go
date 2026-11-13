@@ -1,8 +1,8 @@
-// Package dates parses the date inputs a CLI accepts: absolute dates in common
+// Package datepicker parses the date inputs a CLI accepts: absolute dates in common
 // formats, and relative expressions resolved against a base date ("-1m", "+2w",
 // "start of month", "last monday"). It is deliberately date-only (no clock
 // time) — the CLIs that use it query day-granular ranges.
-package dates
+package datepicker
 
 import (
 	"errors"
@@ -12,6 +12,9 @@ import (
 	"strings"
 	"time"
 )
+
+// daysPerWeek is the number of days in a week.
+const daysPerWeek = 7
 
 // Unit is a calendar unit a relative expression offsets or bounds by, as
 // accepted in expressions like "-1m", "2w", "30d", "1q", "1y".
@@ -244,7 +247,7 @@ func endOf(start time.Time, unit Unit) time.Time {
 func addUnit(t time.Time, n int, unit Unit) time.Time {
 	switch unit {
 	case Week:
-		return t.AddDate(0, 0, 7*n)
+		return t.AddDate(0, 0, daysPerWeek*n)
 	case Month:
 		return t.AddDate(0, n, 0)
 	case Quarter:

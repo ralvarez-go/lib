@@ -9,9 +9,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"go.ralva.dev/termkit"
-	"go.ralva.dev/termkit/cli"
-	"go.ralva.dev/termkit/output"
+	"go.ralva.dev/lib/term"
+	"go.ralva.dev/lib/term/cli"
+	"go.ralva.dev/lib/term/output"
 )
 
 // runFlag registers the flag on a throwaway command, sets it, and executes, so
@@ -41,7 +41,7 @@ func runFlag(t *testing.T, p *cli.Printer, value string, extra ...output.OutputF
 		t.Fatal("RunE did not run")
 	}
 
-	return err
+	return err //nolint:wrapcheck // the test asserts the command's own error
 }
 
 func TestAddFlag(t *testing.T) {
@@ -63,7 +63,7 @@ func TestAddFlag(t *testing.T) {
 	if short := cmd.Flags().ShorthandLookup("o"); short == nil || short.Name != cli.OutputFlag {
 		t.Error("missing -o shorthand on --output")
 	}
-	if !termkit.FormExcluded(cmd, cli.OutputFlag) {
+	if !term.FormExcluded(cmd, cli.OutputFlag) {
 		t.Error("--output should be excluded from session forms by default")
 	}
 }
@@ -75,7 +75,7 @@ func TestAddFlagKeepsFormFlag(t *testing.T) {
 	cmd := &cobra.Command{Use: "x"}
 	cli.NewPrinter(cli.OutputConfig{ExcludeForm: &keep}).AddFlag(cmd)
 
-	if termkit.FormExcluded(cmd, cli.OutputFlag) {
+	if term.FormExcluded(cmd, cli.OutputFlag) {
 		t.Error("--output should stay in session forms when ExcludeForm is false")
 	}
 }

@@ -1,11 +1,11 @@
-// Package huhform renders termkit form fields with charmbracelet/huh instead of
+// Package huh renders termkit form fields with charmbracelet/huh instead of
 // the hand-rolled form.Model. It keeps termkit's flag→kind inference and date
 // grammar, and hands rendering to huh (groups, selects, confirms, validation,
 // theming).
 //
 // It is a subpackage so huh's dependency tree is only pulled in by CLIs that
 // choose this renderer.
-package huhform
+package huh
 
 import (
 	"errors"
@@ -16,9 +16,9 @@ import (
 
 	"github.com/charmbracelet/huh"
 
-	"go.ralva.dev/termkit"
-	"go.ralva.dev/termkit/dates"
-	"go.ralva.dev/termkit/form"
+	"go.ralva.dev/lib/term"
+	"go.ralva.dev/lib/term/datepicker"
+	"go.ralva.dev/lib/term/form"
 )
 
 // Form is a huh form built from termkit fields, plus the values and the
@@ -37,15 +37,15 @@ type Form struct {
 // Options tunes a form. Its zero value is the package default: every field left
 // empty falls back to the default noted on it.
 type Options struct {
-	// Keys rebinds the form's navigation keys (default termkit.DefaultKeyMap).
-	Keys *termkit.KeyMap
+	// Keys rebinds the form's navigation keys (default term.DefaultKeyMap).
+	Keys *term.KeyMap
 	// Theme replaces the huh theme derived from Colors.
 	Theme *huh.Theme
 	// HideStep, when set and true for a step's title, hides that step's group
 	// so irrelevant fields drop out as other values change.
 	HideStep func(step string) bool
 	// Colors is the termkit theme the form is drawn in (default TokyoNight).
-	Colors termkit.Theme
+	Colors term.Theme
 	// NoneLabel is the "leave unset" choice of an optional enum ("(none)").
 	NoneLabel string
 	// Redacted replaces a secret's value where argv is displayed ("***").
@@ -58,8 +58,8 @@ type Options struct {
 	// TextLines is how many lines a text-area field renders (5).
 	TextLines int
 	// SelectAlign is where a boolean field's Yes/No toggle sits relative to its
-	// question (default termkit.SelectAlignLeft).
-	SelectAlign termkit.SelectAlign
+	// question (default term.SelectAlignLeft).
+	SelectAlign term.SelectAlign
 }
 
 const (
@@ -240,7 +240,7 @@ func (f *Form) build(field *form.Field) huh.Field {
 
 		// The toggle's alignment is an option rather than fixed: huh centers it within
 		// the question's width, so bool fields of differing question lengths
-		// land on different columns. See termkit.SelectAlign.
+		// land on different columns. See term.SelectAlign.
 		return huh.NewConfirm().
 			Title(field.Label).
 			Description(field.Help).
@@ -387,7 +387,7 @@ func (f *Form) description(field *form.Field) string {
 	return field.Help
 }
 
-// validator checks a field's value by kind, resolving dates.
+// validator checks a field's value by kind, resolving datepicker.
 func (f *Form) validator(field *form.Field) func(string) error {
 	return func(value string) error {
 		if value == "" {
@@ -398,7 +398,7 @@ func (f *Form) validator(field *form.Field) func(string) error {
 			return nil
 		}
 		if field.Kind == form.KindDate {
-			if _, err := dates.ParseAny(value, f.now); err != nil {
+			if _, err := datepicker.ParseAny(value, f.now); err != nil {
 				return fmt.Errorf("date: %w", err)
 			}
 
@@ -474,8 +474,8 @@ func (f *Form) appendField(argv []string, field *form.Field, redact bool) []stri
 		return argv
 	}
 	if field.Kind == form.KindDate {
-		if t, err := dates.ParseAny(value, f.now); err == nil {
-			value = t.Format(dates.Layout)
+		if t, err := datepicker.ParseAny(value, f.now); err == nil {
+			value = t.Format(datepicker.Layout)
 		}
 	}
 	if redact && field.Kind == form.KindSecret {

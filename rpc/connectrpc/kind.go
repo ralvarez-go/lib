@@ -13,7 +13,7 @@ import (
 // Connect transport would otherwise duplicate. [errkind.KindUnknown] maps to
 // CodeInternal.
 func KindCode(k errkind.Kind) connect.Code {
-	switch k { //nolint:exhaustive // the default arm covers KindUnknown
+	switch k {
 	case errkind.KindNotFound:
 		return connect.CodeNotFound
 	case errkind.KindInvalid:
@@ -63,7 +63,7 @@ func KindConnectError(err error) *connect.Error {
 
 // kindReason returns the stable ErrorInfo reason for a corekit Kind.
 func kindReason(k errkind.Kind) string {
-	switch k { //nolint:exhaustive // the default arm covers KindUnknown
+	switch k {
 	case errkind.KindNotFound:
 		return "not_found"
 	case errkind.KindInvalid:

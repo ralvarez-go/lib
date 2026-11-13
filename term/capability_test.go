@@ -1,4 +1,4 @@
-package termkit_test
+package term_test
 
 import (
 	"os"
@@ -8,7 +8,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/muesli/termenv"
 
-	"go.ralva.dev/termkit"
+	"go.ralva.dev/lib/term"
 )
 
 // TestMain forces a true-color profile so lipgloss.Style.Render emits ANSI
@@ -22,10 +22,10 @@ func TestMain(m *testing.M) {
 func TestNewCapabilityColor(t *testing.T) {
 	t.Parallel()
 
-	if got := termkit.NewCapability(true).Color; !got {
+	if got := term.NewCapability(true).Color; !got {
 		t.Fatalf("NewCapability(true).Color = %v, want true", got)
 	}
-	if got := termkit.NewCapability(false).Color; got {
+	if got := term.NewCapability(false).Color; got {
 		t.Fatalf("NewCapability(false).Color = %v, want false", got)
 	}
 }
@@ -35,12 +35,12 @@ func TestCapabilityPaint(t *testing.T) {
 
 	style := lipgloss.NewStyle().Bold(true)
 
-	off := termkit.Capability{Color: false}
+	off := term.Capability{Color: false}
 	if got := off.Paint("hi", style); got != "hi" {
 		t.Fatalf("Paint with Color=false = %q, want unstyled %q", got, "hi")
 	}
 
-	on := termkit.Capability{Color: true}
+	on := term.Capability{Color: true}
 	if got := on.Paint("hi", style); got == "hi" {
 		t.Fatalf("Paint with Color=true = %q, want styled output", got)
 	}
@@ -49,7 +49,7 @@ func TestCapabilityPaint(t *testing.T) {
 func TestCapabilityAccentAndMuted(t *testing.T) {
 	t.Parallel()
 
-	on := termkit.Capability{Color: true}
+	on := term.Capability{Color: true}
 	if got := on.Accent("x", true); got == "x" {
 		t.Fatalf("Accent with Color=true = %q, want styled output", got)
 	}
@@ -57,7 +57,7 @@ func TestCapabilityAccentAndMuted(t *testing.T) {
 		t.Fatalf("Muted with Color=true = %q, want styled output", got)
 	}
 
-	off := termkit.Capability{Color: false}
+	off := term.Capability{Color: false}
 	if got := off.Accent("x", true); got != "x" {
 		t.Fatalf("Accent with Color=false = %q, want unstyled %q", got, "x")
 	}
@@ -69,7 +69,7 @@ func TestCapabilityAccentAndMuted(t *testing.T) {
 func TestCapabilityCenter(t *testing.T) {
 	t.Parallel()
 
-	c := termkit.Capability{}
+	c := term.Capability{}
 	got := c.Center("ab", 6)
 	if lipgloss.Width(got) != 6 {
 		t.Fatalf("Center width = %d, want 6", lipgloss.Width(got))
@@ -83,32 +83,32 @@ func TestColorModeParseAndEnabled(t *testing.T) {
 	t.Parallel()
 
 	for _, spelling := range []string{"auto", "AUTO", "", " always ", "never"} {
-		if _, err := termkit.ParseColorMode(spelling); err != nil {
+		if _, err := term.ParseColorMode(spelling); err != nil {
 			t.Errorf("ParseColorMode(%q) = %v, want nil", spelling, err)
 		}
 	}
-	if _, err := termkit.ParseColorMode("sometimes"); err == nil {
+	if _, err := term.ParseColorMode("sometimes"); err == nil {
 		t.Error("ParseColorMode(sometimes) should fail")
 	}
 
 	cases := []struct {
-		mode       termkit.ColorMode
+		mode       term.ColorMode
 		noColor    bool
 		forceColor bool
 		want       bool
 	}{
-		{termkit.ColorAlways, false, false, true},
-		{termkit.ColorAlways, true, false, false},
-		{termkit.ColorNever, false, true, false},
-		{termkit.ColorAuto, true, true, false},
+		{term.ColorAlways, false, false, true},
+		{term.ColorAlways, true, false, false},
+		{term.ColorNever, false, true, false},
+		{term.ColorAuto, true, true, false},
 	}
 	for _, c := range cases {
-		if got := termkit.ColorEnabled(c.mode, c.noColor, c.forceColor); got != c.want {
+		if got := term.ColorEnabled(c.mode, c.noColor, c.forceColor); got != c.want {
 			t.Errorf("ColorEnabled(%v, noColor=%v, force=%v) = %v, want %v",
 				c.mode, c.noColor, c.forceColor, got, c.want)
 		}
 	}
-	if got := termkit.ColorAuto.String(); got != "auto" {
+	if got := term.ColorAuto.String(); got != "auto" {
 		t.Fatalf("ColorAuto.String() = %q, want auto", got)
 	}
 }
@@ -116,7 +116,7 @@ func TestColorModeParseAndEnabled(t *testing.T) {
 func TestCapabilityColorHelpers(t *testing.T) {
 	t.Parallel()
 
-	on := termkit.Capability{Color: true}
+	on := term.Capability{Color: true}
 	for name, got := range map[string]string{
 		"Bold":    on.Bold("x"),
 		"Success": on.Success("x"),
@@ -128,7 +128,7 @@ func TestCapabilityColorHelpers(t *testing.T) {
 		}
 	}
 
-	off := termkit.Capability{Color: false}
+	off := term.Capability{Color: false}
 	if got := off.Danger("x"); got != "x" {
 		t.Fatalf("Danger with Color=false = %q, want unstyled %q", got, "x")
 	}
@@ -136,12 +136,12 @@ func TestCapabilityColorHelpers(t *testing.T) {
 
 func TestIsDumbTerminal(t *testing.T) {
 	t.Setenv("TERM", "dumb")
-	if !termkit.IsDumbTerminal() {
+	if !term.IsDumbTerminal() {
 		t.Fatal("TERM=dumb should report a dumb terminal")
 	}
 
 	t.Setenv("TERM", "xterm-256color")
-	if termkit.IsDumbTerminal() {
+	if term.IsDumbTerminal() {
 		t.Fatal("a real terminal must not report as dumb")
 	}
 }

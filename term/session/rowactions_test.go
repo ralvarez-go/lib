@@ -6,7 +6,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"go.ralva.dev/termkit"
+	"go.ralva.dev/lib/term"
 )
 
 // TestRowActionsResolveAndInherit pins a flag-valued action: the row's ID is
@@ -59,7 +59,7 @@ func TestRowActionsScoped(t *testing.T) {
 	target.Flags().Int("workspace", 0, "")
 
 	r := NewRowActions()
-	r.MarkScoped(source, "u", "uninstall", target, func(termkit.Data) map[string]string {
+	r.MarkScoped(source, "u", "uninstall", target, func(term.Data) map[string]string {
 		return map[string]string{"workspace": "7"}
 	})
 
@@ -146,13 +146,13 @@ func TestRowActionsArgsPrefill(t *testing.T) {
 	target.Flags().String("title", "", "")
 
 	r := NewRowActions()
-	r.MarkArgs(source, "u", "update", target, func(id string, table termkit.Data) []string {
+	r.MarkArgs(source, "u", "update", target, func(id string, table term.Data) []string {
 		return []string{"--id=" + id, "--title=" + table.Rows[0][1].(string)}
 	})
 
 	_, args, ok := r.Resolve(RowActionEvent{
 		Source: source,
-		Table:  termkit.Data{Rows: [][]any{{1, "Fix bug"}}},
+		Table:  term.Data{Rows: [][]any{{1, "Fix bug"}}},
 		ID:     "5",
 		Key:    "u",
 	})

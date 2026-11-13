@@ -1,11 +1,11 @@
-package termkit_test
+package term_test
 
 import (
 	"bytes"
 	"strings"
 	"testing"
 
-	"go.ralva.dev/termkit"
+	"go.ralva.dev/lib/term"
 )
 
 type projectItem struct {
@@ -18,7 +18,7 @@ func TestWriteTableWritesHeadersAndCells(t *testing.T) {
 	t.Parallel()
 
 	var buf bytes.Buffer
-	termkit.WriteTable(&buf, []string{"ID", "Name"}, [][]any{{7, "seven"}}, false, nil, termkit.TokyoNight)
+	term.WriteTable(&buf, []string{"ID", "Name"}, [][]any{{7, "seven"}}, false, nil, term.TokyoNight)
 	out := buf.String()
 	for _, want := range []string{"ID", "NAME", "seven"} {
 		if !strings.Contains(out, want) {
@@ -32,7 +32,7 @@ func TestWriteTableColorExcludedHasNoANSI(t *testing.T) {
 	t.Parallel()
 
 	var buf bytes.Buffer
-	termkit.WriteTable(&buf, []string{"Status"}, [][]any{{"failed"}}, false, nil, termkit.TokyoNight)
+	term.WriteTable(&buf, []string{"Status"}, [][]any{{"failed"}}, false, nil, term.TokyoNight)
 	if strings.ContainsRune(buf.String(), '\x1b') {
 		t.Fatalf("color-excluded output contains ANSI escape: %q", buf.String())
 	}
@@ -43,7 +43,7 @@ func TestWriteTableColorizesKnownStatus(t *testing.T) {
 	t.Parallel()
 
 	var buf bytes.Buffer
-	termkit.WriteTable(&buf, []string{"Status"}, [][]any{{"failed"}}, true, nil, termkit.TokyoNight)
+	term.WriteTable(&buf, []string{"Status"}, [][]any{{"failed"}}, true, nil, term.TokyoNight)
 	if !strings.ContainsRune(buf.String(), '\x1b') {
 		t.Fatalf("color output has no ANSI escape: %q", buf.String())
 	}
@@ -56,9 +56,9 @@ func TestWriteTableHeaderUsesAccentColor(t *testing.T) {
 	t.Parallel()
 
 	var buf bytes.Buffer
-	termkit.WriteTable(&buf, []string{"status"}, [][]any{{"ok"}}, true, nil, termkit.TokyoNight)
+	term.WriteTable(&buf, []string{"status"}, [][]any{{"ok"}}, true, nil, term.TokyoNight)
 	out := buf.String()
-	if !strings.Contains(out, termkit.TokyoNight.TitleStyle().Render("STATUS")) {
+	if !strings.Contains(out, term.TokyoNight.TitleStyle().Render("STATUS")) {
 		t.Fatalf("WriteTable() header not styled with TitleStyle: %q", out)
 	}
 }
@@ -73,7 +73,7 @@ func TestSortRows(t *testing.T) {
 	t.Run("ascending is case-insensitive", func(t *testing.T) {
 		t.Parallel()
 
-		got := termkit.SortRows(header, rows, &termkit.Sort{Column: "name"})
+		got := term.SortRows(header, rows, &term.Sort{Column: "name"})
 		if got[0][0] != "apple" || got[1][0] != "banana" || got[2][0] != "Cherry" {
 			t.Fatalf("SortRows(asc) = %v, want apple, banana, Cherry", got)
 		}
@@ -82,7 +82,7 @@ func TestSortRows(t *testing.T) {
 	t.Run("descending reverses", func(t *testing.T) {
 		t.Parallel()
 
-		got := termkit.SortRows(header, rows, &termkit.Sort{Column: "name", Desc: true})
+		got := term.SortRows(header, rows, &term.Sort{Column: "name", Desc: true})
 		if got[0][0] != "Cherry" || got[2][0] != "apple" {
 			t.Fatalf("SortRows(desc) = %v, want Cherry first and apple last", got)
 		}
@@ -91,7 +91,7 @@ func TestSortRows(t *testing.T) {
 	t.Run("nil sort returns rows unchanged", func(t *testing.T) {
 		t.Parallel()
 
-		got := termkit.SortRows(header, rows, nil)
+		got := term.SortRows(header, rows, nil)
 		if len(got) != len(rows) || got[0][0] != "banana" {
 			t.Fatalf("SortRows(nil) = %v, want original order", got)
 		}
@@ -113,7 +113,7 @@ func TestSortRowsDurationNumeric(t *testing.T) {
 		{"c", "1h 30min"},
 	}
 
-	got := termkit.SortRows(header, rows, &termkit.Sort{Column: "Duration"})
+	got := term.SortRows(header, rows, &term.Sort{Column: "Duration"})
 	want := []string{"45min", "1h 30min", "2h"}
 	for i, w := range want {
 		if got[i][1] != w {
@@ -121,7 +121,7 @@ func TestSortRowsDurationNumeric(t *testing.T) {
 		}
 	}
 
-	gotDesc := termkit.SortRows(header, rows, &termkit.Sort{Column: "Duration", Desc: true})
+	gotDesc := term.SortRows(header, rows, &term.Sort{Column: "Duration", Desc: true})
 	wantDesc := []string{"2h", "1h 30min", "45min"}
 	for i, w := range wantDesc {
 		if gotDesc[i][1] != w {
@@ -138,7 +138,7 @@ func TestSortRowsPlainNumeric(t *testing.T) {
 	header := []string{"Count"}
 	rows := [][]any{{"33"}, {"2"}, {"10"}}
 
-	got := termkit.SortRows(header, rows, &termkit.Sort{Column: "Count"})
+	got := term.SortRows(header, rows, &term.Sort{Column: "Count"})
 	want := []string{"2", "10", "33"}
 	for i, w := range want {
 		if got[i][0] != w {
@@ -154,9 +154,9 @@ func TestWriteTableSortsDurationNumerically(t *testing.T) {
 	t.Parallel()
 
 	var buf bytes.Buffer
-	termkit.WriteTable(&buf, []string{"Task", "Duration"},
+	term.WriteTable(&buf, []string{"Task", "Duration"},
 		[][]any{{"a", "2h"}, {"b", "45min"}, {"c", "1h 30min"}},
-		false, &termkit.Sort{Column: "Duration"}, termkit.TokyoNight)
+		false, &term.Sort{Column: "Duration"}, term.TokyoNight)
 
 	out := buf.String()
 	posA, posB, posC := strings.Index(out, "a"), strings.Index(out, "b"), strings.Index(out, "c")
@@ -171,7 +171,7 @@ func TestSortRowsDoesNotMutateInput(t *testing.T) {
 
 	header := []string{"Name"}
 	rows := [][]any{{"b"}, {"a"}}
-	_ = termkit.SortRows(header, rows, &termkit.Sort{Column: "Name"})
+	_ = term.SortRows(header, rows, &term.Sort{Column: "Name"})
 	if rows[0][0] != "b" || rows[1][0] != "a" {
 		t.Fatalf("SortRows mutated its input: %v", rows)
 	}
@@ -182,7 +182,7 @@ func TestRowsProjectsItems(t *testing.T) {
 	t.Parallel()
 
 	items := []projectItem{{ID: 1, Name: "a"}, {ID: 2, Name: "b"}}
-	got := termkit.Rows(items, termkit.Table[projectItem]{
+	got := term.Rows(items, term.Table[projectItem]{
 		Headers: []string{"ID", "Name"},
 		Row:     func(it projectItem) []any { return []any{it.ID, it.Name} },
 	})
@@ -197,14 +197,14 @@ func TestWriteTableStyledBorderless(t *testing.T) {
 	t.Parallel()
 
 	var buf bytes.Buffer
-	termkit.WriteTableStyled(
+	term.WriteTableStyled(
 		&buf,
 		[]string{"ID", "Name"},
 		[][]any{{7, "seven"}},
 		false,
 		nil,
-		termkit.TableBorderless,
-		termkit.TokyoNight,
+		term.TableBorderless,
+		term.TokyoNight,
 	)
 	out := buf.String()
 	for _, want := range []string{"ID", "NAME", "seven"} {
@@ -224,14 +224,14 @@ func TestWriteTableStyledHeaderless(t *testing.T) {
 	t.Parallel()
 
 	var buf bytes.Buffer
-	termkit.WriteTableStyled(
+	term.WriteTableStyled(
 		&buf,
 		[]string{"ID", "Name"},
 		[][]any{{7, "seven"}},
 		false,
 		nil,
-		termkit.TableHeaderless,
-		termkit.TokyoNight,
+		term.TableHeaderless,
+		term.TokyoNight,
 	)
 	out := buf.String()
 	if strings.Contains(out, "ID") || strings.Contains(out, "NAME") {
@@ -246,13 +246,13 @@ func TestMatchHeaderAndColumnIndex(t *testing.T) {
 	t.Parallel()
 
 	header := []string{"ID", "Duration", "Status"}
-	if got, ok := termkit.MatchHeader(header, "duration"); !ok || got != "Duration" {
+	if got, ok := term.MatchHeader(header, "duration"); !ok || got != "Duration" {
 		t.Fatalf("MatchHeader(duration) = %q, %v, want Duration", got, ok)
 	}
-	if idx, ok := termkit.ColumnIndex(header, "STATUS"); !ok || idx != 2 {
+	if idx, ok := term.ColumnIndex(header, "STATUS"); !ok || idx != 2 {
 		t.Fatalf("ColumnIndex(STATUS) = %d, %v, want 2", idx, ok)
 	}
-	if _, ok := termkit.ColumnIndex(header, "nope"); ok {
+	if _, ok := term.ColumnIndex(header, "nope"); ok {
 		t.Fatal("ColumnIndex should reject an unknown header")
 	}
 }
@@ -260,17 +260,17 @@ func TestMatchHeaderAndColumnIndex(t *testing.T) {
 func TestTableLayoutString(t *testing.T) {
 	t.Parallel()
 
-	cases := map[termkit.TableLayout]string{
-		termkit.TableBoxed:      "boxed",
-		termkit.TableBorderless: "borderless",
-		termkit.TableHeaderless: "headerless",
+	cases := map[term.TableLayout]string{
+		term.TableBoxed:      "boxed",
+		term.TableBorderless: "borderless",
+		term.TableHeaderless: "headerless",
 	}
 	for layout, want := range cases {
 		if got := layout.String(); got != want {
 			t.Errorf("TableLayout(%d).String() = %q, want %q", layout, got, want)
 		}
 	}
-	if got := termkit.TableLayout(99).String(); got != "boxed" {
+	if got := term.TableLayout(99).String(); got != "boxed" {
 		t.Errorf("unknown TableLayout.String() = %q, want boxed", got)
 	}
 }

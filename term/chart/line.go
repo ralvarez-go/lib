@@ -7,7 +7,7 @@ import (
 	"github.com/NimbleMarkets/ntcharts/canvas/runes"
 	"github.com/NimbleMarkets/ntcharts/linechart/streamlinechart"
 
-	"go.ralva.dev/termkit"
+	"go.ralva.dev/lib/term"
 )
 
 const (
@@ -29,7 +29,7 @@ const (
 // the first row. It returns "" when there is no data, when the size is too
 // small, or when cap.Art is false — use Plain for a color-free, non-art
 // fallback.
-func (c Chart) Line(width, height int, capa termkit.Capability) string {
+func (c Chart) Line(width, height int, capa term.Capability) string {
 	series := nonEmptySeries(c.Series)
 	if len(series) == 0 || width < minChartDim || height < minChartDim || !capa.Art {
 		return ""

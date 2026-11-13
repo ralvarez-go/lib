@@ -1,4 +1,4 @@
-package termkit_test
+package term_test
 
 import (
 	"context"
@@ -6,22 +6,22 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"go.ralva.dev/termkit"
+	"go.ralva.dev/lib/term"
 )
 
 func TestMarkTableViewAndIsTableView(t *testing.T) {
 	t.Parallel()
 
 	cmd := &cobra.Command{Use: "list"}
-	if termkit.IsTableView(cmd) {
+	if term.IsTableView(cmd) {
 		t.Fatal("unmarked command should not be a table view")
 	}
-	if termkit.IsTableView(nil) {
+	if term.IsTableView(nil) {
 		t.Fatal("nil command should not be a table view")
 	}
 
-	termkit.MarkTableView(cmd)
-	if !termkit.IsTableView(cmd) {
+	term.MarkTableView(cmd)
+	if !term.IsTableView(cmd) {
 		t.Fatal("marked command should be a table view")
 	}
 }
@@ -30,18 +30,18 @@ func TestWithCaptureAndCaptureFromContext(t *testing.T) {
 	t.Parallel()
 
 	//nolint:staticcheck // deliberately exercising the documented nil-context path
-	if got := termkit.CaptureFromContext(nil); got != nil {
+	if got := term.CaptureFromContext(nil); got != nil {
 		t.Fatalf("CaptureFromContext(nil) = %v, want nil", got)
 	}
 
-	ctx := termkit.WithCapture(t.Context(), nil)
-	if got := termkit.CaptureFromContext(ctx); got != nil {
+	ctx := term.WithCapture(t.Context(), nil)
+	if got := term.CaptureFromContext(ctx); got != nil {
 		t.Fatalf("WithCapture(ctx, nil) should leave context unchanged, got %v", got)
 	}
 
-	capture := &termkit.Capture{}
-	ctx = termkit.WithCapture(t.Context(), capture)
-	if got := termkit.CaptureFromContext(ctx); got != capture {
+	capture := &term.Capture{}
+	ctx = term.WithCapture(t.Context(), capture)
+	if got := term.CaptureFromContext(ctx); got != capture {
 		t.Fatalf("CaptureFromContext() = %v, want %v", got, capture)
 	}
 }
@@ -61,7 +61,7 @@ func TestResetFlags(t *testing.T) {
 	}
 	cmd.SetContext(t.Context())
 
-	termkit.ResetFlags(cmd)
+	term.ResetFlags(cmd)
 
 	if got, _ := cmd.Flags().GetString("name"); got != "default" {
 		t.Fatalf("name after ResetFlags = %q, want %q", got, "default")
@@ -84,13 +84,13 @@ func TestExcludeFormFlagsAccumulate(t *testing.T) {
 	cmd.Flags().String("output", "", "format")
 	cmd.Flags().String("start", "", "start time")
 
-	termkit.ExcludeFormFlags(cmd, "output")
-	termkit.ExcludeFormFlags(cmd, "start", "output")
+	term.ExcludeFormFlags(cmd, "output")
+	term.ExcludeFormFlags(cmd, "start", "output")
 
-	if !termkit.FormExcluded(cmd, "output") || !termkit.FormExcluded(cmd, "start") {
+	if !term.FormExcluded(cmd, "output") || !term.FormExcluded(cmd, "start") {
 		t.Fatal("both excluded flags should report as excluded")
 	}
-	if termkit.FormExcluded(cmd, "name") {
+	if term.FormExcluded(cmd, "name") {
 		t.Fatal("an unlisted flag must not report as excluded")
 	}
 }
@@ -108,7 +108,7 @@ func TestResetFlagsForRestoresTheContext(t *testing.T) {
 
 	type runKey struct{}
 	ctx := context.WithValue(context.Background(), runKey{}, "run")
-	termkit.ResetFlagsFor(ctx, cmd)
+	term.ResetFlagsFor(ctx, cmd)
 
 	if got, _ := cmd.Flags().GetString("by"); got != "monthly" {
 		t.Fatalf("--by = %q, want the default after reset", got)

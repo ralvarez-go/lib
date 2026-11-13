@@ -22,8 +22,8 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	"go.ralva.dev/termkit"
-	"go.ralva.dev/termkit/dates"
+	"go.ralva.dev/lib/term"
+	"go.ralva.dev/lib/term/datepicker"
 )
 
 type (
@@ -95,8 +95,8 @@ type (
 
 	// Model is the bubbletea form: nav, typed widgets, validation, and argv.
 	Model struct {
-		theme     termkit.Theme
-		keys      termkit.KeyMap
+		theme     term.Theme
+		keys      term.KeyMap
 		now       time.Time
 		title     string
 		subtitle  string
@@ -244,8 +244,8 @@ func NewAt(title, subtitle string, fields []*Field, now time.Time) *Model {
 		subtitle: subtitle,
 		fields:   fields,
 		now:      now,
-		keys:     termkit.DefaultKeyMap(),
-		theme:    termkit.TokyoNight,
+		keys:     term.DefaultKeyMap(),
+		theme:    term.TokyoNight,
 	}
 	m.focus()
 
@@ -302,7 +302,7 @@ func FieldsFromCommand(cmd *cobra.Command) []*Field { return Options{}.FieldsFro
 func (o Options) FieldsFromCommand(cmd *cobra.Command) []*Field {
 	var fields []*Field
 	cmd.NonInheritedFlags().VisitAll(func(flag *pflag.Flag) {
-		if flag.Name == "help" || flag.Hidden || flag.Deprecated != "" || termkit.FormExcluded(cmd, flag.Name) {
+		if flag.Name == "help" || flag.Hidden || flag.Deprecated != "" || term.FormExcluded(cmd, flag.Name) {
 			return
 		}
 		fields = append(fields, o.FromFlag(flag, isRequired(flag)))
@@ -656,30 +656,30 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 // SetKeys replaces the form's key bindings (the default is
-// termkit.DefaultKeyMap).
-func (m *Model) SetKeys(keys termkit.KeyMap) { m.keys = keys }
+// term.DefaultKeyMap).
+func (m *Model) SetKeys(keys term.KeyMap) { m.keys = keys }
 
 // SetTheme replaces the theme the form renders with (default TokyoNight).
-func (m *Model) SetTheme(theme termkit.Theme) { m.theme = theme.OrDefault() }
+func (m *Model) SetTheme(theme term.Theme) { m.theme = theme.OrDefault() }
 
 // handleKey processes navigation, toggles, and submission, reporting whether it
 // consumed the key.
 func (m *Model) handleKey(key tea.KeyMsg) bool {
 	pressed := key.String()
 	switch {
-	case termkit.Matches(m.keys.Cancel, pressed):
+	case term.Matches(m.keys.Cancel, pressed):
 		m.canceled = true
 
 		return true
-	case termkit.Matches(m.keys.NextField, pressed):
+	case term.Matches(m.keys.NextField, pressed):
 		m.focusTo(m.index + 1)
 
 		return true
-	case termkit.Matches(m.keys.PrevField, pressed):
+	case term.Matches(m.keys.PrevField, pressed):
 		m.focusTo(m.index - 1)
 
 		return true
-	case termkit.Matches(m.keys.Submit, pressed):
+	case term.Matches(m.keys.Submit, pressed):
 		m.enter()
 
 		return true
@@ -689,9 +689,9 @@ func (m *Model) handleKey(key tea.KeyMsg) bool {
 		return true
 	}
 	field := m.fields[m.index]
-	toggle := termkit.Matches(m.keys.Toggle, pressed)
-	prev := termkit.Matches(m.keys.PrevOption, pressed)
-	next := termkit.Matches(m.keys.NextOption, pressed)
+	toggle := term.Matches(m.keys.Toggle, pressed)
+	prev := term.Matches(m.keys.PrevOption, pressed)
+	next := term.Matches(m.keys.NextOption, pressed)
 
 	if field.Kind == KindBool && (toggle || prev || next) {
 		field.boolVal = !field.boolVal
@@ -816,7 +816,7 @@ func (f *Field) validate(now time.Time) error {
 
 	switch f.Kind {
 	case KindDate:
-		if _, err := dates.ParseAny(value, now); err != nil {
+		if _, err := datepicker.ParseAny(value, now); err != nil {
 			return fmt.Errorf("%s: %w", f.Label, err)
 		}
 	case KindDateTime:
@@ -916,8 +916,8 @@ func (f *Field) appendArgv(argv []string, now time.Time) []string {
 		return argv
 	}
 	if f.Kind == KindDate {
-		if t, err := dates.ParseAny(value, now); err == nil {
-			value = t.Format(dates.Layout)
+		if t, err := datepicker.ParseAny(value, now); err == nil {
+			value = t.Format(datepicker.Layout)
 		}
 	}
 
@@ -949,7 +949,7 @@ func (m *Model) View() string {
 	b.WriteByte('\n')
 	if m.confirm {
 		hint := "enter: run · esc: back"
-		if termkit.IsNarrow(m.width) {
+		if term.IsNarrow(m.width) {
 			hint = "enter · esc"
 		}
 		b.WriteString(m.theme.MutedStyle().Render("will run: " + strings.Join(m.Argv(nil), " ")))
@@ -957,7 +957,7 @@ func (m *Model) View() string {
 		b.WriteString(m.theme.MutedStyle().Render(hint))
 	} else {
 		hint := "tab next · space toggle/cycle · enter confirm · esc back"
-		if termkit.IsNarrow(m.width) {
+		if term.IsNarrow(m.width) {
 			hint = "tab · space · enter · esc"
 		}
 		b.WriteString(m.theme.MutedStyle().Render(hint))
@@ -1032,7 +1032,7 @@ func (m *Model) valueView(field *Field) string {
 
 // hint is the dim usage text shown after a field's value.
 func (m *Model) hint(field *Field) string {
-	if field.Help == "" || field.Help == field.Label || termkit.IsNarrow(m.width) {
+	if field.Help == "" || field.Help == field.Label || term.IsNarrow(m.width) {
 		return ""
 	}
 
@@ -1055,12 +1055,12 @@ func (m *Model) resolvedDate(value string) string {
 	if value == "" {
 		return ""
 	}
-	t, err := dates.ParseAny(value, m.now)
+	t, err := datepicker.ParseAny(value, m.now)
 	if err != nil {
 		return ""
 	}
 
-	return t.Format(dates.Layout)
+	return t.Format(datepicker.Layout)
 }
 
 // Submitted reports whether the form was confirmed.

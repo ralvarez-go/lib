@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"go.ralva.dev/termkit"
-	"go.ralva.dev/termkit/output"
+	"go.ralva.dev/lib/term"
+	"go.ralva.dev/lib/term/output"
 )
 
 func TestTableLayout(t *testing.T) {
@@ -30,7 +30,7 @@ func TestTableLayout(t *testing.T) {
 		var buf bytes.Buffer
 		output.NewWithOptions(&buf, output.FormatTable, output.Options{
 			NoColor: true,
-			Layout:  termkit.TableBorderless,
+			Layout:  term.TableBorderless,
 		}).Table(header, rows)
 
 		return buf.String()
@@ -46,7 +46,7 @@ func TestTableLayout(t *testing.T) {
 		var buf bytes.Buffer
 		output.NewWithOptions(&buf, output.FormatTable, output.Options{
 			NoColor: true,
-			Layout:  termkit.TableHeaderless,
+			Layout:  term.TableHeaderless,
 		}).Table(header, rows)
 
 		return buf.String()
@@ -81,7 +81,7 @@ func TestJSONCapturedAsRaw(t *testing.T) {
 	t.Parallel()
 
 	f := output.New(io.Discard, output.FormatJSON, "never", true, false)
-	capture := &termkit.Capture{}
+	capture := &term.Capture{}
 	f.SetCapture(capture)
 
 	if err := f.JSON(map[string]int{"a": 1}); err != nil {
@@ -96,7 +96,7 @@ func TestRenderSetsCaptureTitle(t *testing.T) {
 	t.Parallel()
 
 	type row struct{ Name string }
-	capture := &termkit.Capture{}
+	capture := &term.Capture{}
 	f := output.New(io.Discard, output.FormatTable, "never", true, false)
 	f.SetCapture(capture)
 

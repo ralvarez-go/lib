@@ -1,4 +1,4 @@
-// Package config loads termkit's user-tunable settings (key bindings, session
+// Package settings loads termkit's user-tunable settings (key bindings, session
 // and form behavior, palette) from a viper instance and applies them to a
 // session.Config.
 //
@@ -22,15 +22,15 @@
 //	  form:
 //	    none_label: "-"
 //	    secret_names: [pin, otp]
-package config
+package settings
 
 import (
 	"fmt"
 
 	"github.com/spf13/viper"
 
-	"go.ralva.dev/termkit"
-	"go.ralva.dev/termkit/session"
+	"go.ralva.dev/lib/term"
+	"go.ralva.dev/lib/term/session"
 )
 
 type (
@@ -40,7 +40,7 @@ type (
 		// Palette names a built-in theme: "tokyonight" or "catppuccin".
 		// Applying it sets the session's Colors.
 		Palette string `mapstructure:"palette"`
-		// Keys maps a binding name (see termkit.KeyMap.Bindings) to its keys.
+		// Keys maps a binding name (see term.KeyMap.Bindings) to its keys.
 		Keys    map[string][]string `mapstructure:"keys"`
 		Form    FormSettings        `mapstructure:"form"`
 		Session SessionSettings     `mapstructure:"session"`
@@ -57,7 +57,7 @@ type (
 		Accessible    bool   `mapstructure:"accessible"`
 	}
 
-	// FormSettings mirrors form.Options and huhform.Options.
+	// FormSettings mirrors form.Options and huh.Options.
 	FormSettings struct {
 		NoneLabel       string   `mapstructure:"none_label"`
 		Redacted        string   `mapstructure:"redacted"`
@@ -92,7 +92,7 @@ func Load(v *viper.Viper, key string) (Settings, error) {
 // leave it alone. It rebinds keys, so an unknown binding name or an empty key
 // list is an error, and sets the session colors when one is named.
 func (s Settings) Apply(cfg *session.Config) error {
-	keys := termkit.DefaultKeyMap()
+	keys := term.DefaultKeyMap()
 	if cfg.Keys != nil {
 		keys = *cfg.Keys
 	}
@@ -106,7 +106,7 @@ func (s Settings) Apply(cfg *session.Config) error {
 	}
 
 	if s.Palette != "" {
-		theme, ok := termkit.ThemeFor(s.Palette)
+		theme, ok := term.ThemeFor(s.Palette)
 		if !ok {
 			return fmt.Errorf("unknown palette %q", s.Palette)
 		}

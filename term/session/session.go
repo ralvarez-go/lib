@@ -1,7 +1,7 @@
 // Package session is the shared interactive shell for termkit CLIs: it lists a
 // cobra command tree, collects a selected command's flags with termkit/form +
-// huh, runs it in-process under a termkit.Capture, and pages the captured
-// tables and charts with termkit.ResultView.
+// huh, runs it in-process under a term.Capture, and pages the captured
+// tables and charts with term.ResultView.
 //
 // It exists so devtrack, rsk, and the finance CLI stop rebuilding the same
 // picker → form → result screens (and the chrome around them) per repo; a
@@ -26,29 +26,29 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/spf13/cobra"
 
-	"go.ralva.dev/termkit"
-	"go.ralva.dev/termkit/form"
-	"go.ralva.dev/termkit/huhform"
-	"go.ralva.dev/termkit/markdown"
+	"go.ralva.dev/lib/term"
+	"go.ralva.dev/lib/term/form"
+	"go.ralva.dev/lib/term/huh"
+	"go.ralva.dev/lib/term/markdown"
 )
 
 type (
 	// RunFunc runs one command in-process under the consumer's capture wiring
 	// and returns what it captured. ctx is the session's base context (set by
 	// Run), so canceling it cancels an in-flight command. Consumers adapt their
-	// own output layer to a termkit.Capture (see the finance CLI's reporter, or
+	// own output layer to a term.Capture (see the finance CLI's reporter, or
 	// devtrack's output.WithCapture).
-	RunFunc func(ctx context.Context, target *cobra.Command, argv []string) (*termkit.Capture, error)
+	RunFunc func(ctx context.Context, target *cobra.Command, argv []string) (*term.Capture, error)
 
 	// RowActionEvent is what a fired row action carries into a RowAction
 	// resolver: the source command whose result is showing, the full argv that
 	// run used (program name first, so a resolver can carry a scope flag such
 	// as --global over), the captured page the action fired on (its Title
 	// often carries the scope), the selected row's Data.IDs entry (empty when
-	// the table set none), and the pressed termkit.RowAction.Key.
+	// the table set none), and the pressed term.RowAction.Key.
 	RowActionEvent struct {
 		Source     *cobra.Command
-		Table      termkit.Data
+		Table      term.Data
 		ID         string
 		Key        string
 		SourceArgv []string
@@ -66,19 +66,19 @@ type (
 		History       History
 		Theme         ThemeStore
 		Prefill       Prefill
-		Keys          *termkit.KeyMap
+		Keys          *term.KeyMap
 		Root          *cobra.Command
 		Run           RunFunc
 		Runnable      func(*cobra.Command) bool
 		RowAction     RowAction
-		Colors        termkit.Theme
+		Colors        term.Theme
 		Title         string
 		ConfirmPrompt string
 		PickerTitle   string
 		Help          string
 		Fields        form.Options
 		Themes        []string
-		Form          huhform.Options
+		Form          huh.Options
 		ListWidth     int
 		ListHeight    int
 		MaxRecent     int
@@ -130,7 +130,7 @@ type (
 	groupDelegate struct { //nolint:govet // fieldalignment wants colors first (8 bytes), but embeddedstructfieldcheck requires the embedded field first
 		list.DefaultDelegate
 
-		colors termkit.Theme
+		colors term.Theme
 	}
 
 	// runProgress is the Progress the session hands a running command. The
@@ -148,7 +148,7 @@ type (
 
 	// runMsg reports a finished captured run back to the session.
 	runMsg struct {
-		capture *termkit.Capture
+		capture *term.Capture
 		err     error
 	}
 
@@ -179,19 +179,19 @@ type (
 		rowAction    RowAction
 		run          RunFunc
 		target       *cobra.Command
-		capture      *termkit.Capture
-		result       *termkit.ResultView
+		capture      *term.Capture
+		result       *term.ResultView
 		resultSource *cobra.Command
-		form         *huhform.Form
-		formOpts     huhform.Options
-		colors       termkit.Theme
+		form         *huh.Form
+		formOpts     huh.Options
+		colors       term.Theme
 		progress     runProgress
 		prompt       string
 		title        string
 		crumb        string
 		helpText     string
 		themeName    string
-		keys         termkit.KeyMap
+		keys         term.KeyMap
 		rowArgv      []string
 		lastArgv     []string
 		themes       []string
@@ -272,10 +272,10 @@ func (s screen) String() string {
 func New(cfg Config) *Model {
 	runnable := cfg.Runnable
 	if runnable == nil {
-		runnable = termkit.IsTableView
+		runnable = term.IsTableView
 	}
 
-	keys := termkit.DefaultKeyMap()
+	keys := term.DefaultKeyMap()
 	if cfg.Keys != nil {
 		keys = *cfg.Keys
 	}
@@ -414,8 +414,8 @@ func (m *Model) Run(ctx context.Context, accessible bool) error {
 // the model (a context belongs in function arguments, not struct state).
 func (m *Model) bindContext(ctx context.Context) {
 	inner := m.run
-	m.run = func(_ context.Context, target *cobra.Command, argv []string) (*termkit.Capture, error) {
-		return inner(termkit.WithProgress(ctx, &m.progress), target, argv)
+	m.run = func(_ context.Context, target *cobra.Command, argv []string) (*term.Capture, error) {
+		return inner(term.WithProgress(ctx, &m.progress), target, argv)
 	}
 }
 
@@ -568,7 +568,7 @@ func (i item) FilterValue() string { return i.path }
 
 // newGroupDelegate builds a group-aware delegate on top of the default one,
 // sized so the header line fits one row per item.
-func newGroupDelegate(colors termkit.Theme) groupDelegate {
+func newGroupDelegate(colors term.Theme) groupDelegate {
 	delegate := list.NewDefaultDelegate()
 	delegate.SetHeight(groupItemHeight)
 	delegate.SetSpacing(0)
@@ -581,7 +581,7 @@ func newGroupDelegate(colors termkit.Theme) groupDelegate {
 // tintPaginator bakes the theme into the list's page indicator: the dots are
 // rendered from strings the paginator captured at construction, so they are
 // recolored here, while the arabic fallback is styled at render time.
-func tintPaginator(l *list.Model, colors termkit.Theme) {
+func tintPaginator(l *list.Model, colors term.Theme) {
 	l.Paginator.ActiveDot = l.Styles.ActivePaginationDot.Foreground(colors.Accent).String()
 	l.Paginator.InactiveDot = l.Styles.InactivePaginationDot.Foreground(colors.Muted).String()
 	l.Styles.ArabicPagination = l.Styles.ArabicPagination.Foreground(colors.Muted)
@@ -639,7 +639,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.list.SetSize(typed.Width, max(minListHeight, typed.Height-chromeRows))
 		m.bar.Width = max(minProgressWidth, typed.Width-2)
 		// A narrow terminal drops the list's own (verbose) help.
-		m.list.SetShowHelp(!termkit.IsNarrow(typed.Width))
+		m.list.SetShowHelp(!term.IsNarrow(typed.Width))
 		cmd := m.forward(msg)
 
 		return m, cmd
@@ -659,7 +659,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 	case runMsg:
 		return m.finish(typed)
-	case termkit.RowActionMsg:
+	case term.RowActionMsg:
 		return m.handleRowAction(typed)
 	case tea.KeyMsg:
 		return m.handleKey(typed)
@@ -697,10 +697,10 @@ func (m *Model) forward(msg tea.Msg) tea.Cmd {
 
 //nolint:ireturn // required by the tea.Model interface this method implements
 func (m *Model) handleKey(press tea.KeyMsg) (tea.Model, tea.Cmd) {
-	if termkit.Matches(m.keys.Quit, press.String()) {
+	if term.Matches(m.keys.Quit, press.String()) {
 		return m, tea.Quit
 	}
-	if termkit.Matches(m.keys.Help, press.String()) && m.screen == screenPicker {
+	if term.Matches(m.keys.Help, press.String()) && m.screen == screenPicker {
 		m.help = !m.help
 
 		return m, nil
@@ -729,24 +729,24 @@ func (m *Model) handleKey(press tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 //nolint:ireturn // required by the tea.Model interface this method implements
 func (m *Model) updatePicker(press tea.KeyMsg) (tea.Model, tea.Cmd) {
-	if termkit.Matches(m.keys.PickerQuit, press.String()) && m.list.FilterState() != list.Filtering {
+	if term.Matches(m.keys.PickerQuit, press.String()) && m.list.FilterState() != list.Filtering {
 		return m, tea.Quit
 	}
-	if termkit.Matches(m.keys.Rerun, press.String()) && m.list.FilterState() != list.Filtering {
+	if term.Matches(m.keys.Rerun, press.String()) && m.list.FilterState() != list.Filtering {
 		if last, ok := m.lastRun(); ok {
 			return m.start(last.cmd)
 		}
 
 		return m, nil
 	}
-	if termkit.Matches(m.keys.Open, press.String()) && m.list.FilterState() != list.Filtering {
+	if term.Matches(m.keys.Open, press.String()) && m.list.FilterState() != list.Filtering {
 		if selected, ok := m.list.SelectedItem().(item); ok {
 			return m.start(selected.cmd)
 		}
 
 		return m, nil
 	}
-	if termkit.Matches(m.keys.Theme, press.String()) && m.list.FilterState() != list.Filtering && len(m.themes) > 0 {
+	if term.Matches(m.keys.Theme, press.String()) && m.list.FilterState() != list.Filtering && len(m.themes) > 0 {
 		m.themeCursor = max(0, slices.Index(m.themes, m.themeName))
 		m.screen = screenTheme
 
@@ -776,7 +776,7 @@ func (m *Model) start(target *cobra.Command) (tea.Model, tea.Cmd) {
 		return m.confirmOrRun()
 	}
 
-	m.form = huhform.NewWith(fields, time.Now(), m.formOpts)
+	m.form = huh.NewWith(fields, time.Now(), m.formOpts)
 	if m.prefill != nil {
 		m.prefillForm()
 		m.form.Reset() // rebuild the widgets seeded from the prefilled values
@@ -838,7 +838,7 @@ func (m *Model) updateResult(press tea.KeyMsg) (tea.Model, tea.Cmd) {
 // action behaves like picking the target from the picker and typing the row in.
 //
 //nolint:ireturn // required by the tea.Model interface this method implements
-func (m *Model) handleRowAction(msg termkit.RowActionMsg) (tea.Model, tea.Cmd) {
+func (m *Model) handleRowAction(msg term.RowActionMsg) (tea.Model, tea.Cmd) {
 	if m.rowAction == nil || m.screen != screenResult || m.capture == nil {
 		return m, nil
 	}
@@ -901,7 +901,7 @@ func (m *Model) displayArgv() []string {
 //
 //nolint:ireturn // required by the tea.Model interface this method implements
 func (m *Model) confirmOrRun() (tea.Model, tea.Cmd) {
-	if termkit.IsDestructive(m.target) && !slices.ContainsFunc(m.argv(), isYesFlag) {
+	if term.IsDestructive(m.target) && !slices.ContainsFunc(m.argv(), isYesFlag) {
 		m.crumb = strings.Join(m.displayArgv(), " ")
 		m.screen = screenConfirm
 
@@ -922,11 +922,11 @@ func isYesFlag(arg string) bool {
 func (m *Model) updateConfirm(press tea.KeyMsg) (tea.Model, tea.Cmd) {
 	pressed := press.String()
 	switch {
-	case termkit.Matches(m.keys.Yes, pressed):
+	case term.Matches(m.keys.Yes, pressed):
 		cmd := m.execute()
 
 		return m, cmd
-	case termkit.Matches(m.keys.No, pressed):
+	case term.Matches(m.keys.No, pressed):
 		// Canceling a destructive row action returns to the result it fired
 		// from, whose source command must not be left pointing at the target.
 		if m.returnTo == screenResult && m.resultSource != nil {
@@ -962,7 +962,7 @@ func (m *Model) execute() tea.Cmd {
 func (m *Model) runCaptured(target *cobra.Command, argv []string) runMsg {
 	// run is context-bound by Run when the session starts; before that it is
 	// the raw Config.Run, for which Background is the sane default.
-	ctx := termkit.WithProgress(context.Background(), &m.progress)
+	ctx := term.WithProgress(context.Background(), &m.progress)
 	capture, err := m.run(ctx, target, argv)
 
 	return runMsg{capture: capture, err: err}
@@ -978,7 +978,7 @@ func (m *Model) finish(msg runMsg) (tea.Model, tea.Cmd) {
 	m.capture = msg.capture
 	m.resultSource = m.target
 	if msg.err != nil {
-		if fieldErrs := termkit.FieldErrors(msg.err); len(fieldErrs) > 0 && m.form != nil {
+		if fieldErrs := term.FieldErrors(msg.err); len(fieldErrs) > 0 && m.form != nil {
 			return m.reopenForm(fieldErrs)
 		}
 		// A failed run that still produced output (a partial table, a message,
@@ -1008,7 +1008,7 @@ func (m *Model) finish(msg runMsg) (tea.Model, tea.Cmd) {
 }
 
 // captureHasContent reports whether a capture produced anything worth showing.
-func captureHasContent(c *termkit.Capture) bool {
+func captureHasContent(c *term.Capture) bool {
 	if c == nil {
 		return false
 	}
@@ -1017,8 +1017,8 @@ func captureHasContent(c *termkit.Capture) bool {
 }
 
 // resultView builds the result screen for the current capture and messages.
-func (m *Model) resultView(messages []string) *termkit.ResultView {
-	v := termkit.NewResultView(termkit.Result{
+func (m *Model) resultView(messages []string) *term.ResultView {
+	v := term.NewResultView(term.Result{
 		Breadcrumb: m.crumb,
 		Messages:   messages,
 		Tables:     m.capture.Tables(),
@@ -1035,7 +1035,7 @@ func (m *Model) resultView(messages []string) *termkit.ResultView {
 // form is rebuilt from those values; View renders the field errors.
 //
 //nolint:ireturn // required by the tea.Model interface this method implements
-func (m *Model) reopenForm(fieldErrs []termkit.FieldError) (tea.Model, tea.Cmd) {
+func (m *Model) reopenForm(fieldErrs []term.FieldError) (tea.Model, tea.Cmd) {
 	for _, fieldErr := range fieldErrs {
 		m.form.SetError(fieldErr.Field, fieldErr.Err)
 	}
@@ -1088,9 +1088,9 @@ func (m *Model) View() string {
 	case screenForm:
 		return m.form.View()
 	case screenConfirm:
-		yes, no := termkit.Label(m.keys.Yes), termkit.Label(m.keys.No)
+		yes, no := term.Label(m.keys.Yes), term.Label(m.keys.No)
 		hint := yes + " confirm · " + no + " cancel"
-		if termkit.IsNarrow(m.width) {
+		if term.IsNarrow(m.width) {
 			hint = yes + " · " + no
 		}
 		return "\n  " + m.colors.WarningStyle().Render(fmt.Sprintf(m.prompt, m.crumb)) +
@@ -1133,8 +1133,8 @@ func themeNames(configured []string) []string {
 	if len(configured) > 0 {
 		return slices.Clone(configured)
 	}
-	names := make([]string, 0, len(termkit.Themes()))
-	for name := range termkit.Themes() {
+	names := make([]string, 0, len(term.Themes()))
+	for name := range term.Themes() {
 		names = append(names, name)
 	}
 	slices.Sort(names)
@@ -1144,19 +1144,19 @@ func themeNames(configured []string) []string {
 
 // storedTheme returns the theme store remembered, when it names an offered
 // theme, and its name so the theme screen can mark it; "" when there is none.
-func storedTheme(store ThemeStore, themes []string) (string, termkit.Theme) {
+func storedTheme(store ThemeStore, themes []string) (string, term.Theme) {
 	if store == nil {
-		return "", termkit.Theme{}
+		return "", term.Theme{}
 	}
 	name := store.Theme()
 	if !slices.Contains(themes, name) {
-		return "", termkit.Theme{}
+		return "", term.Theme{}
 	}
-	if theme, ok := termkit.ThemeFor(name); ok {
+	if theme, ok := term.ThemeFor(name); ok {
 		return name, theme
 	}
 
-	return "", termkit.Theme{}
+	return "", term.Theme{}
 }
 
 // themeView lists the offered palettes, marking the active one and the cursor.
@@ -1175,7 +1175,7 @@ func (m *Model) themeView() string {
 		b.WriteString("  " + cursor + mark + name + "\n")
 	}
 	b.WriteString("\n  " + m.colors.MutedStyle().Render(
-		termkit.Label(m.keys.Open)+" apply · "+termkit.Label(m.keys.Close)+" back"))
+		term.Label(m.keys.Open)+" apply · "+term.Label(m.keys.Close)+" back"))
 
 	return b.String()
 }
@@ -1183,15 +1183,15 @@ func (m *Model) themeView() string {
 //nolint:ireturn // required by the tea.Model interface this method implements
 func (m *Model) updateTheme(press tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch {
-	case termkit.Matches(m.keys.ListUp, press.String()):
+	case term.Matches(m.keys.ListUp, press.String()):
 		m.themeCursor = (m.themeCursor - 1 + len(m.themes)) % len(m.themes)
-	case termkit.Matches(m.keys.ListDown, press.String()):
+	case term.Matches(m.keys.ListDown, press.String()):
 		m.themeCursor = (m.themeCursor + 1) % len(m.themes)
-	case termkit.Matches(m.keys.Open, press.String()):
+	case term.Matches(m.keys.Open, press.String()):
 		cmd := m.applyTheme(m.themes[m.themeCursor])
 
 		return m, cmd
-	case termkit.Matches(m.keys.Close, press.String()):
+	case term.Matches(m.keys.Close, press.String()):
 		m.screen = screenPicker
 	}
 
@@ -1202,7 +1202,7 @@ func (m *Model) updateTheme(press tea.KeyMsg) (tea.Model, tea.Cmd) {
 // chrome whose styles were baked from the old theme, and returns to the picker
 // with a toast.
 func (m *Model) applyTheme(name string) tea.Cmd {
-	theme, ok := termkit.ThemeFor(name)
+	theme, ok := term.ThemeFor(name)
 	if !ok {
 		m.screen = screenPicker
 
@@ -1257,9 +1257,9 @@ func (m *Model) progressView() string {
 
 // newProgressBar builds the running screen's progress bar, filled with the
 // theme's accent.
-func newProgressBar(colors termkit.Theme) progress.Model {
+func newProgressBar(colors term.Theme) progress.Model {
 	return progress.New(
-		progress.WithSolidFill(termkit.AdaptiveHex(colors.Accent, termkit.HasDarkBackground())),
+		progress.WithSolidFill(term.AdaptiveHex(colors.Accent, term.HasDarkBackground())),
 		progress.WithWidth(listWidth),
 	)
 }
@@ -1273,7 +1273,7 @@ func (m *Model) pickerView() string {
 	if m.toast.text != "" {
 		b.WriteString("\n" + m.toastView())
 	} else {
-		b.WriteString("\n" + m.colors.MutedStyle().Render(termkit.Label(m.keys.Help)+" for keys"))
+		b.WriteString("\n" + m.colors.MutedStyle().Render(term.Label(m.keys.Help)+" for keys"))
 	}
 
 	return b.String()
@@ -1292,7 +1292,7 @@ func (m *Model) showPicker(t toast) tea.Cmd {
 	})
 }
 
-// Report implements termkit.Progress.
+// Report implements term.Progress.
 func (p *runProgress) Report(done, total int, label string) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -1356,7 +1356,7 @@ func (m *Model) helpMarkdown() string {
 	b.WriteString("## keys\n\n")
 	b.WriteString("| key | action |\n| --- | --- |\n")
 	for _, binding := range m.helpBindings() {
-		fmt.Fprintf(&b, "| `%s` | %s |\n", termkit.BindingKeys(binding), tableCell(binding.Help().Desc))
+		fmt.Fprintf(&b, "| `%s` | %s |\n", term.BindingKeys(binding), tableCell(binding.Help().Desc))
 	}
 
 	return b.String()

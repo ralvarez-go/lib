@@ -15,7 +15,7 @@ import (
 // KindCode returns the gRPC code a corekit Kind maps to: the table every gRPC
 // transport would otherwise duplicate. [errkind.KindUnknown] maps to Internal.
 func KindCode(k errkind.Kind) codes.Code {
-	switch k { //nolint:exhaustive // the default arm covers KindUnknown
+	switch k {
 	case errkind.KindNotFound:
 		return codes.NotFound
 	case errkind.KindInvalid:

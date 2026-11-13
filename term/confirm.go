@@ -1,4 +1,4 @@
-package termkit
+package term
 
 import (
 	"bufio"
@@ -22,7 +22,7 @@ func StdioIsTerminal() bool {
 // whether to proceed. It proceeds without asking when yes is set, when running
 // inside an interactive session (whose own confirmation already happened), or
 // when interactive is false — so a scripted run never hangs on a prompt it
-// cannot answer. Callers pass termkit.StdioIsTerminal() (or a test double) for
+// cannot answer. Callers pass term.StdioIsTerminal() (or a test double) for
 // interactive. On a terminal it writes prompt to stderr and reads the answer
 // from stdin, treating anything but y/yes as no.
 func Confirm(cmd *cobra.Command, yes, interactive bool, prompt string) bool {

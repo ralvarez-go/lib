@@ -19,7 +19,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"go.ralva.dev/termkit"
+	"go.ralva.dev/lib/term"
 )
 
 // OutputFormat is one value of a command's --output/-o flag. Commands accept a
@@ -32,11 +32,11 @@ type OutputFormat string
 // render it inside the TUI.
 type Formatter struct {
 	out          io.Writer
-	capability   *termkit.Capability
-	capture      *termkit.Capture
+	capability   *term.Capability
+	capture      *term.Capture
 	format       OutputFormat
 	captureTitle string
-	layout       termkit.TableLayout
+	layout       term.TableLayout
 	chartWidth   int
 	chartHeight  int
 	quiet        bool
@@ -48,14 +48,14 @@ type Formatter struct {
 // (auto color, TokyoNight, a boxed table, and a 40x10 chart).
 type Options struct {
 	ColorMode   string
-	Theme       termkit.Theme
+	Theme       term.Theme
 	NoColor     bool
 	ForceColor  bool
 	ChartWidth  int
 	ChartHeight int
 	// Layout frames table output: TableBoxed (zero value), TableBorderless, or
 	// TableHeaderless. It has no effect on machine formats or a capture.
-	Layout termkit.TableLayout
+	Layout term.TableLayout
 }
 
 // The supported output formats. FormatText is the legacy spelling of
@@ -135,8 +135,8 @@ func New(out io.Writer, format OutputFormat, colorMode string, noColor, forceCol
 	if format == "" {
 		format = FormatTable
 	}
-	parsed, _ := termkit.ParseColorMode(colorMode)
-	capa := termkit.NewCapability(termkit.ColorEnabled(parsed, noColor, forceColor))
+	parsed, _ := term.ParseColorMode(colorMode)
+	capa := term.NewCapability(term.ColorEnabled(parsed, noColor, forceColor))
 	return &Formatter{
 		out:         out,
 		format:      format,
@@ -151,7 +151,7 @@ func New(out io.Writer, format OutputFormat, colorMode string, noColor, forceCol
 // dimensions keep the defaults.
 func NewWithOptions(out io.Writer, format OutputFormat, opts Options) *Formatter {
 	f := New(out, format, opts.ColorMode, opts.NoColor, opts.ForceColor)
-	if opts.Theme != (termkit.Theme{}) {
+	if opts.Theme != (term.Theme{}) {
 		f.SetTheme(opts.Theme)
 	}
 	if opts.ChartWidth > 0 || opts.ChartHeight > 0 {
@@ -164,13 +164,13 @@ func NewWithOptions(out io.Writer, format OutputFormat, opts Options) *Formatter
 
 // SetCapture makes Table and Println record into c rather than writing, and
 // nil restores normal writing.
-func (f *Formatter) SetCapture(c *termkit.Capture) {
+func (f *Formatter) SetCapture(c *term.Capture) {
 	f.capture = c
 }
 
 // SetTheme sets the palette the formatter paints tables, marks, and charts
 // with. It overrides the default (TokyoNight), e.g. from a consumer's config.
-func (f *Formatter) SetTheme(theme termkit.Theme) {
+func (f *Formatter) SetTheme(theme term.Theme) {
 	f.capability.Theme = theme
 }
 
@@ -190,7 +190,7 @@ func (f *Formatter) SetCaptureTitle(title string) {
 // SetLayout sets how tables are framed: TableBoxed (the default),
 // TableBorderless, or TableHeaderless. It is ignored for machine formats and
 // for a capture, whose table the session renders.
-func (f *Formatter) SetLayout(layout termkit.TableLayout) {
+func (f *Formatter) SetLayout(layout term.TableLayout) {
 	f.layout = layout
 }
 
@@ -261,7 +261,7 @@ func (f *Formatter) Println(msg string) {
 // duration-shaped columns are right-aligned automatically, known status
 // keywords are colorized when color output is active, and an optional sort
 // reorders rows by one column.
-func (f *Formatter) Table(header []string, rows [][]any, sortBy ...termkit.Sort) {
+func (f *Formatter) Table(header []string, rows [][]any, sortBy ...term.Sort) {
 	f.table("", header, rows, nil, nil, sortBy...)
 }
 
@@ -299,7 +299,7 @@ func (f *Formatter) Auto(v any, tableFn func(*Formatter)) error {
 // table renders one table: recorded into the capture under the interactive
 // session, as CSV for -o csv, and written as text otherwise.
 func (f *Formatter) table(
-	title string, header []string, rows [][]any, ids []string, actions []termkit.RowAction, sortBy ...termkit.Sort,
+	title string, header []string, rows [][]any, ids []string, actions []term.RowAction, sortBy ...term.Sort,
 ) {
 	f.tableLayout(f.layout, title, header, rows, ids, actions, sortBy...)
 }
@@ -307,15 +307,15 @@ func (f *Formatter) table(
 // tableLayout is table with an explicit frame, so a caller (see Render) can
 // pick a layout per table instead of the formatter-wide one.
 func (f *Formatter) tableLayout(
-	layout termkit.TableLayout, title string, header []string, rows [][]any,
-	ids []string, actions []termkit.RowAction, sortBy ...termkit.Sort,
+	layout term.TableLayout, title string, header []string, rows [][]any,
+	ids []string, actions []term.RowAction, sortBy ...term.Sort,
 ) {
-	var sort *termkit.Sort
+	var sort *term.Sort
 	if len(sortBy) > 0 {
 		sort = &sortBy[0]
 	}
 	if f.format == FormatCSV {
-		f.writeCSV(header, termkit.SortRows(header, rows, sort))
+		f.writeCSV(header, term.SortRows(header, rows, sort))
 		return
 	}
 	if f.capture != nil {
@@ -323,10 +323,10 @@ func (f *Formatter) tableLayout(
 		if title == "" {
 			title = f.captureTitle
 		}
-		f.capture.AddTable(termkit.Data{Title: title, Headers: header, Rows: rows, IDs: ids, Actions: actions})
+		f.capture.AddTable(term.Data{Title: title, Headers: header, Rows: rows, IDs: ids, Actions: actions})
 		return
 	}
-	termkit.WriteTableStyled(f.out, header, rows, f.capability.Color, sort, layout, f.capability.ActiveTheme())
+	term.WriteTableStyled(f.out, header, rows, f.capability.Color, sort, layout, f.capability.ActiveTheme())
 }
 
 // writeCSV writes header and rows as RFC 4180 CSV.
@@ -346,24 +346,24 @@ func (f *Formatter) writeCSV(header []string, rows [][]any) {
 
 // sortRowsAndIDs applies sort to rows and, when IDs are present, reorders them
 // in step, so a captured table's IDs stay parallel to its sorted rows.
-// termkit.SortRows cannot return the permutation, so each ID is appended to its
+// term.SortRows cannot return the permutation, so each ID is appended to its
 // row as a trailing cell for the sort and split back off, reusing termkit's own
 // comparator rather than duplicating it.
 func sortRowsAndIDs(
-	header []string, rows [][]any, ids []string, sort *termkit.Sort,
+	header []string, rows [][]any, ids []string, sort *term.Sort,
 ) (sortedRows [][]any, sortedIDs []string) {
 	if sort == nil {
 		return rows, ids
 	}
 	if len(ids) != len(rows) {
-		return termkit.SortRows(header, rows, sort), ids
+		return term.SortRows(header, rows, sort), ids
 	}
 	const idHeader = "\x00row-id"
 	withIDs := make([][]any, len(rows))
 	for i, row := range rows {
 		withIDs[i] = append(slices.Clone(row), ids[i])
 	}
-	sorted := termkit.SortRows(append(slices.Clone(header), idHeader), withIDs, sort)
+	sorted := term.SortRows(append(slices.Clone(header), idHeader), withIDs, sort)
 	outRows := make([][]any, len(sorted))
 	outIDs := make([]string, len(sorted))
 	for i, row := range sorted {

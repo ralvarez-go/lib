@@ -1,4 +1,4 @@
-package huhform
+package huh
 
 import (
 	"strings"
@@ -6,14 +6,14 @@ import (
 	"github.com/charmbracelet/bubbles/key"
 	"github.com/charmbracelet/huh"
 
-	"go.ralva.dev/termkit"
+	"go.ralva.dev/lib/term"
 )
 
 // KeyMap builds a huh key map from termkit's, so forms answer the same keys as
 // the rest of the session: Quit, next/previous field, and the confirm toggle.
 // Bindings termkit has no equivalent for (select paging, filter) keep huh's
 // defaults.
-func KeyMap(k termkit.KeyMap) *huh.KeyMap {
+func KeyMap(k term.KeyMap) *huh.KeyMap {
 	m := huh.NewDefaultKeyMap()
 	m.Quit = withHelp(k.Quit, m.Quit)
 

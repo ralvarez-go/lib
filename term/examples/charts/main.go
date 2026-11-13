@@ -13,8 +13,8 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/muesli/termenv"
 
-	"go.ralva.dev/termkit"
-	"go.ralva.dev/termkit/chart"
+	"go.ralva.dev/lib/term"
+	"go.ralva.dev/lib/term/chart"
 )
 
 func main() {
@@ -30,9 +30,9 @@ func main() {
 
 	// Fixed width + Art so the shapes render the same whether this is run in a
 	// terminal or piped; only the color flag changes the styling.
-	capa := termkit.Capability{
-		Theme: termkit.TokyoNight,
-		Color: termkit.ColorEnabled(termkit.ColorAuto, false, *forceColor),
+	capa := term.Capability{
+		Theme: term.TokyoNight,
+		Color: term.ColorEnabled(term.ColorAuto, false, *forceColor),
 		Art:   true,
 		Width: 66,
 	}

@@ -17,10 +17,12 @@ use (
 	./mcpserver/config
 	./nats
 	./outbox
+	./protobuf
 	./ratelimit
 	./resilience
 	./rpc/connectrpc
 	./rpc/grpc
+	./term
 	./tick
 	./wails
 	./webpush
@@ -40,10 +42,12 @@ replace go.ralva.dev/lib/mcpserver v0.0.0 => ./mcpserver
 replace go.ralva.dev/lib/mcpserver/config v0.0.0 => ./mcpserver/config
 replace go.ralva.dev/lib/nats v0.0.0 => ./nats
 replace go.ralva.dev/lib/outbox v0.0.0 => ./outbox
+replace go.ralva.dev/lib/protobuf v0.0.0 => ./protobuf
 replace go.ralva.dev/lib/ratelimit v0.0.0 => ./ratelimit
 replace go.ralva.dev/lib/resilience v0.0.0 => ./resilience
 replace go.ralva.dev/lib/rpc/connectrpc v0.0.0 => ./rpc/connectrpc
 replace go.ralva.dev/lib/rpc/grpc v0.0.0 => ./rpc/grpc
+replace go.ralva.dev/lib/term v0.0.0 => ./term
 replace go.ralva.dev/lib/tick v0.0.0 => ./tick
 replace go.ralva.dev/lib/wails v0.0.0 => ./wails
 replace go.ralva.dev/lib/webpush v0.0.0 => ./webpush

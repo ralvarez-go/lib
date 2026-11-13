@@ -1,4 +1,4 @@
-package termkit
+package term
 
 // FieldError marks a run failure as caused by one form field, so the session
 // can show it on that field and reopen the form with the values kept. Field is

@@ -8,7 +8,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	"go.ralva.dev/termkit"
+	"go.ralva.dev/lib/term"
 )
 
 // Scope returns the flag values a row action's target should run with, for the
@@ -16,13 +16,13 @@ import (
 // different scopes — e.g. status renders one table per target directory — run
 // the target under the scope of the table the selected row came from. A nil
 // return means the target runs with only the flags copied from the source run.
-type Scope func(table termkit.Data) map[string]string
+type Scope func(table term.Data) map[string]string
 
 // ArgsFunc builds a row action's argv from the selected row's ID and the
 // captured table it fired on. Use it to prefill the target's form fields from
 // the row's values (e.g. an `issues update` action passing the row's title and
 // status), rather than only the row's ID.
-type ArgsFunc func(id string, table termkit.Data) []string
+type ArgsFunc func(id string, table term.Data) []string
 
 // RowActions records, per table-view command, the row actions offered while its
 // captured result is showing, and resolves a fired key back into a runnable
@@ -31,7 +31,7 @@ type ArgsFunc func(id string, table termkit.Data) []string
 // and is safe for concurrent use.
 //
 // A consumer registers actions when it wires its command tree, then uses For
-// when building a captured table's termkit.Data.Actions and Resolve as
+// when building a captured table's term.Data.Actions and Resolve as
 // Config.RowAction.
 type RowActions struct {
 	m  map[*cobra.Command]map[string]rowActionEntry
@@ -109,8 +109,8 @@ func (r *RowActions) Inherit(source *cobra.Command, key string, flags ...string)
 }
 
 // For returns source's row-action hints, sorted by key, for building a captured
-// table's termkit.Data.Actions.
-func (r *RowActions) For(source *cobra.Command) []termkit.RowAction {
+// table's term.Data.Actions.
+func (r *RowActions) For(source *cobra.Command) []term.RowAction {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	entries := r.m[source]
@@ -123,9 +123,9 @@ func (r *RowActions) For(source *cobra.Command) []termkit.RowAction {
 	}
 	slices.Sort(keys)
 
-	out := make([]termkit.RowAction, len(keys))
+	out := make([]term.RowAction, len(keys))
 	for i, k := range keys {
-		out[i] = termkit.RowAction{Key: k, Label: entries[k].label}
+		out[i] = term.RowAction{Key: k, Label: entries[k].label}
 	}
 	return out
 }
@@ -211,7 +211,7 @@ func argvFlagValue(argv []string, name string, isBool bool) (string, bool) {
 // scopeFlagArgs returns the --flag[=value] arguments for the flags scope
 // resolves from table, skipping any flag target doesn't define. Names are
 // sorted so the argv is deterministic.
-func scopeFlagArgs(target *cobra.Command, scope Scope, table termkit.Data) []string {
+func scopeFlagArgs(target *cobra.Command, scope Scope, table term.Data) []string {
 	if scope == nil {
 		return nil
 	}

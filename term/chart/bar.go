@@ -3,7 +3,7 @@ package chart
 import (
 	"github.com/NimbleMarkets/ntcharts/barchart"
 
-	"go.ralva.dev/termkit"
+	"go.ralva.dev/lib/term"
 )
 
 // BarChart is a titled set of labeled bars, rendered as a vertical bar chart.
@@ -14,7 +14,7 @@ type BarChart struct {
 
 // Bars renders bars as an untitled vertical bar chart; it is BarChart{Bars:
 // bars}.Render.
-func Bars(bars []Bar, width, height int, capa termkit.Capability) string {
+func Bars(bars []Bar, width, height int, capa term.Capability) string {
 	return BarChart{Bars: bars}.Render(width, height, capa)
 }
 
@@ -23,7 +23,7 @@ func Bars(bars []Bar, width, height int, capa termkit.Capability) string {
 // color in the theme cycle, left to right, and a non-empty title takes the
 // first row. It returns "" when there are no bars, when the size is too small,
 // or when capa.Art is false.
-func (b BarChart) Render(width, height int, capa termkit.Capability) string {
+func (b BarChart) Render(width, height int, capa term.Capability) string {
 	if len(b.Bars) == 0 || width < minChartDim || height < minChartDim || !capa.Art {
 		return ""
 	}

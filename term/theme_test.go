@@ -1,24 +1,24 @@
-package termkit_test
+package term_test
 
 import (
 	"testing"
 
 	"github.com/charmbracelet/lipgloss"
 
-	"go.ralva.dev/termkit"
+	"go.ralva.dev/lib/term"
 )
 
 func TestThemeStylesAndMarksFollowTheTheme(t *testing.T) {
 	t.Parallel()
 
-	theme := termkit.Catppuccin
+	theme := term.Catppuccin
 	if got := theme.TitleStyle().GetForeground(); got != theme.Accent {
 		t.Fatalf("TitleStyle foreground = %v, want %v", got, theme.Accent)
 	}
 	if got := theme.ErrorStyle().GetForeground(); got != theme.Danger {
 		t.Fatalf("ErrorStyle foreground = %v, want %v", got, theme.Danger)
 	}
-	if theme.SuccessMark() == termkit.TokyoNight.SuccessMark() {
+	if theme.SuccessMark() == term.TokyoNight.SuccessMark() {
 		t.Fatal("SuccessMark should differ between themes")
 	}
 	if got, want := theme.SuccessMark(), theme.SuccessStyle().Render("✓"); got != want {
@@ -29,10 +29,10 @@ func TestThemeStylesAndMarksFollowTheTheme(t *testing.T) {
 func TestOrDefaultFillsAZeroTheme(t *testing.T) {
 	t.Parallel()
 
-	if got := (termkit.Theme{}).OrDefault(); got != termkit.TokyoNight {
+	if got := (term.Theme{}).OrDefault(); got != term.TokyoNight {
 		t.Fatalf("zero.OrDefault() = %v, want TokyoNight", got)
 	}
-	if got := termkit.Catppuccin.OrDefault(); got != termkit.Catppuccin {
+	if got := term.Catppuccin.OrDefault(); got != term.Catppuccin {
 		t.Fatal("a set theme should be kept")
 	}
 }
@@ -40,13 +40,13 @@ func TestOrDefaultFillsAZeroTheme(t *testing.T) {
 func TestThemeForAndThemes(t *testing.T) {
 	t.Parallel()
 
-	if p, ok := termkit.ThemeFor("tokyonight"); !ok || p != termkit.TokyoNight {
+	if p, ok := term.ThemeFor("tokyonight"); !ok || p != term.TokyoNight {
 		t.Fatalf("ThemeFor(tokyonight) = %v, %v", p, ok)
 	}
-	if _, ok := termkit.ThemeFor("nope"); ok {
+	if _, ok := term.ThemeFor("nope"); ok {
 		t.Fatal("ThemeFor should reject an unknown name")
 	}
-	if got := termkit.Themes(); len(got) != 2 {
+	if got := term.Themes(); len(got) != 2 {
 		t.Fatalf("Themes() has %d entries, want 2", len(got))
 	}
 }
@@ -55,10 +55,10 @@ func TestAdaptiveHex(t *testing.T) {
 	t.Parallel()
 
 	c := lipgloss.AdaptiveColor{Light: "#111111", Dark: "#222222"}
-	if got := termkit.AdaptiveHex(c, true); got != "#222222" {
+	if got := term.AdaptiveHex(c, true); got != "#222222" {
 		t.Fatalf("AdaptiveHex(dark) = %q, want #222222", got)
 	}
-	if got := termkit.AdaptiveHex(c, false); got != "#111111" {
+	if got := term.AdaptiveHex(c, false); got != "#111111" {
 		t.Fatalf("AdaptiveHex(light) = %q, want #111111", got)
 	}
 }

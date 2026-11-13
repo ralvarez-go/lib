@@ -14,7 +14,7 @@ import (
 	"github.com/charmbracelet/glamour/ansi"
 	"github.com/charmbracelet/glamour/styles"
 
-	"go.ralva.dev/termkit"
+	"go.ralva.dev/lib/term"
 )
 
 // defaultWidth is the wrap width when a caller passes a non-positive one.
@@ -26,7 +26,7 @@ const defaultWidth = 80
 // Empty input, a non-positive width, or a render error leaves src unchanged, so
 // a caller can always show something; glamour's leading and trailing blank
 // lines are trimmed.
-func Render(src string, width int, theme termkit.Theme) string {
+func Render(src string, width int, theme term.Theme) string {
 	if strings.TrimSpace(src) == "" {
 		return src
 	}
@@ -52,18 +52,18 @@ func Render(src string, width int, theme termkit.Theme) string {
 // style is glamour's dark or light default config, retinted with theme's
 // accent, info, brand, and muted colors. Only the pointer fields are replaced,
 // never the pointed-to values, so the shared global config is not mutated.
-func style(theme termkit.Theme) ansi.StyleConfig {
-	dark := termkit.HasDarkBackground()
+func style(theme term.Theme) ansi.StyleConfig {
+	dark := term.HasDarkBackground()
 
 	cfg := styles.DarkStyleConfig
 	if !dark {
 		cfg = styles.LightStyleConfig
 	}
 
-	accent := termkit.AdaptiveHex(theme.Accent, dark)
-	info := termkit.AdaptiveHex(theme.Info, dark)
-	brand := termkit.AdaptiveHex(theme.Brand, dark)
-	muted := termkit.AdaptiveHex(theme.Muted, dark)
+	accent := term.AdaptiveHex(theme.Accent, dark)
+	info := term.AdaptiveHex(theme.Info, dark)
+	brand := term.AdaptiveHex(theme.Brand, dark)
+	muted := term.AdaptiveHex(theme.Muted, dark)
 
 	cfg.Heading.Color = &accent
 	cfg.Link.Color = &info

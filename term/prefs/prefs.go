@@ -16,6 +16,9 @@ import (
 	"sync"
 )
 
+// dirMode keeps the config directory private to the user and their group.
+const dirMode = 0o750
+
 type (
 	// Store is a file-backed prefs store: the chosen theme name and the last
 	// value entered per command field, saved atomically. Its zero value is not
@@ -166,7 +169,7 @@ func (s *Store) save() error {
 	}
 
 	dir := filepath.Dir(s.path)
-	if mkdirErr := os.MkdirAll(dir, 0o755); mkdirErr != nil {
+	if mkdirErr := os.MkdirAll(dir, dirMode); mkdirErr != nil {
 		return fmt.Errorf("create prefs dir %s: %w", dir, mkdirErr)
 	}
 

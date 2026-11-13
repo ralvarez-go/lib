@@ -12,8 +12,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"go.ralva.dev/termkit"
-	"go.ralva.dev/termkit/output"
+	"go.ralva.dev/lib/term"
+	"go.ralva.dev/lib/term/output"
 )
 
 // OutputConfig configures a Printer. The zero value gives the common case:
@@ -88,7 +88,7 @@ func (p *Printer) AddFlag(cmd *cobra.Command, extra ...output.OutputFormat) {
 	}
 	flags.StringP(OutputFlag, outputShort, string(p.defFormat()), usage)
 	if p.excludeForm() {
-		termkit.ExcludeFormFlags(cmd, OutputFlag)
+		term.ExcludeFormFlags(cmd, OutputFlag)
 	}
 	_ = cmd.RegisterFlagCompletionFunc(
 		OutputFlag,

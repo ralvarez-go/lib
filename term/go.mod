@@ -1,6 +1,6 @@
-module go.ralva.dev/termkit
+module go.ralva.dev/lib/term
 
-go 1.27.1
+go 1.27.3
 
 require (
 	github.com/NimbleMarkets/ntcharts v0.5.2

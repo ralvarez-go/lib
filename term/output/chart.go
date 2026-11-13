@@ -3,8 +3,8 @@ package output
 import (
 	"fmt"
 
-	"go.ralva.dev/termkit"
-	"go.ralva.dev/termkit/chart"
+	"go.ralva.dev/lib/term"
+	"go.ralva.dev/lib/term/chart"
 )
 
 // chartPanel adapts a line chart to termkit's Panel interface so a result view
@@ -14,7 +14,7 @@ import (
 type chartPanel struct {
 	title  string
 	series []chart.Series
-	capa   termkit.Capability
+	capa   term.Capability
 	fit    chart.Fit
 }
 
@@ -22,12 +22,12 @@ type chartPanel struct {
 type barPanel struct {
 	title string
 	bars  []chart.Bar
-	capa  termkit.Capability
+	capa  term.Capability
 }
 
 // Chart renders a titled line chart for series. On an art-capable table
 // terminal it is written to the formatter's writer; under a capture it is added
-// as a termkit.Panel page instead, so the interactive session shows the chart
+// as a term.Panel page instead, so the interactive session shows the chart
 // and the command's table as pages to Tab between. It is a no-op for JSON/YAML
 // output and non-art terminals, so callers can request a chart unconditionally
 // without corrupting machine-readable output. The bool reports whether a chart
@@ -66,7 +66,7 @@ func (f *Formatter) Bars(title string, bars []chart.Bar) bool {
 
 // writePanel draws a chart panel to the formatter's writer, titled and sized
 // for the terminal, and reports whether anything was written.
-func (f *Formatter) writePanel(title string, panel termkit.Panel) bool {
+func (f *Formatter) writePanel(title string, panel term.Panel) bool {
 	rendered := panel.View(max(f.chartWidth, f.capability.Width), f.chartHeight)
 	if rendered == "" {
 		return false
@@ -76,18 +76,18 @@ func (f *Formatter) writePanel(title string, panel termkit.Panel) bool {
 	return true
 }
 
-// Title implements termkit.Panel.
+// Title implements term.Panel.
 func (p *chartPanel) Title() string { return p.title }
 
-// View implements termkit.Panel.
+// View implements term.Panel.
 func (p *chartPanel) View(width, height int) string {
 	return chart.Chart{Series: p.series, Fit: p.fit}.Line(width, height, p.capa)
 }
 
-// Title implements termkit.Panel.
+// Title implements term.Panel.
 func (p *barPanel) Title() string { return p.title }
 
-// View implements termkit.Panel.
+// View implements term.Panel.
 func (p *barPanel) View(width, height int) string {
 	return chart.Bars(p.bars, width, height, p.capa)
 }

@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"go.ralva.dev/termkit"
-	"go.ralva.dev/termkit/chart"
-	"go.ralva.dev/termkit/output"
+	"go.ralva.dev/lib/term"
+	"go.ralva.dev/lib/term/chart"
+	"go.ralva.dev/lib/term/output"
 )
 
 // row is a minimal table item for the render tests.
@@ -117,7 +117,7 @@ func TestCaptureRecordsTablesAndMessages(t *testing.T) {
 	t.Parallel()
 
 	f := output.New(io.Discard, output.FormatTable, "never", true, false)
-	capture := &termkit.Capture{}
+	capture := &term.Capture{}
 	f.SetCapture(capture)
 	if !f.Captured() {
 		t.Fatal("Captured() = false after SetCapture")
@@ -151,14 +151,14 @@ func TestRenderSortKeepsIDsAligned(t *testing.T) {
 	t.Parallel()
 
 	f := output.New(io.Discard, output.FormatTable, "never", true, false)
-	capture := &termkit.Capture{}
+	capture := &term.Capture{}
 	f.SetCapture(capture)
 
 	tbl := output.Table[row]{
 		Headers: []string{"NAME", "N"},
 		Row:     func(r row) []any { return []any{r.Name, r.N} },
 		ID:      func(r row) string { return r.Name },
-		Sort:    &termkit.Sort{Column: "N"},
+		Sort:    &term.Sort{Column: "N"},
 	}
 	if err := output.Render(f, []row{{Name: "b", N: 2}, {Name: "a", N: 1}}, tbl); err != nil {
 		t.Fatalf("Render: %v", err)
@@ -177,11 +177,11 @@ func TestRenderRowsWithRecordsIDsAndActions(t *testing.T) {
 	t.Parallel()
 
 	f := output.New(io.Discard, output.FormatTable, "never", true, false)
-	capture := &termkit.Capture{}
+	capture := &term.Capture{}
 	f.SetCapture(capture)
 
 	rows := [][]any{{"a", 1}, {"b", 2}}
-	actions := []termkit.RowAction{{Key: "x", Label: "do"}}
+	actions := []term.RowAction{{Key: "x", Label: "do"}}
 	if err := output.RenderRowsWith(f, nil, []string{"NAME", "N"}, rows, []string{"a", "b"}, actions); err != nil {
 		t.Fatalf("RenderRowsWith: %v", err)
 	}

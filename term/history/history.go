@@ -15,6 +15,9 @@ import (
 	"sync"
 )
 
+// dirMode keeps the config directory private to the user and their group.
+const dirMode = 0o750
+
 type (
 	// Store is a session.History backed by a JSON file: Recent and Record, with
 	// every change saved atomically. Its zero value is not usable; call Open.
@@ -131,7 +134,7 @@ func (s *Store) save() error {
 	}
 
 	dir := filepath.Dir(s.path)
-	if mkdirErr := os.MkdirAll(dir, 0o755); mkdirErr != nil {
+	if mkdirErr := os.MkdirAll(dir, dirMode); mkdirErr != nil {
 		return fmt.Errorf("create history dir %s: %w", dir, mkdirErr)
 	}
 

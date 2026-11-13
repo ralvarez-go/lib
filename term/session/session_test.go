@@ -16,7 +16,7 @@ import (
 	"github.com/charmbracelet/huh"
 	"github.com/spf13/cobra"
 
-	"go.ralva.dev/termkit"
+	"go.ralva.dev/lib/term"
 )
 
 type fakeHistory struct {
@@ -121,8 +121,8 @@ func testSession(t *testing.T, cmd *cobra.Command) *Model {
 		Root:     root,
 		Title:    "app",
 		Runnable: func(*cobra.Command) bool { return true },
-		Run: func(context.Context, *cobra.Command, []string) (*termkit.Capture, error) {
-			return &termkit.Capture{}, nil
+		Run: func(context.Context, *cobra.Command, []string) (*term.Capture, error) {
+			return &term.Capture{}, nil
 		},
 	})
 }
@@ -148,7 +148,7 @@ func TestFinishSuccessShowsResult(t *testing.T) {
 
 	m := testSession(t, leaf("report"))
 	m.crumb = "app report"
-	capture := &termkit.Capture{}
+	capture := &term.Capture{}
 	capture.AddMessage("Week total: 8h")
 
 	m.finish(runMsg{capture: capture})
@@ -199,7 +199,7 @@ func TestResultCloseShowsASuccessToast(t *testing.T) {
 
 	m := testSession(t, leaf("report"))
 	m.crumb = "app report"
-	m.finish(runMsg{capture: &termkit.Capture{}})
+	m.finish(runMsg{capture: &term.Capture{}})
 
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 
@@ -238,7 +238,7 @@ func TestFieldErrorReopensTheFormWithValues(t *testing.T) {
 	m.form.SetValue("profile", "abc")
 	m.crumb = "app report --profile=abc"
 
-	fieldErr := &termkit.FieldError{Field: "profile", Err: errors.New(`no such profile "abc"`)}
+	fieldErr := &term.FieldError{Field: "profile", Err: errors.New(`no such profile "abc"`)}
 	m.finish(runMsg{err: fieldErr})
 
 	if m.screen != screenForm {
@@ -299,8 +299,8 @@ func TestConfigAccessibleSeedsModel(t *testing.T) {
 		Title:      "app",
 		Runnable:   func(*cobra.Command) bool { return true },
 		Accessible: true,
-		Run: func(context.Context, *cobra.Command, []string) (*termkit.Capture, error) {
-			return &termkit.Capture{}, nil
+		Run: func(context.Context, *cobra.Command, []string) (*term.Capture, error) {
+			return &term.Capture{}, nil
 		},
 	})
 
@@ -342,13 +342,13 @@ func TestHelpOverlayShowsConsumerHelp(t *testing.T) {
 		Title:    "app",
 		Help:     "## about\n\nRun reports from here.",
 		Runnable: func(*cobra.Command) bool { return true },
-		Run: func(context.Context, *cobra.Command, []string) (*termkit.Capture, error) {
-			return &termkit.Capture{}, nil
+		Run: func(context.Context, *cobra.Command, []string) (*term.Capture, error) {
+			return &term.Capture{}, nil
 		},
 	})
 	m.help = true
 
-	view := termkit.StripANSI(m.View())
+	view := term.StripANSI(m.View())
 	for _, want := range []string{"about", "Run reports from here.", "keys"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("help overlay missing %q:\n%s", want, view)
@@ -392,9 +392,9 @@ func TestBindContext(t *testing.T) {
 
 	cmd := leaf("report")
 	m := testSession(t, cmd)
-	m.run = func(ctx context.Context, _ *cobra.Command, _ []string) (*termkit.Capture, error) {
+	m.run = func(ctx context.Context, _ *cobra.Command, _ []string) (*term.Capture, error) {
 		got <- ctx
-		return &termkit.Capture{}, nil
+		return &term.Capture{}, nil
 	}
 
 	m.bindContext(bound)
@@ -411,7 +411,7 @@ func TestDestructiveCommandAsksBeforeRunning(t *testing.T) {
 	t.Parallel()
 
 	cmd := leaf("wipe")
-	termkit.MarkDestructive(cmd)
+	term.MarkDestructive(cmd)
 	m := testSession(t, cmd)
 
 	m.start(cmd)
@@ -477,8 +477,8 @@ func TestHistoryFloatsRecentAndRecords(t *testing.T) {
 		Root:     root,
 		Runnable: func(*cobra.Command) bool { return true },
 		History:  hist,
-		Run: func(context.Context, *cobra.Command, []string) (*termkit.Capture, error) {
-			return &termkit.Capture{}, nil
+		Run: func(context.Context, *cobra.Command, []string) (*term.Capture, error) {
+			return &term.Capture{}, nil
 		},
 	})
 
@@ -491,7 +491,7 @@ func TestHistoryFloatsRecentAndRecords(t *testing.T) {
 	}
 
 	m.target = b
-	m.finish(runMsg{capture: &termkit.Capture{}})
+	m.finish(runMsg{capture: &term.Capture{}})
 	if len(hist.recorded) != 1 || hist.recorded[0] != "b" {
 		t.Fatalf("recorded = %v, want [b]", hist.recorded)
 	}
@@ -536,8 +536,8 @@ func TestRerunKeyReopensTheLastCommand(t *testing.T) {
 		Root:     root,
 		Runnable: func(*cobra.Command) bool { return true },
 		History:  &fakeHistory{recent: []string{"a"}},
-		Run: func(context.Context, *cobra.Command, []string) (*termkit.Capture, error) {
-			return &termkit.Capture{}, nil
+		Run: func(context.Context, *cobra.Command, []string) (*term.Capture, error) {
+			return &term.Capture{}, nil
 		},
 	})
 
@@ -556,7 +556,7 @@ func TestRerunKeyReopensTheLastCommand(t *testing.T) {
 func TestSessionConfigKnobs(t *testing.T) {
 	t.Parallel()
 
-	keys := termkit.DefaultKeyMap()
+	keys := term.DefaultKeyMap()
 	if err := keys.Rebind("picker_quit", "x"); err != nil {
 		t.Fatal(err)
 	}
@@ -572,8 +572,8 @@ func TestSessionConfigKnobs(t *testing.T) {
 		DisableMouse:  true,
 		Runnable:      func(*cobra.Command) bool { return true },
 		History:       &fakeHistory{recent: []string{"c", "b"}},
-		Run: func(context.Context, *cobra.Command, []string) (*termkit.Capture, error) {
-			return &termkit.Capture{}, nil
+		Run: func(context.Context, *cobra.Command, []string) (*term.Capture, error) {
+			return &term.Capture{}, nil
 		},
 	})
 
@@ -613,7 +613,7 @@ func TestSessionConfigKnobs(t *testing.T) {
 func TestPickerKeysFollowTheKeyMap(t *testing.T) {
 	t.Parallel()
 
-	keys := termkit.DefaultKeyMap()
+	keys := term.DefaultKeyMap()
 	if err := keys.Rebind("list_up", "ctrl+p"); err != nil {
 		t.Fatal(err)
 	}
@@ -630,8 +630,8 @@ func TestPickerKeysFollowTheKeyMap(t *testing.T) {
 		Root:     root,
 		Keys:     &keys,
 		Runnable: func(*cobra.Command) bool { return true },
-		Run: func(context.Context, *cobra.Command, []string) (*termkit.Capture, error) {
-			return &termkit.Capture{}, nil
+		Run: func(context.Context, *cobra.Command, []string) (*term.Capture, error) {
+			return &term.Capture{}, nil
 		},
 	})
 
@@ -677,7 +677,7 @@ func TestNarrowConfirmCollapsesThePrompt(t *testing.T) {
 	t.Parallel()
 
 	cmd := leaf("wipe")
-	termkit.MarkDestructive(cmd)
+	term.MarkDestructive(cmd)
 	m := testSession(t, cmd)
 	m.start(cmd)
 
@@ -705,8 +705,8 @@ func TestSessionRendersGroupHeaders(t *testing.T) {
 	m := New(Config{
 		Root:     root,
 		Runnable: func(*cobra.Command) bool { return true },
-		Run: func(context.Context, *cobra.Command, []string) (*termkit.Capture, error) {
-			return &termkit.Capture{}, nil
+		Run: func(context.Context, *cobra.Command, []string) (*term.Capture, error) {
+			return &term.Capture{}, nil
 		},
 	})
 
@@ -734,8 +734,8 @@ func TestPickerPaginatesLongLists(t *testing.T) {
 		Root:     root,
 		Title:    "app",
 		Runnable: func(*cobra.Command) bool { return true },
-		Run: func(context.Context, *cobra.Command, []string) (*termkit.Capture, error) {
-			return &termkit.Capture{}, nil
+		Run: func(context.Context, *cobra.Command, []string) (*term.Capture, error) {
+			return &term.Capture{}, nil
 		},
 	})
 	m.Update(tea.WindowSizeMsg{Width: 80, Height: 12})
@@ -760,7 +760,7 @@ func TestPickerPaginatesLongLists(t *testing.T) {
 func TestPagingKeysAreRebindable(t *testing.T) {
 	t.Parallel()
 
-	keys := termkit.DefaultKeyMap()
+	keys := term.DefaultKeyMap()
 	if err := keys.Rebind("list_page_down", "ctrl+n"); err != nil {
 		t.Fatalf("rebind list_page_down: %v", err)
 	}
@@ -774,8 +774,8 @@ func TestPagingKeysAreRebindable(t *testing.T) {
 		Root:     root,
 		Keys:     &keys,
 		Runnable: func(*cobra.Command) bool { return true },
-		Run: func(context.Context, *cobra.Command, []string) (*termkit.Capture, error) {
-			return &termkit.Capture{}, nil
+		Run: func(context.Context, *cobra.Command, []string) (*term.Capture, error) {
+			return &term.Capture{}, nil
 		},
 	})
 
@@ -831,16 +831,16 @@ func TestRunCapturedInstallsTheProgressReporter(t *testing.T) {
 
 	cmd := leaf("report")
 	m := testSession(t, cmd)
-	m.run = func(ctx context.Context, _ *cobra.Command, _ []string) (*termkit.Capture, error) {
-		reporter := termkit.ProgressFromContext(ctx)
+	m.run = func(ctx context.Context, _ *cobra.Command, _ []string) (*term.Capture, error) {
+		reporter := term.ProgressFromContext(ctx)
 		if reporter == nil {
 			t.Error("runCaptured should hand the command a progress reporter")
 
-			return &termkit.Capture{}, nil
+			return &term.Capture{}, nil
 		}
 		reporter.Report(2, 5, "half")
 
-		return &termkit.Capture{}, nil
+		return &term.Capture{}, nil
 	}
 
 	if msg := m.runCaptured(cmd, nil); msg.err != nil {
@@ -857,10 +857,10 @@ func TestBindContextInstallsProgress(t *testing.T) {
 	cmd := leaf("report")
 	m := testSession(t, cmd)
 	seen := false
-	m.run = func(ctx context.Context, _ *cobra.Command, _ []string) (*termkit.Capture, error) {
-		seen = termkit.ProgressFromContext(ctx) != nil
+	m.run = func(ctx context.Context, _ *cobra.Command, _ []string) (*term.Capture, error) {
+		seen = term.ProgressFromContext(ctx) != nil
 
-		return &termkit.Capture{}, nil
+		return &term.Capture{}, nil
 	}
 
 	m.bindContext(context.Background())
@@ -879,7 +879,7 @@ func TestFinishResetsProgress(t *testing.T) {
 	m.screen = screenRunning
 	m.progress.Report(1, 2, "x")
 
-	m.finish(runMsg{capture: &termkit.Capture{}})
+	m.finish(runMsg{capture: &term.Capture{}})
 	if done, total, _ := m.progress.snapshot(); done != 0 || total != 0 {
 		t.Fatalf("finish should clear progress, got %d/%d", done, total)
 	}
@@ -910,8 +910,8 @@ func TestPrefillSeedsAndRecords(t *testing.T) {
 		Root:     root,
 		Prefill:  store,
 		Runnable: func(*cobra.Command) bool { return true },
-		Run: func(context.Context, *cobra.Command, []string) (*termkit.Capture, error) {
-			return &termkit.Capture{}, nil
+		Run: func(context.Context, *cobra.Command, []string) (*term.Capture, error) {
+			return &term.Capture{}, nil
 		},
 	})
 
@@ -941,12 +941,12 @@ func TestThemeScreenAppliesAndPersists(t *testing.T) {
 		Root:     root,
 		Theme:    store,
 		Runnable: func(*cobra.Command) bool { return true },
-		Run: func(context.Context, *cobra.Command, []string) (*termkit.Capture, error) {
-			return &termkit.Capture{}, nil
+		Run: func(context.Context, *cobra.Command, []string) (*term.Capture, error) {
+			return &term.Capture{}, nil
 		},
 	})
 
-	if m.themeName != "catppuccin" || m.colors != termkit.Catppuccin {
+	if m.themeName != "catppuccin" || m.colors != term.Catppuccin {
 		t.Fatalf("the stored theme should be applied at build, name = %q", m.themeName)
 	}
 
@@ -966,7 +966,7 @@ func TestThemeScreenAppliesAndPersists(t *testing.T) {
 	if store.theme != "tokyonight" {
 		t.Fatalf("SetTheme = %q, want tokyonight", store.theme)
 	}
-	if m.colors != termkit.TokyoNight || m.formOpts.Colors != termkit.TokyoNight {
+	if m.colors != term.TokyoNight || m.formOpts.Colors != term.TokyoNight {
 		t.Fatal("applying a theme should switch the session's colors")
 	}
 	if m.screen != screenPicker {
@@ -1038,10 +1038,10 @@ func TestFormCompletesThroughHuhsAsyncMessages(t *testing.T) {
 		Root:     root,
 		Title:    "app",
 		Runnable: func(*cobra.Command) bool { return true },
-		Run: func(context.Context, *cobra.Command, []string) (*termkit.Capture, error) {
+		Run: func(context.Context, *cobra.Command, []string) (*term.Capture, error) {
 			ran.Add(1)
 
-			return &termkit.Capture{}, nil
+			return &term.Capture{}, nil
 		},
 	})
 
@@ -1078,12 +1078,12 @@ func TestRowActionRunsTargetThroughTheSession(t *testing.T) {
 	target := &cobra.Command{Use: "get", RunE: func(*cobra.Command, []string) error { return nil }}
 	root.AddCommand(source, target)
 
-	table := termkit.Data{
+	table := term.Data{
 		Title:   "rows",
 		Headers: []string{"id"},
 		Rows:    [][]any{{"7"}},
 		IDs:     []string{"7"},
-		Actions: []termkit.RowAction{{Key: "v", Label: "view"}},
+		Actions: []term.RowAction{{Key: "v", Label: "view"}},
 	}
 
 	var (
@@ -1103,9 +1103,9 @@ func TestRowActionRunsTargetThroughTheSession(t *testing.T) {
 
 			return target, []string{"--id", ev.ID}, true
 		},
-		Run: func(_ context.Context, tgt *cobra.Command, argv []string) (*termkit.Capture, error) {
+		Run: func(_ context.Context, tgt *cobra.Command, argv []string) (*term.Capture, error) {
 			if tgt == source {
-				capture := &termkit.Capture{}
+				capture := &term.Capture{}
 				capture.AddTable(table)
 
 				return capture, nil
@@ -1113,7 +1113,7 @@ func TestRowActionRunsTargetThroughTheSession(t *testing.T) {
 			ran.Add(1)
 			gotArgv = argv
 
-			return &termkit.Capture{}, nil
+			return &term.Capture{}, nil
 		},
 	})
 	m.width, m.height = 80, 24
@@ -1156,18 +1156,18 @@ func TestRowActionWithoutResolverIsInert(t *testing.T) {
 		Root:     root,
 		Title:    "app",
 		Runnable: func(*cobra.Command) bool { return true },
-		Run: func(context.Context, *cobra.Command, []string) (*termkit.Capture, error) {
+		Run: func(context.Context, *cobra.Command, []string) (*term.Capture, error) {
 			ran.Add(1)
 
-			return &termkit.Capture{}, nil
+			return &term.Capture{}, nil
 		},
 	})
-	capture := &termkit.Capture{}
-	capture.AddTable(termkit.Data{
+	capture := &term.Capture{}
+	capture.AddTable(term.Data{
 		Headers: []string{"id"},
 		Rows:    [][]any{{"7"}},
 		IDs:     []string{"7"},
-		Actions: []termkit.RowAction{{Key: "v", Label: "view"}},
+		Actions: []term.RowAction{{Key: "v", Label: "view"}},
 	})
 	m.crumb = "app report"
 	m.finish(runMsg{capture: capture})
@@ -1194,8 +1194,8 @@ func TestPickerFilterNarrowsTheList(t *testing.T) {
 		Root:     root,
 		Title:    "app",
 		Runnable: func(*cobra.Command) bool { return true },
-		Run: func(context.Context, *cobra.Command, []string) (*termkit.Capture, error) {
-			return &termkit.Capture{}, nil
+		Run: func(context.Context, *cobra.Command, []string) (*term.Capture, error) {
+			return &term.Capture{}, nil
 		},
 	})
 	m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
@@ -1222,14 +1222,14 @@ func TestCancelingADestructiveRowActionKeepsTheSource(t *testing.T) {
 	source := &cobra.Command{Use: "report", RunE: func(*cobra.Command, []string) error { return nil }}
 	target := &cobra.Command{Use: "destroy", RunE: func(*cobra.Command, []string) error { return nil }}
 	root.AddCommand(source, target)
-	termkit.MarkDestructive(target)
+	term.MarkDestructive(target)
 
-	table := termkit.Data{
+	table := term.Data{
 		Title:   "rows",
 		Headers: []string{"id"},
 		Rows:    [][]any{{"7"}},
 		IDs:     []string{"7"},
-		Actions: []termkit.RowAction{{Key: "x", Label: "destroy"}},
+		Actions: []term.RowAction{{Key: "x", Label: "destroy"}},
 	}
 	m := New(Config{
 		Root:     root,
@@ -1242,15 +1242,15 @@ func TestCancelingADestructiveRowActionKeepsTheSource(t *testing.T) {
 
 			return target, []string{ev.ID}, true
 		},
-		Run: func(_ context.Context, tgt *cobra.Command, _ []string) (*termkit.Capture, error) {
+		Run: func(_ context.Context, tgt *cobra.Command, _ []string) (*term.Capture, error) {
 			if tgt == source {
-				capture := &termkit.Capture{}
+				capture := &term.Capture{}
 				capture.AddTable(table)
 
 				return capture, nil
 			}
 
-			return &termkit.Capture{}, nil
+			return &term.Capture{}, nil
 		},
 	})
 	m.width, m.height = 80, 24
@@ -1289,7 +1289,7 @@ func TestFinishShowsARawResult(t *testing.T) {
 
 	m := testSession(t, leaf("report"))
 	m.crumb = "app report"
-	capture := &termkit.Capture{}
+	capture := &term.Capture{}
 	capture.SetRaw(`{"total":8}`)
 
 	m.finish(runMsg{capture: capture})
@@ -1297,7 +1297,7 @@ func TestFinishShowsARawResult(t *testing.T) {
 	if m.screen != screenResult {
 		t.Fatalf("screen = %v, want result", m.screen)
 	}
-	if view := termkit.StripANSI(m.View()); !strings.Contains(view, `{"total":8}`) {
+	if view := term.StripANSI(m.View()); !strings.Contains(view, `{"total":8}`) {
 		t.Fatalf("raw payload missing from the result:\n%s", view)
 	}
 }
@@ -1310,7 +1310,7 @@ func TestFailedRunWithOutputShowsTheResult(t *testing.T) {
 
 	m := testSession(t, leaf("report"))
 	m.crumb = "app report"
-	capture := &termkit.Capture{}
+	capture := &term.Capture{}
 	capture.AddMessage("Week total: 8h")
 
 	m.finish(runMsg{capture: capture, err: errors.New("boom")})
@@ -1318,7 +1318,7 @@ func TestFailedRunWithOutputShowsTheResult(t *testing.T) {
 	if m.screen != screenResult {
 		t.Fatalf("screen = %v, want result (partial output shown)", m.screen)
 	}
-	view := termkit.StripANSI(m.View())
+	view := term.StripANSI(m.View())
 	if !strings.Contains(view, "boom") || !strings.Contains(view, "Week total: 8h") {
 		t.Fatalf("result missing the error or the output:\n%s", view)
 	}

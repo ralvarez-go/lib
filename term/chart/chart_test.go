@@ -4,13 +4,13 @@ import (
 	"strings"
 	"testing"
 
-	"go.ralva.dev/termkit"
+	"go.ralva.dev/lib/term"
 )
 
 // art is a Capability for an art-capable terminal of a fixed width; color is
 // the only thing a renderer branches on when art is available.
-func art(color bool) termkit.Capability {
-	return termkit.Capability{Color: color, Art: true, Width: 80}
+func art(color bool) term.Capability {
+	return term.Capability{Color: color, Art: true, Width: 80}
 }
 
 func TestLineRendersTitleAndData(t *testing.T) {
@@ -42,7 +42,7 @@ func TestLineGuards(t *testing.T) {
 	t.Parallel()
 
 	c := Chart{Series: []Series{{Values: []float64{1, 2}}}}
-	if out := c.Line(30, 8, termkit.Capability{Art: false}); out != "" {
+	if out := c.Line(30, 8, term.Capability{Art: false}); out != "" {
 		t.Fatalf("Line with Art=false = %q, want empty", out)
 	}
 	if out := c.Line(30, 8, art(false)); out == "" {
@@ -60,14 +60,14 @@ func TestPlainRendersWithoutArt(t *testing.T) {
 	t.Parallel()
 
 	c := Chart{Title: "revenue", Series: []Series{{Name: "a", Values: []float64{0, 1, 2, 3, 4}}}}
-	out := c.Plain(40, termkit.Capability{Art: false})
+	out := c.Plain(40, term.Capability{Art: false})
 	if strings.TrimSpace(out) == "" {
 		t.Fatal("Plain returned empty for valid input")
 	}
 	if strings.Contains(out, "\x1b[") {
 		t.Fatalf("Plain with color off emitted an ANSI escape:\n%q", out)
 	}
-	if got := (Chart{}).Plain(40, termkit.Capability{Art: false}); got != "" {
+	if got := (Chart{}).Plain(40, term.Capability{Art: false}); got != "" {
 		t.Fatalf("Plain with no data = %q, want empty", got)
 	}
 }
@@ -122,7 +122,7 @@ func TestSparkRenders(t *testing.T) {
 	if out != Sparkline(spark.Values, 20, art(false)) {
 		t.Fatal("Sparkline should match Spark.Render")
 	}
-	if got := spark.Render(20, termkit.Capability{}); got != "" {
+	if got := spark.Render(20, term.Capability{}); got != "" {
 		t.Fatalf("no art = %q, want empty", got)
 	}
 }

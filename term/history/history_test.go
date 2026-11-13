@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"go.ralva.dev/termkit/session"
+	"go.ralva.dev/lib/term/session"
 )
 
 // Store must satisfy the interface the session expects.

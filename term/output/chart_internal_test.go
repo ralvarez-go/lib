@@ -5,15 +5,15 @@ import (
 	"strings"
 	"testing"
 
-	"go.ralva.dev/termkit"
-	"go.ralva.dev/termkit/chart"
+	"go.ralva.dev/lib/term"
+	"go.ralva.dev/lib/term/chart"
 )
 
 // artFormatter returns a table formatter whose capability claims an art-capable
 // terminal of a known width, so chart drawing is deterministic in tests.
 func artFormatter(out *bytes.Buffer) *Formatter {
 	f := New(out, FormatTable, "never", true, false)
-	capa := termkit.Capability{Art: true, Width: 80}
+	capa := term.Capability{Art: true, Width: 80}
 	f.capability = &capa
 	return f
 }
@@ -37,14 +37,14 @@ func TestChartIsNoOpWithoutArtOrTable(t *testing.T) {
 	series := []chart.Series{{Name: "earnings", Values: []float64{1, 2, 3}}}
 
 	noArt := New(&bytes.Buffer{}, FormatTable, "never", true, false)
-	capa := termkit.Capability{Art: false, Width: 80}
+	capa := term.Capability{Art: false, Width: 80}
 	noArt.capability = &capa
 	if noArt.Chart("t", series) {
 		t.Fatal("Chart drew on a non-art terminal")
 	}
 
 	json := New(&bytes.Buffer{}, FormatJSON, "never", true, false)
-	jsonCapa := termkit.Capability{Art: true, Width: 80}
+	jsonCapa := term.Capability{Art: true, Width: 80}
 	json.capability = &jsonCapa
 	if json.Chart("t", series) {
 		t.Fatal("Chart drew for JSON output")
@@ -60,7 +60,7 @@ func TestChartUnderCaptureAddsPanel(t *testing.T) {
 	t.Parallel()
 
 	f := artFormatter(&bytes.Buffer{})
-	capture := &termkit.Capture{}
+	capture := &term.Capture{}
 	f.SetCapture(capture)
 
 	if f.Chart("Earnings per week", []chart.Series{{Name: "earnings", Values: []float64{1, 2, 3}}}) {
@@ -90,7 +90,7 @@ func TestBarsDrawAndCapture(t *testing.T) {
 	}
 
 	captured := artFormatter(&bytes.Buffer{})
-	capture := &termkit.Capture{}
+	capture := &term.Capture{}
 	captured.SetCapture(capture)
 	if captured.Bars("Sales", bars) {
 		t.Fatal("Bars should not write to the writer under a capture")
@@ -105,7 +105,7 @@ func TestSetThemeAndChartSize(t *testing.T) {
 
 	f := artFormatter(&bytes.Buffer{})
 
-	var custom termkit.Theme
+	var custom term.Theme
 	f.SetTheme(custom)
 	if f.capability.Theme != custom {
 		t.Fatal("SetTheme did not replace the formatter's palette")

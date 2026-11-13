@@ -1,4 +1,4 @@
-package config_test
+package settings_test
 
 import (
 	"strings"
@@ -6,9 +6,9 @@ import (
 
 	"github.com/spf13/viper"
 
-	"go.ralva.dev/termkit"
-	"go.ralva.dev/termkit/config"
-	"go.ralva.dev/termkit/session"
+	"go.ralva.dev/lib/term"
+	"go.ralva.dev/lib/term/session"
+	"go.ralva.dev/lib/term/settings"
 )
 
 const sample = `
@@ -29,7 +29,7 @@ termkit:
     filter_threshold: 3
 `
 
-func load(t *testing.T, doc string) config.Settings {
+func load(t *testing.T, doc string) settings.Settings {
 	t.Helper()
 
 	v := viper.New()
@@ -37,21 +37,21 @@ func load(t *testing.T, doc string) config.Settings {
 	if err := v.ReadConfig(strings.NewReader(doc)); err != nil {
 		t.Fatalf("ReadConfig: %v", err)
 	}
-	settings, err := config.Load(v, "")
+	got, err := settings.Load(v, "")
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
 
-	return settings
+	return got
 }
 
 func TestApplyWritesSettingsOntoSessionConfig(t *testing.T) {
 	t.Parallel()
 
-	settings := load(t, sample)
+	got := load(t, sample)
 
 	cfg := session.Config{Title: "app", MaxRecent: 99}
-	if err := settings.Apply(&cfg); err != nil {
+	if err := got.Apply(&cfg); err != nil {
 		t.Fatalf("Apply: %v", err)
 	}
 
@@ -73,10 +73,10 @@ func TestApplyWritesSettingsOntoSessionConfig(t *testing.T) {
 	if len(cfg.Fields.TextAreaNames) != 1 || cfg.Fields.TextAreaNames[0] != "body" {
 		t.Errorf("text area names = %v", cfg.Fields.TextAreaNames)
 	}
-	if cfg.Keys == nil || !termkit.Matches(cfg.Keys.PickerQuit, "x") || !termkit.Matches(cfg.Keys.Close, "ctrl+w") {
+	if cfg.Keys == nil || !term.Matches(cfg.Keys.PickerQuit, "x") || !term.Matches(cfg.Keys.Close, "ctrl+w") {
 		t.Errorf("keys not rebound: %+v", cfg.Keys)
 	}
-	if termkit.Matches(cfg.Keys.PickerQuit, "q") {
+	if term.Matches(cfg.Keys.PickerQuit, "q") {
 		t.Error("q should no longer quit the picker")
 	}
 }
@@ -84,10 +84,10 @@ func TestApplyWritesSettingsOntoSessionConfig(t *testing.T) {
 func TestApplyLeavesUnsetFieldsAlone(t *testing.T) {
 	t.Parallel()
 
-	settings := load(t, "other: {a: 1}\n")
+	got := load(t, "other: {a: 1}\n")
 
 	cfg := session.Config{PickerTitle: "mine", MaxRecent: 7}
-	if err := settings.Apply(&cfg); err != nil {
+	if err := got.Apply(&cfg); err != nil {
 		t.Fatalf("Apply: %v", err)
 	}
 	if cfg.PickerTitle != "mine" || cfg.MaxRecent != 7 || cfg.Keys != nil {
@@ -117,7 +117,7 @@ func TestApplySetsTheSessionColors(t *testing.T) {
 	if err := load(t, "termkit: {palette: catppuccin}\n").Apply(&cfg); err != nil {
 		t.Fatalf("Apply: %v", err)
 	}
-	if cfg.Colors != termkit.Catppuccin {
+	if cfg.Colors != term.Catppuccin {
 		t.Fatalf("colors = %v, want catppuccin's", cfg.Colors)
 	}
 }

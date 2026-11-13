@@ -1,4 +1,4 @@
-package huhform
+package huh
 
 import (
 	"errors"
@@ -11,8 +11,8 @@ import (
 	"github.com/charmbracelet/huh"
 	"github.com/spf13/cobra"
 
-	"go.ralva.dev/termkit"
-	"go.ralva.dev/termkit/form"
+	"go.ralva.dev/lib/term"
+	"go.ralva.dev/lib/term/form"
 )
 
 func testFields(t *testing.T) []*form.Field {
@@ -108,7 +108,7 @@ func TestLongEnumsFilterAndShortOnesDoNot(t *testing.T) {
 func TestThemeFollowsTheColors(t *testing.T) {
 	t.Parallel()
 
-	if Theme(termkit.Catppuccin) == nil {
+	if Theme(term.Catppuccin) == nil {
 		t.Fatal("Theme returned nil")
 	}
 }
@@ -159,7 +159,7 @@ func TestOptionsOverrideLabelsAndRedaction(t *testing.T) {
 func TestKeyMapFollowsTermkitKeys(t *testing.T) {
 	t.Parallel()
 
-	keys := termkit.DefaultKeyMap()
+	keys := term.DefaultKeyMap()
 	rebinds := map[string]string{
 		"quit":         "ctrl+q",
 		"prev_field":   "ctrl+p",

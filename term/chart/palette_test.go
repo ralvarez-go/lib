@@ -5,13 +5,13 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
-	"go.ralva.dev/termkit"
+	"go.ralva.dev/lib/term"
 )
 
 func TestSeriesStyleCyclesTheme(t *testing.T) {
 	t.Parallel()
 
-	capa := termkit.Capability{Theme: termkit.Catppuccin, Color: true}
+	capa := term.Capability{Theme: term.Catppuccin, Color: true}
 	theme := capa.Theme
 
 	want := []lipgloss.AdaptiveColor{
@@ -39,18 +39,18 @@ func TestSeriesStyleCyclesTheme(t *testing.T) {
 func TestSeriesStyleWithoutColorHasNoForeground(t *testing.T) {
 	t.Parallel()
 
-	if got := SeriesStyle(0, termkit.Capability{}).GetForeground(); got != (lipgloss.NoColor{}) {
-		t.Fatalf("SeriesStyle(0, termkit.Capability{}).GetForeground() = %v, want NoColor", got)
+	if got := SeriesStyle(0, term.Capability{}).GetForeground(); got != (lipgloss.NoColor{}) {
+		t.Fatalf("SeriesStyle(0, term.Capability{}).GetForeground() = %v, want NoColor", got)
 	}
 }
 
 func TestSeriesStylesCount(t *testing.T) {
 	t.Parallel()
 
-	if got := len(SeriesStyles(3, termkit.Capability{Color: true})); got != 3 {
-		t.Fatalf("len(SeriesStyles(3, termkit.Capability{Color: true})) = %d, want 3", got)
+	if got := len(SeriesStyles(3, term.Capability{Color: true})); got != 3 {
+		t.Fatalf("len(SeriesStyles(3, term.Capability{Color: true})) = %d, want 3", got)
 	}
-	if got := len(SeriesStyles(0, termkit.Capability{Color: true})); got != 0 {
-		t.Fatalf("len(SeriesStyles(0, termkit.Capability{Color: true})) = %d, want 0", got)
+	if got := len(SeriesStyles(0, term.Capability{Color: true})); got != 0 {
+		t.Fatalf("len(SeriesStyles(0, term.Capability{Color: true})) = %d, want 0", got)
 	}
 }

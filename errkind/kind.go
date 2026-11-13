@@ -57,7 +57,7 @@ const (
 // ClassOf returns the [Class] of k. An unknown or out-of-range Kind returns
 // the KindUnknown class, so a mapper never panics on an unclassified error.
 func ClassOf(k Kind) Class {
-	switch k { //nolint:exhaustive // the default arm covers the unknown class
+	switch k {
 	case KindNotFound:
 		return Class{Kind: k, Name: "not_found", HTTPStatus: statusNotFound, DefaultMessage: "not found"}
 	case KindInvalid:

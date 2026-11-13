@@ -8,7 +8,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/spf13/cobra"
 
-	"go.ralva.dev/termkit"
+	"go.ralva.dev/lib/term"
 )
 
 func command(t *testing.T) *cobra.Command {
@@ -174,7 +174,7 @@ func TestViewRendersWidgets(t *testing.T) {
 }
 
 // TestValidateScalar pins the shared scalar validation used by both form and
-// huhform.
+// huh.
 func TestValidateScalar(t *testing.T) {
 	t.Parallel()
 
@@ -272,7 +272,7 @@ func TestModelHonorsRebindingCancel(t *testing.T) {
 	t.Parallel()
 
 	m := NewAt("demo", "", FieldsFromCommand(command(t)), time.Now())
-	keys := termkit.DefaultKeyMap()
+	keys := term.DefaultKeyMap()
 	if err := keys.Rebind("cancel", "x"); err != nil {
 		t.Fatal(err)
 	}
@@ -470,7 +470,7 @@ func TestFieldsFromCommandSkipsExcludedFlags(t *testing.T) {
 	cmd := &cobra.Command{Use: "report"}
 	cmd.Flags().String("name", "", "report name")
 	cmd.Flags().String("output", "", "format: table|json")
-	termkit.ExcludeFormFlags(cmd, "output")
+	term.ExcludeFormFlags(cmd, "output")
 
 	fields := FieldsFromCommand(cmd)
 	if len(fields) != 1 || fields[0].Name != "name" {
