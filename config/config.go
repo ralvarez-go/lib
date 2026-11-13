@@ -8,7 +8,7 @@
 // the same shape cloudflared's TUNNEL_TOKEN_FILE uses.
 //
 // The root package is stdlib-only; the viper-specific helpers live in the
-// viperconfig subpackage, so a consumer that only needs file resolution never
+// viper subpackage, so a consumer that only needs file resolution never
 // compiles viper.
 package config
 

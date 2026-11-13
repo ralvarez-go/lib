@@ -1,6 +1,6 @@
 // Package idempotency defines the contract between Idempotency-Key HTTP
 // middleware and the store that remembers claims and responses, so a router
-// adapter (ginkit) and a storage backend (pgkit) agree on one shape without
+// adapter (gin) and a storage backend (postgres) agree on one shape without
 // importing each other. It is stdlib only.
 package idempotency
 

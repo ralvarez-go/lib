@@ -1,5 +1,5 @@
 // Package retry retries unary gRPC calls with the resilience module's
-// retry policy. It lives in its own package so the root grpckit package keeps
+// retry policy. It lives in its own package so the root grpc package keeps
 // depending on grpc and protobuf only.
 package retry
 

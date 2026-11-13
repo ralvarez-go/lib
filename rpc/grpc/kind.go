@@ -12,7 +12,7 @@ import (
 	"go.ralva.dev/lib/errkind"
 )
 
-// KindCode returns the gRPC code a corekit Kind maps to: the table every gRPC
+// KindCode returns the gRPC code a errkind Kind maps to: the table every gRPC
 // transport would otherwise duplicate. [errkind.KindUnknown] maps to Internal.
 func KindCode(k errkind.Kind) codes.Code {
 	switch k {
@@ -35,7 +35,7 @@ func KindCode(k errkind.Kind) codes.Code {
 	}
 }
 
-// KindStatusError maps a corekit typed error to the gRPC status the client
+// KindStatusError maps a errkind typed error to the gRPC status the client
 // sees: [KindCode]'s code and the Kind's default message, with the error-level
 // Issues as a BadRequest field-violation detail for a validation failure. It
 // returns nil when err is not a *errkind.Error or carries
@@ -60,7 +60,7 @@ func KindStatusError(err error) error {
 	return st.Err() //nolint:wrapcheck // a gRPC status must reach the client as is
 }
 
-// KindErrorMapper returns an [ErrorMapper] that renders a corekit typed error
+// KindErrorMapper returns an [ErrorMapper] that renders a errkind typed error
 // through [KindStatusError], passes an error that already carries a gRPC
 // status through unchanged, and logs then answers codes.Internal with
 // [InternalMessage] otherwise. A nil logger uses slog.Default(). Pass it as a

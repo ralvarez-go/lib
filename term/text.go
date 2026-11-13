@@ -7,7 +7,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-// NarrowWidth is the terminal width (in columns) below which termkit's screens
+// NarrowWidth is the terminal width (in columns) below which term's screens
 // show compact hints, so a footer or help line does not wrap on a small
 // terminal.
 const NarrowWidth = 60

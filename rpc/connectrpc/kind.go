@@ -9,7 +9,7 @@ import (
 	"go.ralva.dev/lib/errkind"
 )
 
-// KindCode returns the Connect code a corekit Kind maps to: the table every
+// KindCode returns the Connect code a errkind Kind maps to: the table every
 // Connect transport would otherwise duplicate. [errkind.KindUnknown] maps to
 // CodeInternal.
 func KindCode(k errkind.Kind) connect.Code {
@@ -33,7 +33,7 @@ func KindCode(k errkind.Kind) connect.Code {
 	}
 }
 
-// KindConnectError maps a corekit typed error to the *connect.Error a client
+// KindConnectError maps a errkind typed error to the *connect.Error a client
 // sees: [KindCode]'s code, the Kind's default message and, when present, a
 // google.rpc.ErrorInfo detail (Reason is the Kind's name) and a
 // google.rpc.BadRequest detail carrying the error-severity field violations.
@@ -61,7 +61,7 @@ func KindConnectError(err error) *connect.Error {
 	return cerr
 }
 
-// kindReason returns the stable ErrorInfo reason for a corekit Kind.
+// kindReason returns the stable ErrorInfo reason for a errkind Kind.
 func kindReason(k errkind.Kind) string {
 	switch k {
 	case errkind.KindNotFound:

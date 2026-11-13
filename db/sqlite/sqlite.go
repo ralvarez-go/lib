@@ -2,7 +2,7 @@
 // modernc.org/sqlite driver (no cgo) and sane per-connection pragmas.
 //
 // PRAGMAs run through db.Exec only affect the single pooled connection that
-// happened to execute them. sqlitekit instead encodes every pragma in the DSN
+// happened to execute them. sqlite instead encodes every pragma in the DSN
 // as modernc "_pragma=name(value)" parameters, which the driver applies to
 // every connection it opens. The mattn-style shorthands ("_journal_mode=WAL")
 // are silently ignored by older modernc releases (up to at least v1.52.0) and

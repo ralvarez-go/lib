@@ -722,7 +722,7 @@ func TestSessionRendersGroupHeaders(t *testing.T) {
 }
 
 // TestPickerPaginatesLongLists pins that a list longer than the window pages,
-// and that the termkit paging keys drive the paginator.
+// and that the term paging keys drive the paginator.
 func TestPickerPaginatesLongLists(t *testing.T) {
 	t.Parallel()
 

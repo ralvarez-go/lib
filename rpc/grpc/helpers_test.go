@@ -70,7 +70,7 @@ func newLogger() (*slog.Logger, *syncBuffer) {
 	return slog.New(slog.NewJSONHandler(buf, nil)), buf
 }
 
-// startServer builds a grpckit server with the standard health service
+// startServer builds a grpc server with the standard health service
 // registered, serves it over bufconn and returns a connected client.
 func startServer(
 	t *testing.T,

@@ -8,5 +8,5 @@
 // bar when [Config.MacInset] is set.
 //
 // This package imports Wails and so needs cgo and the platform webview headers
-// to build (GTK4 and WebKitGTK 6.0 on Linux). The root wailskit package does not.
+// to build (GTK4 and WebKitGTK 6.0 on Linux). The root wails package does not.
 package window

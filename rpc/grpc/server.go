@@ -55,10 +55,10 @@ func (c ServerConfig) logger() *slog.Logger {
 // first: recovery, logging, cfg.UnaryInterceptors / cfg.StreamInterceptors,
 // validation, cfg.MapError. Recovery is outermost so it also catches panics
 // raised by the interceptors below it. opts are appended after the options
-// grpckit sets, so extra grpc.ChainUnaryInterceptor options run inside the
-// grpckit chain.
+// grpc sets, so extra grpc.ChainUnaryInterceptor options run inside the
+// grpc chain.
 //
-// Register services on the returned server, then run it with svckit or
+// Register services on the returned server, then run it with lifecycle or
 // Serve directly.
 func NewServer(cfg ServerConfig, opts ...grpc.ServerOption) *grpc.Server {
 	logger := cfg.logger()

@@ -7,8 +7,8 @@ import (
 	"time"
 )
 
-// GRPCServer is the part of *grpc.Server that svckit needs. The real server
-// satisfies it, so callers pass it straight in and svckit does not import
+// GRPCServer is the part of *grpc.Server that lifecycle needs. The real server
+// satisfies it, so callers pass it straight in and lifecycle does not import
 // grpc.
 type GRPCServer interface {
 	// Serve accepts connections on the listener until the server stops.

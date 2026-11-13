@@ -7,7 +7,7 @@ import (
 	"go.ralva.dev/lib/term/chart"
 )
 
-// chartPanel adapts a line chart to termkit's Panel interface so a result view
+// chartPanel adapts a line chart to term's Panel interface so a result view
 // can show it as a page. It renders at the size the view hands it, so the chart
 // reflows with the terminal; the title lives on the panel (shown in the tab
 // line), so the chart itself is drawn without a redundant title.

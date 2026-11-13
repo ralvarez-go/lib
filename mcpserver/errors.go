@@ -9,7 +9,7 @@ import (
 	"go.ralva.dev/lib/errkind"
 )
 
-// Messages is the public text one failed tool call returns per corekit kind.
+// Messages is the public text one failed tool call returns per errkind kind.
 // The zero value is filled from DefaultMessages field by field, so a Config may
 // reword only the kinds it wants to.
 type Messages struct {
@@ -71,7 +71,7 @@ func (m Messages) withDefaults() Messages {
 	return m
 }
 
-// backendError turns a typed corekit error into the result the model may read.
+// backendError turns a typed errkind error into the result the model may read.
 // It is this transport's single mapping of the backend's error kinds; an
 // unclassified error becomes the generic failure, whose cause stays in the log.
 func (s *Server) backendError(name string, err error) *mcp.CallToolResult {

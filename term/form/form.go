@@ -3,7 +3,7 @@
 // or text), renders the right widget for it, validates input, and resolves the
 // form back to an argv.
 //
-// It exists so CLIs that share termkit don't each grow their own flag-to-field
+// It exists so CLIs that share term don't each grow their own flag-to-field
 // code — devtrack, rsk, and the finance CLI all had near-identical forms that
 // treated every flag as free text.
 package form
@@ -857,7 +857,7 @@ func (f *Field) ValidateSelected(values []string) error { return f.validateSelec
 // ValidateScalar parses value according to kind, returning a label-free error
 // when it doesn't fit: KindInt, KindFloat, and KindDuration are parsed, while
 // every other kind (text, bool, enum, date) returns nil. Both Field's own
-// validation and renderers such as huhform call it, so the parsing rules live
+// validation and renderers such as huh call it, so the parsing rules live
 // in one place.
 func ValidateScalar(kind Kind, value string) error {
 	switch kind {

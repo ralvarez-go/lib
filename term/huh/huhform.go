@@ -1,5 +1,5 @@
-// Package huh renders termkit form fields with charmbracelet/huh instead of
-// the hand-rolled form.Model. It keeps termkit's flag→kind inference and date
+// Package huh renders term form fields with charmbracelet/huh instead of
+// the hand-rolled form.Model. It keeps term's flag→kind inference and date
 // grammar, and hands rendering to huh (groups, selects, confirms, validation,
 // theming).
 //
@@ -21,7 +21,7 @@ import (
 	"go.ralva.dev/lib/term/form"
 )
 
-// Form is a huh form built from termkit fields, plus the values and the
+// Form is a huh form built from term fields, plus the values and the
 // resolution back to argv.
 type Form struct {
 	now    time.Time
@@ -44,7 +44,7 @@ type Options struct {
 	// HideStep, when set and true for a step's title, hides that step's group
 	// so irrelevant fields drop out as other values change.
 	HideStep func(step string) bool
-	// Colors is the termkit theme the form is drawn in (default TokyoNight).
+	// Colors is the term theme the form is drawn in (default TokyoNight).
 	Colors term.Theme
 	// NoneLabel is the "leave unset" choice of an optional enum ("(none)").
 	NoneLabel string
@@ -229,7 +229,7 @@ func (f *Form) View() string {
 	return b.String()
 }
 
-// build turns one termkit field into the huh widget for its kind.
+// build turns one term field into the huh widget for its kind.
 //
 //nolint:ireturn // huh.Field is the SDK's widget interface
 func (f *Form) build(field *form.Field) huh.Field {

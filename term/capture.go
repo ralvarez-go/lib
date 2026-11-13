@@ -8,7 +8,7 @@ type (
 	// unlike a pre-rendered string, which would be stuck at one width.
 	//
 	// It lives in the root package so ResultView can page through panels without
-	// importing a content library (e.g. termkit/chart, which imports this package
+	// importing a content library (e.g. term/chart, which imports this package
 	// and would otherwise cycle).
 	Panel interface {
 		// Title is the page label, shown like a table's title while paging; it

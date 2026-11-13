@@ -1,5 +1,5 @@
-// Package termkit_test exercises termkit's exported surface as an external
-// consumer would; the internal tests in package termkit still cover state that
+// Package termkit_test exercises term's exported surface as an external
+// consumer would; the internal tests in package term still cover state that
 // is deliberately unexported (ResultView paging internals).
 package term_test
 

@@ -14,18 +14,18 @@ import (
 	grpclib "go.ralva.dev/lib/rpc/grpc"
 )
 
-// The real server must satisfy the interface svckit runs servers through.
+// The real server must satisfy the interface lifecycle runs servers through.
 var _ grpcServer = (*grpc.Server)(nil)
 
-// grpcServer is a local copy of svckit.GRPCServer (svckit has no published
-// tag yet, so it cannot be imported). Keep it identical to svckit's grpc.go.
+// grpcServer is a local copy of lifecycle.GRPCServer (lifecycle has no published
+// tag yet, so it cannot be imported). Keep it identical to lifecycle's grpc.go.
 type grpcServer interface {
 	Serve(net.Listener) error
 	GracefulStop()
 	Stop()
 }
 
-// serveUntilDone mirrors what svckit.ServeGRPCListener does with a GRPCServer:
+// serveUntilDone mirrors what lifecycle.ServeGRPCListener does with a GRPCServer:
 // serve in the background, stop gracefully on cancellation and force Stop
 // after timeout.
 func serveUntilDone(ctx context.Context, s grpcServer, ln net.Listener, timeout time.Duration) error {

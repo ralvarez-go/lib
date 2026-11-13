@@ -39,7 +39,7 @@ type ClientConfig struct {
 	// interceptors.
 	Bearer func(ctx context.Context) string
 
-	// DialOptions are appended after the options grpckit sets.
+	// DialOptions are appended after the options grpc sets.
 	DialOptions []grpc.DialOption
 
 	// Timeout, when positive, is the deadline applied to every unary call whose

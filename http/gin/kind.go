@@ -13,7 +13,7 @@ import (
 // AbortKind aborts the request with the problem a typed [errkind.Error] maps
 // to: Kind.HTTPStatus for the status and Kind.DefaultMessage for the detail,
 // with the error's error-severity Issues as "errors" field entries. It is the
-// REST transport's single mapping of the corekit vocabulary, so a handler
+// REST transport's single mapping of the errkind vocabulary, so a handler
 // classifies a failure once and every transport renders it.
 //
 // An error that is not a errkind.Error, or one of [errkind.KindUnknown], is

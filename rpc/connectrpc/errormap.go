@@ -77,7 +77,7 @@ func mapError(ctx context.Context, mapper ErrorMapper, err error) error {
 	return err
 }
 
-// KindErrorMapper returns an [ErrorMapper] that renders a corekit typed error
+// KindErrorMapper returns an [ErrorMapper] that renders a errkind typed error
 // through [KindConnectError], passes a *connect.Error through unchanged, and
 // logs then answers CodeInternal with [InternalMessage] otherwise. A nil logger
 // uses slog.Default(). Pass it as a ServerConfig's MapError.

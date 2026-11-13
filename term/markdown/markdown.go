@@ -1,8 +1,8 @@
 // Package markdown renders Markdown to the terminal with glamour, styled
-// from the active termkit palette so a rendered document tracks the same
+// from the active term palette so a rendered document tracks the same
 // colors as the tables, charts, and forms around it.
 //
-// It is a subpackage (like chart and huhform) so glamour's dependency tree is
+// It is a subpackage (like chart and huh) so glamour's dependency tree is
 // only pulled in by CLIs that actually render Markdown; the core packages stay
 // dependency-light.
 package markdown

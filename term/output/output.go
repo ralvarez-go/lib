@@ -3,7 +3,7 @@
 // json/yaml/csv stream. It also records a run for an interactive session,
 // where tables, messages, and chart panels become pages in the result view.
 //
-// It is the shared formatter for termkit's CLI consumers, so a command
+// It is the shared formatter for term's CLI consumers, so a command
 // implements one render path and the same flags behave the same way across
 // CLIs.
 package output
@@ -347,7 +347,7 @@ func (f *Formatter) writeCSV(header []string, rows [][]any) {
 // sortRowsAndIDs applies sort to rows and, when IDs are present, reorders them
 // in step, so a captured table's IDs stay parallel to its sorted rows.
 // term.SortRows cannot return the permutation, so each ID is appended to its
-// row as a trailing cell for the sort and split back off, reusing termkit's own
+// row as a trailing cell for the sort and split back off, reusing term's own
 // comparator rather than duplicating it.
 func sortRowsAndIDs(
 	header []string, rows [][]any, ids []string, sort *term.Sort,

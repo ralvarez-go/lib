@@ -33,7 +33,7 @@ const Dialect = database.DialectPostgres
 // history in, kept separate from the consumer's own migration table.
 const TableName = "webpush_schema_version"
 
-// config binds pgkit's migration runner to webpush's embedded files and its
+// config binds postgres's migration runner to webpush's embedded files and its
 // dedicated version table.
 func config() pgmigrate.Config {
 	return pgmigrate.Config{FS: migrations.FS, TableName: TableName}

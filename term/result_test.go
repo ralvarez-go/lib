@@ -97,7 +97,7 @@ func TestResultViewRendersRaw(t *testing.T) {
 }
 
 // TestResultViewStripsANSIFromCells pins that a pre-styled cell (as every
-// existing Row-builder across termkit's consumers produces, e.g. a colored
+// existing Row-builder across term's consumers produces, e.g. a colored
 // source badge) renders its plain text intact rather than corrupted —
 // bubbles/table truncates/pads with runewidth.Truncate, which is not
 // ANSI-aware and would otherwise cut a color escape sequence in half.

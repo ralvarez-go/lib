@@ -1,4 +1,4 @@
-// Command charts renders every termkit chart type so they can be eyeballed in a
+// Command charts renders every term chart type so they can be eyeballed in a
 // real terminal.
 //
 //	go run ./examples/charts           # color auto-detected (on in a terminal)
@@ -21,7 +21,7 @@ func main() {
 	forceColor := flag.Bool("color", false, "force color output")
 	flag.Parse()
 
-	// termkit's Capability.Color only tells callers what to do; lipgloss decides
+	// term's Capability.Color only tells callers what to do; lipgloss decides
 	// whether to actually emit color from its own profile (which is off when
 	// stdout is a pipe). Force both so -color works in a pipe or CI capture.
 	if *forceColor {

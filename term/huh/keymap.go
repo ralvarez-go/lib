@@ -9,9 +9,9 @@ import (
 	"go.ralva.dev/lib/term"
 )
 
-// KeyMap builds a huh key map from termkit's, so forms answer the same keys as
+// KeyMap builds a huh key map from term's, so forms answer the same keys as
 // the rest of the session: Quit, next/previous field, and the confirm toggle.
-// Bindings termkit has no equivalent for (select paging, filter) keep huh's
+// Bindings term has no equivalent for (select paging, filter) keep huh's
 // defaults.
 func KeyMap(k term.KeyMap) *huh.KeyMap {
 	m := huh.NewDefaultKeyMap()
@@ -44,8 +44,8 @@ func join(bs ...key.Binding) key.Binding {
 	return key.NewBinding(key.WithKeys(keys...))
 }
 
-// withHelp gives b the help text of fallback, since termkit's bindings describe
-// termkit's own screens.
+// withHelp gives b the help text of fallback, since term's bindings describe
+// term's own screens.
 func withHelp(b, fallback key.Binding) key.Binding {
 	return key.NewBinding(key.WithKeys(b.Keys()...), key.WithHelp(strings.Join(b.Keys(), "/"), fallback.Help().Desc))
 }

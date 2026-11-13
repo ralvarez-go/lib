@@ -21,7 +21,7 @@ const (
 // without writing a body, before doing the work the tag lets it skip.
 //
 // The headers go on the 304 too, as RFC 9110 section 15.4.5 asks. The comparison
-// is restkit/etag.Match, the weak comparison of section 13.1.2, so a tag a proxy
+// is rest/etag.Match, the weak comparison of section 13.1.2, so a tag a proxy
 // has rewritten to its strong form, a list of tags and "*" all count. Other
 // methods never get a 304 (a match there is a precondition failure, not a cache
 // hit), but still get the headers.

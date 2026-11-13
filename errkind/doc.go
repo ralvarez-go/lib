@@ -6,7 +6,7 @@
 // domain classifies its failures into this shape with a [Classifier]
 // (domain.ErrNotFound -> [KindNotFound]), and each transport renders the same
 // typed error: [Kind.HTTPStatus] for a REST problem, a Kind -> codes.Code table
-// in grpckit, [Kind.DefaultMessage] for an MCP tool error. [Kind.Retryable]
+// in grpc, [Kind.DefaultMessage] for an MCP tool error. [Kind.Retryable]
 // marks the failures a read-only tool may retry.
 //
 // The neutral [Issue] is the shape gym.Issue, problem.FieldError and a

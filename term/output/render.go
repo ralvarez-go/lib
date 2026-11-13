@@ -76,7 +76,7 @@ func termkitTable[T any](t Table[T]) term.Table[T] {
 	return term.Table[T]{Row: t.Row}
 }
 
-// rowLayout maps a Table's framing flags to a termkit layout.
+// rowLayout maps a Table's framing flags to a term layout.
 func rowLayout[T any](t Table[T]) term.TableLayout {
 	switch {
 	case t.Headerless:

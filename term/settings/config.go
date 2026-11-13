@@ -1,4 +1,4 @@
-// Package settings loads termkit's user-tunable settings (key bindings, session
+// Package settings loads term's user-tunable settings (key bindings, session
 // and form behavior, palette) from a viper instance and applies them to a
 // session.Config.
 //
@@ -9,7 +9,7 @@
 //
 // A settings block looks like this in YAML:
 //
-//	termkit:
+//	term:
 //	  palette: catppuccin
 //	  keys:
 //	    picker_quit: [x]
@@ -34,7 +34,7 @@ import (
 )
 
 type (
-	// Settings is the user-tunable subset of termkit's configuration. Every
+	// Settings is the user-tunable subset of term's configuration. Every
 	// field is optional: a zero value leaves the consumer's own default alone.
 	Settings struct {
 		// Palette names a built-in theme: "tokyonight" or "catppuccin".

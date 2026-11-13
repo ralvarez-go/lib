@@ -4,7 +4,7 @@
 // body.
 //
 // Create the table before use, either by running the embedded goose migration
-// (Migrations, with MigrationsTable as its version table) through pgkit/migrate,
+// (Migrations, with MigrationsTable as its version table) through postgres/migrate,
 // or by applying Schema with your own migration tool. The store needs no
 // generated code and no extension; it works on any supported Postgres.
 package idempotency
@@ -86,7 +86,7 @@ const (
 )
 
 // Migrations holds the goose migration that creates the idempotency_keys
-// table, under MigrationsDir. Run it with pgkit/migrate:
+// table, under MigrationsDir. Run it with postgres/migrate:
 //
 //	migrate.Up(ctx, db, migrate.Config{
 //		FS: idempotency.Migrations, Dir: idempotency.MigrationsDir,

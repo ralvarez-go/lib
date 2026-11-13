@@ -42,7 +42,7 @@ func TestDecodeCursor_invalid(t *testing.T) {
 func TestCursorSep_roundTripAndCompatWithPipeCursors(t *testing.T) {
 	t.Parallel()
 
-	// A cursor a service issued before adopting restkit: base64url("sort|id").
+	// A cursor a service issued before adopting rest: base64url("sort|id").
 	const legacy = "MjAyNi0wOS0yOXwwMUo5WA" // 2026-09-29|01J9X
 
 	gotSort, gotID, err := rest.DecodeCursorSep(legacy, "|")

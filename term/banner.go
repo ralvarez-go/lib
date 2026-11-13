@@ -8,7 +8,7 @@ import (
 )
 
 // BannerSpec is the caller-owned data for a Banner/Header: the wordmark art,
-// its gradient, copy, and layout thresholds. termkit owns the mechanism
+// its gradient, copy, and layout thresholds. term owns the mechanism
 // (tier selection, centering, margins); the caller owns everything a banner
 // says and looks like.
 type BannerSpec struct {

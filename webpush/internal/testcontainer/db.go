@@ -1,5 +1,5 @@
 // Package testcontainer starts an ephemeral Postgres container for webpush's
-// integration tests via pgkit's pgtest package, applies webpush's schema, and
+// integration tests via postgres's pgtest package, applies webpush's schema, and
 // hands back a ready-to-use connection pool. No external database or manual
 // docker compose step is required to run the tests.
 package testcontainer

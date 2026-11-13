@@ -1,5 +1,5 @@
-// Package session is the shared interactive shell for termkit CLIs: it lists a
-// cobra command tree, collects a selected command's flags with termkit/form +
+// Package session is the shared interactive shell for term CLIs: it lists a
+// cobra command tree, collects a selected command's flags with term/form +
 // huh, runs it in-process under a term.Capture, and pages the captured
 // tables and charts with term.ResultView.
 //
@@ -88,7 +88,7 @@ type (
 
 	// History remembers which commands a user ran, so the picker can float
 	// them up. The session does no file I/O itself; a consumer persists it
-	// (termkit/history is an optional JSON file store).
+	// (term/history is an optional JSON file store).
 	History interface {
 		// Recent returns command paths (as shown in the picker), most recent
 		// first.
@@ -99,7 +99,7 @@ type (
 
 	// Prefill remembers a command's field values between runs, so the form
 	// seeds from the last entry. The session does no I/O; a consumer persists
-	// it (termkit/prefs is an optional file store).
+	// it (term/prefs is an optional file store).
 	Prefill interface {
 		// Values returns the remembered values for command, keyed by field
 		// name (empty when none).
@@ -313,7 +313,7 @@ func New(cfg Config) *Model {
 	// (Key-less bindings: the list re-enables SetEnabled(false) ones itself.)
 	l.KeyMap.Quit = key.NewBinding()
 	l.KeyMap.ForceQuit = key.NewBinding()
-	// Picker navigation and filtering are termkit bindings, so a rebinding
+	// Picker navigation and filtering are term bindings, so a rebinding
 	// reaches them like the rest of the keymap.
 	l.KeyMap.CursorUp = asListBinding(keys.ListUp)
 	l.KeyMap.CursorDown = asListBinding(keys.ListDown)
@@ -377,7 +377,7 @@ func orDefault(n, fallback int) int {
 	return fallback
 }
 
-// asListBinding converts a termkit binding to the bubbles list's shape, keeping
+// asListBinding converts a term binding to the bubbles list's shape, keeping
 // the keys and help text.
 func asListBinding(binding key.Binding) key.Binding {
 	return key.NewBinding(
@@ -1336,7 +1336,7 @@ func (m *Model) toastView() string {
 
 // helpView renders the `?` overlay: the consumer's Help Markdown (if any)
 // above a table of the session's keys, read from the key map so a rebinding
-// shows up here. The whole document is rendered by termkit/markdown, so it
+// shows up here. The whole document is rendered by term/markdown, so it
 // tracks the active theme.
 func (m *Model) helpView() string {
 	body := markdown.Render(m.helpMarkdown(), m.width, m.colors)

@@ -6,7 +6,7 @@ import (
 	"go.ralva.dev/lib/term"
 )
 
-// Theme builds a huh theme from a termkit theme (zero: TokyoNight), so forms
+// Theme builds a huh theme from a term theme (zero: TokyoNight), so forms
 // match the tables and charts.
 func Theme(colors term.Theme) *huh.Theme {
 	colors = colors.OrDefault()

@@ -1,6 +1,6 @@
 // Package client is the HTTP core shared by hand-written API clients (a CLI,
 // an MCP server): request building, bearer auth, and decoding of both the
-// restkit envelope and RFC 9457 problem details into one error type.
+// rest envelope and RFC 9457 problem details into one error type.
 //
 // It carries no endpoint knowledge. A project writes its endpoint methods on
 // top of Do and Pages, with request/response types generated or hand-written
@@ -89,7 +89,7 @@ func (e *APIError) Error() string {
 }
 
 // DebugString returns a fuller description than Error for debug mode: the
-// public message plus any per-field failures. It satisfies mcpkit.DetailError,
+// public message plus any per-field failures. It satisfies mcpserver.DetailError,
 // so a tool can show Error() to an agent by default and this when debugging.
 func (e *APIError) DebugString() string {
 	if len(e.Fields) == 0 {

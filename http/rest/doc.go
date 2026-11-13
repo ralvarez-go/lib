@@ -1,7 +1,7 @@
 // Package rest holds the framework-free pieces of the house REST
 // conventions: the response envelope, the list metadata, and the opaque
 // keyset-cursor codec. It imports only the standard library, so any HTTP
-// framework adapter (see ginkit) and any client can share one wire contract.
+// framework adapter (see gin) and any client can share one wire contract.
 //
 // Subpackages:
 //

@@ -35,7 +35,7 @@ type ToolSpec struct {
 
 // Handler runs one tool call with the arguments already validated against the
 // tool's argument schema. It returns the value to render as structured content,
-// or a corekit typed error the server maps for the agent.
+// or a errkind typed error the server maps for the agent.
 type Handler func(ctx context.Context, args json.RawMessage) (any, error)
 
 // Config configures New.
@@ -214,7 +214,7 @@ func (s *Server) handler(spec ToolSpec, resolved *jsonschema.Resolved, h Handler
 }
 
 // invoke calls the backend under a per-kind deadline. A read-only tool is
-// retried while the failure is one corekit marks retryable; a write is not,
+// retried while the failure is one errkind marks retryable; a write is not,
 // because a retry could duplicate it.
 func (s *Server) invoke(ctx context.Context, spec ToolSpec, h Handler, args json.RawMessage) (any, error) {
 	timeout := s.writeTimeout

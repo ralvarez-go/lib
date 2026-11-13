@@ -12,7 +12,7 @@ import (
 // X-Request-Id response header. An inbound id is reused only when
 // nethttp.ValidRequestID accepts it; otherwise a new one is minted.
 //
-// The id is stored on the request context under the httpx key, so
+// The id is stored on the request context under the nethttp key, so
 // CorrelationID, nethttp.RequestIDFromContext and outbound clients all read the
 // same value. Install it first, ahead of Logger and Recovery.
 func RequestID() gin.HandlerFunc {

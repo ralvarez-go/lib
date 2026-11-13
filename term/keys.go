@@ -8,7 +8,7 @@ import (
 	"github.com/charmbracelet/bubbles/key"
 )
 
-// KeyMap is every key the termkit screens (session picker, confirm, form,
+// KeyMap is every key the term screens (session picker, confirm, form,
 // result view) react to. Start from DefaultKeyMap and rebind what you need;
 // hand the map to session.Config, ResultView.SetKeys, or form.Model.SetKeys.
 //
@@ -64,7 +64,7 @@ type KeyMap struct {
 	NextOption key.Binding
 }
 
-// DefaultKeyMap is termkit's stock key scheme.
+// DefaultKeyMap is term's stock key scheme.
 func DefaultKeyMap() KeyMap {
 	bind := func(help string, keys ...string) key.Binding {
 		return key.NewBinding(key.WithKeys(keys...), key.WithHelp(strings.Join(keys, ", "), help))

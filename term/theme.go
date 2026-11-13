@@ -2,7 +2,7 @@ package term
 
 import "github.com/charmbracelet/lipgloss"
 
-// Theme is one full set of the semantic colors termkit renders with, plus the
+// Theme is one full set of the semantic colors term renders with, plus the
 // styles and marks derived from them. It is a plain value, passed to whatever
 // renders (Capability, ResultView, the session), so two views can use
 // different themes. Each color picks between a light-background and a dark-background value so

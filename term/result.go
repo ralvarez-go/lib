@@ -83,7 +83,7 @@ var ansiEscapePattern = regexp.MustCompile("\x1b\\[[0-9;]*m")
 // StripANSI removes any ANSI escape sequences from s. bubbles/table
 // truncates and pads cell/header text with runewidth.Truncate, which counts
 // raw bytes rather than visual width — a pre-styled cell (as every existing
-// Row-builder across termkit's consumers produces, e.g. a colored source
+// Row-builder across term's consumers produces, e.g. a colored source
 // badge) gets truncated mid-escape-sequence and renders as corrupted
 // garbage. There is no per-cell style hook in bubbles/table v1.0.0 to color
 // safely after its own truncation, so table/header content is shown plain.

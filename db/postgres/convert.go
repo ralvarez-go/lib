@@ -146,7 +146,7 @@ func OptUUID(s *string) pgtype.UUID {
 }
 
 // UUIDOf converts a typed UUID (any [16]byte-based type, such as
-// github.com/google/uuid.UUID) to a valid pgtype.UUID. Generic so pgkit does
+// github.com/google/uuid.UUID) to a valid pgtype.UUID. Generic so postgres does
 // not import a UUID package.
 func UUIDOf[T ~[16]byte](u T) pgtype.UUID {
 	return pgtype.UUID{Bytes: u, Valid: true}
@@ -201,7 +201,7 @@ func MapNoRows(err, notFound error, op string) error {
 	return fmt.Errorf("%s: %w", op, err)
 }
 
-// MapErr classifies a query error into a [corekit] kind and, for an
+// MapErr classifies a query error into a [errkind] kind and, for an
 // unclassified error, wraps it with op.
 //
 // A [pgx.ErrNoRows] becomes a [errkind.KindNotFound] error and a unique

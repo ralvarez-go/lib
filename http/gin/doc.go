@@ -1,5 +1,5 @@
-// Package gin is the gin glue for restkit: response helpers that write the
-// restkit envelope, problem+json and conditional-request helpers, request
+// Package gin is the gin glue for rest: response helpers that write the
+// rest envelope, problem+json and conditional-request helpers, request
 // validator registration, and the middleware a gin service would otherwise copy
 // plus health/readiness handlers.
 //

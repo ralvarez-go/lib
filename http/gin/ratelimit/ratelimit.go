@@ -57,13 +57,13 @@ type Options struct {
 }
 
 // refunder is what RefundWhen needs of a limiter; ratelimit.Refunder has the
-// same method, asserted structurally so ginkit needs no newer ratelimit.
+// same method, asserted structurally so gin needs no newer ratelimit.
 type refunder interface {
 	Refund(ctx context.Context, key string) error
 }
 
 // policyProvider is what the Retry-After header needs of a limiter;
-// ratelimit.PolicyProvider has the same method, asserted structurally so ginkit
+// ratelimit.PolicyProvider has the same method, asserted structurally so gin
 // needs no newer ratelimit.
 type policyProvider interface {
 	Policy() ratelimit.Policy

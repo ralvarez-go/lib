@@ -9,7 +9,7 @@ import (
 
 type (
 	// Status is the semantic class a rendered table colors a status keyword
-	// with. termkit ships a small vocabulary (see StatusColor) and a consumer
+	// with. term ships a small vocabulary (see StatusColor) and a consumer
 	// maps its own words onto one of these with RegisterStatus. StatusNone is
 	// the zero value and renders uncolored.
 	Status int
@@ -37,7 +37,7 @@ const (
 )
 
 // statusKeywords is the process-wide keyword→Status registry StatusColor reads.
-// It starts with termkit's own vocabulary and is extended by RegisterStatus;
+// It starts with term's own vocabulary and is extended by RegisterStatus;
 // keys are lower-cased.
 var statusKeywords = map[string]Status{
 	"yes":       StatusSuccess,
@@ -91,7 +91,7 @@ func (s Status) Color(t Theme) lipgloss.AdaptiveColor {
 
 // RegisterStatus adds a keyword (case-insensitive) to the vocabulary a
 // rendered table colorizes, so a consumer's own words ("merged", "blocked")
-// join termkit's defaults. A later registration replaces an earlier one; an
+// join term's defaults. A later registration replaces an earlier one; an
 // empty keyword is ignored. Call it at start-up, before rendering.
 func RegisterStatus(keyword string, status Status) {
 	keyword = strings.ToLower(strings.TrimSpace(keyword))

@@ -7,7 +7,7 @@ import (
 	"go.ralva.dev/lib/errkind"
 )
 
-// MapStatus returns the corekit Kind an HTTP status maps to, and whether it is
+// MapStatus returns the errkind Kind an HTTP status maps to, and whether it is
 // a classified failure. A 2xx or an unmapped status is
 // ([errkind.KindUnknown], false), so a caller keeps it as an unexpected
 // failure. 412 is [errkind.KindPrecondition], the failed write precondition of
@@ -33,7 +33,7 @@ func MapStatus(status int) (errkind.Kind, bool) {
 	}
 }
 
-// AsKind returns the corekit Kind err carries: an [*APIError] by its status, or
+// AsKind returns the errkind Kind err carries: an [*APIError] by its status, or
 // an already-typed [*errkind.Error] by its own kind. It reports false when
 // neither classifies err, so the caller can keep the original failure.
 func AsKind(err error) (errkind.Kind, bool) {
