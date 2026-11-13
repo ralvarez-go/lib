@@ -425,7 +425,10 @@ func TestRecoveryWith_passesThroughWhenNothingPanics(t *testing.T) {
 	t.Parallel()
 	called := false
 	e := engine(
-		ginlib.RecoveryWith(nethttp.Config{Logger: slog.New(slog.DiscardHandler)}, func(*gin.Context) { called = true }),
+		ginlib.RecoveryWith(
+			nethttp.Config{Logger: slog.New(slog.DiscardHandler)},
+			func(*gin.Context) { called = true },
+		),
 	)
 	e.GET("/ok", func(c *gin.Context) { c.String(http.StatusOK, "fine") })
 

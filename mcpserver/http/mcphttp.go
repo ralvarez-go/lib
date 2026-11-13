@@ -123,7 +123,11 @@ func Serve(ctx context.Context, cfg Config) error {
 	}
 
 	srv := &http.Server{Addr: cfg.Addr, Handler: Handler(cfg), ReadHeaderTimeout: readHeader}
-	if err := lifecycle.Serve(ctx, srv, lifecycle.Config{Logger: logger, Name: name, ShutdownTimeout: shutdown}); err != nil {
+	if err := lifecycle.Serve(
+		ctx,
+		srv,
+		lifecycle.Config{Logger: logger, Name: name, ShutdownTimeout: shutdown},
+	); err != nil {
 		return fmt.Errorf("mcphttp: serve %s: %w", name, err)
 	}
 
