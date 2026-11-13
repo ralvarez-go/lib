@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"testing"
 
-	"go.ralva.dev/corekit"
+	"go.ralva.dev/lib/errkind"
 
-	"go.ralva.dev/restkit/client"
+	"go.ralva.dev/lib/http/rest/client"
 )
 
 func TestMapStatus(t *testing.T) {
@@ -15,19 +15,19 @@ func TestMapStatus(t *testing.T) {
 
 	cases := []struct {
 		status int
-		kind   corekit.Kind
+		kind   errkind.Kind
 		ok     bool
 	}{
-		{http.StatusBadRequest, corekit.KindInvalid, true},
-		{http.StatusUnprocessableEntity, corekit.KindInvalid, true},
-		{http.StatusUnauthorized, corekit.KindUnauthenticated, true},
-		{http.StatusForbidden, corekit.KindForbidden, true},
-		{http.StatusNotFound, corekit.KindNotFound, true},
-		{http.StatusConflict, corekit.KindConflict, true},
-		{http.StatusPreconditionFailed, corekit.KindPrecondition, true},
-		{http.StatusServiceUnavailable, corekit.KindUnavailable, true},
-		{http.StatusOK, corekit.KindUnknown, false},
-		{http.StatusInternalServerError, corekit.KindUnknown, false},
+		{http.StatusBadRequest, errkind.KindInvalid, true},
+		{http.StatusUnprocessableEntity, errkind.KindInvalid, true},
+		{http.StatusUnauthorized, errkind.KindUnauthenticated, true},
+		{http.StatusForbidden, errkind.KindForbidden, true},
+		{http.StatusNotFound, errkind.KindNotFound, true},
+		{http.StatusConflict, errkind.KindConflict, true},
+		{http.StatusPreconditionFailed, errkind.KindPrecondition, true},
+		{http.StatusServiceUnavailable, errkind.KindUnavailable, true},
+		{http.StatusOK, errkind.KindUnknown, false},
+		{http.StatusInternalServerError, errkind.KindUnknown, false},
 	}
 	for _, tc := range cases {
 		kind, ok := client.MapStatus(tc.status)
@@ -41,19 +41,19 @@ func TestAsKind(t *testing.T) {
 	t.Parallel()
 
 	apiErr := &client.APIError{Status: http.StatusNotFound, Message: "no such record"}
-	if kind, ok := client.AsKind(apiErr); !ok || kind != corekit.KindNotFound {
+	if kind, ok := client.AsKind(apiErr); !ok || kind != errkind.KindNotFound {
 		t.Errorf("AsKind(APIError 404) = %v, %v, want KindNotFound", kind, ok)
 	}
 
-	typed := corekit.New(corekit.KindConflict, errors.New("duplicate"))
-	if kind, ok := client.AsKind(typed); !ok || kind != corekit.KindConflict {
+	typed := errkind.New(errkind.KindConflict, errors.New("duplicate"))
+	if kind, ok := client.AsKind(typed); !ok || kind != errkind.KindConflict {
 		t.Errorf("AsKind(corekit) = %v, %v, want KindConflict", kind, ok)
 	}
 
 	if _, ok := client.AsKind(errors.New("plain")); ok {
 		t.Error("AsKind(plain) reports a kind")
 	}
-	if _, ok := client.AsKind(corekit.New(corekit.KindUnknown, errors.New("x"))); ok {
+	if _, ok := client.AsKind(errkind.New(errkind.KindUnknown, errors.New("x"))); ok {
 		t.Error("AsKind(KindUnknown) reports a kind")
 	}
 }

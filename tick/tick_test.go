@@ -47,7 +47,6 @@ func start(ctx context.Context, interval time.Duration, cfg tick.Config, fn func
 	return out
 }
 
-//nolint:ireturn // generic helper.
 func recv[T any](tb testing.TB, ch <-chan T) T {
 	tb.Helper()
 	select {

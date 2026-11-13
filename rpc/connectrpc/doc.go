@@ -1,4 +1,4 @@
-// Package connectrpckit builds ConnectRPC servers and clients with house
+// Package connectrpc builds ConnectRPC servers and clients with house
 // defaults. It is the Connect counterpart of grpckit and ginkit: one HTTP
 // handler serves the Connect, gRPC and gRPC-Web protocols from the same
 // generated service, with panic recovery, structured request logging,
@@ -12,4 +12,4 @@
 // Every interceptor is exported on its own so it can be mixed into a
 // hand-built connect.HandlerOption list. Interceptors never put panic values,
 // raw errors, request payloads or headers on the wire or in the logs.
-package connectrpckit
+package connectrpc

@@ -1,4 +1,4 @@
-package grpckit_test
+package grpc_test
 
 import (
 	"context"
@@ -11,7 +11,7 @@ import (
 	"google.golang.org/grpc"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 
-	"go.ralva.dev/grpckit"
+	grpclib "go.ralva.dev/lib/rpc/grpc"
 )
 
 // healthServing is a minimal health server that always reports SERVING.
@@ -24,24 +24,24 @@ func TestNewClientTransportErrors(t *testing.T) {
 	tests := []struct {
 		want error
 		name string
-		cfg  grpckit.ClientConfig
+		cfg  grpclib.ClientConfig
 	}{
-		{name: "nothing chosen", cfg: grpckit.ClientConfig{}, want: grpckit.ErrNoTransportSecurity},
+		{name: "nothing chosen", cfg: grpclib.ClientConfig{}, want: grpclib.ErrNoTransportSecurity},
 		{
 			name: "both chosen",
-			cfg:  grpckit.ClientConfig{TLS: &tls.Config{MinVersion: tls.VersionTLS13}, Insecure: true},
-			want: grpckit.ErrConflictingTransport,
+			cfg:  grpclib.ClientConfig{TLS: &tls.Config{MinVersion: tls.VersionTLS13}, Insecure: true},
+			want: grpclib.ErrConflictingTransport,
 		},
 		{
 			name: "allow remote alone is not a transport",
-			cfg:  grpckit.ClientConfig{AllowInsecureRemote: true},
-			want: grpckit.ErrNoTransportSecurity,
+			cfg:  grpclib.ClientConfig{AllowInsecureRemote: true},
+			want: grpclib.ErrNoTransportSecurity,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			conn, err := grpckit.NewClient("127.0.0.1:1", tt.cfg)
+			conn, err := grpclib.NewClient("127.0.0.1:1", tt.cfg)
 			if !errors.Is(err, tt.want) || conn != nil {
 				t.Fatalf("conn=%v err=%v, want %v", conn, err, tt.want)
 			}
@@ -74,7 +74,7 @@ func TestNewClientInsecureTargets(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.target, func(t *testing.T) {
 			t.Parallel()
-			conn, err := grpckit.NewClient(tt.target, grpckit.ClientConfig{Insecure: true})
+			conn, err := grpclib.NewClient(tt.target, grpclib.ClientConfig{Insecure: true})
 			if tt.local {
 				if err != nil {
 					t.Fatalf("local target rejected: %v", err)
@@ -82,12 +82,12 @@ func TestNewClientInsecureTargets(t *testing.T) {
 				_ = conn.Close()
 				return
 			}
-			if !errors.Is(err, grpckit.ErrInsecureRemote) {
+			if !errors.Is(err, grpclib.ErrInsecureRemote) {
 				t.Fatalf("err = %v, want ErrInsecureRemote", err)
 			}
 
-			conn, err = grpckit.NewClient(tt.target, grpckit.ClientConfig{Insecure: true, AllowInsecureRemote: true})
-			if err != nil && errors.Is(err, grpckit.ErrInsecureRemote) {
+			conn, err = grpclib.NewClient(tt.target, grpclib.ClientConfig{Insecure: true, AllowInsecureRemote: true})
+			if err != nil && errors.Is(err, grpclib.ErrInsecureRemote) {
 				t.Fatalf("AllowInsecureRemote ignored: %v", err)
 			}
 			if conn != nil {
@@ -99,7 +99,7 @@ func TestNewClientInsecureTargets(t *testing.T) {
 
 func TestNewClientTLSAndDialOptions(t *testing.T) {
 	t.Parallel()
-	conn, err := grpckit.NewClient("example.com:443", grpckit.ClientConfig{
+	conn, err := grpclib.NewClient("example.com:443", grpclib.ClientConfig{
 		TLS:         &tls.Config{MinVersion: tls.VersionTLS13},
 		DialOptions: []grpc.DialOption{grpc.WithUserAgent("grpckit-test")},
 	})
@@ -111,7 +111,7 @@ func TestNewClientTLSAndDialOptions(t *testing.T) {
 
 func TestNewClientWrapsGRPCError(t *testing.T) {
 	t.Parallel()
-	_, err := grpckit.NewClient("127.0.0.1:1", grpckit.ClientConfig{
+	_, err := grpclib.NewClient("127.0.0.1:1", grpclib.ClientConfig{
 		Insecure:    true,
 		DialOptions: []grpc.DialOption{grpc.WithDefaultServiceConfig("{not json")},
 	})
@@ -122,7 +122,7 @@ func TestNewClientWrapsGRPCError(t *testing.T) {
 
 func TestNewClientRoundTripOverTCP(t *testing.T) {
 	t.Parallel()
-	srv := grpckit.NewServer(grpckit.ServerConfig{})
+	srv := grpclib.NewServer(grpclib.ServerConfig{})
 	healthpb.RegisterHealthServer(srv, healthServing{})
 
 	var lc net.ListenConfig
@@ -133,7 +133,7 @@ func TestNewClientRoundTripOverTCP(t *testing.T) {
 	go func() { _ = srv.Serve(lis) }()
 	t.Cleanup(srv.Stop)
 
-	conn, err := grpckit.NewClient(lis.Addr().String(), grpckit.ClientConfig{Insecure: true})
+	conn, err := grpclib.NewClient(lis.Addr().String(), grpclib.ClientConfig{Insecure: true})
 	if err != nil {
 		t.Fatalf("NewClient: %v", err)
 	}
@@ -165,7 +165,7 @@ func TestTimeoutClientUnaryAddsDeadlineOnlyWhenMissing(t *testing.T) {
 
 		return nil
 	}
-	interceptor := grpckit.TimeoutClientUnary(time.Minute)
+	interceptor := grpclib.TimeoutClientUnary(time.Minute)
 
 	if err := interceptor(context.Background(), "/svc.Svc/M", nil, nil, nil, invoker); err != nil {
 		t.Fatalf("err = %v", err)
@@ -183,7 +183,7 @@ func TestTimeoutClientUnaryAddsDeadlineOnlyWhenMissing(t *testing.T) {
 		t.Fatalf("caller deadline overridden: remaining=%v, want about 1h", got)
 	}
 
-	zero := grpckit.TimeoutClientUnary(0)
+	zero := grpclib.TimeoutClientUnary(0)
 	if err := zero(context.Background(), "/svc.Svc/M", nil, nil, nil, invoker); err != nil {
 		t.Fatalf("err = %v", err)
 	}

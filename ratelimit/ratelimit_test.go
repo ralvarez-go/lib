@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"go.ralva.dev/ratelimit"
+	"go.ralva.dev/lib/ratelimit"
 )
 
 var errDown = errors.New("store unreachable")

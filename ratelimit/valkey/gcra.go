@@ -7,7 +7,7 @@ import (
 
 	"github.com/valkey-io/valkey-go"
 
-	"go.ralva.dev/ratelimit"
+	"go.ralva.dev/lib/ratelimit"
 )
 
 // gcraScript implements GCRA (Generic Cell Rate Algorithm), which produces

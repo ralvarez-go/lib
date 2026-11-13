@@ -6,8 +6,8 @@ import (
 	"net/url"
 	"testing"
 
-	"go.ralva.dev/restkit"
-	"go.ralva.dev/restkit/client"
+	"go.ralva.dev/lib/http/rest"
+	"go.ralva.dev/lib/http/rest/client"
 )
 
 // TestHelpers pins the method helpers every app writes for itself otherwise:
@@ -21,11 +21,11 @@ func TestHelpers(t *testing.T) {
 			if r.Method != http.MethodGet || r.URL.RawQuery != "q=1" {
 				t.Errorf("one: %s %s", r.Method, r.URL)
 			}
-			writeJSON(w, 200, restkit.Response[map[string]string]{Status: 200, Data: map[string]string{"id": "1"}})
+			writeJSON(w, 200, rest.Response[map[string]string]{Status: 200, Data: map[string]string{"id": "1"}})
 		case "/list":
 			next := "abc"
-			writeJSON(w, 200, restkit.Response[[]string]{
-				Status: 200, Data: []string{"a", "b"}, Meta: restkit.NewCursorMeta(&next),
+			writeJSON(w, 200, rest.Response[[]string]{
+				Status: 200, Data: []string{"a", "b"}, Meta: rest.NewCursorMeta(&next),
 			})
 		case "/create", "/update":
 			var in map[string]string
@@ -33,12 +33,12 @@ func TestHelpers(t *testing.T) {
 			if in["name"] != "x" {
 				t.Errorf("%s body = %v", r.URL.Path, in)
 			}
-			writeJSON(w, 200, restkit.Response[map[string]string]{Status: 200, Data: map[string]string{"id": "2"}})
+			writeJSON(w, 200, rest.Response[map[string]string]{Status: 200, Data: map[string]string{"id": "2"}})
 		case "/remove":
 			if r.Method != http.MethodDelete {
 				t.Errorf("remove: %s", r.Method)
 			}
-			writeJSON(w, 200, restkit.Response[any]{Status: 200})
+			writeJSON(w, 200, rest.Response[any]{Status: 200})
 		default:
 			t.Errorf("unexpected path %s", r.URL.Path)
 		}

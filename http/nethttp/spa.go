@@ -1,4 +1,4 @@
-package httpx
+package nethttp
 
 import (
 	"io/fs"

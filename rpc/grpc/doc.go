@@ -1,4 +1,4 @@
-// Package grpckit builds gRPC servers and clients with house defaults. It is
+// Package grpc builds gRPC servers and clients with house defaults. It is
 // the gRPC counterpart of ginkit: a server with panic recovery, structured
 // request logging, optional protobuf validation and optional reflection, and
 // a client that refuses to dial without an explicit transport choice.
@@ -9,4 +9,4 @@
 // Every interceptor is also exported on its own so it can be mixed into a
 // hand-built grpc.NewServer call. Interceptors never put panic values, raw
 // errors, request payloads or metadata on the wire or in the logs.
-package grpckit
+package grpc

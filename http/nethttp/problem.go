@@ -1,11 +1,11 @@
-package httpx
+package nethttp
 
 import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
 
-	"go.ralva.dev/restkit/problem"
+	"go.ralva.dev/lib/http/rest/problem"
 )
 
 // Config holds the shared settings of the problem writer and Recovery. The

@@ -1,4 +1,4 @@
-package grpcretry_test
+package retry_test
 
 import (
 	"context"
@@ -10,9 +10,9 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"go.ralva.dev/resilience/retry"
+	"go.ralva.dev/lib/resilience/retry"
 
-	"go.ralva.dev/grpckit/grpcretry"
+	grpcretry "go.ralva.dev/lib/rpc/grpc/retry"
 )
 
 const (

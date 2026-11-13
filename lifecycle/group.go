@@ -87,6 +87,6 @@ func (g *Group) Wait() error {
 	case 1:
 		return g.errs[0]
 	default:
-		return errors.Join(g.errs...) //nolint:wrapcheck // each error is already a ServiceError
+		return errors.Join(g.errs...)
 	}
 }

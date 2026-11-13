@@ -1,4 +1,4 @@
-package grpckit_test
+package grpc_test
 
 import (
 	"context"
@@ -10,7 +10,7 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
-	"go.ralva.dev/grpckit"
+	grpclib "go.ralva.dev/lib/rpc/grpc"
 )
 
 // tokenKey marks the context value the verifier plants for the handler.
@@ -26,9 +26,9 @@ func verifyToken(ctx context.Context, token string) (context.Context, error) {
 
 func TestBearerServer(t *testing.T) {
 	t.Parallel()
-	_, client := startServer(t, grpckit.ServerConfig{
-		UnaryInterceptors:  []grpc.UnaryServerInterceptor{grpckit.BearerUnary(verifyToken)},
-		StreamInterceptors: []grpc.StreamServerInterceptor{grpckit.BearerStream(verifyToken)},
+	_, client := startServer(t, grpclib.ServerConfig{
+		UnaryInterceptors:  []grpc.UnaryServerInterceptor{grpclib.BearerUnary(verifyToken)},
+		StreamInterceptors: []grpc.StreamServerInterceptor{grpclib.BearerStream(verifyToken)},
 	})
 
 	valid := metadata.AppendToOutgoingContext(context.Background(), "authorization", "Bearer good")
@@ -63,7 +63,7 @@ func TestBearerServer(t *testing.T) {
 
 func TestBearerNilContextIsInternal(t *testing.T) {
 	t.Parallel()
-	icpt := grpckit.BearerUnary(func(context.Context, string) (context.Context, error) {
+	icpt := grpclib.BearerUnary(func(context.Context, string) (context.Context, error) {
 		return nil, nil //nolint:nilnil // exercises the nil-context guard
 	})
 	ctx := metadata.NewIncomingContext(
@@ -73,7 +73,7 @@ func TestBearerNilContextIsInternal(t *testing.T) {
 		t.Fatal("handler must not run when verify returns a nil context")
 		return nil, nil //nolint:nilnil // unreachable: t.Fatal already failed the test
 	})
-	assertStatus(t, err, codes.Internal, grpckit.InternalMessage)
+	assertStatus(t, err, codes.Internal, grpclib.InternalMessage)
 }
 
 func TestBearerClientUnarySetsHeader(t *testing.T) {
@@ -91,7 +91,7 @@ func TestBearerClientUnarySetsHeader(t *testing.T) {
 		return nil
 	}
 
-	if err := grpckit.BearerClientUnary(func(context.Context) string { return "tok" })(
+	if err := grpclib.BearerClientUnary(func(context.Context) string { return "tok" })(
 		context.Background(), "/x.Y/Z", nil, nil, nil, invoker,
 	); err != nil {
 		t.Fatalf("invoker: %v", err)
@@ -100,7 +100,7 @@ func TestBearerClientUnarySetsHeader(t *testing.T) {
 		t.Fatalf("header = %q, want %q", got, "Bearer tok")
 	}
 
-	if err := grpckit.BearerClientUnary(func(context.Context) string { return "" })(
+	if err := grpclib.BearerClientUnary(func(context.Context) string { return "" })(
 		context.Background(), "/x.Y/Z", nil, nil, nil, invoker,
 	); err != nil {
 		t.Fatalf("invoker: %v", err)

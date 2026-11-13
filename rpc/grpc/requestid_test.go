@@ -1,4 +1,4 @@
-package grpckit_test
+package grpc_test
 
 import (
 	"context"
@@ -7,21 +7,21 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/metadata"
 
-	"go.ralva.dev/grpckit"
+	grpclib "go.ralva.dev/lib/rpc/grpc"
 )
 
 func TestRequestIDUnaryServer(t *testing.T) {
 	t.Parallel()
-	icpt := grpckit.RequestIDUnary()
+	icpt := grpclib.RequestIDUnary()
 	var got string
 	handler := func(ctx context.Context, _ any) (any, error) {
-		got = grpckit.RequestIDFromContext(ctx)
+		got = grpclib.RequestIDFromContext(ctx)
 
 		return struct{}{}, nil
 	}
 
 	incoming := metadata.NewIncomingContext(
-		context.Background(), metadata.Pairs(grpckit.RequestIDHeader, "abc"),
+		context.Background(), metadata.Pairs(grpclib.RequestIDHeader, "abc"),
 	)
 	if _, err := icpt(incoming, nil, &grpc.UnaryServerInfo{}, handler); err != nil {
 		t.Fatalf("reuse: %v", err)
@@ -46,7 +46,7 @@ func TestRequestIDClientUnaryPropagates(t *testing.T) {
 	) error {
 		got = ""
 		if md, ok := metadata.FromOutgoingContext(ctx); ok {
-			if vals := md.Get(grpckit.RequestIDHeader); len(vals) > 0 {
+			if vals := md.Get(grpclib.RequestIDHeader); len(vals) > 0 {
 				got = vals[0]
 			}
 		}
@@ -54,8 +54,8 @@ func TestRequestIDClientUnaryPropagates(t *testing.T) {
 		return nil
 	}
 
-	if err := grpckit.RequestIDClientUnary()(
-		grpckit.WithRequestID(context.Background(), "xyz"), "/x.Y/Z", nil, nil, nil, invoker,
+	if err := grpclib.RequestIDClientUnary()(
+		grpclib.WithRequestID(context.Background(), "xyz"), "/x.Y/Z", nil, nil, nil, invoker,
 	); err != nil {
 		t.Fatalf("invoker: %v", err)
 	}
@@ -63,7 +63,7 @@ func TestRequestIDClientUnaryPropagates(t *testing.T) {
 		t.Fatalf("propagated = %q, want xyz", got)
 	}
 
-	if err := grpckit.RequestIDClientUnary()(
+	if err := grpclib.RequestIDClientUnary()(
 		context.Background(), "/x.Y/Z", nil, nil, nil, invoker,
 	); err != nil {
 		t.Fatalf("invoker: %v", err)
@@ -75,7 +75,7 @@ func TestRequestIDClientUnaryPropagates(t *testing.T) {
 
 func TestClientMessageSizeOption(t *testing.T) {
 	t.Parallel()
-	conn, err := grpckit.NewClient("127.0.0.1:1", grpckit.ClientConfig{
+	conn, err := grpclib.NewClient("127.0.0.1:1", grpclib.ClientConfig{
 		Insecure: true, MaxRecvMsgSize: 8 << 20, MaxSendMsgSize: 8 << 20,
 	})
 	if err != nil {

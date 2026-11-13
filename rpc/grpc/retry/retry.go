@@ -1,7 +1,7 @@
-// Package grpcretry retries unary gRPC calls with the resilience module's
+// Package retry retries unary gRPC calls with the resilience module's
 // retry policy. It lives in its own package so the root grpckit package keeps
 // depending on grpc and protobuf only.
-package grpcretry
+package retry
 
 import (
 	"context"
@@ -12,7 +12,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"go.ralva.dev/resilience/retry"
+	"go.ralva.dev/lib/resilience/retry"
 )
 
 // Config configures [UnaryClient].

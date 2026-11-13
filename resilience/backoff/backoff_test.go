@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"go.ralva.dev/resilience/backoff"
+	"go.ralva.dev/lib/resilience/backoff"
 )
 
 func fixed(v float64) func() float64 { return func() float64 { return v } }

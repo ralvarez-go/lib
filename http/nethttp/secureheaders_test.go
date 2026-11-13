@@ -1,4 +1,4 @@
-package httpx_test
+package nethttp_test
 
 import (
 	"net/http"
@@ -6,11 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	"go.ralva.dev/restkit/httpx"
+	"go.ralva.dev/lib/http/nethttp"
 )
 
 func serve(
-	t *testing.T, cfg httpx.SecureHeadersConfig, path string, inner http.HandlerFunc,
+	t *testing.T, cfg nethttp.SecureHeadersConfig, path string, inner http.HandlerFunc,
 ) *httptest.ResponseRecorder {
 	t.Helper()
 	if inner == nil {
@@ -18,7 +18,7 @@ func serve(
 	}
 	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, http.NoBody)
 	rec := httptest.NewRecorder()
-	httpx.SecureHeaders(cfg)(inner).ServeHTTP(rec, req)
+	nethttp.SecureHeaders(cfg)(inner).ServeHTTP(rec, req)
 
 	return rec
 }
@@ -26,7 +26,7 @@ func serve(
 func TestSecureHeadersZeroValueSendsTheBaseline(t *testing.T) {
 	t.Parallel()
 
-	h := serve(t, httpx.SecureHeadersConfig{}, "/", nil).Header()
+	h := serve(t, nethttp.SecureHeadersConfig{}, "/", nil).Header()
 
 	for header, want := range map[string]string{
 		"X-Content-Type-Options": "nosniff",
@@ -48,8 +48,8 @@ func TestSecureHeadersZeroValueSendsTheBaseline(t *testing.T) {
 func TestSecureHeadersSendsTheConfiguredPolicyAndOverrides(t *testing.T) {
 	t.Parallel()
 
-	h := serve(t, httpx.SecureHeadersConfig{
-		FrameOptions: "SAMEORIGIN", ReferrerPolicy: "same-origin", ContentSecurityPolicy: httpx.SinglePageAppCSP,
+	h := serve(t, nethttp.SecureHeadersConfig{
+		FrameOptions: "SAMEORIGIN", ReferrerPolicy: "same-origin", ContentSecurityPolicy: nethttp.SinglePageAppCSP,
 	}, "/", nil).Header()
 
 	if got := h.Get("X-Frame-Options"); got != "SAMEORIGIN" {
@@ -66,7 +66,7 @@ func TestSecureHeadersSendsTheConfiguredPolicyAndOverrides(t *testing.T) {
 func TestSecureHeadersNoStoreFollowsPathSegments(t *testing.T) {
 	t.Parallel()
 
-	cfg := httpx.SecureHeadersConfig{NoStorePrefixes: []string{"/admin/v1", "/oauth/"}}
+	cfg := nethttp.SecureHeadersConfig{NoStorePrefixes: []string{"/admin/v1", "/oauth/"}}
 
 	for path, want := range map[string]string{
 		"/admin/v1":         "no-store",
@@ -86,7 +86,7 @@ func TestSecureHeadersNoStoreFollowsPathSegments(t *testing.T) {
 func TestSecureHeadersLetTheHandlerOverrideCaching(t *testing.T) {
 	t.Parallel()
 
-	cfg := httpx.SecureHeadersConfig{NoStorePrefixes: []string{"/v1"}}
+	cfg := nethttp.SecureHeadersConfig{NoStorePrefixes: []string{"/v1"}}
 
 	rec := serve(t, cfg, "/v1/x", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Cache-Control", "private, max-age=60")

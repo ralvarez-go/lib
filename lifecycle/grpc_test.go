@@ -73,7 +73,12 @@ func TestServeGRPCBindError(t *testing.T) {
 	occupied := newListener(t)
 	defer occupied.Close()
 
-	err := lifecycle.ServeGRPC(t.Context(), newFakeGRPC(false), occupied.Addr().String(), lifecycle.Config{Logger: quiet()})
+	err := lifecycle.ServeGRPC(
+		t.Context(),
+		newFakeGRPC(false),
+		occupied.Addr().String(),
+		lifecycle.Config{Logger: quiet()},
+	)
 	if !errors.Is(err, syscall.EADDRINUSE) {
 		t.Fatalf("err = %v, want EADDRINUSE", err)
 	}
@@ -103,7 +108,12 @@ func TestServeGRPCContextAlreadyCanceled(t *testing.T) {
 	t.Parallel()
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	if err := lifecycle.ServeGRPC(ctx, newFakeGRPC(false), "127.0.0.1:0", lifecycle.Config{Logger: quiet()}); err != nil {
+	if err := lifecycle.ServeGRPC(
+		ctx,
+		newFakeGRPC(false),
+		"127.0.0.1:0",
+		lifecycle.Config{Logger: quiet()},
+	); err != nil {
 		t.Fatal(err)
 	}
 	ln := newListener(t)

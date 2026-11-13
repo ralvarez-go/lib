@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"testing"
 
-	"go.ralva.dev/restkit/problem"
+	"go.ralva.dev/lib/http/rest/problem"
 )
 
 func TestFromStatus(t *testing.T) {

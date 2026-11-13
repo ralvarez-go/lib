@@ -1,4 +1,4 @@
-package grpckit_test
+package grpc_test
 
 import (
 	"bytes"
@@ -17,7 +17,7 @@ import (
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/test/bufconn"
 
-	"go.ralva.dev/grpckit"
+	grpclib "go.ralva.dev/lib/rpc/grpc"
 )
 
 const bufSize = 1 << 20
@@ -74,11 +74,11 @@ func newLogger() (*slog.Logger, *syncBuffer) {
 // registered, serves it over bufconn and returns a connected client.
 func startServer(
 	t *testing.T,
-	cfg grpckit.ServerConfig,
+	cfg grpclib.ServerConfig,
 	opts ...grpc.ServerOption,
 ) (*grpc.Server, testClient) {
 	t.Helper()
-	srv := grpckit.NewServer(cfg, opts...)
+	srv := grpclib.NewServer(cfg, opts...)
 	healthpb.RegisterHealthServer(srv, health.NewServer())
 
 	lis := bufconn.Listen(bufSize)

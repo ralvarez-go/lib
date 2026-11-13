@@ -1,12 +1,12 @@
-package httpx_test
+package nethttp_test
 
 import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
-	"go.ralva.dev/restkit/httpx"
-	"go.ralva.dev/restkit/problem"
+	"go.ralva.dev/lib/http/nethttp"
+	"go.ralva.dev/lib/http/rest/problem"
 )
 
 func TestRequireBearer(t *testing.T) {
@@ -39,7 +39,7 @@ func TestRequireBearer(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			called := false
-			h := httpx.RequireBearer(tc.secret)(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			h := nethttp.RequireBearer(tc.secret)(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				called = true
 				w.WriteHeader(http.StatusNoContent)
 			}))
@@ -74,7 +74,7 @@ func TestRequireBearer(t *testing.T) {
 
 func TestRequireBearerFirstHeaderOnly(t *testing.T) {
 	t.Parallel()
-	h := httpx.RequireBearer("s3cret")(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	h := nethttp.RequireBearer("s3cret")(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	}))
 	for _, tc := range []struct {
@@ -114,7 +114,7 @@ func TestBearerToken(t *testing.T) {
 		{"", "", false},
 	}
 	for _, c := range cases {
-		token, ok := httpx.BearerToken(c.header)
+		token, ok := nethttp.BearerToken(c.header)
 		if token != c.token || ok != c.ok {
 			t.Errorf("BearerToken(%q) = (%q,%v), want (%q,%v)", c.header, token, ok, c.token, c.ok)
 		}

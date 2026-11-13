@@ -1,4 +1,4 @@
-package grpckit
+package grpc
 
 import (
 	"context"
@@ -9,26 +9,26 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"go.ralva.dev/corekit"
+	"go.ralva.dev/lib/errkind"
 )
 
 // KindCode returns the gRPC code a corekit Kind maps to: the table every gRPC
-// transport would otherwise duplicate. [corekit.KindUnknown] maps to Internal.
-func KindCode(k corekit.Kind) codes.Code {
+// transport would otherwise duplicate. [errkind.KindUnknown] maps to Internal.
+func KindCode(k errkind.Kind) codes.Code {
 	switch k { //nolint:exhaustive // the default arm covers KindUnknown
-	case corekit.KindNotFound:
+	case errkind.KindNotFound:
 		return codes.NotFound
-	case corekit.KindInvalid:
+	case errkind.KindInvalid:
 		return codes.InvalidArgument
-	case corekit.KindConflict:
+	case errkind.KindConflict:
 		return codes.AlreadyExists
-	case corekit.KindForbidden:
+	case errkind.KindForbidden:
 		return codes.PermissionDenied
-	case corekit.KindUnauthenticated:
+	case errkind.KindUnauthenticated:
 		return codes.Unauthenticated
-	case corekit.KindUnavailable:
+	case errkind.KindUnavailable:
 		return codes.Unavailable
-	case corekit.KindPrecondition:
+	case errkind.KindPrecondition:
 		return codes.FailedPrecondition
 	default:
 		return codes.Internal
@@ -38,12 +38,12 @@ func KindCode(k corekit.Kind) codes.Code {
 // KindStatusError maps a corekit typed error to the gRPC status the client
 // sees: [KindCode]'s code and the Kind's default message, with the error-level
 // Issues as a BadRequest field-violation detail for a validation failure. It
-// returns nil when err is not a *corekit.Error or carries
-// [corekit.KindUnknown], so a mapper can log and answer codes.Internal itself
+// returns nil when err is not a *errkind.Error or carries
+// [errkind.KindUnknown], so a mapper can log and answer codes.Internal itself
 // and never leak internals.
 func KindStatusError(err error) error {
-	typed, ok := errors.AsType[*corekit.Error](err)
-	if !ok || typed.Kind == corekit.KindUnknown {
+	typed, ok := errors.AsType[*errkind.Error](err)
+	if !ok || typed.Kind == errkind.KindUnknown {
 		return nil
 	}
 	code := KindCode(typed.Kind)
@@ -86,10 +86,10 @@ func KindErrorMapper(logger *slog.Logger) ErrorMapper {
 
 // fieldViolations maps the error-severity issues to BadRequest field
 // violations, dropping warnings, which do not invalidate the request.
-func fieldViolations(issues []corekit.Issue) []*errdetails.BadRequest_FieldViolation {
+func fieldViolations(issues []errkind.Issue) []*errdetails.BadRequest_FieldViolation {
 	fields := make([]*errdetails.BadRequest_FieldViolation, 0, len(issues))
 	for _, issue := range issues {
-		if issue.Severity != corekit.SeverityError {
+		if issue.Severity != errkind.SeverityError {
 			continue
 		}
 		fields = append(fields, &errdetails.BadRequest_FieldViolation{

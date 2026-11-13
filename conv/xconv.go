@@ -22,8 +22,6 @@ func MapSlice[S, T any](in []S, fn func(S) T) []T {
 }
 
 // Deref returns *p, or def when p is nil.
-//
-//nolint:ireturn // T is the caller's concrete type
 func Deref[T any](p *T, def T) T {
 	if p == nil {
 		return def

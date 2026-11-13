@@ -70,8 +70,6 @@ func fetch(ctx context.Context, client *http.Client, url string) (code int, body
 }
 
 // recv waits for a value on ch or fails the test.
-//
-//nolint:ireturn // generic test helper
 func recv[T any](t *testing.T, ch <-chan T, what string) T {
 	t.Helper()
 	select {

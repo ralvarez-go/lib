@@ -1,3 +1,3 @@
-module go.ralva.dev/resilience
+module go.ralva.dev/lib/resilience
 
-go 1.27.1
+go 1.27.3

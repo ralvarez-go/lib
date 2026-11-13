@@ -1,4 +1,4 @@
-package httpx
+package nethttp
 
 import (
 	"crypto/sha256"
@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strings"
 
-	"go.ralva.dev/restkit/problem"
+	"go.ralva.dev/lib/http/rest/problem"
 )
 
 const (

@@ -20,8 +20,8 @@ import (
 	"net/http/cookiejar"
 	"net/url"
 
-	"go.ralva.dev/restkit"
-	"go.ralva.dev/restkit/problem"
+	"go.ralva.dev/lib/http/rest"
+	"go.ralva.dev/lib/http/rest/problem"
 )
 
 // CursorParam is the query parameter carrying the pagination cursor.
@@ -151,24 +151,24 @@ func (c *Client) Send(
 // Decode reads resp into the envelope, closing the body. A non-2xx status
 // becomes an *APIError, whether the body is the envelope or problem details.
 // An empty 2xx body (for example 204) yields the zero envelope.
-func Decode[T any](resp *http.Response) (restkit.Response[T], error) {
+func Decode[T any](resp *http.Response) (rest.Response[T], error) {
 	defer resp.Body.Close()
 
 	data, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return restkit.Response[T]{}, fmt.Errorf("client: read response: %w", err)
+		return rest.Response[T]{}, fmt.Errorf("client: read response: %w", err)
 	}
 
 	if resp.StatusCode >= http.StatusMultipleChoices {
-		return restkit.Response[T]{}, decodeError(resp, data)
+		return rest.Response[T]{}, decodeError(resp, data)
 	}
 	if len(bytes.TrimSpace(data)) == 0 {
-		return restkit.Response[T]{Status: resp.StatusCode}, nil
+		return rest.Response[T]{Status: resp.StatusCode}, nil
 	}
 
-	var env restkit.Response[T]
+	var env rest.Response[T]
 	if err := json.Unmarshal(data, &env); err != nil {
-		return restkit.Response[T]{}, fmt.Errorf("client: decode response: %w", err)
+		return rest.Response[T]{}, fmt.Errorf("client: decode response: %w", err)
 	}
 
 	return env, nil
@@ -192,7 +192,7 @@ func decodeError(resp *http.Response, data []byte) *APIError {
 		}
 	}
 
-	var env restkit.Response[json.RawMessage]
+	var env rest.Response[json.RawMessage]
 	if json.Unmarshal(data, &env) == nil {
 		apiErr.Message = env.Message
 		apiErr.Fields = env.Errors
@@ -203,11 +203,9 @@ func decodeError(resp *http.Response, data []byte) *APIError {
 
 // Do sends a request and decodes the envelope's data. The returned Meta is nil
 // for non-list responses.
-//
-//nolint:ireturn // generic type parameter, not a concrete interface
 func Do[T any](
 	ctx context.Context, c *Client, method, path string, query url.Values, body any,
-) (T, *restkit.Meta, error) {
+) (T, *rest.Meta, error) {
 	var zero T
 
 	resp, err := c.Send( //nolint:bodyclose // Decode closes the body
@@ -226,8 +224,6 @@ func Do[T any](
 }
 
 // Get sends a GET and returns the envelope's data.
-//
-//nolint:ireturn // generic type parameter, not a concrete interface
 func Get[T any](ctx context.Context, c *Client, path string, query url.Values) (T, error) {
 	data, _, err := Do[T](ctx, c, http.MethodGet, path, query, nil)
 
@@ -238,13 +234,11 @@ func Get[T any](ctx context.Context, c *Client, path string, query url.Values) (
 // pagination metadata.
 func List[T any](
 	ctx context.Context, c *Client, path string, query url.Values,
-) ([]T, *restkit.Meta, error) {
+) ([]T, *rest.Meta, error) {
 	return Do[[]T](ctx, c, http.MethodGet, path, query, nil)
 }
 
 // Post sends a POST with body and returns the envelope's data.
-//
-//nolint:ireturn // generic type parameter, not a concrete interface
 func Post[T any](ctx context.Context, c *Client, path string, body any) (T, error) {
 	data, _, err := Do[T](ctx, c, http.MethodPost, path, nil, body)
 
@@ -252,8 +246,6 @@ func Post[T any](ctx context.Context, c *Client, path string, body any) (T, erro
 }
 
 // Put sends a PUT with body and returns the envelope's data.
-//
-//nolint:ireturn // generic type parameter, not a concrete interface
 func Put[T any](ctx context.Context, c *Client, path string, body any) (T, error) {
 	data, _, err := Do[T](ctx, c, http.MethodPut, path, nil, body)
 

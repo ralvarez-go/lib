@@ -1,4 +1,4 @@
-package restkit
+package rest
 
 import (
 	"encoding/base64"

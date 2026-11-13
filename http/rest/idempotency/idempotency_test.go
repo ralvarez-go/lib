@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"testing"
 
-	"go.ralva.dev/restkit/idempotency"
+	"go.ralva.dev/lib/http/rest/idempotency"
 )
 
 // Compile-time check that memStore satisfies the Store contract.

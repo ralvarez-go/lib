@@ -1,4 +1,4 @@
-package connectrpckit
+package connectrpc
 
 import (
 	"log/slog"

@@ -1,4 +1,4 @@
-package httpx_test
+package nethttp_test
 
 import (
 	"net/http"
@@ -7,11 +7,11 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"go.ralva.dev/restkit/httpx"
+	"go.ralva.dev/lib/http/nethttp"
 )
 
 func spaApp() http.Handler {
-	return httpx.SinglePageApp(fstest.MapFS{
+	return nethttp.SinglePageApp(fstest.MapFS{
 		"index.html":      {Data: []byte("<html>console</html>")},
 		"assets/app-1.js": {Data: []byte("console.log(1)")},
 	})
@@ -79,7 +79,7 @@ func TestSinglePageAppWithoutABuildAnswers503(t *testing.T) {
 	t.Parallel()
 
 	if rec := serveSPA(t,
-		httpx.SinglePageApp(fstest.MapFS{}),
+		nethttp.SinglePageApp(fstest.MapFS{}),
 		http.MethodGet,
 		"/",
 	); rec.Code != http.StatusServiceUnavailable {

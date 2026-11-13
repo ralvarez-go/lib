@@ -1,4 +1,4 @@
-package connectrpckit_test
+package connectrpc_test
 
 import (
 	"context"
@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"go.ralva.dev/connectrpckit"
+	"go.ralva.dev/lib/rpc/connectrpc"
 )
 
 // tokenServer answers client_credentials requests and counts them.
@@ -64,8 +64,8 @@ func TestClientCredentialsCachesUntilNearExpiry(t *testing.T) {
 	srv := tokenServer(t, http.StatusOK, 120, &hits)
 
 	now := time.Now()
-	source, err := connectrpckit.NewClientCredentialsSource(
-		connectrpckit.ClientCredentialsConfig{ //nolint:exhaustruct // defaults for the rest
+	source, err := connectrpc.NewClientCredentialsSource(
+		connectrpc.ClientCredentialsConfig{ //nolint:exhaustruct // defaults for the rest
 			TokenURL: srv.URL, ClientID: "sa_1", ClientSecret: "secret",
 			Now: func() time.Time { return now },
 		},
@@ -92,8 +92,8 @@ func TestClientCredentialsBearerIsEmptyOnFailure(t *testing.T) {
 	var hits atomic.Int32
 	srv := tokenServer(t, http.StatusInternalServerError, 60, &hits)
 
-	source, err := connectrpckit.NewClientCredentialsSource(
-		connectrpckit.ClientCredentialsConfig{ //nolint:exhaustruct // defaults for the rest
+	source, err := connectrpc.NewClientCredentialsSource(
+		connectrpc.ClientCredentialsConfig{ //nolint:exhaustruct // defaults for the rest
 			TokenURL: srv.URL, ClientID: "sa_1", ClientSecret: "secret",
 		},
 	)
@@ -102,17 +102,17 @@ func TestClientCredentialsBearerIsEmptyOnFailure(t *testing.T) {
 	require.Empty(t, source.Bearer(t.Context()), "no token means no header, not a panic")
 
 	_, err = source.Token(t.Context())
-	require.ErrorIs(t, err, connectrpckit.ErrTokenRequest)
+	require.ErrorIs(t, err, connectrpc.ErrTokenRequest)
 	require.NotContains(t, err.Error(), "boom", "a response body is never echoed")
 }
 
 func TestClientCredentialsRejectsIncompleteConfig(t *testing.T) {
 	t.Parallel()
 
-	_, err := connectrpckit.NewClientCredentialsSource(
-		connectrpckit.ClientCredentialsConfig{TokenURL: "http://x"},
+	_, err := connectrpc.NewClientCredentialsSource(
+		connectrpc.ClientCredentialsConfig{TokenURL: "http://x"},
 	) //nolint:exhaustruct // the missing fields are the case
-	require.ErrorIs(t, err, connectrpckit.ErrTokenRequest)
+	require.ErrorIs(t, err, connectrpc.ErrTokenRequest)
 }
 
 func TestClientCredentialsCallersShareOneRefreshAndLeaveWhenTheirContextEnds(t *testing.T) {
@@ -127,7 +127,7 @@ func TestClientCredentialsCallersShareOneRefreshAndLeaveWhenTheirContextEnds(t *
 	}))
 	t.Cleanup(srv.Close)
 
-	source, err := connectrpckit.NewClientCredentialsSource(connectrpckit.ClientCredentialsConfig{
+	source, err := connectrpc.NewClientCredentialsSource(connectrpc.ClientCredentialsConfig{
 		TokenURL: srv.URL, ClientID: "sa_1", ClientSecret: "secret",
 	})
 	require.NoError(t, err)

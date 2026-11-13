@@ -6,7 +6,7 @@ import (
 	"time"
 	"uuid"
 
-	"go.ralva.dev/ratelimit"
+	"go.ralva.dev/lib/ratelimit"
 )
 
 func TestLimiter_AllowWithinBurst(t *testing.T) {

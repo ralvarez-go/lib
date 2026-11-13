@@ -1,4 +1,4 @@
-package grpckit_test
+package grpc_test
 
 import (
 	"context"
@@ -15,7 +15,7 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
-	"go.ralva.dev/grpckit"
+	grpclib "go.ralva.dev/lib/rpc/grpc"
 )
 
 const panicSecret = "db password hunter2"
@@ -23,7 +23,7 @@ const panicSecret = "db password hunter2"
 func TestRecoveryUnaryStandalone(t *testing.T) {
 	t.Parallel()
 	logger, buf := newLogger()
-	icpt := grpckit.RecoveryUnary(logger)
+	icpt := grpclib.RecoveryUnary(logger)
 
 	resp, err := icpt(context.Background(), nil, &grpc.UnaryServerInfo{FullMethod: "/x.Y/Z"},
 		func(context.Context, any) (any, error) { panic(panicSecret) })
@@ -31,7 +31,7 @@ func TestRecoveryUnaryStandalone(t *testing.T) {
 		t.Fatalf("resp = %v, want nil", resp)
 	}
 	st := status.Convert(err)
-	if st.Code() != codes.Internal || st.Message() != grpckit.InternalMessage {
+	if st.Code() != codes.Internal || st.Message() != grpclib.InternalMessage {
 		t.Fatalf("status = %v %q", st.Code(), st.Message())
 	}
 	if strings.Contains(err.Error(), "hunter2") {
@@ -45,7 +45,7 @@ func TestRecoveryUnaryStandalone(t *testing.T) {
 
 func TestRecoveryNilLoggerUsesDefault(t *testing.T) {
 	t.Parallel()
-	icpt := grpckit.RecoveryUnary(nil)
+	icpt := grpclib.RecoveryUnary(nil)
 	_, err := icpt(context.Background(), nil, &grpc.UnaryServerInfo{FullMethod: "/x.Y/Z"},
 		func(context.Context, any) (any, error) { panic("boom") })
 	if status.Code(err) != codes.Internal {
@@ -56,7 +56,7 @@ func TestRecoveryNilLoggerUsesDefault(t *testing.T) {
 func TestRecoveryEndToEnd(t *testing.T) {
 	t.Parallel()
 	logger, buf := newLogger()
-	_, client := startServer(t, grpckit.ServerConfig{
+	_, client := startServer(t, grpclib.ServerConfig{
 		Logger: logger,
 		UnaryInterceptors: []grpc.UnaryServerInterceptor{
 			func(context.Context, any, *grpc.UnaryServerInfo, grpc.UnaryHandler) (any, error) {
@@ -71,14 +71,14 @@ func TestRecoveryEndToEnd(t *testing.T) {
 	})
 
 	_, err := client.Check(context.Background(), &healthpb.HealthCheckRequest{})
-	assertStatus(t, err, codes.Internal, grpckit.InternalMessage)
+	assertStatus(t, err, codes.Internal, grpclib.InternalMessage)
 
 	stream, err := client.Watch(context.Background(), &healthpb.HealthCheckRequest{})
 	if err != nil {
 		t.Fatalf("Watch: %v", err)
 	}
 	_, err = stream.Recv()
-	assertStatus(t, err, codes.Internal, grpckit.InternalMessage)
+	assertStatus(t, err, codes.Internal, grpclib.InternalMessage)
 
 	// The server survives both panics.
 	if _, err := client.Check(
@@ -97,7 +97,7 @@ func TestRecoveryEndToEnd(t *testing.T) {
 func TestLoggingFieldsAndNoLeaks(t *testing.T) {
 	t.Parallel()
 	logger, buf := newLogger()
-	_, client := startServer(t, grpckit.ServerConfig{Logger: logger})
+	_, client := startServer(t, grpclib.ServerConfig{Logger: logger})
 
 	ctx := metadata.AppendToOutgoingContext(context.Background(), "authorization", "Bearer s3cr3t-token")
 	if _, err := client.Check(ctx, &healthpb.HealthCheckRequest{Service: "payload-service-name"}); err == nil {
@@ -132,7 +132,7 @@ func TestLoggingFieldsAndNoLeaks(t *testing.T) {
 func TestLoggingOKIsInfoAndStream(t *testing.T) {
 	t.Parallel()
 	logger, buf := newLogger()
-	_, client := startServer(t, grpckit.ServerConfig{Logger: logger})
+	_, client := startServer(t, grpclib.ServerConfig{Logger: logger})
 
 	if _, err := client.Check(context.Background(), &healthpb.HealthCheckRequest{}); err != nil {
 		t.Fatalf("Check: %v", err)
@@ -166,7 +166,7 @@ func rejectBad(m proto.Message) error {
 
 func TestValidation(t *testing.T) {
 	t.Parallel()
-	_, client := startServer(t, grpckit.ServerConfig{Validate: rejectBad})
+	_, client := startServer(t, grpclib.ServerConfig{Validate: rejectBad})
 
 	_, err := client.Check(context.Background(), &healthpb.HealthCheckRequest{Service: "bad"})
 	assertStatus(t, err, codes.InvalidArgument, "validation failed: service must not be bad")
@@ -186,13 +186,13 @@ func TestValidation(t *testing.T) {
 func TestValidateNilIsPassThrough(t *testing.T) {
 	t.Parallel()
 	called := false
-	_, err := grpckit.ValidateUnary(nil)(context.Background(), &healthpb.HealthCheckRequest{Service: "bad"},
+	_, err := grpclib.ValidateUnary(nil)(context.Background(), &healthpb.HealthCheckRequest{Service: "bad"},
 		&grpc.UnaryServerInfo{}, func(context.Context, any) (any, error) { called = true; return struct{}{}, nil })
 	if err != nil || !called {
 		t.Fatalf("called=%v err=%v", called, err)
 	}
 	called = false
-	err = grpckit.ValidateStream(nil)(nil, nil, &grpc.StreamServerInfo{},
+	err = grpclib.ValidateStream(nil)(nil, nil, &grpc.StreamServerInfo{},
 		func(any, grpc.ServerStream) error { called = true; return nil })
 	if err != nil || !called {
 		t.Fatalf("stream called=%v err=%v", called, err)
@@ -202,7 +202,7 @@ func TestValidateNilIsPassThrough(t *testing.T) {
 func TestValidateIgnoresNonProtoRequests(t *testing.T) {
 	t.Parallel()
 	called := false
-	_, err := grpckit.ValidateUnary(func(proto.Message) error { return errors.New("never") })(
+	_, err := grpclib.ValidateUnary(func(proto.Message) error { return errors.New("never") })(
 		context.Background(), "not a proto", &grpc.UnaryServerInfo{},
 		func(context.Context, any) (any, error) { called = true; return struct{}{}, nil })
 	if err != nil || !called {
@@ -224,7 +224,7 @@ func TestInterceptorOrder(t *testing.T) {
 			return h(ctx, req)
 		}
 	}
-	_, client := startServer(t, grpckit.ServerConfig{
+	_, client := startServer(t, grpclib.ServerConfig{
 		UnaryInterceptors: []grpc.UnaryServerInterceptor{mark("a"), mark("b")},
 		Validate: func(proto.Message) error {
 			mu.Lock()
@@ -248,11 +248,11 @@ func TestReflection(t *testing.T) {
 	t.Parallel()
 	const name = "grpc.reflection.v1.ServerReflection"
 
-	off, _ := startServer(t, grpckit.ServerConfig{})
+	off, _ := startServer(t, grpclib.ServerConfig{})
 	if _, ok := off.GetServiceInfo()[name]; ok {
 		t.Fatal("reflection must be off by default")
 	}
-	on, _ := startServer(t, grpckit.ServerConfig{EnableReflection: true})
+	on, _ := startServer(t, grpclib.ServerConfig{EnableReflection: true})
 	if _, ok := on.GetServiceInfo()[name]; !ok {
 		t.Fatal("reflection not registered when enabled")
 	}

@@ -300,9 +300,20 @@ linters:
     interfacebloat:
       max: 3  # Enforce small interfaces (1-3 methods, Go 1.27 idiom)
 
+    ireturn:
+      allow:
+        - anon
+        - error
+        - empty
+        - stdlib
+        - generic
+        # connect's middleware API is interface-based; there is no concrete type to return.
+        - connectrpc.com/connect.Interceptor
+
     wrapcheck:
       ignore-sigs:
         - .Errorf(
+        - errors.Join(
         - errors.New(
         - errors.Unwrap(
         - fmt.Errorf(

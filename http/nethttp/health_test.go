@@ -1,4 +1,4 @@
-package httpx_test
+package nethttp_test
 
 import (
 	"context"
@@ -9,14 +9,14 @@ import (
 	"testing"
 	"time"
 
-	"go.ralva.dev/restkit/httpx"
+	"go.ralva.dev/lib/http/nethttp"
 )
 
 func TestHealth(t *testing.T) {
 	t.Parallel()
 
 	rec := httptest.NewRecorder()
-	httpx.Health().ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/health", http.NoBody))
+	nethttp.Health().ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/health", http.NoBody))
 
 	if rec.Code != http.StatusOK || rec.Body.String() != "ok" {
 		t.Fatalf("Health = %d %q, want 200 ok", rec.Code, rec.Body.String())
@@ -30,7 +30,7 @@ func TestReadiness(t *testing.T) {
 	fail := func(context.Context) error { return errors.New("db down") }
 
 	rec := httptest.NewRecorder()
-	httpx.Readiness(map[string]httpx.Check{"db": ok, "cache": ok}).
+	nethttp.Readiness(map[string]nethttp.Check{"db": ok, "cache": ok}).
 		ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/ready", http.NoBody))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("all checks pass = %d, want 200", rec.Code)
@@ -40,7 +40,7 @@ func TestReadiness(t *testing.T) {
 	}
 
 	rec = httptest.NewRecorder()
-	httpx.Readiness(map[string]httpx.Check{"db": fail, "cache": ok}).
+	nethttp.Readiness(map[string]nethttp.Check{"db": fail, "cache": ok}).
 		ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/ready", http.NoBody))
 	if rec.Code != http.StatusServiceUnavailable {
 		t.Fatalf("one check fails = %d, want 503", rec.Code)
@@ -68,7 +68,7 @@ func TestReadinessTimeout(t *testing.T) {
 	}
 
 	rec := httptest.NewRecorder()
-	httpx.ReadinessWithTimeout(10*time.Millisecond, map[string]httpx.Check{"slow": slow}).
+	nethttp.ReadinessWithTimeout(10*time.Millisecond, map[string]nethttp.Check{"slow": slow}).
 		ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/ready", http.NoBody))
 
 	if rec.Code != http.StatusServiceUnavailable {

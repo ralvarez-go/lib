@@ -1,10 +1,10 @@
-package restkit_test
+package rest_test
 
 import (
 	"math"
 	"testing"
 
-	"go.ralva.dev/restkit"
+	"go.ralva.dev/lib/http/rest"
 )
 
 func TestPageSize(t *testing.T) {
@@ -28,7 +28,7 @@ func TestPageSize(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			if got := restkit.PageSize(tt.raw, tt.def, tt.max); got != tt.want {
+			if got := rest.PageSize(tt.raw, tt.def, tt.max); got != tt.want {
 				t.Fatalf("PageSize(%q, %d, %d) = %d, want %d", tt.raw, tt.def, tt.max, got, tt.want)
 			}
 		})
@@ -54,7 +54,7 @@ func TestPageNumber(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			if got := restkit.PageNumber(tt.raw, tt.def); got != tt.want {
+			if got := rest.PageNumber(tt.raw, tt.def); got != tt.want {
 				t.Fatalf("PageNumber(%q, %d) = %d, want %d", tt.raw, tt.def, got, tt.want)
 			}
 		})
@@ -64,14 +64,14 @@ func TestPageNumber(t *testing.T) {
 func TestPageSizeStrict(t *testing.T) {
 	t.Parallel()
 
-	if _, err := restkit.PageSizeStrict("", 20, 100); err != nil {
+	if _, err := rest.PageSizeStrict("", 20, 100); err != nil {
 		t.Errorf("empty: %v", err)
 	}
-	if got, err := restkit.PageSizeStrict("20", 20, 100); err != nil || got != 20 {
+	if got, err := rest.PageSizeStrict("20", 20, 100); err != nil || got != 20 {
 		t.Errorf("valid = %d, %v", got, err)
 	}
 	for _, raw := range []string{"0", "-1", "101", "abc"} {
-		if _, err := restkit.PageSizeStrict(raw, 20, 100); err == nil {
+		if _, err := rest.PageSizeStrict(raw, 20, 100); err == nil {
 			t.Errorf("PageSizeStrict(%q): want an error", raw)
 		}
 	}
@@ -80,14 +80,14 @@ func TestPageSizeStrict(t *testing.T) {
 func TestPageNumberStrict(t *testing.T) {
 	t.Parallel()
 
-	if got, err := restkit.PageNumberStrict("", 1); err != nil || got != 1 {
+	if got, err := rest.PageNumberStrict("", 1); err != nil || got != 1 {
 		t.Errorf("empty = %d, %v; want 1, nil", got, err)
 	}
-	if got, err := restkit.PageNumberStrict("5", 1); err != nil || got != 5 {
+	if got, err := rest.PageNumberStrict("5", 1); err != nil || got != 5 {
 		t.Errorf("valid = %d, %v", got, err)
 	}
 	for _, raw := range []string{"0", "-2", "x"} {
-		if _, err := restkit.PageNumberStrict(raw, 1); err == nil {
+		if _, err := rest.PageNumberStrict(raw, 1); err == nil {
 			t.Errorf("PageNumberStrict(%q): want an error", raw)
 		}
 	}
@@ -96,13 +96,13 @@ func TestPageNumberStrict(t *testing.T) {
 func TestPageSize_overMax_lenientClampsStrictRejects(t *testing.T) {
 	t.Parallel()
 
-	if got := restkit.PageSize("500", 20, 100); got != 100 {
+	if got := rest.PageSize("500", 20, 100); got != 100 {
 		t.Errorf("PageSize over max = %d, want clamp to 100", got)
 	}
-	if got := restkit.PageSize("99999999999999999999", 20, 100); got != 20 {
+	if got := rest.PageSize("99999999999999999999", 20, 100); got != 20 {
 		t.Errorf("PageSize overflowing int = %d, want default 20", got)
 	}
-	if _, err := restkit.PageSizeStrict("500", 20, 100); err == nil {
+	if _, err := rest.PageSizeStrict("500", 20, 100); err == nil {
 		t.Error("PageSizeStrict over max: want an error")
 	}
 }
@@ -130,7 +130,7 @@ func TestClampPageSize(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			if got := restkit.ClampPageSize(tt.n, tt.def, tt.max); got != tt.want {
+			if got := rest.ClampPageSize(tt.n, tt.def, tt.max); got != tt.want {
 				t.Fatalf("ClampPageSize(%d, %d, %d) = %d, want %d", tt.n, tt.def, tt.max, got, tt.want)
 			}
 		})

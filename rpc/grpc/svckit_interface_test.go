@@ -1,4 +1,4 @@
-package grpckit_test
+package grpc_test
 
 import (
 	"context"
@@ -11,7 +11,7 @@ import (
 	"google.golang.org/grpc/health"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 
-	"go.ralva.dev/grpckit"
+	grpclib "go.ralva.dev/lib/rpc/grpc"
 )
 
 // The real server must satisfy the interface svckit runs servers through.
@@ -55,7 +55,7 @@ func serveUntilDone(ctx context.Context, s grpcServer, ln net.Listener, timeout 
 func TestServerRunsBehindTheSvckitInterface(t *testing.T) {
 	t.Parallel()
 	hs := health.NewServer()
-	srv := grpckit.NewServer(grpckit.ServerConfig{})
+	srv := grpclib.NewServer(grpclib.ServerConfig{})
 	healthpb.RegisterHealthServer(srv, hs)
 
 	var lc net.ListenConfig
@@ -69,7 +69,7 @@ func TestServerRunsBehindTheSvckitInterface(t *testing.T) {
 	result := make(chan error, 1)
 	go func() { result <- serveUntilDone(ctx, srv, ln, 5*time.Second) }()
 
-	conn, err := grpckit.NewClient(ln.Addr().String(), grpckit.ClientConfig{Insecure: true})
+	conn, err := grpclib.NewClient(ln.Addr().String(), grpclib.ClientConfig{Insecure: true})
 	if err != nil {
 		t.Fatalf("NewClient: %v", err)
 	}
@@ -105,7 +105,7 @@ func TestServerRunsBehindTheSvckitInterface(t *testing.T) {
 func TestServerStopsForciblyWhenGracefulStalls(t *testing.T) {
 	t.Parallel()
 	hs := health.NewServer()
-	srv := grpckit.NewServer(grpckit.ServerConfig{})
+	srv := grpclib.NewServer(grpclib.ServerConfig{})
 	healthpb.RegisterHealthServer(srv, hs)
 
 	var lc net.ListenConfig
@@ -117,7 +117,7 @@ func TestServerStopsForciblyWhenGracefulStalls(t *testing.T) {
 	result := make(chan error, 1)
 	go func() { result <- serveUntilDone(ctx, srv, ln, 200*time.Millisecond) }()
 
-	conn, err := grpckit.NewClient(ln.Addr().String(), grpckit.ClientConfig{Insecure: true})
+	conn, err := grpclib.NewClient(ln.Addr().String(), grpclib.ClientConfig{Insecure: true})
 	if err != nil {
 		t.Fatalf("NewClient: %v", err)
 	}

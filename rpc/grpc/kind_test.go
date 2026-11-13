@@ -1,4 +1,4 @@
-package grpckit_test
+package grpc_test
 
 import (
 	"context"
@@ -10,29 +10,29 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"go.ralva.dev/corekit"
+	"go.ralva.dev/lib/errkind"
 
-	"go.ralva.dev/grpckit"
+	grpclib "go.ralva.dev/lib/rpc/grpc"
 )
 
 func TestKindCode(t *testing.T) {
 	t.Parallel()
 
 	cases := []struct {
-		kind corekit.Kind
+		kind errkind.Kind
 		code codes.Code
 	}{
-		{corekit.KindNotFound, codes.NotFound},
-		{corekit.KindInvalid, codes.InvalidArgument},
-		{corekit.KindConflict, codes.AlreadyExists},
-		{corekit.KindForbidden, codes.PermissionDenied},
-		{corekit.KindUnauthenticated, codes.Unauthenticated},
-		{corekit.KindUnavailable, codes.Unavailable},
-		{corekit.KindPrecondition, codes.FailedPrecondition},
-		{corekit.KindUnknown, codes.Internal},
+		{errkind.KindNotFound, codes.NotFound},
+		{errkind.KindInvalid, codes.InvalidArgument},
+		{errkind.KindConflict, codes.AlreadyExists},
+		{errkind.KindForbidden, codes.PermissionDenied},
+		{errkind.KindUnauthenticated, codes.Unauthenticated},
+		{errkind.KindUnavailable, codes.Unavailable},
+		{errkind.KindPrecondition, codes.FailedPrecondition},
+		{errkind.KindUnknown, codes.Internal},
 	}
 	for _, tc := range cases {
-		if got := grpckit.KindCode(tc.kind); got != tc.code {
+		if got := grpclib.KindCode(tc.kind); got != tc.code {
 			t.Errorf("KindCode(%v) = %v, want %v", tc.kind, got, tc.code)
 		}
 	}
@@ -41,14 +41,14 @@ func TestKindCode(t *testing.T) {
 func TestKindStatusError(t *testing.T) {
 	t.Parallel()
 
-	if err := grpckit.KindStatusError(errors.New("plain")); err != nil {
+	if err := grpclib.KindStatusError(errors.New("plain")); err != nil {
 		t.Errorf("plain error = %v, want nil", err)
 	}
-	if err := grpckit.KindStatusError(corekit.New(corekit.KindUnknown, errors.New("x"))); err != nil {
+	if err := grpclib.KindStatusError(errkind.New(errkind.KindUnknown, errors.New("x"))); err != nil {
 		t.Errorf("KindUnknown = %v, want nil", err)
 	}
 
-	st, _ := status.FromError(grpckit.KindStatusError(corekit.New(corekit.KindNotFound, errors.New("no row"))))
+	st, _ := status.FromError(grpclib.KindStatusError(errkind.New(errkind.KindNotFound, errors.New("no row"))))
 	if st.Code() != codes.NotFound || st.Message() != "not found" {
 		t.Errorf("not found = %v %q, want NotFound/not found", st.Code(), st.Message())
 	}
@@ -57,11 +57,11 @@ func TestKindStatusError(t *testing.T) {
 func TestKindStatusErrorValidation(t *testing.T) {
 	t.Parallel()
 
-	err := corekit.Invalid([]corekit.Issue{
-		{Pointer: "/amount", Code: "required", Message: "amount is required", Severity: corekit.SeverityError},
-		{Pointer: "/note", Code: "too_long", Message: "note is too long", Severity: corekit.SeverityWarning},
+	err := errkind.Invalid([]errkind.Issue{
+		{Pointer: "/amount", Code: "required", Message: "amount is required", Severity: errkind.SeverityError},
+		{Pointer: "/note", Code: "too_long", Message: "note is too long", Severity: errkind.SeverityWarning},
 	})
-	st, _ := status.FromError(grpckit.KindStatusError(err))
+	st, _ := status.FromError(grpclib.KindStatusError(err))
 	if st.Code() != codes.InvalidArgument {
 		t.Fatalf("code = %v, want InvalidArgument", st.Code())
 	}
@@ -82,8 +82,8 @@ func TestKindStatusErrorValidation(t *testing.T) {
 func TestKindErrorMapper(t *testing.T) {
 	t.Parallel()
 
-	mapper := grpckit.KindErrorMapper(slog.New(slog.DiscardHandler))
-	if got := mapper(context.Background(), corekit.ErrUnavailable); status.Code(got) != codes.Unavailable {
+	mapper := grpclib.KindErrorMapper(slog.New(slog.DiscardHandler))
+	if got := mapper(context.Background(), errkind.ErrUnavailable); status.Code(got) != codes.Unavailable {
 		t.Errorf("corekit error = %v, want Unavailable", got)
 	}
 	canceled := status.Error(codes.Canceled, "request canceled")

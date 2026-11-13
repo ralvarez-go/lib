@@ -1,7 +1,5 @@
-module go.ralva.dev/restkit
+module go.ralva.dev/lib/http/rest
 
-go 1.27.1
+go 1.27.3
 
-require go.ralva.dev/corekit v0.6.0
-
-retract v0.18.0
+require go.ralva.dev/lib/errkind v0.0.0

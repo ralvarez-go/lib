@@ -1,4 +1,4 @@
-package connectrpckit
+package connectrpc
 
 import (
 	"errors"
@@ -6,27 +6,27 @@ import (
 	"connectrpc.com/connect"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 
-	"go.ralva.dev/corekit"
+	"go.ralva.dev/lib/errkind"
 )
 
 // KindCode returns the Connect code a corekit Kind maps to: the table every
-// Connect transport would otherwise duplicate. [corekit.KindUnknown] maps to
+// Connect transport would otherwise duplicate. [errkind.KindUnknown] maps to
 // CodeInternal.
-func KindCode(k corekit.Kind) connect.Code {
+func KindCode(k errkind.Kind) connect.Code {
 	switch k { //nolint:exhaustive // the default arm covers KindUnknown
-	case corekit.KindNotFound:
+	case errkind.KindNotFound:
 		return connect.CodeNotFound
-	case corekit.KindInvalid:
+	case errkind.KindInvalid:
 		return connect.CodeInvalidArgument
-	case corekit.KindConflict:
+	case errkind.KindConflict:
 		return connect.CodeAlreadyExists
-	case corekit.KindForbidden:
+	case errkind.KindForbidden:
 		return connect.CodePermissionDenied
-	case corekit.KindUnauthenticated:
+	case errkind.KindUnauthenticated:
 		return connect.CodeUnauthenticated
-	case corekit.KindUnavailable:
+	case errkind.KindUnavailable:
 		return connect.CodeUnavailable
-	case corekit.KindPrecondition:
+	case errkind.KindPrecondition:
 		return connect.CodeFailedPrecondition
 	default:
 		return connect.CodeInternal
@@ -37,12 +37,12 @@ func KindCode(k corekit.Kind) connect.Code {
 // sees: [KindCode]'s code, the Kind's default message and, when present, a
 // google.rpc.ErrorInfo detail (Reason is the Kind's name) and a
 // google.rpc.BadRequest detail carrying the error-severity field violations.
-// It returns nil when err is not a *corekit.Error or carries
-// [corekit.KindUnknown], so a mapper can log and answer CodeInternal itself and
+// It returns nil when err is not a *errkind.Error or carries
+// [errkind.KindUnknown], so a mapper can log and answer CodeInternal itself and
 // never leak internals.
 func KindConnectError(err error) *connect.Error {
-	typed, ok := errors.AsType[*corekit.Error](err)
-	if !ok || typed.Kind == corekit.KindUnknown {
+	typed, ok := errors.AsType[*errkind.Error](err)
+	if !ok || typed.Kind == errkind.KindUnknown {
 		return nil
 	}
 
@@ -62,21 +62,21 @@ func KindConnectError(err error) *connect.Error {
 }
 
 // kindReason returns the stable ErrorInfo reason for a corekit Kind.
-func kindReason(k corekit.Kind) string {
+func kindReason(k errkind.Kind) string {
 	switch k { //nolint:exhaustive // the default arm covers KindUnknown
-	case corekit.KindNotFound:
+	case errkind.KindNotFound:
 		return "not_found"
-	case corekit.KindInvalid:
+	case errkind.KindInvalid:
 		return "invalid"
-	case corekit.KindConflict:
+	case errkind.KindConflict:
 		return "conflict"
-	case corekit.KindForbidden:
+	case errkind.KindForbidden:
 		return "forbidden"
-	case corekit.KindUnauthenticated:
+	case errkind.KindUnauthenticated:
 		return "unauthenticated"
-	case corekit.KindUnavailable:
+	case errkind.KindUnavailable:
 		return "unavailable"
-	case corekit.KindPrecondition:
+	case errkind.KindPrecondition:
 		return "precondition_failed"
 	default:
 		return "internal"
@@ -85,10 +85,10 @@ func kindReason(k corekit.Kind) string {
 
 // fieldViolations maps the error-severity issues to BadRequest field
 // violations, dropping warnings, which do not invalidate the request.
-func fieldViolations(issues []corekit.Issue) []*errdetails.BadRequest_FieldViolation {
+func fieldViolations(issues []errkind.Issue) []*errdetails.BadRequest_FieldViolation {
 	fields := make([]*errdetails.BadRequest_FieldViolation, 0, len(issues))
 	for _, issue := range issues {
-		if issue.Severity != corekit.SeverityError {
+		if issue.Severity != errkind.SeverityError {
 			continue
 		}
 		fields = append(fields, &errdetails.BadRequest_FieldViolation{

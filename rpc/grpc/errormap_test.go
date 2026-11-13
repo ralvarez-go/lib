@@ -1,4 +1,4 @@
-package grpckit_test
+package grpc_test
 
 import (
 	"context"
@@ -10,12 +10,12 @@ import (
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/status"
 
-	"go.ralva.dev/grpckit"
+	grpclib "go.ralva.dev/lib/rpc/grpc"
 )
 
 func TestErrorMapperRemapsHandlerError(t *testing.T) {
 	t.Parallel()
-	_, client := startServer(t, grpckit.ServerConfig{
+	_, client := startServer(t, grpclib.ServerConfig{
 		MapError: func(_ context.Context, err error) error {
 			if status.Code(err) == codes.NotFound {
 				return status.Error(codes.FailedPrecondition, "no such service")
@@ -29,7 +29,7 @@ func TestErrorMapperRemapsHandlerError(t *testing.T) {
 
 func TestErrorMapperPassThroughOnOtherCodes(t *testing.T) {
 	t.Parallel()
-	_, client := startServer(t, grpckit.ServerConfig{
+	_, client := startServer(t, grpclib.ServerConfig{
 		MapError: func(_ context.Context, err error) error { return err },
 	})
 	if _, err := client.Check(context.Background(), &healthpb.HealthCheckRequest{}); err != nil {
@@ -44,7 +44,7 @@ func TestErrorMapperPassThroughOnOtherCodes(t *testing.T) {
 func TestMapErrorsUnaryNilIsPassThrough(t *testing.T) {
 	t.Parallel()
 	want := errors.New("boom")
-	_, err := grpckit.MapErrorsUnary(nil)(context.Background(), nil, &grpc.UnaryServerInfo{},
+	_, err := grpclib.MapErrorsUnary(nil)(context.Background(), nil, &grpc.UnaryServerInfo{},
 		func(context.Context, any) (any, error) { return nil, want })
 	if !errors.Is(err, want) {
 		t.Fatalf("err = %v, want %v", err, want)
@@ -54,7 +54,7 @@ func TestMapErrorsUnaryNilIsPassThrough(t *testing.T) {
 func TestMapErrorsUnaryKeepsOriginalWhenMapperReturnsNil(t *testing.T) {
 	t.Parallel()
 	want := status.Error(codes.NotFound, "gone")
-	_, err := grpckit.MapErrorsUnary(func(context.Context, error) error { return nil })(
+	_, err := grpclib.MapErrorsUnary(func(context.Context, error) error { return nil })(
 		context.Background(),
 		nil,
 		&grpc.UnaryServerInfo{},

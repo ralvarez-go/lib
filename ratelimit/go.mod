@@ -1,6 +1,6 @@
-module go.ralva.dev/ratelimit
+module go.ralva.dev/lib/ratelimit
 
-go 1.27.1
+go 1.27.3
 
 require (
 	github.com/testcontainers/testcontainers-go/modules/valkey v0.45.0

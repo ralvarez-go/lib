@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"time"
 
-	"go.ralva.dev/resilience/backoff"
+	"go.ralva.dev/lib/resilience/backoff"
 )
 
 // DefaultMaxAttempts is used when [Policy.MaxAttempts] is zero.
@@ -105,7 +105,7 @@ func After(err error, d time.Duration) error {
 // the 1-based attempt number and a context that carries PerAttemptTimeout.
 // On failure the returned error is an [*Error]; if ctx ends before the first
 // call, ctx's error is returned as is. Panics in fn are not recovered.
-func Do[T any]( //nolint:ireturn // generic result type
+func Do[T any](
 	ctx context.Context,
 	policy Policy,
 	fn func(ctx context.Context, attempt int) (T, error),
@@ -191,7 +191,7 @@ func hintOf(err error) (time.Duration, bool) {
 	return 0, false
 }
 
-func callOnce[T any]( //nolint:ireturn // generic result type
+func callOnce[T any](
 	ctx context.Context,
 	timeout time.Duration,
 	attempt int,

@@ -1,11 +1,11 @@
-package httpx_test
+package nethttp_test
 
 import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
-	"go.ralva.dev/restkit/httpx"
+	"go.ralva.dev/lib/http/nethttp"
 )
 
 func TestQueryPageSize(t *testing.T) {
@@ -28,7 +28,7 @@ func TestQueryPageSize(t *testing.T) {
 			t.Parallel()
 
 			r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, tt.url, http.NoBody)
-			if got := httpx.QueryPageSize(r, tt.raw, 50, 100); got != tt.want {
+			if got := nethttp.QueryPageSize(r, tt.raw, 50, 100); got != tt.want {
 				t.Fatalf("QueryPageSize(%s) = %d, want %d", tt.raw, got, tt.want)
 			}
 		})
@@ -53,7 +53,7 @@ func TestQueryPageNumber(t *testing.T) {
 			t.Parallel()
 
 			r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, tt.url, http.NoBody)
-			if got := httpx.QueryPageNumber(r, "page", 1); got != tt.want {
+			if got := nethttp.QueryPageNumber(r, "page", 1); got != tt.want {
 				t.Fatalf("QueryPageNumber(page) = %d, want %d", got, tt.want)
 			}
 		})
@@ -64,23 +64,23 @@ func TestQueryPageStrict(t *testing.T) {
 	t.Parallel()
 
 	r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/x?limit=999&page=0", http.NoBody)
-	if _, err := httpx.QueryPageSizeStrict(r, "limit", 20, 100); err == nil {
+	if _, err := nethttp.QueryPageSizeStrict(r, "limit", 20, 100); err == nil {
 		t.Error("over-max page size: want an error")
 	}
-	if _, err := httpx.QueryPageNumberStrict(r, "page", 1); err == nil {
+	if _, err := nethttp.QueryPageNumberStrict(r, "page", 1); err == nil {
 		t.Error("page 0: want an error")
 	}
 
 	r = httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/x?limit=20&page=3", http.NoBody)
-	if got, err := httpx.QueryPageSizeStrict(r, "limit", 20, 100); err != nil || got != 20 {
+	if got, err := nethttp.QueryPageSizeStrict(r, "limit", 20, 100); err != nil || got != 20 {
 		t.Errorf("valid page size = %d, %v; want 20, nil", got, err)
 	}
-	if got, err := httpx.QueryPageNumberStrict(r, "page", 1); err != nil || got != 3 {
+	if got, err := nethttp.QueryPageNumberStrict(r, "page", 1); err != nil || got != 3 {
 		t.Errorf("valid page = %d, %v; want 3, nil", got, err)
 	}
 
 	r = httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/x", http.NoBody)
-	if got, err := httpx.QueryPageSizeStrict(r, "limit", 20, 100); err != nil || got != 20 {
+	if got, err := nethttp.QueryPageSizeStrict(r, "limit", 20, 100); err != nil || got != 20 {
 		t.Errorf("absent page size = %d, %v; want the default 20, nil", got, err)
 	}
 }

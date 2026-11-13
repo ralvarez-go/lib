@@ -9,9 +9,9 @@ import (
 	"net/url"
 	"testing"
 
-	"go.ralva.dev/restkit"
-	"go.ralva.dev/restkit/client"
-	"go.ralva.dev/restkit/problem"
+	"go.ralva.dev/lib/http/rest"
+	"go.ralva.dev/lib/http/rest/client"
+	"go.ralva.dev/lib/http/rest/problem"
 )
 
 func newClient(t *testing.T, h http.Handler, cfg client.Config) *client.Client {
@@ -79,7 +79,7 @@ func TestDo_sendsBearerBodyAndPrefix(t *testing.T) {
 		if in["name"] != "x" {
 			t.Errorf("body = %v", in)
 		}
-		writeJSON(w, 200, restkit.Response[map[string]string]{Status: 200, Data: map[string]string{"id": "1"}})
+		writeJSON(w, 200, rest.Response[map[string]string]{Status: 200, Data: map[string]string{"id": "1"}})
 	}), client.Config{
 		BasePath: "/api",
 		Token:    func(context.Context) string { return "tok" },
@@ -103,7 +103,7 @@ func TestDo_noTokenNoAuthorizationHeader(t *testing.T) {
 		if _, ok := r.Header["Authorization"]; ok {
 			t.Error("Authorization header must be absent")
 		}
-		writeJSON(w, 200, restkit.Response[any]{Status: 200})
+		writeJSON(w, 200, rest.Response[any]{Status: 200})
 	}), client.Config{Token: func(context.Context) string { return "" }})
 
 	if _, _, err := client.Do[any](t.Context(), c, http.MethodGet, "/x", nil, nil); err != nil {
@@ -115,7 +115,7 @@ func TestDo_envelopeError(t *testing.T) {
 	t.Parallel()
 
 	c := newClient(t, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, 400, restkit.Response[any]{
+		writeJSON(w, 400, rest.Response[any]{
 			Status: 400, Message: "validation failed", Errors: map[string]string{"email": "required"},
 		})
 	}), client.Config{})
@@ -217,7 +217,7 @@ func TestPages_followsCursor(t *testing.T) {
 			t.Errorf("caller query lost: %s", r.URL.RawQuery)
 		}
 		p := pages[r.URL.Query().Get(client.CursorParam)]
-		writeJSON(w, 200, restkit.Response[[]int]{Status: 200, Data: p.items, Meta: restkit.NewCursorMeta(p.next)})
+		writeJSON(w, 200, rest.Response[[]int]{Status: 200, Data: p.items, Meta: rest.NewCursorMeta(p.next)})
 	}), client.Config{})
 
 	q := url.Values{"kind": {"a"}}
@@ -243,7 +243,7 @@ func TestPages_stopsEarly(t *testing.T) {
 	calls := 0
 	c := newClient(t, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		calls++
-		writeJSON(w, 200, restkit.Response[[]int]{Status: 200, Data: []int{1}, Meta: restkit.NewCursorMeta(&next)})
+		writeJSON(w, 200, rest.Response[[]int]{Status: 200, Data: []int{1}, Meta: rest.NewCursorMeta(&next)})
 	}), client.Config{})
 
 	for range client.Pages[int](t.Context(), c, "/list", nil) {
@@ -258,7 +258,7 @@ func TestPages_yieldsErrorAndStops(t *testing.T) {
 	t.Parallel()
 
 	c := newClient(t, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, 500, restkit.Response[any]{Status: 500, Message: "boom"})
+		writeJSON(w, 500, rest.Response[any]{Status: 500, Message: "boom"})
 	}), client.Config{})
 
 	n := 0

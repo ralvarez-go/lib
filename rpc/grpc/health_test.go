@@ -1,4 +1,4 @@
-package grpckit_test
+package grpc_test
 
 import (
 	"context"
@@ -10,13 +10,13 @@ import (
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/test/bufconn"
 
-	"go.ralva.dev/grpckit"
+	grpclib "go.ralva.dev/lib/rpc/grpc"
 )
 
 func TestRegisterHealth(t *testing.T) {
 	t.Parallel()
 	srv := grpc.NewServer()
-	handle := grpckit.RegisterHealth(srv)
+	handle := grpclib.RegisterHealth(srv)
 
 	lis := bufconn.Listen(bufSize)
 	go func() { _ = srv.Serve(lis) }()
