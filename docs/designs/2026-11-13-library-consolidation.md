@@ -105,10 +105,18 @@ Not in `lib`:
 
 | Module | Where | Why |
 |---|---|---|
-| `go.ralva.dev/identity` | identity repo | deployable service |
-| `go.ralva.dev/identity/client`, `/gin`, `/otel` | identity repo | adapters of that service, tagged as submodules |
+| `go.ralva.dev/identity` | identity repo | the identity **domain library** — users, tokens, 2FA, stores, the JWT verifier. A domain, not plumbing; `ralvapass` is the deployable that wraps it |
+| `go.ralva.dev/identity/client`, `/gin`, `/otel` | identity repo | the product's Go surfaces. They import the library's types and its `auth/jwt` verifier, so they share its release train — and they never import `ralvapass`, so the service is free to move |
 | `go.ralva.dev/notifier`, `/client` | notifier repo | deployable service and its client |
 | `go.ralva.dev/contracts` | `ralvarez-apis` | generated API contracts, other organisation |
+
+Three tiers, and the boundary between them is what makes a module generic:
+
+1. **`lib`** — plumbing with no domain (`errkind`, `conv`, `http/rest`, `db/postgres`, `term`, …).
+2. **`identity`** — a domain library. Product-specific but framework-free; any deployment of it, this
+   one included, wraps it.
+3. **`identityclient` / `identitygin`** — the identity product's client surfaces. Useless to anyone
+   not running the identity service, so they belong to the identity repository, not to `lib`.
 
 `stylecheck` and `governance` stay two modules: the 2026-11-13 style-gates plan settles that they
 are the two repo kits, one for source rules and one for repository artifacts. Both names change
