@@ -18,7 +18,17 @@ itself (scaffolding, workspace tooling, naming rules).
   library and other modules of this workspace (`conv` is exempt: `shopspring/decimal`).
 - Naming rules and the import-alias convention in the README.
 
+- `term` (from `termkit`, with `huhform`/`dates`/`config` as `huh`/`datepicker`/`settings`) and
+  `protobuf` (from `protokit`).
+
+### Changed
+
+- The lint gate is the workspace's, not each source repository's. Where the stricter rules found
+  real issues they were fixed (named constants, `maps.Clone`, `bytes.Equal`, `0o750` config dirs,
+  wrapped errors); where they were about the shape of test fixtures or thin wrappers, the config
+  carries a scoped exclusion.
+
 ### Notes
 
-- `errkind` and `conv` are the first two modules. The rest, the old-to-new map and the migration
-  order are in `docs/designs/2026-11-13-library-consolidation.md`.
+- 23 modules are grafted. `stylecheck` and `governance` are deliberately not: see the design's
+  migration step 7. The old-to-new map is in `docs/designs/2026-11-13-library-consolidation.md`.

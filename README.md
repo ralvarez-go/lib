@@ -90,5 +90,12 @@ tags and pushes.
 
 ## Status
 
-`errkind`, `conv`, `tick` and `lifecycle` are grafted. The rest follow the order in the
-[design](docs/designs/2026-11-13-library-consolidation.md#migration-order).
+23 modules are grafted with their history: the vocabulary (`errkind`, `conv`, `tick`, `lifecycle`,
+`resilience`), the transports (`http/rest`, `http/nethttp`, `http/gin`, `rpc/grpc`,
+`rpc/connectrpc`, `mcpserver`), the data layer (`db/postgres`, `db/sqlite`, `outbox`), the
+platform (`config`, `nats`, `wails`, `term`, `protobuf`) and the rest (`email`, `webpush`,
+`ratelimit`).
+
+Not grafted, by decision: `stylecheck` (was `stylekit`) and `governance` (was `repokit`) — they are
+repository tooling rather than library code, and move only after the rest is settled
+([migration order, step 7](docs/designs/2026-11-13-library-consolidation.md#migration-order)).
