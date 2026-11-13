@@ -112,7 +112,8 @@ def map_path(path: str) -> tuple[str | None, str | None]:
 
 def rewrite_go(path: pathlib.Path) -> tuple[str, int]:
     src = path.read_text()
-    imports = [(m.group('alias'), m.group('path'), m.group('indent')) for m in IMPORT_RE.finditer(src)]
+    imports = [(None if m.group('alias') == 'import' else m.group('alias'), m.group('path'), m.group('indent'))
+               for m in IMPORT_RE.finditer(src)]
     moves = []
     for alias, p, _ in imports:
         module, new_path = map_path(p)
