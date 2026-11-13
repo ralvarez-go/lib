@@ -1,0 +1,193 @@
+# Taskfile.yml — the workspace gate for go.ralva.dev/lib (Task v3).
+#
+# Every task loops over the modules it finds (`find . -name go.mod`), so adding a module needs no
+# change here. A task that takes MODULE runs on one module.
+version: "3"
+
+vars:
+  MODULES:
+    sh: find . -name go.mod -not -path './.git/*' -exec dirname {} \; | sed 's|^\./||' | sort
+  # The vocabulary modules: no third-party code by rule. task stdlib:check enforces it.
+  # `conv` is exempt — it carries shopspring/decimal, a pure-Go value type.
+  VOCABULARY: errkind service tick resilience
+
+tasks:
+  default:
+    desc: List available tasks
+    silent: true
+    cmds:
+      - task --list
+
+  modules:
+    desc: List the workspace modules
+    silent: true
+    cmds:
+      - |
+        mods="{{.MODULES}}"
+        [ -n "$mods" ] || { echo "no modules yet"; exit 0; }
+        printf '%s\n' $mods
+
+  build:
+    desc: go build ./... in every module
+    cmds:
+      - |
+        set -e
+        mods="{{.MODULES}}"
+        [ -n "$mods" ] || { echo "no modules yet"; exit 0; }
+        for dir in $mods; do echo "== $dir"; (cd "$dir" && go build ./...); done
+
+  test:
+    desc: Full test suite with the race detector, in every module
+    cmds:
+      - |
+        set -e
+        mods="{{.MODULES}}"
+        [ -n "$mods" ] || { echo "no modules yet"; exit 0; }
+        for dir in $mods; do echo "== $dir"; (cd "$dir" && go test -race -count=1 ./...); done
+
+  test:short:
+    desc: Fast tests only — skips container-backed integration tests
+    cmds:
+      - |
+        set -e
+        mods="{{.MODULES}}"
+        [ -n "$mods" ] || { echo "no modules yet"; exit 0; }
+        for dir in $mods; do echo "== $dir"; (cd "$dir" && go test -short -count=1 ./...); done
+
+  tidy:
+    desc: go mod tidy in every module, then go work sync
+    cmds:
+      - |
+        set -e
+        mods="{{.MODULES}}"
+        [ -n "$mods" ] || { echo "no modules yet"; exit 0; }
+        for dir in $mods; do (cd "$dir" && go mod tidy); done
+        go work sync
+
+  # Verify every module resolves from an empty module cache. Downloads into a throwaway cache so a
+  # missing GOPRIVATE or git auth fails here, not on CI.
+  deps:check:
+    desc: Verify every module resolves from an empty module cache
+    env:
+      GOMODCACHE: '{{.ROOT_DIR}}/.task/modcheck'
+      GOFLAGS: -modcacherw
+    cmds:
+      - defer: go clean -modcache
+      - go clean -modcache
+      - |
+        set -e
+        mods="{{.MODULES}}"
+        [ -n "$mods" ] || { echo "no modules yet"; exit 0; }
+        for dir in $mods; do (cd "$dir" && go mod download); done
+
+  fmt:
+    desc: goimports with the workspace as local prefix, then gofmt, in every module
+    cmds:
+      - |
+        set -e
+        mods="{{.MODULES}}"
+        [ -n "$mods" ] || { echo "no modules yet"; exit 0; }
+        for dir in $mods; do (cd "$dir" && goimports -w -local go.ralva.dev/lib . && go fmt ./...); done
+
+  lint:
+    desc: golangci-lint in every module
+    cmds:
+      - |
+        set -e
+        mods="{{.MODULES}}"
+        [ -n "$mods" ] || { echo "no modules yet"; exit 0; }
+        for dir in $mods; do echo "== $dir"; (cd "$dir" && golangci-lint run ./...); done
+
+  lint:fix:
+    cmds:
+      - |
+        set -e
+        mods="{{.MODULES}}"
+        [ -n "$mods" ] || { echo "no modules yet"; exit 0; }
+        for dir in $mods; do (cd "$dir" && golangci-lint run --fix ./...); done
+
+  lint:doccheck:
+    desc: On-demand doc-comment coverage (separate config)
+    cmds:
+      - |
+        set -e
+        mods="{{.MODULES}}"
+        [ -n "$mods" ] || { echo "no modules yet"; exit 0; }
+        for dir in $mods; do (cd "$dir" && golangci-lint run -c "{{.ROOT_DIR}}/.golangci.doccheck.yml" ./...); done
+
+  modernize:
+    desc: Rewrite legacy patterns toward current stdlib APIs
+    cmds:
+      - |
+        set -e
+        mods="{{.MODULES}}"
+        [ -n "$mods" ] || { echo "no modules yet"; exit 0; }
+        for dir in $mods; do (cd "$dir" && go fix ./...); done
+
+  # betteralign cannot read Go 1.27 export data until x/tools supports it, so this runs govet's
+  # fieldalignment through golangci-lint instead. There is no auto-fix: reorder the fields by hand.
+  align:check:
+    desc: Report struct field alignment issues (govet fieldalignment via golangci-lint)
+    cmds:
+      - |
+        set -e
+        mods="{{.MODULES}}"
+        [ -n "$mods" ] || { echo "no modules yet"; exit 0; }
+        for dir in $mods; do (cd "$dir" && golangci-lint run --enable-only govet ./...); done
+
+  # The vocabulary modules carry no third-party code: the standard library and other modules of this
+  # workspace, nothing else. `go list -deps` with `.Standard` is the check; a grep for a dot in the
+  # path is not, because the standard library has versioned paths (`crypto/internal/entropy/v1.0.0`).
+  stdlib:check:
+    desc: The vocabulary modules import only the standard library and this workspace
+    cmds:
+      - |
+        set -e
+        for m in {{.VOCABULARY}}; do
+          [ -f "$m/go.mod" ] || continue
+          out=$(cd "$m" && go list -deps -f '{{"{{"}}if not .Standard{{"}}"}}{{"{{"}}.ImportPath{{"}}"}}{{"{{"}}end{{"}}"}}' ./... | grep -v '^$' | grep -v '^go\.ralva\.dev/lib/' || true)
+          [ -z "$out" ] || { echo "$m imports outside the standard library:"; echo "$out"; exit 1; }
+          echo "$m: stdlib only"
+        done
+
+  scan:fs:
+    desc: Scan the filesystem for vulnerabilities in dependencies
+    cmds:
+      - trivy fs --scanners vuln .
+
+  scan:secrets:
+    desc: Scan the filesystem for leaked secrets
+    cmds:
+      - trivy fs --scanners secret .
+
+  scan:
+    desc: Run all Trivy security scans (vulnerabilities + secrets)
+    cmds:
+      - task: scan:fs
+      - task: scan:secrets
+
+  tag:
+    desc: 'Tag one module: task tag MODULE=http/rest VERSION=0.20.0'
+    cmds:
+      - |
+        [ -n "{{.MODULE}}" ] || { echo "MODULE is required, e.g. MODULE=http/rest"; exit 1; }
+        [ -f "{{.MODULE}}/go.mod" ] || { echo "no module at {{.MODULE}}"; exit 1; }
+        echo "{{.VERSION}}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "VERSION must be X.Y.Z"; exit 1; }
+        git tag "{{.MODULE}}/v{{.VERSION}}"
+        git push origin "{{.MODULE}}/v{{.VERSION}}"
+
+  check:
+    desc: Pre-commit gate — fmt, lint, stdlib:check, scan
+    cmds:
+      - task: fmt
+      - task: lint
+      - task: stdlib:check
+      - task: scan
+
+  # ci.yml is workflow_dispatch only, so nothing runs on a billed GitHub-hosted runner. This is the
+  # same gate it runs, without Docker.
+  ci:local:
+    desc: Run the CI gate locally
+    cmds:
+      - task: check
+      - task: test
