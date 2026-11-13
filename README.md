@@ -90,7 +90,7 @@ tags and pushes.
 
 ## Status
 
-23 modules are grafted with their history: the vocabulary (`errkind`, `conv`, `tick`, `lifecycle`,
+22 modules are grafted with their history: the vocabulary (`errkind`, `conv`, `tick`, `lifecycle`,
 `resilience`), the transports (`http/rest`, `http/nethttp`, `http/gin`, `rpc/grpc`,
 `rpc/connectrpc`, `mcpserver`), the data layer (`db/postgres`, `db/sqlite`, `outbox`), the
 platform (`config`, `nats`, `wails`, `term`, `protobuf`) and the rest (`email`, `webpush`,

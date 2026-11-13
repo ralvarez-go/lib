@@ -13,7 +13,7 @@ related:
 
 - `lib` = `~/Dev/active/libraries/ralvarez-go/lib`, branch `main`, tree clean. The graft merges put
   the commit count in the hundreds; read the top of `git log` for the hand-made commits.
-- **23 modules are grafted with their history** and every gate is green:
+- **22 modules are grafted with their history** and every gate is green:
   `task build` 23/23, `task test:short` 68 packages, `task lint` 0 issues in every module,
   `task stdlib:check` clean for `errkind`, `lifecycle`, `tick`, `resilience`.
 - **Nothing is tagged and nothing is pushed.** No consumer has been touched.
@@ -85,7 +85,7 @@ made `task fmt` run golines.
 
 The gate for everything else.
 
-1. `go-vanity/src/modules.js`: replace the 23 library entries with `lib`, keep `OWNER_OVERRIDES`.
+1. `go-vanity/src/modules.js`: replace the 20 library entries with `lib`, keep `OWNER_OVERRIDES`.
    Deploy the Worker; `curl -s "https://go.ralva.dev/lib?go-get=1" | grep go-import`.
 2. Tag each module at its carried-forward version: `task tag MODULE=<dir> VERSION=<x.y.z>`. **`task
    tag` pushes** — the owner runs it.
@@ -137,7 +137,7 @@ decision, not a deletion) · `gsrejh` read through the lint exclusions · `vq3bd
 ## Verification
 
 ```sh
-task modules                       # 23 modules
+task modules                       # 22 modules
 task build && task test:short      # 23/23, 68 packages
 task lint                          # 0 issues in every module
 task stdlib:check                  # errkind, lifecycle, tick, resilience

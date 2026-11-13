@@ -37,7 +37,7 @@ continuation prompt (`docs/plans/2026-11-13-continuation-prompt-stylekit-repokit
 A `go-import` meta tag has no subdirectory field: the module path is the repository's vanity
 prefix plus the directory, so the repository root is 1:1 with a prefix. `go.ralva.dev/corekit` can
 therefore only live at the root of repository `corekit`. Consolidation forces a path change —
-`go.ralva.dev/lib/<module>` — which is a MAJOR for all 23 modules and a one-time rewrite in the 12
+`go.ralva.dev/lib/<module>` — which is a MAJOR for all 22 modules and a one-time rewrite in the 12
 consuming repositories.
 
 Accepted: the rename is mechanical (`gofmt`-safe import rewrite), and this is the only window in
@@ -377,7 +377,8 @@ release ordering this design removes.
 3. Graft the adapters: `http/rest`, `http/nethttp`, `http/gin`, `rpc/grpc`, `rpc/connectrpc`,
    `db/postgres`, `db/sqlite`, `mcpserver`, `config`, `nats`, `wails`, `term`, `email`,
    `webpush`, `outbox`, `ratelimit`, `protobuf`.
-4. Vanity: replace the 23 library entries in `go-vanity/src/modules.js` with `lib`. The server
+4. Vanity: replace the 20 library entries in `go-vanity/src/modules.js` with `lib` (22 if
+   `stylecheck` and `governance` move too). The server
    already keys on the first path segment, so no code change; `OWNER_OVERRIDES` keeps `contracts`
    and the apps.
 5. Rewrite the consumers in [Consumers to rewrite](#consumers-to-rewrite) — one window, then
@@ -436,7 +437,7 @@ go mod tidy && task lint test
 Archive on GitHub once every consumer is rewritten — never delete, so released tags keep resolving
 and the vanity host keeps serving old versions.
 
-**23 into `lib`** (`~/Dev/active/libraries/ralvarez-go/`):
+**20 into `lib`** (`~/Dev/active/libraries/ralvarez-go/`):
 
 | Destination | Repositories |
 |---|---|

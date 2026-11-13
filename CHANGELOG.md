@@ -30,5 +30,5 @@ itself (scaffolding, workspace tooling, naming rules).
 
 ### Notes
 
-- 23 modules are grafted. `stylecheck` and `governance` are deliberately not: see the design's
+- 22 modules are grafted. `stylecheck` and `governance` are deliberately not: see the design's
   migration step 7. The old-to-new map is in `docs/designs/2026-11-13-library-consolidation.md`.
