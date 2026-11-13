@@ -1,0 +1,61 @@
+# Changelog
+
+All notable changes to this project are documented in this file. The format
+follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
+project adheres to [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.4.0] - 2026-11-07
+
+### Changed
+- **Breaking:** the module path is `go.ralva.dev/viperkit` (was `go.ralvarez.dev/viperkit`); every import changes. The old host keeps serving the earlier tags. Minor bump.
+
+- The backlog is one file per item now: `docs/backlog/project.md` plus one file per item under `pending/`, `active/`, `done/` and `archive/`, with the item id in the filename. `docs-architect` 1.1.0 documents both layouts (this one and the list). Documentation only: no runtime change.
+
+## [0.3.0] - 2026-10-31
+
+### Changed
+- **Breaking:** the module path is `go.ralvarez.dev/viperkit` (was `github.com/ralvarezdev/viperkit`); every import changes. Minor bump.
+
+## [0.2.0] - 2026-10-18
+
+### Added
+
+- `viperkit.ReadFileSecret(variable)` — the contents of the file named by
+  `<variable>_FILE` without touching the environment. Same fail-closed rule:
+  set-but-unreadable is an error.
+- `viperkit/envconfig` — the env readers both identity-service and
+  notifier-service copied: `String`, `Int` (positive), `NonNegativeInt`,
+  `Duration` (positive), `Bool`, `List`, and `Secret`, which reads `KEY` or the
+  file named by `KEY_FILE` and, unlike the service copies, fails closed on an
+  unreadable `KEY_FILE` instead of returning "". `envconfig.Secrets` collects the
+  errors of many reads (`Get`, `Err`) for a `Load()` that returns a struct.
+  Stdlib-only.
+
+### Changed
+
+- `ResolveFileSecret` treats a whitespace-only `<VAR>_FILE` as unset (it used to
+  try to open the blank path and fail).
+
+## [0.1.1] - 2026-10-13
+
+- No functional changes.
+
+## [0.1.0] - 2026-10-10
+
+### Added
+
+- `viperkit.FileSecretName`, `viperkit.ResolveFileSecret` and
+  `viperkit.ResolveFileSecrets`: resolve a `<VAR>_FILE` environment variable
+  into `<VAR>` at config-load time, so a secret can be mounted as a file
+  instead of placed in the environment. Stdlib only.
+- `viperconfig.RejectFileSecrets`: fail when a loaded TOML config file defines
+  a secret key.
+- `viperconfig.BindEnv`: resolve `<envVar>_FILE` and bind a viper key to
+  `<envVar>` in one call.
+
+[Unreleased]: https://github.com/ralvarezdev/viperkit/compare/v0.2.0...HEAD
+[0.1.0]: https://github.com/ralvarezdev/viperkit/releases/tag/v0.1.0
+[0.1.1]: https://github.com/ralvarezdev/viperkit/compare/v0.1.0...v0.1.1
+[0.2.0]: https://github.com/ralvarezdev/viperkit/compare/v0.1.1...v0.2.0
