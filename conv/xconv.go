@@ -2,6 +2,11 @@
 // otherwise copy: slice maps, optional pointers, saturating narrowing and
 // date/decimal parsing. It is the one vocabulary module with a dependency
 // (shopspring/decimal), which is why it sits outside the stdlib-only rule.
+//
+// [ParseDate] and [FormatDate] speak one grammar: absolute ISO dates crossing
+// a wire or a SQL column. A CLI's date *input* — "today", "-1m", "last monday"
+// — is a different grammar and lives in go.ralva.dev/lib/term/datepicker. They
+// are not duplicates; merging them would make every API accept "next tuesday".
 package conv
 
 import (

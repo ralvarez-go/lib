@@ -2,6 +2,10 @@
 // formats, and relative expressions resolved against a base date ("-1m", "+2w",
 // "start of month", "last monday"). It is deliberately date-only (no clock
 // time) — the CLIs that use it query day-granular ranges.
+//
+// This is not the conversion grammar: go.ralva.dev/lib/conv parses and formats the
+// absolute ISO dates that cross a wire or a SQL column. A picker accepts "next
+// tuesday"; an API must not.
 package datepicker
 
 import (
