@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"go.ralva.dev/outbox"
+	"go.ralva.dev/lib/outbox"
 )
 
 var (

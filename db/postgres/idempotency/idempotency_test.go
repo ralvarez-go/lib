@@ -11,8 +11,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"go.ralva.dev/pgkit/idempotency"
-	"go.ralva.dev/pgkit/pgtest"
+	"go.ralva.dev/lib/db/postgres/idempotency"
+	"go.ralva.dev/lib/db/postgres/pgtest"
 )
 
 func newStore(t *testing.T, cfg idempotency.Config) (*idempotency.Store, *pgxpool.Pool) {

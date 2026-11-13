@@ -8,9 +8,9 @@ import (
 
 	_ "github.com/jackc/pgx/v5/stdlib" // registers the "pgx" driver
 
-	"go.ralva.dev/pgkit/idempotency"
-	"go.ralva.dev/pgkit/migrate"
-	"go.ralva.dev/pgkit/pgtest"
+	"go.ralva.dev/lib/db/postgres/idempotency"
+	"go.ralva.dev/lib/db/postgres/migrate"
+	"go.ralva.dev/lib/db/postgres/pgtest"
 )
 
 func migrationConfig() migrate.Config {

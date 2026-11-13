@@ -1,8 +1,8 @@
-// Package pgkit holds small Postgres value-conversion helpers for pgx-backed
+// Package postgres holds small Postgres value-conversion helpers for pgx-backed
 // stores: nullable text/UUID/decimal wrappers, pgx.ErrNoRows mapping and a
 // row-mapping helper. It does not import testcontainers; the container test
 // helper lives in the pgtest subpackage.
-package pgkit
+package postgres
 
 import (
 	"errors"
@@ -11,10 +11,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
-	"go.ralva.dev/corekit"
 	"github.com/shopspring/decimal"
-
-	"go.ralva.dev/pgkit/pgerr"
+	"go.ralva.dev/corekit"
 )
 
 // Text converts a plain Go string to a nullable pgtype.Text for INSERT/UPDATE params.
@@ -218,7 +216,7 @@ func MapErr(err error, op string) error {
 	if errors.Is(err, pgx.ErrNoRows) {
 		return corekit.New(corekit.KindNotFound, err) //nolint:wrapcheck // the typed kind is the classification
 	}
-	if pgerr.IsUniqueViolation(err) {
+	if IsUniqueViolation(err) {
 		return corekit.New(corekit.KindConflict, err) //nolint:wrapcheck // the typed kind is the classification
 	}
 

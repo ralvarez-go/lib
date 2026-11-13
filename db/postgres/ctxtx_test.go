@@ -1,14 +1,14 @@
-package pgkit_test
+package postgres_test
 
 import (
 	"context"
 	"errors"
 	"testing"
 
-	"go.ralva.dev/pgkit"
+	postgres "go.ralva.dev/lib/db/postgres"
 )
 
-func insert(ctx context.Context, t *testing.T, db pgkit.DBTX, v int) {
+func insert(ctx context.Context, t *testing.T, db postgres.DBTX, v int) {
 	t.Helper()
 	if _, err := db.Exec(ctx, `INSERT INTO t VALUES ($1)`, v); err != nil {
 		t.Fatal(err)
@@ -18,8 +18,8 @@ func insert(ctx context.Context, t *testing.T, db pgkit.DBTX, v int) {
 func TestTransactor_commitsWritesOfEveryStoreOverContextDB(t *testing.T) {
 	t.Parallel()
 	pool := txPool(t)
-	db := pgkit.NewContextDB(pool)
-	tr := pgkit.NewTransactor(pool)
+	db := postgres.NewContextDB(pool)
+	tr := postgres.NewTransactor(pool)
 
 	err := tr.WithinTx(t.Context(), func(ctx context.Context) error {
 		insert(ctx, t, db, 1)
@@ -38,8 +38,8 @@ func TestTransactor_commitsWritesOfEveryStoreOverContextDB(t *testing.T) {
 func TestTransactor_rollsBackEveryWriteOnError(t *testing.T) {
 	t.Parallel()
 	pool := txPool(t)
-	db := pgkit.NewContextDB(pool)
-	tr := pgkit.NewTransactor(pool)
+	db := postgres.NewContextDB(pool)
+	tr := postgres.NewTransactor(pool)
 	boom := errors.New("boom")
 
 	err := tr.WithinTx(t.Context(), func(ctx context.Context) error {
@@ -56,8 +56,8 @@ func TestTransactor_rollsBackEveryWriteOnError(t *testing.T) {
 func TestTransactor_nestedCallJoinsTheOuterTransaction(t *testing.T) {
 	t.Parallel()
 	pool := txPool(t)
-	db := pgkit.NewContextDB(pool)
-	tr := pgkit.NewTransactor(pool)
+	db := postgres.NewContextDB(pool)
+	tr := postgres.NewTransactor(pool)
 	boom := errors.New("boom")
 
 	err := tr.WithinTx(t.Context(), func(ctx context.Context) error {
@@ -79,13 +79,13 @@ func TestTransactor_nestedCallJoinsTheOuterTransaction(t *testing.T) {
 func TestContextDB_usesThePoolOutsideATransaction(t *testing.T) {
 	t.Parallel()
 	pool := txPool(t)
-	db := pgkit.NewContextDB(pool)
+	db := postgres.NewContextDB(pool)
 
 	insert(t.Context(), t, db, 1)
 	if n := count(t, pool); n != 1 {
 		t.Fatalf("count = %d, want the write committed on the pool", n)
 	}
-	if _, ok := pgkit.TxFromContext(t.Context()); ok {
+	if _, ok := postgres.TxFromContext(t.Context()); ok {
 		t.Error("a bare context carries a transaction")
 	}
 }
@@ -93,8 +93,8 @@ func TestContextDB_usesThePoolOutsideATransaction(t *testing.T) {
 func TestTransactor_rollsBackOnPanic(t *testing.T) {
 	t.Parallel()
 	pool := txPool(t)
-	db := pgkit.NewContextDB(pool)
-	tr := pgkit.NewTransactor(pool)
+	db := postgres.NewContextDB(pool)
+	tr := postgres.NewTransactor(pool)
 
 	func() {
 		defer func() { _ = recover() }()

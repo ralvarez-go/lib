@@ -1,6 +1,6 @@
-module go.ralva.dev/email
+module go.ralva.dev/lib/email
 
-go 1.27.1
+go 1.27.3
 
 require (
 	github.com/stretchr/testify v1.11.1

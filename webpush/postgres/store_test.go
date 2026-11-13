@@ -14,9 +14,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"go.ralva.dev/webpush"
-	"go.ralva.dev/webpush/internal/testhelper"
-	"go.ralva.dev/webpush/postgres"
+	"go.ralva.dev/lib/webpush"
+	"go.ralva.dev/lib/webpush/internal/testcontainer"
+	"go.ralva.dev/lib/webpush/postgres"
 )
 
 // authKey derives a valid 16 byte auth secret (base64url) from seed.
@@ -45,7 +45,7 @@ var testPool *pgxpool.Pool
 func TestMain(m *testing.M) {
 	ctx := context.Background()
 
-	c, err := testhelper.StartContainer(ctx)
+	c, err := testcontainer.StartContainer(ctx)
 	if err != nil {
 		log.Fatalf("failed to start test postgres container: %v", err)
 	}

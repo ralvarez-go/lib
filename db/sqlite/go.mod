@@ -1,6 +1,6 @@
-module go.ralva.dev/sqlitekit
+module go.ralva.dev/lib/db/sqlite
 
-go 1.27.1
+go 1.27.3
 
 require (
 	github.com/pressly/goose/v3 v3.30.0

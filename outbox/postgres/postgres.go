@@ -1,7 +1,7 @@
 // Package postgres is the Postgres outbox adapter over pgx.
 //
-// Apply [Migrations] with go.ralva.dev/pgkit/migrate (directory [MigrationsDir],
-// version table [SchemaVersionTable]), then wire one pgkit.Transactor into both
+// Apply [Migrations] with go.ralva.dev/lib/db/postgres/migrate (directory [MigrationsDir],
+// version table [SchemaVersionTable]), then wire one postgres.Transactor into both
 // the use cases and the kit: an Append made inside WithinTx commits or rolls back
 // with the rest of the transaction.
 //
@@ -20,9 +20,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"go.ralva.dev/pgkit"
+	"go.ralva.dev/lib/db/postgres"
 
-	"go.ralva.dev/outbox"
+	"go.ralva.dev/lib/outbox"
 )
 
 const (
@@ -109,18 +109,18 @@ var (
 
 // Store implements outbox.Store and outbox.Writer over Postgres.
 type Store struct {
-	db pgkit.DBTX
+	db postgres.DBTX
 }
 
 // New returns a store over db, usually a *pgxpool.Pool.
-func New(db pgkit.DBTX) *Store {
+func New(db postgres.DBTX) *Store {
 	return &Store{db: db}
 }
 
-// Append inserts the events in the transaction carried by ctx (see pgkit.WithTx),
+// Append inserts the events in the transaction carried by ctx (see postgres.WithTx),
 // or fails with outbox.ErrNotInTx. An id that already exists is left alone.
 func (s *Store) Append(ctx context.Context, events ...outbox.Event) error {
-	tx, ok := pgkit.TxFromContext(ctx)
+	tx, ok := postgres.TxFromContext(ctx)
 	if !ok {
 		return outbox.ErrNotInTx
 	}

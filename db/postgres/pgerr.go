@@ -1,6 +1,4 @@
-// Package pgerr classifies PostgreSQL errors by SQLSTATE code. It wraps the
-// errors.AsType[*pgconn.PgError](err) check every pgx-backed store repeats.
-package pgerr
+package postgres
 
 import (
 	"errors"

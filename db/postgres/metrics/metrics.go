@@ -1,7 +1,7 @@
-// Package pgmetrics exposes a pgx connection pool's statistics as Prometheus
+// Package metrics exposes a pgx connection pool's statistics as Prometheus
 // metrics. It is a separate package so consumers that do not export metrics do
 // not import the Prometheus client.
-package pgmetrics
+package metrics
 
 import (
 	"fmt"

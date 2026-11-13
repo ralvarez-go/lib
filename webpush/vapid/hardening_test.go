@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"go.ralva.dev/webpush"
+	"go.ralva.dev/lib/webpush"
 )
 
 func TestSend_ErrorBodyIsQuoted(t *testing.T) {

@@ -15,7 +15,7 @@ import (
 	"github.com/pressly/goose/v3"
 	"github.com/pressly/goose/v3/database"
 
-	"go.ralva.dev/sqlitekit"
+	"go.ralva.dev/lib/db/sqlite"
 )
 
 // ErrConfigInvalid is returned when Config has no FS.
@@ -113,10 +113,10 @@ func Status(ctx context.Context, db *sql.DB, cfg Config) ([]*goose.MigrationStat
 	return st, nil
 }
 
-// Open opens the database file at path like sqlitekit.Open and applies every
+// Open opens the database file at path like sqlite.Open and applies every
 // pending migration in mig, closing the database if migration fails.
-func Open(ctx context.Context, path string, cfg sqlitekit.Config, mig Config) (*sql.DB, error) {
-	db, err := sqlitekit.Open(ctx, path, cfg)
+func Open(ctx context.Context, path string, cfg sqlite.Config, mig Config) (*sql.DB, error) {
+	db, err := sqlite.Open(ctx, path, cfg)
 	if err != nil {
 		return nil, fmt.Errorf("migrate: %w", err)
 	}
@@ -129,9 +129,9 @@ func Open(ctx context.Context, path string, cfg sqlitekit.Config, mig Config) (*
 	return db, nil
 }
 
-// OpenMemory is Open over sqlitekit.OpenMemory, for tests.
-func OpenMemory(ctx context.Context, cfg sqlitekit.Config, mig Config) (*sql.DB, error) {
-	db, err := sqlitekit.OpenMemory(ctx, cfg)
+// OpenMemory is Open over sqlite.OpenMemory, for tests.
+func OpenMemory(ctx context.Context, cfg sqlite.Config, mig Config) (*sql.DB, error) {
+	db, err := sqlite.OpenMemory(ctx, cfg)
 	if err != nil {
 		return nil, fmt.Errorf("migrate: %w", err)
 	}

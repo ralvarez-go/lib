@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"go.ralva.dev/webpush"
+	"go.ralva.dev/lib/webpush"
 )
 
 type fakeStore struct {

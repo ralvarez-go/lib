@@ -9,9 +9,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"go.ralva.dev/pgkit"
+	"go.ralva.dev/lib/db/postgres"
 
-	"go.ralva.dev/outbox"
+	"go.ralva.dev/lib/outbox"
 )
 
 const (
@@ -81,20 +81,20 @@ var (
 
 // Queue implements outbox.Queue and outbox.Producer over Postgres.
 type Queue struct {
-	db pgkit.DBTX
+	db postgres.DBTX
 	tx outbox.Transactor
 }
 
-// NewQueue returns a queue over db, usually a *pgxpool.Pool wrapped in pgkit.NewContextDB.
+// NewQueue returns a queue over db, usually a *pgxpool.Pool wrapped in postgres.NewContextDB.
 // Finish and Reschedule write the job and its attempt row in one transaction opened with
-// tx, which is usually the pgkit.Transactor the consumer wires everywhere else.
-func NewQueue(db pgkit.DBTX, tx outbox.Transactor) *Queue {
+// tx, which is usually the postgres.Transactor the consumer wires everywhere else.
+func NewQueue(db postgres.DBTX, tx outbox.Transactor) *Queue {
 	return &Queue{db: db, tx: tx}
 }
 
 // Put inserts the jobs in the transaction carried by ctx, or fails with outbox.ErrNotInTx.
 func (q *Queue) Put(ctx context.Context, jobs ...outbox.Job) error {
-	tx, ok := pgkit.TxFromContext(ctx)
+	tx, ok := postgres.TxFromContext(ctx)
 	if !ok {
 		return outbox.ErrNotInTx
 	}

@@ -57,7 +57,7 @@ func NewProvider(db *sql.DB, cfg Config) (*goose.Provider, error) {
 func Up(ctx context.Context, db *sql.DB, cfg Config) error {
 	p, err := NewProvider(db, cfg)
 	if err != nil {
-		return err
+		return fmt.Errorf("migrate: provider: %w", err)
 	}
 	if _, err := p.Up(ctx); err != nil {
 		return fmt.Errorf("migrate: up: %w", err)
@@ -70,7 +70,7 @@ func Up(ctx context.Context, db *sql.DB, cfg Config) error {
 func Down(ctx context.Context, db *sql.DB, cfg Config) error {
 	p, err := NewProvider(db, cfg)
 	if err != nil {
-		return err
+		return fmt.Errorf("migrate: provider: %w", err)
 	}
 	if _, err := p.Down(ctx); err != nil {
 		return fmt.Errorf("migrate: down: %w", err)

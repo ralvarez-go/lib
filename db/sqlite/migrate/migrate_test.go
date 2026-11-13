@@ -7,8 +7,8 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"go.ralva.dev/sqlitekit"
-	"go.ralva.dev/sqlitekit/migrate"
+	"go.ralva.dev/lib/db/sqlite"
+	"go.ralva.dev/lib/db/sqlite/migrate"
 )
 
 func files(table string) fstest.MapFS {
@@ -27,7 +27,7 @@ func files(table string) fstest.MapFS {
 
 func memDB(t *testing.T) *sql.DB {
 	t.Helper()
-	db, err := sqlitekit.OpenMemory(t.Context(), sqlitekit.Config{})
+	db, err := sqlite.OpenMemory(t.Context(), sqlite.Config{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,7 +108,7 @@ func TestOpenFileDB(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(t.TempDir(), "m.db")
 	cfg := migrate.Config{FS: files("delta"), Dir: "sql"}
-	db, err := migrate.Open(t.Context(), path, sqlitekit.Config{}, cfg)
+	db, err := migrate.Open(t.Context(), path, sqlite.Config{}, cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -119,7 +119,7 @@ func TestOpenFileDB(t *testing.T) {
 	_ = db.Close()
 
 	// Reopening is a no-op migration.
-	db, err = migrate.Open(t.Context(), path, sqlitekit.Config{}, cfg)
+	db, err = migrate.Open(t.Context(), path, sqlite.Config{}, cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,24 +131,24 @@ func TestOpenFileDB(t *testing.T) {
 
 func TestOpenMemoryAndFailure(t *testing.T) {
 	t.Parallel()
-	db, err := migrate.OpenMemory(t.Context(), sqlitekit.Config{}, migrate.Config{FS: files("eps"), Dir: "sql"})
+	db, err := migrate.OpenMemory(t.Context(), sqlite.Config{}, migrate.Config{FS: files("eps"), Dir: "sql"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	_ = db.Close()
 
 	bad := fstest.MapFS{"00001_bad.sql": {Data: []byte("-- +goose Up\nNOT SQL;\n")}}
-	if _, err := migrate.OpenMemory(t.Context(), sqlitekit.Config{}, migrate.Config{FS: bad}); err == nil {
+	if _, err := migrate.OpenMemory(t.Context(), sqlite.Config{}, migrate.Config{FS: bad}); err == nil {
 		t.Fatal("expected migration failure")
 	}
 	if _, err := migrate.Open(
 		t.Context(),
 		"",
-		sqlitekit.Config{},
+		sqlite.Config{},
 		migrate.Config{FS: bad},
 	); !errors.Is(
 		err,
-		sqlitekit.ErrPathEmpty,
+		sqlite.ErrPathEmpty,
 	) {
 		t.Fatalf("err = %v, want ErrPathEmpty", err)
 	}

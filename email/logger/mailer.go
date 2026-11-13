@@ -13,7 +13,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	email "go.ralva.dev/email"
+	email "go.ralva.dev/lib/email"
 )
 
 const (

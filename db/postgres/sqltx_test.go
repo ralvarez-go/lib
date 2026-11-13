@@ -1,4 +1,4 @@
-package pgkit_test
+package postgres_test
 
 import (
 	"context"
@@ -6,8 +6,9 @@ import (
 	"errors"
 	"testing"
 
-	"go.ralva.dev/pgkit"
-	"go.ralva.dev/pgkit/pgtest"
+	postgres "go.ralva.dev/lib/db/postgres"
+
+	"go.ralva.dev/lib/db/postgres/pgtest"
 )
 
 func sqlTxDB(t *testing.T) *sql.DB {
@@ -33,7 +34,7 @@ func sqlCount(t *testing.T, db *sql.DB) int {
 func TestRunInSQLTx_commits(t *testing.T) {
 	t.Parallel()
 	db := sqlTxDB(t)
-	err := pgkit.RunInSQLTx(t.Context(), db, func(tx *sql.Tx) error {
+	err := postgres.RunInSQLTx(t.Context(), db, func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(t.Context(), `INSERT INTO t VALUES (1)`)
 
 		return err //nolint:wrapcheck // test
@@ -47,7 +48,7 @@ func TestRunInSQLTx_rollsBackOnError(t *testing.T) {
 	t.Parallel()
 	db := sqlTxDB(t)
 	boom := errors.New("boom")
-	err := pgkit.RunInSQLTx(t.Context(), db, func(tx *sql.Tx) error {
+	err := postgres.RunInSQLTx(t.Context(), db, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(t.Context(), `INSERT INTO t VALUES (1)`); err != nil {
 			return err //nolint:wrapcheck // test
 		}
@@ -68,7 +69,7 @@ func TestRunInSQLTx_rollsBackOnPanic(t *testing.T) {
 				t.Error("panic was swallowed")
 			}
 		}()
-		_ = pgkit.RunInSQLTx(t.Context(), db, func(tx *sql.Tx) error {
+		_ = postgres.RunInSQLTx(t.Context(), db, func(tx *sql.Tx) error {
 			_, _ = tx.ExecContext(t.Context(), `INSERT INTO t VALUES (1)`)
 			panic("kaboom")
 		})
@@ -82,7 +83,7 @@ func TestRunInSQLTx_rollsBackWhenContextCancelled(t *testing.T) {
 	t.Parallel()
 	db := sqlTxDB(t)
 	ctx, cancel := context.WithCancel(t.Context())
-	err := pgkit.RunInSQLTx(ctx, db, func(tx *sql.Tx) error {
+	err := postgres.RunInSQLTx(ctx, db, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO t VALUES (1)`); err != nil {
 			return err //nolint:wrapcheck // test
 		}

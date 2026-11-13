@@ -1,20 +1,20 @@
-package pgkit_test
+package postgres_test
 
 import (
 	"context"
 	"errors"
 	"testing"
 
+	postgres "go.ralva.dev/lib/db/postgres"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-
-	"go.ralva.dev/pgkit"
 )
 
 type poolKey struct{}
 
 // noBatch exposes only the DBTX methods of its pool, hiding SendBatch.
-type noBatch struct{ pgkit.DBTX }
+type noBatch struct{ postgres.DBTX }
 
 func withPool(ctx context.Context, id string) context.Context {
 	return context.WithValue(ctx, poolKey{}, id)
@@ -59,7 +59,7 @@ func rlsPool(t *testing.T) *pgxpool.Pool {
 	return pool
 }
 
-func bodies(ctx context.Context, t *testing.T, db pgkit.DBTX) []string {
+func bodies(ctx context.Context, t *testing.T, db postgres.DBTX) []string {
 	t.Helper()
 	rows, err := db.Query(ctx, `SELECT body FROM docs ORDER BY body`)
 	if err != nil {
@@ -84,7 +84,7 @@ func bodies(ctx context.Context, t *testing.T, db pgkit.DBTX) []string {
 func TestContextDB_settingScopesACallOutsideATransaction(t *testing.T) {
 	t.Parallel()
 	pool := rlsPool(t)
-	db := pgkit.NewContextDB(pool, poolSetting)
+	db := postgres.NewContextDB(pool, poolSetting)
 	a, b := withPool(t.Context(), "a"), withPool(t.Context(), "b")
 
 	for ctx, body := range map[context.Context]string{a: "from-a", b: "from-b"} {
@@ -117,7 +117,7 @@ func TestContextDB_settingScopesACallOutsideATransaction(t *testing.T) {
 func TestContextDB_settingDoesNotLeakToThePool(t *testing.T) {
 	t.Parallel()
 	pool := rlsPool(t)
-	db := pgkit.NewContextDB(pool, poolSetting)
+	db := postgres.NewContextDB(pool, poolSetting)
 	if _, err := db.Exec(withPool(t.Context(), "a"), `INSERT INTO docs VALUES ('a', 'x')`); err != nil {
 		t.Fatal(err)
 	}
@@ -134,8 +134,8 @@ func TestContextDB_settingDoesNotLeakToThePool(t *testing.T) {
 func TestTransactor_settingAppliesToEveryStatementInTheTransaction(t *testing.T) {
 	t.Parallel()
 	pool := rlsPool(t)
-	db := pgkit.NewContextDB(pool, poolSetting)
-	tr := pgkit.NewTransactor(pool, poolSetting)
+	db := postgres.NewContextDB(pool, poolSetting)
+	tr := postgres.NewTransactor(pool, poolSetting)
 	a := withPool(t.Context(), "a")
 
 	err := tr.WithinTx(a, func(ctx context.Context) error {
@@ -158,9 +158,9 @@ func TestTransactor_settingAppliesToEveryStatementInTheTransaction(t *testing.T)
 
 func TestContextDB_settingNeedsABatchSender(t *testing.T) {
 	t.Parallel()
-	db := pgkit.NewContextDB(noBatch{rlsPool(t)}, poolSetting)
+	db := postgres.NewContextDB(noBatch{rlsPool(t)}, poolSetting)
 
-	if _, err := db.Exec(withPool(t.Context(), "a"), `SELECT 1`); !errors.Is(err, pgkit.ErrNoBatchSender) {
-		t.Errorf("Exec = %v, want pgkit.ErrNoBatchSender", err)
+	if _, err := db.Exec(withPool(t.Context(), "a"), `SELECT 1`); !errors.Is(err, postgres.ErrNoBatchSender) {
+		t.Errorf("Exec = %v, want postgres.ErrNoBatchSender", err)
 	}
 }

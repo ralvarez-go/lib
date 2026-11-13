@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"testing"
 
-	"go.ralva.dev/outbox"
+	"go.ralva.dev/lib/outbox"
 )
 
 type classified struct{ permanent bool }

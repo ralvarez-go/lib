@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"go.ralva.dev/webpush"
+	"go.ralva.dev/lib/webpush"
 )
 
 const (

@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"go.ralva.dev/email"
-	"go.ralva.dev/email/memory"
+	"go.ralva.dev/lib/email"
+	"go.ralva.dev/lib/email/memory"
 )
 
 const (

@@ -1,4 +1,4 @@
-package sqlitekit_test
+package sqlite_test
 
 import (
 	"context"
@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"go.ralva.dev/sqlitekit"
+	"go.ralva.dev/lib/db/sqlite"
 )
 
 func pragma(t *testing.T, db *sql.DB, name string) string {
@@ -49,7 +49,7 @@ func pragmaOnEveryConn(t *testing.T, db *sql.DB, name string, n int) []string {
 
 func TestDSNDefaults(t *testing.T) {
 	t.Parallel()
-	got := sqlitekit.DSN("/tmp/x.db", sqlitekit.Config{})
+	got := sqlite.DSN("/tmp/x.db", sqlite.Config{})
 	want := "file:/tmp/x.db?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)" +
 		"&_pragma=synchronous(NORMAL)&_pragma=foreign_keys(on)"
 	if got != want {
@@ -59,10 +59,10 @@ func TestDSNDefaults(t *testing.T) {
 
 func TestDSNCustom(t *testing.T) {
 	t.Parallel()
-	got := sqlitekit.DSN("a.db", sqlitekit.Config{
+	got := sqlite.DSN("a.db", sqlite.Config{
 		BusyTimeout:        250 * time.Millisecond,
-		Journal:            sqlitekit.JournalDelete,
-		Synchronous:        sqlitekit.SynchronousFull,
+		Journal:            sqlite.JournalDelete,
+		Synchronous:        sqlite.SynchronousFull,
 		DisableForeignKeys: true,
 	})
 	for _, frag := range []string{
@@ -72,14 +72,14 @@ func TestDSNCustom(t *testing.T) {
 			t.Errorf("DSN %q missing %s", got, frag)
 		}
 	}
-	if neg := sqlitekit.DSN("a.db", sqlitekit.Config{BusyTimeout: -1}); !strings.Contains(neg, "busy_timeout(0)") {
+	if neg := sqlite.DSN("a.db", sqlite.Config{BusyTimeout: -1}); !strings.Contains(neg, "busy_timeout(0)") {
 		t.Errorf("negative timeout DSN = %q", neg)
 	}
 }
 
 func TestDSNEscapesPath(t *testing.T) {
 	t.Parallel()
-	got := sqlitekit.DSN("a?b#c%d.db", sqlitekit.Config{})
+	got := sqlite.DSN("a?b#c%d.db", sqlite.Config{})
 	if !strings.HasPrefix(got, "file:a%3Fb%23c%25d.db?_pragma=") {
 		t.Fatalf("DSN = %q", got)
 	}
@@ -88,7 +88,7 @@ func TestDSNEscapesPath(t *testing.T) {
 func TestOpenAppliesPragmasToEveryConnection(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(t.TempDir(), "odd name #1?.db")
-	db, err := sqlitekit.Open(t.Context(), path, sqlitekit.Config{MaxOpenConns: 4})
+	db, err := sqlite.Open(t.Context(), path, sqlite.Config{MaxOpenConns: 4})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -113,10 +113,10 @@ func TestOpenAppliesPragmasToEveryConnection(t *testing.T) {
 
 func TestOpenCustomConfig(t *testing.T) {
 	t.Parallel()
-	db, err := sqlitekit.Open(t.Context(), filepath.Join(t.TempDir(), "c.db"), sqlitekit.Config{
+	db, err := sqlite.Open(t.Context(), filepath.Join(t.TempDir(), "c.db"), sqlite.Config{
 		BusyTimeout:        1500 * time.Millisecond,
-		Journal:            sqlitekit.JournalDelete,
-		Synchronous:        sqlitekit.SynchronousFull,
+		Journal:            sqlite.JournalDelete,
+		Synchronous:        sqlite.SynchronousFull,
 		DisableForeignKeys: true,
 	})
 	if err != nil {
@@ -134,7 +134,7 @@ func TestOpenCustomConfig(t *testing.T) {
 
 func TestDefaultMaxOpenConnsIsOne(t *testing.T) {
 	t.Parallel()
-	db, err := sqlitekit.Open(t.Context(), filepath.Join(t.TempDir(), "p.db"), sqlitekit.Config{})
+	db, err := sqlite.Open(t.Context(), filepath.Join(t.TempDir(), "p.db"), sqlite.Config{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -146,7 +146,7 @@ func TestDefaultMaxOpenConnsIsOne(t *testing.T) {
 
 func TestForeignKeysEnforced(t *testing.T) {
 	t.Parallel()
-	db, err := sqlitekit.OpenMemory(t.Context(), sqlitekit.Config{})
+	db, err := sqlite.OpenMemory(t.Context(), sqlite.Config{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -166,16 +166,16 @@ func TestForeignKeysEnforced(t *testing.T) {
 
 func TestOpenErrors(t *testing.T) {
 	t.Parallel()
-	if _, err := sqlitekit.Open(t.Context(), "", sqlitekit.Config{}); !errors.Is(err, sqlitekit.ErrPathEmpty) {
+	if _, err := sqlite.Open(t.Context(), "", sqlite.Config{}); !errors.Is(err, sqlite.ErrPathEmpty) {
 		t.Fatalf("empty path err = %v", err)
 	}
 	missing := filepath.Join(t.TempDir(), "no", "such", "dir", "x.db")
-	if _, err := sqlitekit.Open(t.Context(), missing, sqlitekit.Config{}); err == nil {
+	if _, err := sqlite.Open(t.Context(), missing, sqlite.Config{}); err == nil {
 		t.Fatal("expected error for unopenable path")
 	}
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	if _, err := sqlitekit.Open(ctx, filepath.Join(t.TempDir(), "x.db"), sqlitekit.Config{}); err == nil {
+	if _, err := sqlite.Open(ctx, filepath.Join(t.TempDir(), "x.db"), sqlite.Config{}); err == nil {
 		t.Fatal("expected error for cancelled context")
 	}
 }
@@ -183,7 +183,7 @@ func TestOpenErrors(t *testing.T) {
 func TestOpenPersistsAcrossReopen(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(t.TempDir(), "r.db")
-	db, err := sqlitekit.Open(t.Context(), path, sqlitekit.Config{})
+	db, err := sqlite.Open(t.Context(), path, sqlite.Config{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -192,7 +192,7 @@ func TestOpenPersistsAcrossReopen(t *testing.T) {
 	}
 	_ = db.Close()
 
-	db, err = sqlitekit.Open(t.Context(), path, sqlitekit.Config{})
+	db, err = sqlite.Open(t.Context(), path, sqlite.Config{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -208,7 +208,7 @@ func TestOpenPersistsAcrossReopen(t *testing.T) {
 
 func TestOpenMemorySharedAcrossConnections(t *testing.T) {
 	t.Parallel()
-	db, err := sqlitekit.OpenMemory(t.Context(), sqlitekit.Config{MaxOpenConns: 3})
+	db, err := sqlite.OpenMemory(t.Context(), sqlite.Config{MaxOpenConns: 3})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -236,12 +236,12 @@ func TestOpenMemorySharedAcrossConnections(t *testing.T) {
 
 func TestOpenMemoryIsolated(t *testing.T) {
 	t.Parallel()
-	a, err := sqlitekit.OpenMemory(t.Context(), sqlitekit.Config{})
+	a, err := sqlite.OpenMemory(t.Context(), sqlite.Config{})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer a.Close()
-	b, err := sqlitekit.OpenMemory(t.Context(), sqlitekit.Config{})
+	b, err := sqlite.OpenMemory(t.Context(), sqlite.Config{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -259,7 +259,7 @@ func TestOpenMemoryIsolated(t *testing.T) {
 
 func TestConcurrentWritersDoNotBusy(t *testing.T) {
 	t.Parallel()
-	db, err := sqlitekit.Open(t.Context(), filepath.Join(t.TempDir(), "w.db"), sqlitekit.Config{})
+	db, err := sqlite.Open(t.Context(), filepath.Join(t.TempDir(), "w.db"), sqlite.Config{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -294,7 +294,7 @@ func TestMattnStyleDSNOnCurrentDriver(t *testing.T) {
 	t.Parallel()
 	open := func(dsn string) *sql.DB {
 		t.Helper()
-		db, err := sql.Open(sqlitekit.DriverName, dsn)
+		db, err := sql.Open(sqlite.DriverName, dsn)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -325,7 +325,7 @@ func TestMattnStyleDSNOnCurrentDriver(t *testing.T) {
 // TestExecPragmaOnlyAffectsOneConnection shows why the DSN is the right place.
 func TestExecPragmaOnlyAffectsOneConnection(t *testing.T) {
 	t.Parallel()
-	db, err := sql.Open(sqlitekit.DriverName, "file:"+filepath.Join(t.TempDir(), "e.db"))
+	db, err := sql.Open(sqlite.DriverName, "file:"+filepath.Join(t.TempDir(), "e.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

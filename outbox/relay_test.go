@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"go.ralva.dev/outbox"
-	"go.ralva.dev/outbox/memory"
+	"go.ralva.dev/lib/outbox"
+	"go.ralva.dev/lib/outbox/memory"
 )
 
 var t0 = time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)

@@ -2,7 +2,7 @@
 //
 // Usage:
 //
-//	go run go.ralva.dev/webpush/cmd/vapidgen
+//	go run go.ralva.dev/lib/webpush/cmd/vapidgen
 //
 // Keep the private key secret; the public key goes to the frontend.
 package main
@@ -11,7 +11,7 @@ import (
 	"fmt"
 	"os"
 
-	"go.ralva.dev/webpush/vapid"
+	"go.ralva.dev/lib/webpush/vapid"
 )
 
 func main() {

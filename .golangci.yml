@@ -342,6 +342,24 @@ linters:
 
     rules:
       # Test file exclusions
+      # Test-helper packages are fixtures: literal numbers, long tables and deep nesting
+      # are their subject, not a smell.
+      - path: '(storetest|pgtest|valkeytest|gintest|testcontainer)/'
+        linters:
+          - mnd
+          - goconst
+          - dupl
+          - funlen
+          - gocyclo
+          - thelper
+          - wrapcheck    # fixtures pass the store's error through so the test can assert on it
+
+      # The migrate modules are thin wrappers over goose: their errors are goose's, and a second
+      # prefix adds nothing.
+      - path: 'migrate/'
+        linters:
+          - wrapcheck
+
       - path: '_test\.go'
         linters:
           - dupl

@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"go.ralva.dev/pgkit/pgtest"
+	"go.ralva.dev/lib/db/postgres/pgtest"
 )
 
 func TestStart_runsMigrateAndStops(t *testing.T) {
@@ -71,7 +71,7 @@ func TestStart_createsExtensionsBeforeMigrate(t *testing.T) {
 		Migrate: func(ctx context.Context, dsn string) error {
 			conn, err := pgx.Connect(ctx, dsn)
 			if err != nil {
-				return err //nolint:wrapcheck // test setup
+				return err
 			}
 			defer conn.Close(ctx)
 

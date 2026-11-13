@@ -1,4 +1,4 @@
-package pgkit
+package postgres
 
 import (
 	"context"

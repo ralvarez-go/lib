@@ -9,7 +9,16 @@ import (
 	"syscall"
 	"time"
 
-	"go.ralva.dev/webpush"
+	"go.ralva.dev/lib/webpush"
+)
+
+const (
+	// teredoServerByte is the first byte of the Teredo server address.
+	teredoServerByte = 4
+	// teredoClientByte is the first byte of the Teredo or NAT64 client address.
+	teredoClientByte = 12
+	// teredoClientMask obfuscates the Teredo client address.
+	teredoClientMask = 0xff
 )
 
 // dialTimeout bounds establishing one TCP connection.
@@ -113,12 +122,13 @@ func embeddedIPv4(ip netip.Addr) []netip.Addr {
 	}
 	switch {
 	case teredo.Contains(ip):
-		// Server in bytes 4-7, client obfuscated (XOR 0xff) in bytes 12-15.
-		return []netip.Addr{at(4, 0), at(12, 0xff)}
+		// Server in bytes teredoServerByte-teredoServerByte+3, client obfuscated
+		// (XOR 0xff) in bytes teredoClientByte-teredoClientByte+3.
+		return []netip.Addr{at(teredoServerByte, 0), at(teredoClientByte, teredoClientMask)}
 	case sixToFour.Contains(ip):
 		return []netip.Addr{at(2, 0)}
 	case nat64.Contains(ip), ipv4Compatible.Contains(ip):
-		return []netip.Addr{at(12, 0)}
+		return []netip.Addr{at(teredoClientByte, 0)}
 	default:
 		return nil
 	}

@@ -9,13 +9,13 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"go.ralva.dev/pgkit"
-	"go.ralva.dev/pgkit/migrate"
-	"go.ralva.dev/pgkit/pgtest"
+	pgdb "go.ralva.dev/lib/db/postgres"
+	"go.ralva.dev/lib/db/postgres/migrate"
+	"go.ralva.dev/lib/db/postgres/pgtest"
 
-	"go.ralva.dev/outbox"
-	"go.ralva.dev/outbox/postgres"
-	"go.ralva.dev/outbox/storetest"
+	"go.ralva.dev/lib/outbox"
+	"go.ralva.dev/lib/outbox/postgres"
+	"go.ralva.dev/lib/outbox/storetest"
 )
 
 func newPool(t *testing.T) *pgxpool.Pool {
@@ -44,17 +44,17 @@ func TestConformance(t *testing.T) { //nolint:paralleltest // one shared contain
 		t.Helper()
 
 		truncate(t, pool)
-		s := postgres.New(pgkit.NewContextDB(pool))
+		s := postgres.New(pgdb.NewContextDB(pool))
 
-		return storetest.Fixture{Store: s, Writer: s, Tx: pgkit.NewTransactor(pool)}
+		return storetest.Fixture{Store: s, Writer: s, Tx: pgdb.NewTransactor(pool)}
 	})
 }
 
 // Several relays claiming at once must never lease the same event twice.
 func TestConcurrentClaimsNeverOverlap(t *testing.T) { //nolint:paralleltest // shares the table
 	pool := newPool(t)
-	store := postgres.New(pgkit.NewContextDB(pool))
-	tx := pgkit.NewTransactor(pool)
+	store := postgres.New(pgdb.NewContextDB(pool))
+	tx := pgdb.NewTransactor(pool)
 
 	const total = 60
 	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
@@ -115,8 +115,8 @@ func TestQueueConformance(t *testing.T) { //nolint:paralleltest // one shared co
 		if _, err := pool.Exec(t.Context(), "TRUNCATE outbox_jobs CASCADE"); err != nil {
 			t.Fatal(err)
 		}
-		tx := pgkit.NewTransactor(pool)
-		q := postgres.NewQueue(pgkit.NewContextDB(pool), tx)
+		tx := pgdb.NewTransactor(pool)
+		q := postgres.NewQueue(pgdb.NewContextDB(pool), tx)
 
 		return storetest.QueueFixture{Queue: q, Producer: q, Tx: tx}
 	})
@@ -125,8 +125,8 @@ func TestQueueConformance(t *testing.T) { //nolint:paralleltest // one shared co
 // An attempt's record is written with its outcome, and the job's settlement is atomic with it.
 func TestQueueWritesTheAttemptRecords(t *testing.T) { //nolint:paralleltest // shares the table
 	pool := newPool(t)
-	tx := pgkit.NewTransactor(pool)
-	q := postgres.NewQueue(pgkit.NewContextDB(pool), tx)
+	tx := pgdb.NewTransactor(pool)
+	q := postgres.NewQueue(pgdb.NewContextDB(pool), tx)
 	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
 
 	if err := tx.WithinTx(t.Context(), func(ctx context.Context) error {

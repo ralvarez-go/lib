@@ -1,6 +1,6 @@
-module go.ralva.dev/pgkit
+module go.ralva.dev/lib/db/postgres
 
-go 1.27.1
+go 1.27.3
 
 require (
 	github.com/jackc/pgx/v5 v5.13.0

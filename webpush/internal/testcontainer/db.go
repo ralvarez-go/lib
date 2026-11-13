@@ -1,8 +1,8 @@
-// Package testhelper starts an ephemeral Postgres container for webpush's
+// Package testcontainer starts an ephemeral Postgres container for webpush's
 // integration tests via pgkit's pgtest package, applies webpush's schema, and
 // hands back a ready-to-use connection pool. No external database or manual
 // docker compose step is required to run the tests.
-package testhelper
+package testcontainer
 
 import (
 	"context"
@@ -12,9 +12,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib" // sql.Open("pgx", ...) driver
 
-	"go.ralva.dev/pgkit/pgtest"
+	"go.ralva.dev/lib/db/postgres/pgtest"
 
-	"go.ralva.dev/webpush/migrate"
+	"go.ralva.dev/lib/webpush/migrate"
 )
 
 // Container wraps a running Postgres test container and its connection pool.

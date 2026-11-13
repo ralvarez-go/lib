@@ -1,4 +1,4 @@
-package pgmetrics_test
+package metrics_test
 
 import (
 	"context"
@@ -7,8 +7,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/prometheus/client_golang/prometheus"
 
-	"go.ralva.dev/pgkit/pgmetrics"
-	"go.ralva.dev/pgkit/pgtest"
+	"go.ralva.dev/lib/db/postgres/metrics"
+	"go.ralva.dev/lib/db/postgres/pgtest"
 )
 
 // lazyPool builds a pool that has not connected: pgxpool opens connections on
@@ -54,7 +54,7 @@ func values(t *testing.T, reg *prometheus.Registry) map[string]float64 {
 func TestRegister_exposesTheDocumentedSeries(t *testing.T) {
 	t.Parallel()
 	reg := prometheus.NewRegistry()
-	if err := pgmetrics.Register(reg, lazyPool(t, 7), nil); err != nil {
+	if err := metrics.Register(reg, lazyPool(t, 7), nil); err != nil {
 		t.Fatal(err)
 	}
 
@@ -82,10 +82,10 @@ func TestRegister_duplicateIsAnError(t *testing.T) {
 	reg := prometheus.NewRegistry()
 	pool := lazyPool(t, 2)
 
-	if err := pgmetrics.Register(reg, pool, nil); err != nil {
+	if err := metrics.Register(reg, pool, nil); err != nil {
 		t.Fatal(err)
 	}
-	if err := pgmetrics.Register(reg, pool, nil); err == nil {
+	if err := metrics.Register(reg, pool, nil); err == nil {
 		t.Fatal("second Register on one registry succeeded, want an error")
 	}
 }
@@ -94,10 +94,10 @@ func TestRegister_labelsLetTwoPoolsShareARegistry(t *testing.T) {
 	t.Parallel()
 	reg := prometheus.NewRegistry()
 
-	if err := pgmetrics.Register(reg, lazyPool(t, 3), prometheus.Labels{"pool": "a"}); err != nil {
+	if err := metrics.Register(reg, lazyPool(t, 3), prometheus.Labels{"pool": "a"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := pgmetrics.Register(reg, lazyPool(t, 9), prometheus.Labels{"pool": "b"}); err != nil {
+	if err := metrics.Register(reg, lazyPool(t, 9), prometheus.Labels{"pool": "b"}); err != nil {
 		t.Fatalf("second pool with its own label: %v", err)
 	}
 
@@ -125,7 +125,7 @@ func TestRegister_tracksAcquiredAndIdleConnections(t *testing.T) {
 	t.Parallel()
 	pool := pgtest.NewPool(t, pgtest.Config{Image: "postgres:18-alpine"})
 	reg := prometheus.NewRegistry()
-	if err := pgmetrics.Register(reg, pool, nil); err != nil {
+	if err := metrics.Register(reg, pool, nil); err != nil {
 		t.Fatal(err)
 	}
 

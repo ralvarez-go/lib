@@ -15,7 +15,7 @@ import (
 
 	webpushgo "github.com/SherClockHolmes/webpush-go"
 
-	"go.ralva.dev/webpush"
+	"go.ralva.dev/lib/webpush"
 )
 
 // pushSubscription returns a subscription pointing at endpoint, with the
@@ -45,7 +45,15 @@ func newTestSender(t *testing.T, srv *httptest.Server) *Sender {
 	t.Helper()
 
 	s := newGuardedSender(t, func(c *Config) { c.AllowPrivateNetworks = true })
-	s.client.Transport.(*http.Transport).TLSClientConfig = srv.Client().Transport.(*http.Transport).TLSClientConfig
+	ours, ok := s.client.Transport.(*http.Transport)
+	if !ok {
+		t.Fatalf("transport is %T, want *http.Transport", s.client.Transport)
+	}
+	theirs, ok := srv.Client().Transport.(*http.Transport)
+	if !ok {
+		t.Fatalf("test server transport is %T, want *http.Transport", srv.Client().Transport)
+	}
+	ours.TLSClientConfig = theirs.TLSClientConfig
 
 	return s
 }

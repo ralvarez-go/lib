@@ -56,7 +56,7 @@ type Sink interface {
 }
 
 // Transactor runs fn inside a transaction carried by the context it hands to fn.
-// It is the driver-free port of ADR 0006: pgkit.Transactor satisfies it.
+// It is the driver-free port of ADR 0006: postgres.Transactor satisfies it.
 type Transactor interface {
 	WithinTx(ctx context.Context, fn func(ctx context.Context) error) error
 }

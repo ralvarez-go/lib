@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"go.ralva.dev/pgkit/pgtest"
+	"go.ralva.dev/lib/db/postgres/pgtest"
 )
 
 func TestNewPoolAndMigrate(t *testing.T) {

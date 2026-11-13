@@ -1,4 +1,4 @@
-// Package sqlitekit is the one way to open SQLite databases with the pure Go
+// Package sqlite is the one way to open SQLite databases with the pure Go
 // modernc.org/sqlite driver (no cgo) and sane per-connection pragmas.
 //
 // PRAGMAs run through db.Exec only affect the single pooled connection that
@@ -11,7 +11,7 @@
 // The package has no dependency besides the driver. Embedded goose migrations
 // live in the migrate subpackage so consumers that never migrate do not
 // import goose.
-package sqlitekit
+package sqlite
 
 import (
 	"context"
