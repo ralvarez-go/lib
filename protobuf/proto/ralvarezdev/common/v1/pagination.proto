@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package ralvarezdev.common.v1;
+
+import "buf/validate/validate.proto";
+
+option go_package = "go.ralva.dev/protokit/gen/go/ralvarezdev/common/v1;commonv1";
+
+// PageRequest selects one page of a cursor-paginated collection.
+//
+// Cursors are opaque: clients echo PageInfo.next_cursor back and must never
+// parse or construct them. Offset pagination is deliberately unsupported
+// because it drifts under concurrent writes.
+message PageRequest {
+  // Maximum rows to return. The server may return fewer. Zero means the
+  // server default; the server caps values above its own maximum.
+  int32 page_size = 1 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 100
+  }];
+  // Opaque forward cursor. Empty means "from the beginning".
+  string cursor = 2 [(buf.validate.field).string.max_len = 512];
+}
+
+// PageInfo describes a page's position in the full result set.
+message PageInfo {
+  // Opaque cursor to pass as PageRequest.cursor to fetch the next page.
+  // Empty when this is the last page.
+  string next_cursor = 1;
+}
