@@ -8,3 +8,18 @@ Either keep it in `lib` as the proto build container, or move it next to `contra
 `ralvarez-apis` where the `.proto` sources live.
 
 Gate: a decision, and the buf workflow keeps working either way.
+
+### Evidence gathered 2026-11-13
+
+- Nothing in the workspace imports it: no `go.mod` under `lib/` requires
+  `go.ralva.dev/lib/protobuf`, and no package imports it.
+- It is not the identity API's home either: the service contracts live in
+  `go.ralva.dev/contracts` (`ralvarez-apis`), which no module here requires.
+- What it does hold is `proto/ralvarezdev/common/v1` — `date`, `error`, `money`, `pagination` — plus
+  their generated Go, i.e. the proto mirror of `conv` and `errkind`.
+
+### Recommendation
+
+Move it next to `contracts` in `ralvarez-apis`. It generates code nobody here consumes, and it is the
+only `.proto` source in a workspace whose job is Go plumbing. After the move, `lib` holds no proto
+sources and no contract-generated Go: every module imports the standard library plus its own vendor.
