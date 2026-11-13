@@ -81,13 +81,13 @@ tasks:
         for dir in $mods; do (cd "$dir" && go mod download); done
 
   fmt:
-    desc: goimports with the workspace as local prefix, then gofmt, in every module
+    desc: goimports with the workspace as local prefix, then gofmt and golines, in every module
     cmds:
       - |
         set -e
         mods="{{.MODULES}}"
         [ -n "$mods" ] || { echo "no modules yet"; exit 0; }
-        for dir in $mods; do (cd "$dir" && goimports -w -local go.ralva.dev/lib . && go fmt ./...); done
+        for dir in $mods; do (cd "$dir" && goimports -w -local go.ralva.dev/lib . && go fmt ./... && golangci-lint fmt ./...); done
 
   lint:
     desc: golangci-lint in every module
