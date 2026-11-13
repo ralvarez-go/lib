@@ -99,11 +99,26 @@ def pkg_name(path: str) -> str:
     seg = path.rstrip('/').split('/')[-1]
     return re.sub(r'^v[0-9]+$', '', seg) or path.split('/')[-2]
 
+KEYS = sorted(MAP, key=lambda kv: len(kv[0]), reverse=True)
+
+
+def map_path(path: str) -> tuple[str | None, str | None]:
+    """The module a path belongs to and its new path. Subpackage imports match by prefix."""
+    for old, new in KEYS:
+        if path == old or path.startswith(old + '/'):
+            return old, new + path[len(old):]
+    return None, None
+
+
 def rewrite_go(path: pathlib.Path) -> tuple[str, int]:
     src = path.read_text()
     imports = [(m.group('alias'), m.group('path'), m.group('indent')) for m in IMPORT_RE.finditer(src)]
-    old_paths = {p for _, p, _ in imports if p in dict(MAP)}
-    if not old_paths:
+    moves = []
+    for alias, p, _ in imports:
+        module, new_path = map_path(p)
+        if module:
+            moves.append((alias, p, module, new_path))
+    if not moves:
         return src, 0
 
     # Local names the file uses today, so a collision after the rename is visible.
@@ -111,14 +126,11 @@ def rewrite_go(path: pathlib.Path) -> tuple[str, int]:
     for alias, p, _ in imports:
         taken.setdefault(alias or pkg_name(p), p)
 
-    renames = []          # (old local name, new local name, old path, new path, alias to write or None)
-    for old_path in sorted(old_paths, key=len, reverse=True):
-        new_path = dict(MAP)[old_path]
-        old_local = OLD_IDENT.get(old_path) or pkg_name(old_path)
-        alias = next((a for a, p, _ in imports if p == old_path), None)
-        if alias:
-            old_local = alias
-        new_local = pkg_name(new_path)
+    renames = []   # (old local name, new local name, old path, new path, alias to write or None)
+    for alias, old_path, module, new_path in moves:
+        old_local = alias or (OLD_IDENT.get(module) if old_path == module else pkg_name(old_path)) \
+            or pkg_name(old_path)
+        new_local = alias or pkg_name(new_path)
         if new_local in taken and taken[new_local] != old_path:
             new_local = new_local + 'lib'
         renames.append((old_local, new_local, old_path, new_path,
