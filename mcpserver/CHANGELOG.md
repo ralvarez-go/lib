@@ -1,0 +1,111 @@
+# Changelog
+
+All notable changes to this project are documented in this file. The format
+follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
+project adheres to [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.12.0] - 2026-11-07
+
+### Added
+- **`mcpconfig`**: a package that writes an MCP server into the project config the clients read — `.mcp.json` (Claude Code, `mcpServers`) and `opencode.json` (OpenCode, `mcp.servers`). One `Server` carries a command (local, stdio) or a URL (remote, streamable HTTP); the package spells each client's shape, preserves the servers and keys already in the file, and leaves a file that already holds the entry untouched. It accepts the flat `mcp.<name>` shape OpenCode still reads and rewrites it nested, as `opencode mcp add` does.
+
+### Changed
+- **Breaking:** the module path is `go.ralva.dev/mcpkit` (was `go.ralvarez.dev/mcpkit`); every import changes. The old host keeps serving the earlier tags. Minor bump.
+
+- `httpguard.RateLimit` wraps its limiter with `ratelimit.FailOpen` instead of handling the limiter error inline; the behavior and the log line are the same. Needs the ratelimit release that adds `FailOpen`.
+- The backlog is one file per item now: `docs/backlog/project.md` plus one file per item under `pending/`, `active/`, `done/` and `archive/`, with the item id in the filename. `docs-architect` 1.1.0 documents both layouts (this one and the list). Documentation only: no runtime change.
+
+## [0.10.0] - 2026-10-31
+
+### Changed
+- **Breaking:** the module path is `go.ralvarez.dev/mcpkit` (was `github.com/ralvarezdev/mcpkit`); every import changes. Minor bump.
+
+## [0.9.0] - 2026-10-13
+
+### Added
+
+- Add mcpserver, a builder for schema-driven MCP tools
+
+## [0.8.1] - 2026-10-13
+
+### Changed
+
+- Require ratelimit v0.5.2 and svckit v0.3.0
+
+## [0.8.0] - 2026-10-12
+
+### Added
+
+- Add mcpapp helpers for MCP Apps
+
+### Changed
+
+- `mcpapp`: Type the visibility enum and split by feature
+
+## [0.7.0] - 2026-10-11
+
+### Added
+
+- `mcphttp`: Add the serve skeleton for an MCP server
+
+### Changed
+
+- Require svckit v0.2.0 for Probe
+
+## [0.6.0] - 2026-10-11
+
+### Added
+
+- Add agent-safe tool errors and an `httpguard` subpackage
+
+## [0.5.0] - 2026-10-02
+
+### Added
+
+- Add ErrorMsg.ToolError to sanitize tool handler errors
+
+## [0.4.1] - 2026-09-30
+
+### Changed
+
+- Require Go 1.27.1
+
+## [0.4.0] - 2026-09-30
+
+### Added
+
+- Add RecoverWith slog middleware and Callers.Delete
+
+## [0.3.0] - 2026-09-30
+
+### Changed
+
+- Drop the unadopted tool-output and API-key helpers
+
+## [0.2.0] - 2026-09-29
+
+### Added
+
+- `auth`: Add BearerToken and RequireAPIKey
+- `tools`: Add ErrorMsg and the tool result helpers
+
+## [0.1.0] - 2026-09-29
+
+### Added
+
+- Add RecoverMiddleware, BackendVerifier, CallerToken and Callers
+
+[Unreleased]: https://github.com/ralvarezdev/mcpkit/compare/v0.9.0...HEAD
+[0.1.0]: https://github.com/ralvarezdev/mcpkit/releases/tag/v0.1.0
+[0.2.0]: https://github.com/ralvarezdev/mcpkit/compare/v0.1.0...v0.2.0
+[0.3.0]: https://github.com/ralvarezdev/mcpkit/compare/v0.2.0...v0.3.0
+[0.4.0]: https://github.com/ralvarezdev/mcpkit/compare/v0.3.0...v0.4.0
+[0.4.1]: https://github.com/ralvarezdev/mcpkit/compare/v0.4.0...v0.4.1
+[0.5.0]: https://github.com/ralvarezdev/mcpkit/compare/v0.4.1...v0.5.0
+[0.6.0]: https://github.com/ralvarezdev/mcpkit/compare/v0.5.0...v0.6.0
+[0.7.0]: https://github.com/ralvarezdev/mcpkit/compare/v0.6.0...v0.7.0
+[0.8.0]: https://github.com/ralvarezdev/mcpkit/compare/v0.7.0...v0.8.0
+[0.8.1]: https://github.com/ralvarezdev/mcpkit/compare/v0.8.0...v0.8.1
+[0.9.0]: https://github.com/ralvarezdev/mcpkit/compare/v0.8.1...v0.9.0
