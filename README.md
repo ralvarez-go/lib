@@ -48,7 +48,7 @@ When a file imports both the vendor and our leaf, ours takes the `lib` suffix:
 ## The stdlib-only rule
 
 The vocabulary modules may import only the standard library and other modules of this workspace:
-`errkind`, `service`, `tick`, `resilience`. `task stdlib:check` enforces it with `go list -deps`
+`errkind`, `lifecycle`, `tick`, `resilience`. `task stdlib:check` enforces it with `go list -deps`
 and CI runs it.
 
 Everything else is an adapter and pulls its vendor (`http/gin` gin, `db/postgres` pgx, `term`
@@ -90,5 +90,5 @@ tags and pushes.
 
 ## Status
 
-`errkind` and `conv` are grafted from `corekit`. The rest follow the order in the
+`errkind`, `conv`, `tick` and `lifecycle` are grafted. The rest follow the order in the
 [design](docs/designs/2026-11-13-library-consolidation.md#migration-order).

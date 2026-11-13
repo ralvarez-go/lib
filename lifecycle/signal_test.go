@@ -1,4 +1,4 @@
-package svckit_test
+package lifecycle_test
 
 import (
 	"context"
@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"go.ralva.dev/svckit"
+	"go.ralva.dev/lib/lifecycle"
 )
 
 func TestExitCode(t *testing.T) {
@@ -20,14 +20,14 @@ func TestExitCode(t *testing.T) {
 	}{
 		{nil, "clean", 0},
 		{errors.New("boom"), "failure", 1},
-		{svckit.ErrInterrupted, "interrupted", 130},
-		{fmt.Errorf("wrapped: %w", svckit.ErrInterrupted), "wrapped interrupt", 130},
-		{&svckit.ServiceError{Name: "x", Err: errors.New("e")}, "service error", 1},
+		{lifecycle.ErrInterrupted, "interrupted", 130},
+		{fmt.Errorf("wrapped: %w", lifecycle.ErrInterrupted), "wrapped interrupt", 130},
+		{&lifecycle.ServiceError{Name: "x", Err: errors.New("e")}, "service error", 1},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			if got := svckit.ExitCode(tc.err); got != tc.want {
+			if got := lifecycle.ExitCode(tc.err); got != tc.want {
 				t.Fatalf("ExitCode(%v) = %d, want %d", tc.err, got, tc.want)
 			}
 		})
@@ -36,7 +36,7 @@ func TestExitCode(t *testing.T) {
 
 func TestNotifyContextSignal(t *testing.T) {
 	t.Parallel()
-	ctx, stop := svckit.NotifyContext(t.Context(), syscall.SIGUSR2)
+	ctx, stop := lifecycle.NotifyContext(t.Context(), syscall.SIGUSR2)
 	defer stop()
 
 	if err := syscall.Kill(syscall.Getpid(), syscall.SIGUSR2); err != nil {
@@ -47,29 +47,29 @@ func TestNotifyContextSignal(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("context not canceled by signal")
 	}
-	if !errors.Is(context.Cause(ctx), svckit.ErrInterrupted) {
+	if !errors.Is(context.Cause(ctx), lifecycle.ErrInterrupted) {
 		t.Fatalf("cause = %v", context.Cause(ctx))
 	}
-	if err := svckit.Finish(ctx, nil); !errors.Is(err, svckit.ErrInterrupted) {
+	if err := lifecycle.Finish(ctx, nil); !errors.Is(err, lifecycle.ErrInterrupted) {
 		t.Fatalf("Finish = %v", err)
 	}
 }
 
 func TestNotifyContextStopAndParent(t *testing.T) {
 	t.Parallel()
-	ctx, stop := svckit.NotifyContext(t.Context())
+	ctx, stop := lifecycle.NotifyContext(t.Context())
 	stop()
 	<-ctx.Done()
-	if err := svckit.Finish(ctx, nil); err != nil {
+	if err := lifecycle.Finish(ctx, nil); err != nil {
 		t.Fatalf("Finish after stop = %v, want nil", err)
 	}
 
 	parent, cancel := context.WithCancel(t.Context())
-	ctx2, stop2 := svckit.NotifyContext(parent)
+	ctx2, stop2 := lifecycle.NotifyContext(parent)
 	defer stop2()
 	cancel()
 	<-ctx2.Done()
-	if err := svckit.Finish(ctx2, nil); err != nil {
+	if err := lifecycle.Finish(ctx2, nil); err != nil {
 		t.Fatalf("Finish after parent cancel = %v", err)
 	}
 }
@@ -77,9 +77,9 @@ func TestNotifyContextStopAndParent(t *testing.T) {
 func TestFinishKeepsFailure(t *testing.T) {
 	t.Parallel()
 	ctx, cancel := context.WithCancelCause(t.Context())
-	cancel(svckit.ErrInterrupted)
+	cancel(lifecycle.ErrInterrupted)
 	boom := errors.New("boom")
-	if err := svckit.Finish(ctx, boom); !errors.Is(err, boom) || errors.Is(err, svckit.ErrInterrupted) {
+	if err := lifecycle.Finish(ctx, boom); !errors.Is(err, boom) || errors.Is(err, lifecycle.ErrInterrupted) {
 		t.Fatalf("Finish = %v", err)
 	}
 }

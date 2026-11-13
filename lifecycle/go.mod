@@ -1,3 +1,3 @@
-module go.ralva.dev/svckit
+module go.ralva.dev/lib/lifecycle
 
-go 1.27.1
+go 1.27.3

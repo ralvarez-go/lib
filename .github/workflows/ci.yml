@@ -29,7 +29,7 @@ jobs:
       - name: the vocabulary modules stay stdlib-only
         run: |
           set -e
-          for m in errkind service tick resilience; do
+          for m in errkind lifecycle tick resilience; do
             [ -f "$m/go.mod" ] || continue
             out=$(cd "$m" && go list -deps -f '{{if not .Standard}}{{.ImportPath}}{{end}}' ./... \
               | grep -v '^$' | grep -v '^go\.ralva\.dev/lib/' || true)

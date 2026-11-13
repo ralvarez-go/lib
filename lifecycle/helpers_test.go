@@ -1,4 +1,4 @@
-package svckit_test
+package lifecycle_test
 
 import (
 	"context"

@@ -1,4 +1,4 @@
-package svckit_test
+package lifecycle_test
 
 import (
 	"context"
@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"go.ralva.dev/svckit"
+	"go.ralva.dev/lib/lifecycle"
 )
 
 // startServe runs Serve in the background and returns the bound address and
@@ -20,14 +20,14 @@ func startServe(
 	ctx context.Context,
 	t *testing.T,
 	srv *http.Server,
-	cfg svckit.Config,
+	cfg lifecycle.Config,
 ) (addr string, done <-chan error) {
 	t.Helper()
 	addrCh := make(chan net.Addr, 1)
 	cfg.Logger = quiet()
 	cfg.OnListening = func(a net.Addr) { addrCh <- a }
 	result := make(chan error, 1)
-	go func() { result <- svckit.Serve(ctx, srv, cfg) }()
+	go func() { result <- lifecycle.Serve(ctx, srv, cfg) }()
 	select {
 	case a := <-addrCh:
 		return a.String(), result
@@ -47,7 +47,7 @@ func TestServeGracefulShutdown(t *testing.T) {
 	srv := &http.Server{Addr: "127.0.0.1:0", Handler: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte("ok"))
 	})}
-	addr, done := startServe(ctx, t, srv, svckit.Config{})
+	addr, done := startServe(ctx, t, srv, lifecycle.Config{})
 
 	code, body, err := fetch(ctx, http.DefaultClient, "http://"+addr)
 	if err != nil || code != http.StatusOK || body != "ok" {
@@ -70,7 +70,7 @@ func TestServeBindErrorIsReturnedPromptly(t *testing.T) {
 
 	started := false
 	start := time.Now()
-	err := svckit.Serve(t.Context(), &http.Server{Addr: occupied.Addr().String()}, svckit.Config{
+	err := lifecycle.Serve(t.Context(), &http.Server{Addr: occupied.Addr().String()}, lifecycle.Config{
 		Logger:      quiet(),
 		OnListening: func(net.Addr) { started = true },
 	})
@@ -90,7 +90,7 @@ func TestServeBindErrorIsReturnedPromptly(t *testing.T) {
 
 func TestServeInvalidAddress(t *testing.T) {
 	t.Parallel()
-	err := svckit.Serve(t.Context(), &http.Server{Addr: "not-an-address"}, svckit.Config{Logger: quiet()})
+	err := lifecycle.Serve(t.Context(), &http.Server{Addr: "not-an-address"}, lifecycle.Config{Logger: quiet()})
 	if err == nil || !strings.Contains(err.Error(), "listen on not-an-address") {
 		t.Fatalf("err = %v", err)
 	}
@@ -108,7 +108,7 @@ func TestServeWaitsForInFlightRequests(t *testing.T) {
 		<-release
 		_, _ = w.Write([]byte("finished"))
 	})}
-	addr, done := startServe(ctx, t, srv, svckit.Config{ShutdownTimeout: 5 * time.Second})
+	addr, done := startServe(ctx, t, srv, lifecycle.Config{ShutdownTimeout: 5 * time.Second})
 
 	type result struct {
 		err  error
@@ -147,7 +147,7 @@ func TestServeShutdownTimeoutForcesClose(t *testing.T) {
 		close(entered)
 		<-r.Context().Done() // released only when the connection is closed
 	})}
-	addr, done := startServe(ctx, t, srv, svckit.Config{ShutdownTimeout: 100 * time.Millisecond})
+	addr, done := startServe(ctx, t, srv, lifecycle.Config{ShutdownTimeout: 100 * time.Millisecond})
 
 	go func() {
 		_, _, _ = fetch(t.Context(), http.DefaultClient, "http://"+addr)
@@ -167,13 +167,13 @@ func TestServeContextAlreadyCanceled(t *testing.T) {
 	cancel()
 
 	called := false
-	cfg := svckit.Config{Logger: quiet(), OnListening: func(net.Addr) { called = true }}
-	if err := svckit.Serve(ctx, &http.Server{Addr: "127.0.0.1:0"}, cfg); err != nil {
+	cfg := lifecycle.Config{Logger: quiet(), OnListening: func(net.Addr) { called = true }}
+	if err := lifecycle.Serve(ctx, &http.Server{Addr: "127.0.0.1:0"}, cfg); err != nil {
 		t.Fatalf("Serve = %v", err)
 	}
 
 	ln := newListener(t)
-	if err := svckit.ServeListener(ctx, &http.Server{}, ln, cfg); err != nil {
+	if err := lifecycle.ServeListener(ctx, &http.Server{}, ln, cfg); err != nil {
 		t.Fatalf("ServeListener = %v", err)
 	}
 	if called {
@@ -193,7 +193,7 @@ func TestServeListener(t *testing.T) {
 	got := make(chan net.Addr, 1)
 	done := make(chan error, 1)
 	go func() {
-		done <- svckit.ServeListener(ctx, &http.Server{Handler: http.NotFoundHandler()}, ln, svckit.Config{
+		done <- lifecycle.ServeListener(ctx, &http.Server{Handler: http.NotFoundHandler()}, ln, lifecycle.Config{
 			Logger:      quiet(),
 			Name:        "test",
 			OnListening: func(a net.Addr) { got <- a },
@@ -211,7 +211,7 @@ func TestServeListener(t *testing.T) {
 func TestServeExternalShutdownIsNotAnError(t *testing.T) {
 	t.Parallel()
 	srv := &http.Server{Addr: "127.0.0.1:0"}
-	_, done := startServe(t.Context(), t, srv, svckit.Config{})
+	_, done := startServe(t.Context(), t, srv, lifecycle.Config{})
 	_ = srv.Close()
 	if err := recv(t, done, "Serve"); err != nil {
 		t.Fatalf("Serve = %v, want nil for http.ErrServerClosed", err)
@@ -234,7 +234,7 @@ func TestServeTLS(t *testing.T) {
 		_, _ = w.Write([]byte("secure"))
 	})
 	srv := &http.Server{Addr: "127.0.0.1:0", TLSConfig: tlsCfg, Handler: handler}
-	addr, done := startServe(ctx, t, srv, svckit.Config{TLS: true})
+	addr, done := startServe(ctx, t, srv, lifecycle.Config{TLS: true})
 
 	if code, body, err := fetch(ctx, client, "https://"+addr); err != nil || code != http.StatusOK || body != "secure" {
 		t.Fatalf("response = %d %q %v", code, body, err)
@@ -250,7 +250,7 @@ func TestServeTLS(t *testing.T) {
 func TestServeTLSWithoutCertificateFails(t *testing.T) {
 	t.Parallel()
 	srv := &http.Server{Addr: "127.0.0.1:0"}
-	err := svckit.Serve(t.Context(), srv, svckit.Config{Logger: quiet(), TLS: true})
+	err := lifecycle.Serve(t.Context(), srv, lifecycle.Config{Logger: quiet(), TLS: true})
 	if err == nil {
 		t.Fatal("want error for TLS without certificate")
 	}

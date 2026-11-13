@@ -1,3 +1,3 @@
-module go.ralva.dev/tick
+module go.ralva.dev/lib/tick
 
-go 1.27.1
+go 1.27.3

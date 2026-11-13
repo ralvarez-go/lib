@@ -1,4 +1,4 @@
-package svckit_test
+package lifecycle_test
 
 import (
 	"context"
@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"go.ralva.dev/svckit"
+	"go.ralva.dev/lib/lifecycle"
 )
 
 type failingGRPC struct{ err error }
@@ -57,7 +57,7 @@ func TestServeGRPCGracefulStop(t *testing.T) {
 	done := make(chan error, 1)
 	f := newFakeGRPC(false)
 	go func() {
-		done <- svckit.ServeGRPC(ctx, f, "127.0.0.1:0", svckit.Config{
+		done <- lifecycle.ServeGRPC(ctx, f, "127.0.0.1:0", lifecycle.Config{
 			Logger: quiet(), OnListening: func(a net.Addr) { addrCh <- a },
 		})
 	}()
@@ -73,7 +73,7 @@ func TestServeGRPCBindError(t *testing.T) {
 	occupied := newListener(t)
 	defer occupied.Close()
 
-	err := svckit.ServeGRPC(t.Context(), newFakeGRPC(false), occupied.Addr().String(), svckit.Config{Logger: quiet()})
+	err := lifecycle.ServeGRPC(t.Context(), newFakeGRPC(false), occupied.Addr().String(), lifecycle.Config{Logger: quiet()})
 	if !errors.Is(err, syscall.EADDRINUSE) {
 		t.Fatalf("err = %v, want EADDRINUSE", err)
 	}
@@ -88,7 +88,7 @@ func TestServeGRPCShutdownTimeoutForcesStop(t *testing.T) {
 	done := make(chan error, 1)
 	f := newFakeGRPC(true)
 	go func() {
-		done <- svckit.ServeGRPC(ctx, f, "127.0.0.1:0", svckit.Config{
+		done <- lifecycle.ServeGRPC(ctx, f, "127.0.0.1:0", lifecycle.Config{
 			Logger: quiet(), ShutdownTimeout: 50 * time.Millisecond, OnListening: func(a net.Addr) { addrCh <- a },
 		})
 	}()
@@ -103,11 +103,11 @@ func TestServeGRPCContextAlreadyCanceled(t *testing.T) {
 	t.Parallel()
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	if err := svckit.ServeGRPC(ctx, newFakeGRPC(false), "127.0.0.1:0", svckit.Config{Logger: quiet()}); err != nil {
+	if err := lifecycle.ServeGRPC(ctx, newFakeGRPC(false), "127.0.0.1:0", lifecycle.Config{Logger: quiet()}); err != nil {
 		t.Fatal(err)
 	}
 	ln := newListener(t)
-	if err := svckit.ServeGRPCListener(ctx, newFakeGRPC(false), ln, svckit.Config{Logger: quiet()}); err != nil {
+	if err := lifecycle.ServeGRPCListener(ctx, newFakeGRPC(false), ln, lifecycle.Config{Logger: quiet()}); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -116,7 +116,7 @@ func TestServeGRPCServeFailure(t *testing.T) {
 	t.Parallel()
 	ln := newListener(t)
 	boom := errors.New("boom")
-	err := svckit.ServeGRPCListener(t.Context(), failingGRPC{boom}, ln, svckit.Config{Logger: quiet()})
+	err := lifecycle.ServeGRPCListener(t.Context(), failingGRPC{boom}, ln, lifecycle.Config{Logger: quiet()})
 	if !errors.Is(err, boom) {
 		t.Fatalf("err = %v", err)
 	}

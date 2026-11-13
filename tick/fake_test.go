@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"go.ralva.dev/tick"
+	"go.ralva.dev/lib/tick"
 )
 
 const wait = 5 * time.Second

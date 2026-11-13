@@ -84,15 +84,15 @@ One module per library. `was` is the current repository name.
 | `db/postgres` | `pgkit` | `pgerr`, `idempotency`, `pgtest`, `migrate` |
 | `db/sqlite` | `sqlitekit` | `migrate` |
 | `mcpserver` | `mcpkit` | `mcphttp`, `mcpapp`, `httpguard`, `mcpserver` |
-| `config` | `viperkit` | capability-named: viper is an implementation detail |
-| `messaging` | `natskit` | capability-named: `Client`, `Dial`, `Consume`, `Ack`, `Nak`, streams |
-| `desktop` | `wailskit` | capability-named: cookie jar and proxy for the shell |
+| `config` + `config/viper` | `viperkit` | root: env decoding and `*_FILE` secrets, vendor-free; `viper`: the binding whose API takes `*viper.Viper` |
+| `nats` | `natskit` | `Client.Conn` returns `*nats.Conn`, so the module is named for the client (alias `natslib`) |
+| `wails` | `wailskit` | `window.Options` returns `application.WebviewWindowOptions`, so the module is named for the toolkit (alias `wailslib`) |
 | `term` | `termkit` | `output`, `chart`, `cli`, `form`, `history`, `markdown`, `session`, `prefs`, `config`, `dates`, `huhform` |
 | `errkind` | `corekit` (error, issue, kind, classifier) | the classified-error taxonomy: `Error`, `Issue`, `Severity`, `Kind`, `Class`, `Classifier` |
 | `conv` | `corekit/xconv` + `saturate.go` | pointers, `MapSlice`, parse/format, saturating ints |
-| `service` | `svckit` | lifecycle: `Group`, `Serve`, `NotifyContext`, `ExitCode`, `Probe` |
+| `lifecycle` | `svckit` | serving and shutdown: `Group`, `Serve`, `NotifyContext`, `ExitCode`, `Probe` |
 | `tick` | `tick` | clocks, tickers, runner |
-| `resilience` | `resilience` | absorbs `outbox`'s `Delay`/`Jitter`/`Backoff`; loses `supervise` to `service` |
+| `resilience` | `resilience` | `backoff`, `retry`, `supervise` — one family sharing `backoff`, not a bucket; absorbs `outbox`'s duplicate `Delay`/`Jitter` |
 | `outbox` | `outbox` | the pattern, minus the backoff helpers |
 | `ratelimit` | `ratelimit` | shared by `http/gin` and `mcpserver` |
 | `email` | `email` | unchanged |
@@ -121,9 +121,8 @@ are the two repo kits, one for source rules and one for repository artifacts. Bo
 ```
 lib/
 ├── errkind/                     error taxonomy — flat (error, issue, kind, classifier)
-├── conv/                        conversions; conv/decimal if the rule must cover the root
-├── service/                     serve lifecycle — flat
-│   └── supervise/               ← resilience/supervise
+├── conv/                        conversions, decimal helpers included
+├── lifecycle/                   serving, shutdown, exit codes — flat
 ├── tick/                        clocks, tickers, runner — flat
 ├── resilience/
 │   ├── backoff/
@@ -161,10 +160,10 @@ lib/
 │   ├── ui/                      ← mcpapp
 │   ├── httpguard/
 │   └── config/                  ← mcpconfig
-├── config/                      root absorbs viperconfig
-│   └── env/                     ← envconfig
-├── messaging/                   flat
-├── desktop/
+├── config/                      env decoding and *_FILE secrets — flat
+│   └── viper/                   ← viperconfig
+├── nats/                        the NATS client (alias natslib)
+├── wails/
 │   └── window/
 ├── term/                        flat root: components, keymap, theme
 │   ├── output/
@@ -218,15 +217,17 @@ helper used once stays unexported.
 | `mcpkit/mcpapp` | `mcpserver/ui` | banned word | `app` names a layer; the package provides UI extensions (`AddUIExtension`, `ResourceUIOf`) |
 | `mcpkit/mcpconfig` | `mcpserver/config` | stutter | parent disambiguates; the doc comment says it is the *client* config |
 | `grpckit/grpcretry` | `rpc/grpc/retry` | stutter | `grpc/grpcretry` |
+| `natskit` | `nats` | subject | `Client.Conn` returns `*nats.Conn`: a capability name would hide a vendor the API does not (alias `natslib`) |
+| `wailskit` | `wails` | subject | `window.Options` returns `application.WebviewWindowOptions` (alias `wailslib`) |
 | `pgkit/pgerr` | `db/postgres` root | stutter | five helpers; a package named `errors` would shadow the stdlib at the call site |
 | `pgkit/pgmetrics` | `db/postgres/metrics` | stutter | the parent already says Postgres |
-| `viperkit/viperconfig` | `config` root | stutter | `config/viperconfig` names the vendor twice; the module already hides viper |
-| `viperkit/envconfig` | `config/env` | clarity | parent disambiguates |
+| `viperkit/viperconfig` | `config/viper` | stutter | `config/viperconfig` names the vendor twice; the leaky `*viper.Viper` API belongs in a leaf that says so |
+| `viperkit/envconfig` | `config` root | clarity | env decoding is the module's own job; only the viper binding needs a leaf |
 | `termkit/huhform` | `term/huh` | clarity | two words mashed together, next to an unrelated `form`; a vendor-named child is the sanctioned shape (`http/gin`) |
 | `termkit/dates` | `term/datepicker` | clarity | a noun with no job, and `Parse`/`Format` duplicate `conv` |
 | `termkit/config` | `term/settings` | clarity | two `config` packages in one tree; the package loads `Settings` |
 | `webpush/internal/testhelper` | `internal/testcontainer` | banned word | `helper`; it starts a container |
-| `resilience/supervise` | `service/supervise` | duplicate | both it and `service.Group` are errgroup-shaped with a cancel cause and `PanicError`; one implementation |
+| `resilience/supervise` | `resilience/supervise` | keep | **corrected**: not a duplicate of `lifecycle.Group`. `lifecycle` runs siblings and stops them on the first failure; `supervise` restarts one function with `backoff` and a restart budget. Different job, and it depends on `backoff` |
 | `repokit` | `governance` (or `repo`) | banned word | keeps the `kit` suffix; the style-gates plan must follow the new name |
 | `ports/cmd/ports` | `ports/cmd/allocate` | stutter | `cmd/<verb>`, and the module name repeats |
 
@@ -237,7 +238,7 @@ Kept as they are, deliberately:
 - `gin/{cors,etag,gzip,ratelimit,secureheaders,idempotency}` and `db/postgres/{migrate,pgtest}`.
 - `email/{smtp,logger,memory}`, `ratelimit/{memory,valkey,valkeytest}`,
   `outbox/{memory,postgres,storetest}` — role or protocol, one per adapter, which is the rule.
-- `term/{output,cli,form,chart,markdown,session,prefs,history}`, `desktop/window`,
+- `term/{output,cli,form,chart,markdown,session,prefs,history}`, `wails/window`,
   `identity/gin/flows`, `identity/client/connectrpc`, `webpush/{vapid,migrate,postgres}`.
 
 Two packages that look like duplicates and are not:
@@ -261,13 +262,21 @@ Two names carry a known collision, both acceptable:
    adapter rule in `go-architect` (`client/rest`, `client/grpc`) and the house-kits precedent
    (framework-free core, `*gin` sibling adapts it).
 3. **Create a group only when a second child is real or committed.** `http/` qualifies (`nethttp`
-   is next). One-child groups are noise: `desktop/wails`, `config/viper` and `messaging/nats` stay
-   flat, with the vendor hidden behind the capability name.
+   is next). One-child groups are noise, and a vendor gets a leaf only where its type leaks: `config/viper`
+   exists because `BindEnv` takes a `*viper.Viper`; `mcpserver` stays flat because MCP is a protocol,
+   not a vendor.
 4. **One module per vendor inside a group.** A single `http` module containing gin *and* nethttp
    would put gin in every nethttp consumer's `go.sum` and module graph. Dependency isolation is why
    the modules were separate repositories, and it survives the merge.
 5. **Directory name = package name** — ralvafi's ADR 0007 (`name-directories-after-their-packages`)
    applies to every module here.
+6. **The module is named for its subject.** If the subject is a vendor library, name it after the
+   vendor (`http/gin`, `rpc/grpc`, `nats`, `wails`); if it is a capability, name it for the
+   capability (`errkind`, `conv`, `lifecycle`, `term`, `mcpserver`). A vendor type used as an
+   *operand* does not change the subject (`conv.DecimalPtr` takes a `decimal.Decimal`); a vendor type
+   in the *API surface* does (`Client.Conn() *nats.Conn`, `Options() application.WebviewWindowOptions`),
+   because the module is then that vendor's adapter. `service` fails this rule differently: it names
+   a category of thing, not a job — the job is `lifecycle`.
 
 ### Import aliases
 
@@ -279,7 +288,9 @@ whole cost of rule 1 and is written once in the repository README.
 | `http/gin` | `gin` | `ginlib` (files also import `github.com/gin-gonic/gin`) |
 | `rpc/grpc` | `grpc` | `grpclib` |
 | `db/sqlite` | `sqlite` | `sqlitelib` (rare) |
-| `http/rest`, `rpc/connectrpc`, `db/postgres`, `mcpserver`, `config`, `messaging`, `desktop` | same | none — no collision |
+| `nats` | `nats` | `natslib` |
+| `wails` | `wails` | `wailslib` |
+| `http/rest`, `rpc/connectrpc`, `db/postgres`, `mcpserver`, `config` | same | none — no collision |
 
 ## The stdlib-only rule
 
@@ -290,9 +301,9 @@ import only the standard library and this workspace today:
 | Module | Was | Third-party imports |
 |---|---|---|
 | `errkind` | `corekit` root | none |
-| `service` | `svckit` | none |
+| `lifecycle` | `svckit` | none |
 | `tick` | `tick` | none |
-| `resilience` | `resilience` | none |
+| `resilience` | `resilience` | `backoff`, `retry`, `supervise` — one family sharing `backoff`, not a bucket; absorbs `outbox`'s duplicate `Delay`/`Jitter` |
 | `http/rest` | `restkit` | none (only the standard library's vendored `x/crypto`) |
 | `governance` | `repokit` | none |
 
@@ -303,12 +314,12 @@ paths (`crypto/internal/entropy/v1.0.0`), so that test reports stdlib packages a
 rule as it stands — either exempt it (the current choice: `decimal` is a pure-Go value type) or
 split `conv/decimal` out and put `conv` back in.
 
-The rule: **`errkind`, `service`, `tick` and `resilience` may import only the standard library and
+The rule: **`errkind`, `lifecycle`, `tick` and `resilience` may import only the standard library and
 other modules of this workspace**, checked in CI by `task stdlib:check`. `http/rest` and `repokit`
 qualify today but are not required to stay that way.
 
 Everything else pulls a vendor (`db/postgres` 72, `outbox` 65, `term` 59, `ratelimit` 53,
-`http/gin` 35, `messaging` 24, …). That is what the adapters are for.
+`http/gin` 35, `nats` 24, …). That is what the adapters are for.
 
 This is the signal a `go/`-versus-`x/` prefix split would have carried, without the cost: a second
 repository would put 6 modules behind a boundary that 18 others cross, re-creating the cross-repo
@@ -323,11 +334,10 @@ release ordering this design removes.
   `conv`.
 - **`outbox` and `resilience` stop duplicating backoff.** `resilience` owns `Delay`, `Jitter`,
   `Backoff`; `outbox` imports them.
-- **`resilience/supervise` folds into `service`.** It and `service.Group` are the same idea —
-  errgroup-shaped, cancel-cause, `PanicError` with a stack — and two implementations of one
-  concurrency primitive is a bug waiting to happen. `service` keeps the survivor (named runs and
-  panic capture included); `resilience` keeps `backoff` and `retry`, which are the actual
-  resilience policies.
+- **`resilience/supervise` stays in `resilience`.** Corrected after reading both: `lifecycle.Group`
+  runs siblings and cancels them on the first failure (errgroup semantics); `supervise` restarts one
+  function with `backoff`, a restart budget and panic recovery. They share a shape, not a job — and
+  `supervise` imports `backoff`, so it belongs to the family that owns the policy.
 - **`identityclient` / `identitygin` / `identityotel` collapse** into `identity/client`,
   `identity/gin`, `identity/otel`, which also removes the `identitygin` vs `ginkit` inconsistency
   (two spellings of "gin integration").
@@ -347,11 +357,11 @@ release ordering this design removes.
 
 1. Create `lib` with `go.work`, CI (including the stdlib-only check), lint config and the README
    naming rules. **Done** — scaffolding only, no modules yet.
-2. Graft the vocabulary in dependency order — `errkind` + `conv` (one pass), `service` (with
-   `supervise` folded in), `tick`, `resilience`. `git filter-repo --to-subdirectory-filter` per
+2. Graft the vocabulary in dependency order — `errkind` + `conv` (done), `tick`, `lifecycle`,
+   `resilience`. `git filter-repo --to-subdirectory-filter` per
    source repository, tags renamed to `<module>/<tag>`.
 3. Graft the adapters: `http/rest`, `http/nethttp`, `http/gin`, `rpc/grpc`, `rpc/connectrpc`,
-   `db/postgres`, `db/sqlite`, `mcpserver`, `config`, `messaging`, `desktop`, `term`, `email`,
+   `db/postgres`, `db/sqlite`, `mcpserver`, `config`, `nats`, `wails`, `term`, `email`,
    `webpush`, `outbox`, `ratelimit`, `protobuf`.
 4. Vanity: replace the 23 library entries in `go-vanity/src/modules.js` with `lib`. The server
    already keys on the first path segment, so no code change; `OWNER_OVERRIDES` keeps `contracts`

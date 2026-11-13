@@ -1,4 +1,4 @@
-# svckit
+# lifecycle
 
 Run Go servers and long-lived services correctly. A listen or bind failure
 fails the process instead of being logged while it idles, shutdown is graceful

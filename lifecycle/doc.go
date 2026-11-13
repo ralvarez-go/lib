@@ -1,4 +1,4 @@
-// Package svckit runs servers and long-lived services correctly.
+// Package lifecycle runs servers and long-lived services correctly.
 //
 // A listen or bind failure fails the process instead of being logged while
 // the process idles, shutdown is graceful and uniform across net/http and
@@ -8,4 +8,4 @@
 // The package depends on the standard library only. gRPC servers are
 // supported through the small [GRPCServer] interface, which *grpc.Server
 // satisfies without this package importing grpc.
-package svckit
+package lifecycle

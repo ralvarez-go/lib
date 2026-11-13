@@ -4,4 +4,6 @@ go 1.27.3
 use (
 	./conv
 	./errkind
+	./lifecycle
+	./tick
 )

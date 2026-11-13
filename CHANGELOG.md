@@ -10,10 +10,11 @@ itself (scaffolding, workspace tooling, naming rules).
 
 - `errkind` and `conv`, grafted from `corekit` v0.6.0 with their history: the `corekit` root became
   `errkind`, `corekit/xconv` plus `saturate.go` became `conv`.
+- `tick` (from `tick`) and `lifecycle` (from `svckit`) with their history.
 
 - Repository scaffold: `go.work`, the module-matrix `Taskfile.yml`, `.golangci.yml`, `mise.toml`,
   CI and the pre-commit config.
-- `task stdlib:check`: `errkind`, `service`, `tick` and `resilience` may import only the standard
+- `task stdlib:check`: `errkind`, `lifecycle`, `tick` and `resilience` may import only the standard
   library and other modules of this workspace (`conv` is exempt: `shopspring/decimal`).
 - Naming rules and the import-alias convention in the README.
 

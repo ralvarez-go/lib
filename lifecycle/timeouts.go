@@ -1,4 +1,4 @@
-package svckit
+package lifecycle
 
 import (
 	"net/http"

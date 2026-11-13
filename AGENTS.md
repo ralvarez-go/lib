@@ -22,7 +22,7 @@ Every task loops over the modules it finds; a task taking `MODULE` runs on one.
   child.
 - **One module per vendor inside a group.** Merging vendors into one module puts every vendor in
   every consumer's module graph.
-- **The vocabulary modules stay stdlib-only**: `errkind`, `service`, `tick`, `resilience` import
+- **The vocabulary modules stay stdlib-only**: `errkind`, `lifecycle`, `tick`, `resilience` import
   only the standard library and other modules of this workspace (`conv` is exempt: it carries
   `shopspring/decimal`). A dependency goes in the adapter that needs it. `task stdlib:check` is the
   gate.
