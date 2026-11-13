@@ -15,3 +15,12 @@ half-migrated graph is worse than either state.
 - Skip `ralvapass.rename`, `ralvasend.rename` and the `ralvadocket.wt/*` worktrees.
 
 Gate: `task lint test` green in every rewritten repository.
+
+### Ready to run
+
+`scripts/rewrite-consumers.sh` does the mechanical part: dry run by default, `--apply` writes, and it
+aliases ours as `<name>lib` when the new name is taken in a file (`ginlib`, `mcpserverlib`). A dry run
+over the twelve consumers reports **462 files in 10 app repositories + 75 in identity and notifier**.
+
+Run it **after** the modules are published (`hc259t`), then per repository:
+`go get <printed paths>@latest && go mod tidy && task lint test`.
