@@ -1,4 +1,4 @@
-# wailskit
+# wails
 
 The shared pieces of a [Wails v3](https://v3.wails.io) desktop shell that wraps a web app which
 already talks to a remote API. The app and the API stay as they are; the shell serves the build,
@@ -6,9 +6,9 @@ forwards API calls and looks native.
 
 ```go
 dist, _ := fs.Sub(assets, "frontend/dist")
-handler, proxy, err := wailskit.Handler(wailskit.Config{
+handler, proxy, err := wails.Handler(wails.Config{
     Assets: dist,
-    API:    wailskit.ProxyConfig{Target: apiURL},
+    API:    wails.ProxyConfig{Target: apiURL},
     Routes: []string{"/v1/", "GET /health"},
 })
 if err != nil {
@@ -43,8 +43,8 @@ the shell.
 
 | Package | Imports | What it holds |
 |---|---|---|
-| `wailskit` | stdlib only | `Jar`, `Proxy`, `SPA`, `Handler` |
-| `wailskit/window` | Wails v3 (cgo) | `Options`, `ControlsScript`: per-OS window options |
+| `wails` | stdlib only | `Jar`, `Proxy`, `SPA`, `Handler` |
+| `wails/window` | Wails v3 (cgo) | `Options`, `ControlsScript`: per-OS window options |
 
 `window` needs cgo and the platform webview headers (Fedora: `gtk4-devel`, `webkitgtk6.0-devel`;
 Ubuntu: `libgtk-4-dev`, `libwebkitgtk-6.0-dev`). The root package builds without them.
@@ -76,13 +76,13 @@ injected. Three things a phone shell must still handle itself (the finance spike
   shows a network error. Turn on `Config.FetchShim` and register a `Fetcher` as a service:
 
   ```go
-  handler, _, err := wailskit.Handler(wailskit.Config{
-      Assets: dist, API: wailskit.ProxyConfig{Target: target}, Routes: []string{"/v1/", "/health"},
+  handler, _, err := wails.Handler(wails.Config{
+      Assets: dist, API: wails.ProxyConfig{Target: target}, Routes: []string{"/v1/", "/health"},
       FetchShim: runtime.GOOS == "android",
   })
   app := application.New(application.Options{
       Assets:   application.AssetOptions{Handler: handler},
-      Services: []application.Service{application.NewService(wailskit.NewFetcher(handler))},
+      Services: []application.Service{application.NewService(wails.NewFetcher(handler))},
   })
   ```
 

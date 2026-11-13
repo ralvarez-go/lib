@@ -1,4 +1,4 @@
-# natskit
+# nats
 
 Shared NATS JetStream plumbing for Go services that use the broker to distribute work and publish
 events while their own database stays the authority.
@@ -18,8 +18,8 @@ It owns the generic parts and nothing else:
 ## Use
 
 ```go
-metrics, _ := natskit.NewMetrics("myservice", prometheus.DefaultRegisterer)
-client, err := natskit.Dial(natskit.Config{
+metrics, _ := nats.NewMetrics("myservice", prometheus.DefaultRegisterer)
+client, err := nats.Dial(nats.Config{
     URL: "nats://nats:4222", User: "myservice", PasswordFile: "/run/secrets/nats_password",
     Name: "myservice", Metrics: metrics,
 })
@@ -31,16 +31,16 @@ _ = client.EnsureStream(ctx, jetstream.StreamConfig{Name: "JOBS", Subjects: []st
 consumer, _ := client.EnsureConsumer(ctx, "JOBS", jetstream.ConsumerConfig{
     Durable: "jobs-a", FilterSubject: "jobs.a", AckPolicy: jetstream.AckExplicitPolicy})
 
-_ = client.Publish(ctx, natskit.Message{Subject: "jobs.a", ID: "job-1", Lane: "a", Data: body})
+_ = client.Publish(ctx, nats.Message{Subject: "jobs.a", ID: "job-1", Lane: "a", Data: body})
 
 client.Run(ctx, 10*time.Second, func(ctx, handlerCtx context.Context) {
-    client.Consume(ctx, handlerCtx, natskit.ConsumeConfig{
+    client.Consume(ctx, handlerCtx, nats.ConsumeConfig{
         Consumer: consumer, Lane: "a", Concurrency: 4,
-        Handler: func(ctx context.Context, msg jetstream.Msg) natskit.Disposition {
+        Handler: func(ctx context.Context, msg jetstream.Msg) nats.Disposition {
             if err := handle(ctx, msg.Data()); err != nil {
-                return natskit.Nak(5 * time.Second)
+                return nats.Nak(5 * time.Second)
             }
-            return natskit.Ack()
+            return nats.Ack()
         },
     })
 })
@@ -54,7 +54,7 @@ broker restart just elects again) and `RunSingleton` competes for the job's key:
 
 ```go
 _ = client.EnsureLockBucket(ctx, "myservice-locks", 30*time.Second)
-_ = client.RunSingleton(ctx, natskit.SingletonConfig{Bucket: "myservice-locks", Name: "retention"},
+_ = client.RunSingleton(ctx, nats.SingletonConfig{Bucket: "myservice-locks", Name: "retention"},
     func(ctx context.Context) { prune.Run(ctx) }) // blocks until ctx ends
 ```
 

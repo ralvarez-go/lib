@@ -1,4 +1,4 @@
-# termkit
+# term
 
 Reusable terminal-UI primitives for Go CLIs: an adaptive color palette and
 lipgloss styles, terminal/color capability detection, a generic table
@@ -11,7 +11,7 @@ Theme, table rendering, and capability detection are presentation-only concerns 
 
 ## API
 
-Root package `termkit`, plus subpackages listed below.
+Root package `term`, plus subpackages listed below.
 
 - **`Theme`, `TokyoNight`, `Catppuccin`, `ThemeFor`, `Themes`, `Theme.OrDefault`, `AdaptiveHex`** — named adaptive themes (light/dark), passed as a value
 - **`Theme.TitleStyle`…`MutedStyle`, `Theme.SuccessMark`…`ArrowMark`, `Theme.Divider`/`WriteHeader`** — the theme's styles, status marks, and rules
@@ -23,15 +23,15 @@ Root package `termkit`, plus subpackages listed below.
 - **`Data`, `Capture`, `Panel`** — capturing tables/panels/messages for a TUI consumer
 - **`chart.Chart`, `chart.Series`, `chart.BarChart`/`chart.Bar`, `chart.Spark`, `chart.Plain` (`chart.Bars`/`chart.Sparkline` wrap the descriptors)** — chart descriptors + renderers (`chart` subpackage)
 - **`form.FieldsFromCommand`, `form.FieldsFromArgs`, `form.Options`, `form.Kind`, `form.ValidateScalar`** — typed parameter forms (bool/enum/date/numeric/file/text area/note) built from a cobra command (`form` subpackage)
-- **`huhform.New`** — renders termkit fields with charmbracelet/huh (`huhform` subpackage)
-- **`session.New`, `session.RunFunc`, `session.Model.Run(ctx, accessible)`, `termkit.FieldError`/`NewFieldError`** — the shared picker → form → result shell over a cobra tree (`session` subpackage)
+- **`huh.New`** — renders term fields with charmbracelet/huh (`huh` subpackage)
+- **`session.New`, `session.RunFunc`, `session.Model.Run(ctx, accessible)`, `term.FieldError`/`NewFieldError`** — the shared picker → form → result shell over a cobra tree (`session` subpackage)
 - **`Progress`, `ProgressFunc`, `WithProgress`/`ProgressFromContext`** — how a long-running command reports progress to a session
 - **`markdown.Render`** — renders Markdown to ANSI for help/about text, styled from the active palette (`markdown` subpackage)
 - **`dates.Parse`, `dates.ParseAny`, `dates.Format`, `dates.Unit`, `dates.Layout`, `dates.ErrInvalidDate`, `dates.ErrEmptyDate`** — absolute + relative date parsing (`dates` subpackage)
 - **`history.Open`, `history.DefaultPath`** — optional JSON store for `session.History` (`history` subpackage)
 - **`prefs.Open`, `prefs.DefaultPath`** — optional file store for the session's theme and prefilled field values (`prefs` subpackage)
 
-- **`cli`** — cobra plumbing shared by termkit-based CLIs: the `--output`/`-o` flag, the format it selects and the formatter a command renders through (`cli` subpackage)
+- **`cli`** — cobra plumbing shared by term-based CLIs: the `--output`/`-o` flag, the format it selects and the formatter a command renders through (`cli` subpackage)
 - **`output`** — renders a command's result as a terminal table (optionally with a chart) or a json/yaml/csv stream, and records a run for an interactive session (`output` subpackage)
 
 ---
@@ -41,14 +41,14 @@ Root package `termkit`, plus subpackages listed below.
 ```go
 type Project struct{ ID int; Name string }
 
-var projectTable = termkit.Table[Project]{
+var projectTable = term.Table[Project]{
     Headers: []string{"ID", "Name"},
     Row:     func(p Project) []any { return []any{p.ID, p.Name} },
 }
 
-color := termkit.ColorEnabled(termkit.ColorAuto, false, false)
-rows := termkit.Rows(projects, projectTable)
-termkit.WriteTable(os.Stdout, projectTable.Headers, rows, color, projectTable.Sort, termkit.TokyoNight)
+color := term.ColorEnabled(term.ColorAuto, false, false)
+rows := term.Rows(projects, projectTable)
+term.WriteTable(os.Stdout, projectTable.Headers, rows, color, projectTable.Sort, term.TokyoNight)
 ```
 
 `WriteTable` right-aligns numeric/duration columns, colorizes known status
@@ -65,13 +65,13 @@ descending) and `/` narrows its rows to the ones containing what you type.
 
 ## Charts
 
-Charts live in the `termkit/chart` subpackage so CLIs that don't chart never
+Charts live in the `term/chart` subpackage so CLIs that don't chart never
 compile the charting libraries. Renderers draw in the capability's `Theme`, so a
 different theme recolors charts too, and the same descriptor serves both paths:
 ntcharts for an art-capable terminal, asciigraph for pipes/CI.
 
 ```go
-cap := termkit.NewCapability(termkit.ColorEnabled(termkit.ColorAuto, noColor, forceColor))
+cap := term.NewCapability(term.ColorEnabled(term.ColorAuto, noColor, forceColor))
 
 c := chart.Chart{
     Title: "Net worth",
@@ -97,9 +97,9 @@ See `docs/designs/2026-09-28-charts-scope.md` for the design and out-of-scope it
 
 ## Forms and dates
 
-`termkit/form` builds an interactive parameter form from a cobra command,
+`term/form` builds an interactive parameter form from a cobra command,
 inferring a kind per flag — bool toggle, enum select, date, numeric, or text —
-instead of treating every flag as free text. Date fields use `termkit/dates`,
+instead of treating every flag as free text. Date fields use `term/dates`,
 which parses many absolute formats plus relative expressions (`-1m`, `+2w`,
 `start of month`, `last friday`) and resolves them to `YYYY-MM-DD` when the
 form runs the command. See `docs/designs/2026-09-28-form-scope.md`; it also lists the per-CLI
@@ -109,20 +109,20 @@ copies of this code that still need migrating.
 
 ## Session
 
-`termkit/session` is the shared interactive shell over a cobra tree: a
+`term/session` is the shared interactive shell over a cobra tree: a
 `bubbles/list` picker (filter with `/`), a `huh` form built from the selected
 command's flags, a captured in-process run, and `ResultView` paging for the
 tables and charts it produces. Consumers supply the root command, a runnable
-predicate, and a `RunFunc`. A `RunFunc` may return a `termkit.FieldError` to put
+predicate, and a `RunFunc`. A `RunFunc` may return a `term.FieldError` to put
 a validation failure back on the form field, with the entered values kept;
-`termkit/history` optionally persists the recent-command list between runs,
+`term/history` optionally persists the recent-command list between runs,
 `Config.Prefill` and `Config.Theme` remember field values and the chosen palette
-(see `termkit/prefs`), and `Config.Help` adds Markdown above the `?` overlay's
+(see `term/prefs`), and `Config.Help` adds Markdown above the `?` overlay's
 key table. See
 `docs/designs/2026-09-28-session-scope.md` for the API and the work still open.
 
-Keys (`termkit.KeyMap`) and session/form behavior are plain-struct
-configuration; `termkit/config` optionally loads them from a viper instance.
+Keys (`term.KeyMap`) and session/form behavior are plain-struct
+configuration; `term/config` optionally loads them from a viper instance.
 
 ---
 

@@ -31,7 +31,7 @@ classify := errkind.NewClassifier(
 err := classify.Wrap(store.Get(ctx, id)) // *errkind.Error when classified
 
 if kind, ok := errkind.KindOf(err); ok && kind == errkind.KindNotFound {
-	// the REST transport: ginkit.AbortKind(c, err)
+	// the REST transport: gin.AbortKind(c, err)
 }
 ```
 

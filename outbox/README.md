@@ -48,11 +48,11 @@ go outbox.NewPollDispatcher(queue, outbox.PollConfig{Topics: []string{"email"}})
 | Package | What |
 |---|---|
 | `outbox` | `Event`, ports (`Store`, `Writer`, `Sink`, `Transactor`), `Relay`; `Job`, `Queue`, `Producer`, `Worker`, `PollDispatcher`; `Backoff`, `Permanent` |
-| `outbox/postgres` | pgx adapters and embedded goose migrations (`outbox_events`, `outbox_jobs`); wire `pgkit.Transactor` |
+| `outbox/postgres` | pgx adapters and embedded goose migrations (`outbox_events`, `outbox_jobs`); wire `postgres.Transactor` |
 | `outbox/memory` | in-memory adapter that also stages and rolls back appends, for tests |
 | `outbox/storetest` | conformance suites (`Run` for a `Store`, `RunQueue` for a `Queue`) both adapters run; run them against your own |
 
-Apply the migration with `go.ralva.dev/pgkit/migrate`:
+Apply the migration with `go.ralva.dev/lib/db/postgres/migrate`:
 `migrate.Config{FS: postgres.Migrations, Dir: postgres.MigrationsDir, TableName: postgres.SchemaVersionTable}`.
 A consumer with its own table implements `Store` and `Writer` itself and runs `storetest.Run`.
 

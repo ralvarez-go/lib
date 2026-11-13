@@ -1,17 +1,17 @@
-# restkit
+# rest
 
-The framework-free half of the house REST conventions. It imports only the standard library and the stdlib-only [`corekit`](https://github.com/ralvarezdev/corekit) error vocabulary, so any HTTP framework adapter (see `ginkit`) and any client can share one wire contract.
+The framework-free half of the house REST conventions. It imports only the standard library and the stdlib-only [`errkind`](https://github.com/ralvarezdev/errkind) error vocabulary, so any HTTP framework adapter (see `gin`) and any client can share one wire contract.
 
 ## Packages
 
 
-- **`restkit`** — `Response[T]` envelope, `Meta` (offset and cursor variants), `NewCursorMeta`, `NewOffsetMeta`, `EncodeCursor` / `DecodeCursor`, and `EncodeCursorSep` / `DecodeCursorSep` for services that must keep an existing separator
-- **`restkit/problem`** — RFC 9457 problem details (`application/problem+json`, obsoletes RFC 7807): `Problem`, `FromStatus`, `Catalog` (per-status type URIs), `WithErrors`/`WithFieldErrors`, `WithCorrelationID`, `RedactServerError`, extension members
-- **`restkit/httpx`** — `net/http` adapter, stdlib only: `WriteProblem`, `Config.WriteError`, `RequestID` middleware (validates inbound ids), `Config.Recovery` (re-panics `http.ErrAbortHandler`; `Config.PanicWriter` replaces the 500 problem for services whose errors are not problem details)
-- **`restkit/etag`** — weak ETags: `Encode` / `Decode` from a last-modified time (an `If-Match` value turns back into the timestamp, for compare-and-swap), `Weak(parts...)` for a hash of the inputs that determine a response, and `Match` (`If-None-Match` weak comparison, lists and `*`)
-- **`restkit/client`** — HTTP client core: bearer auth, `Do[T]`, `Pages[T]` (cursor iterator), one `*APIError` for both envelope and problem-details errors
-- **`restkit/httpcache`** — `http.RoundTripper` caching GET responses: `Cache-Control: max-age` freshness, `If-None-Match` revalidation, offline/refresh modes, pluggable `Store`
-- **`restkit/idempotency`** — the `Store` contract between `Idempotency-Key` middleware and its storage backend (pending/completed claims, `ErrLostClaim`), so a router adapter and a store can agree without importing each other
+- **`rest`** — `Response[T]` envelope, `Meta` (offset and cursor variants), `NewCursorMeta`, `NewOffsetMeta`, `EncodeCursor` / `DecodeCursor`, and `EncodeCursorSep` / `DecodeCursorSep` for services that must keep an existing separator
+- **`rest/problem`** — RFC 9457 problem details (`application/problem+json`, obsoletes RFC 7807): `Problem`, `FromStatus`, `Catalog` (per-status type URIs), `WithErrors`/`WithFieldErrors`, `WithCorrelationID`, `RedactServerError`, extension members
+- **`rest/nethttp`** — `net/http` adapter, stdlib only: `WriteProblem`, `Config.WriteError`, `RequestID` middleware (validates inbound ids), `Config.Recovery` (re-panics `http.ErrAbortHandler`; `Config.PanicWriter` replaces the 500 problem for services whose errors are not problem details)
+- **`rest/etag`** — weak ETags: `Encode` / `Decode` from a last-modified time (an `If-Match` value turns back into the timestamp, for compare-and-swap), `Weak(parts...)` for a hash of the inputs that determine a response, and `Match` (`If-None-Match` weak comparison, lists and `*`)
+- **`rest/client`** — HTTP client core: bearer auth, `Do[T]`, `Pages[T]` (cursor iterator), one `*APIError` for both envelope and problem-details errors
+- **`rest/httpcache`** — `http.RoundTripper` caching GET responses: `Cache-Control: max-age` freshness, `If-None-Match` revalidation, offline/refresh modes, pluggable `Store`
+- **`rest/idempotency`** — the `Store` contract between `Idempotency-Key` middleware and its storage backend (pending/completed claims, `ErrLostClaim`), so a router adapter and a store can agree without importing each other
 
 ---
 
@@ -37,7 +37,7 @@ an error for malformed, sub-1 and over-max values.
 
 ```go
 // Server side (framework adapter writes these):
-resp := restkit.Response[[]Loan]{Status: 200, Data: loans, Meta: restkit.NewCursorMeta(next)}
+resp := rest.Response[[]Loan]{Status: 200, Data: loans, Meta: rest.NewCursorMeta(next)}
 
 // Client side: endpoint methods stay hand-written on top of Do / Pages.
 c, _ := client.New(client.Config{
@@ -102,12 +102,12 @@ Pre-1.0: the API may change until a second project has adopted it.
 
 ## Related repositories
 
-- [`ginkit`](https://github.com/ralvarezdev/ginkit) — Gin adapter for restkit.
-- [`grpckit`](https://github.com/ralvarezdev/grpckit) — companion Go kit.
-- [`mcpkit`](https://github.com/ralvarezdev/mcpkit) — companion Go kit.
-- [`svckit`](https://github.com/ralvarezdev/svckit) — companion Go kit.
-- [`pgkit`](https://github.com/ralvarezdev/pgkit) — companion Go kit.
-- [`sqlitekit`](https://github.com/ralvarezdev/sqlitekit) — companion Go kit.
+- [`gin`](https://github.com/ralvarezdev/gin) — Gin adapter for rest.
+- [`grpc`](https://github.com/ralvarezdev/grpc) — companion Go kit.
+- [`mcpserver`](https://github.com/ralvarezdev/mcpserver) — companion Go kit.
+- [`lifecycle`](https://github.com/ralvarezdev/lifecycle) — companion Go kit.
+- [`postgres`](https://github.com/ralvarezdev/postgres) — companion Go kit.
+- [`sqlite`](https://github.com/ralvarezdev/sqlite) — companion Go kit.
 
 ## License
 

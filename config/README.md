@@ -1,4 +1,4 @@
-# viperkit
+# config
 
 File-sourced secrets for Go configs: for an environment variable `VAR`, an
 accompanying `VAR_FILE` may point at a file whose contents become `VAR`. This
@@ -7,7 +7,7 @@ lets a deployment mount secrets as files — Docker Compose `secrets:`, systemd
 in the environment, the same shape cloudflared's `TUNNEL_TOKEN_FILE` uses.
 
 The root package is stdlib-only; the viper-specific helpers live in the
-`viperconfig` subpackage, so a consumer that only needs file resolution never
+`viper` subpackage, so a consumer that only needs file resolution never
 compiles viper.
 
 ---
@@ -16,7 +16,7 @@ compiles viper.
 
 A secret in the environment is readable from `/proc/<pid>/environ`, shows up in
 `docker inspect`, and is easy to leak into logs. A file can be mounted
-read-only, owned by one uid, and read once. `viperkit` makes the two
+read-only, owned by one uid, and read once. `config` makes the two
 interchangeable at config-load time: resolve every `<VAR>_FILE` into `<VAR>`
 **before** the env bindings run, and the rest of the app cannot tell the
 difference.
@@ -26,12 +26,12 @@ difference.
 ## API
 
 ```go
-// go.ralva.dev/viperkit
+// go.ralva.dev/lib/config
 func FileSecretName(variable string) string          // variable + "_FILE"
 func ResolveFileSecret(variable string) (ok bool, err error)
 func ResolveFileSecrets(vars ...string) error
 
-// go.ralva.dev/viperkit/viperconfig
+// go.ralva.dev/lib/config/viper
 func RejectFileSecrets(v *viper.Viper, keys ...string) error
 func BindEnv(v *viper.Viper, key, envVar string) error
 ```
@@ -47,7 +47,7 @@ trailing newline is trimmed.
 Without viper:
 
 ```go
-if err := viperkit.ResolveFileSecrets(
+if err := config.ResolveFileSecrets(
     "FINANCE_DATABASE_DSN",
     "FINANCE_AUTH_JWT_SECRET",
     "FINANCE_AUTH_BACKUP_CODE_PEPPER",
@@ -64,11 +64,11 @@ v := viper.New()
 v.SetConfigFile("config.toml")
 _ = v.ReadInConfig()
 
-if err := viperconfig.RejectFileSecrets(v,
+if err := viper.RejectFileSecrets(v,
     "auth.jwt_secret", "auth.seed_password", "database.dsn"); err != nil {
     return err
 }
-if err := viperconfig.BindEnv(v, "auth.jwt_secret", "FINANCE_AUTH_JWT_SECRET"); err != nil {
+if err := viper.BindEnv(v, "auth.jwt_secret", "FINANCE_AUTH_JWT_SECRET"); err != nil {
     return err
 }
 ```
@@ -80,8 +80,8 @@ Then a deployment sets either `FINANCE_AUTH_JWT_SECRET=…` **or**
 
 ## Layout
 
-- root `viperkit` — stdlib-only file resolution.
-- `viperconfig` — viper integration (owns the viper dependency).
+- root `config` — stdlib-only file resolution.
+- `viper` — viper integration (owns the viper dependency).
 
 ## Development
 

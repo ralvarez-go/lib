@@ -5,7 +5,7 @@ fails the process instead of being logged while it idles, shutdown is graceful
 and uniform for `net/http` and gRPC, sibling services stop together when one
 fails, and the exit code says why the process ended. Standard library only:
 gRPC is supported through a three-method interface that `*grpc.Server`
-satisfies, so svckit never imports grpc.
+satisfies, so lifecycle never imports grpc.
 
 ## The bug this fixes
 
@@ -32,7 +32,7 @@ _ = srv.Shutdown(shutdownCtx)
 // After: the bind is synchronous, so the error comes back immediately and
 // main exits non-zero; on a signal the shutdown is graceful.
 srv := &http.Server{Addr: addr, Handler: h}
-if err := svckit.Serve(ctx, srv, svckit.Config{Name: "api", Timeouts: svckit.DefaultTimeouts()}); err != nil {
+if err := lifecycle.Serve(ctx, srv, lifecycle.Config{Name: "api", Timeouts: lifecycle.DefaultTimeouts()}); err != nil {
     return err
 }
 ```
@@ -45,23 +45,23 @@ A whole `main`, with several services, signal handling and exit codes:
 
 ```go
 func main() {
-    ctx, stop := svckit.NotifyContext(context.Background()) // SIGINT, SIGTERM
+    ctx, stop := lifecycle.NotifyContext(context.Background()) // SIGINT, SIGTERM
     defer stop()
 
     err := run(ctx)
-    if err != nil && !errors.Is(err, svckit.ErrInterrupted) {
+    if err != nil && !errors.Is(err, lifecycle.ErrInterrupted) {
         fmt.Fprintln(os.Stderr, err)
     }
-    os.Exit(svckit.ExitCode(err)) // 0 clean, 1 failure, 130 after a signal
+    os.Exit(lifecycle.ExitCode(err)) // 0 clean, 1 failure, 130 after a signal
 }
 
 func run(ctx context.Context) error {
-    g := svckit.NewGroup(ctx)
+    g := lifecycle.NewGroup(ctx)
     g.Go("api", func(ctx context.Context) error {
-        return svckit.Serve(ctx, apiServer, svckit.Config{Name: "api"})
+        return lifecycle.Serve(ctx, apiServer, lifecycle.Config{Name: "api"})
     })
     g.Go("grpc", func(ctx context.Context) error {
-        return svckit.ServeGRPC(ctx, grpcServer, ":9090", svckit.Config{Name: "grpc"})
+        return lifecycle.ServeGRPC(ctx, grpcServer, ":9090", lifecycle.Config{Name: "grpc"})
     })
     return g.Wait() // "service grpc: listen on :9090: ... address already in use"
 }
@@ -73,8 +73,8 @@ gracefully, and `Wait` returns an error naming `grpc`.
 With a single server, fold the signal into the result yourself:
 
 ```go
-err := svckit.Serve(ctx, srv, svckit.Config{})
-return svckit.Finish(ctx, err) // nil -> ErrInterrupted after a caught signal
+err := lifecycle.Serve(ctx, srv, lifecycle.Config{})
+return lifecycle.Finish(ctx, err) // nil -> ErrInterrupted after a caught signal
 ```
 
 ---
@@ -150,7 +150,7 @@ task check   # fmt, align, lint, scan
 
 ## Related repositories
 
-- [`restkit`](https://github.com/ralvarezdev/restkit) — companion Go kit.
+- [`rest`](https://github.com/ralvarezdev/rest) — companion Go kit.
 
 ## License
 

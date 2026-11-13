@@ -83,7 +83,7 @@ outage to `onError`. `FailOpen` lets the request through with `Result.Degraded` 
 of the store must not take a feature down; skip the refund for a degraded result); `FailClosed` returns an
 error matching `ErrLimiterUnavailable`, to answer 503 rather than 429 where the limit is the protection.
 
-`ginkit.RateLimit` (in [`ginkit`](https://github.com/ralvarezdev/ginkit)) is such a middleware: it wraps
+`gin.RateLimit` (in [`gin`](https://github.com/ralvarezdev/gin)) is such a middleware: it wraps
 `Limiter.Allow` for Gin.
 
 `memory.Limiter` evicts idle keys lazily (a bucket untouched for

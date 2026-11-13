@@ -1,4 +1,4 @@
-# pgkit
+# postgres
 
 Small helpers for Go services built on [pgx](https://github.com/jackc/pgx):
 value conversions for sqlc-style nullable types, and a Postgres test container
@@ -8,11 +8,11 @@ helper.
 
 ## Packages
 
-- **`pgkit` (root)** — conversion helpers, `RunInTx` (pgx) and `RunInSQLTx` (`database/sql`): commit, or roll back on error or panic, even after the context is cancelled; nullable-value helpers (`OptText`, `TextPtr`, `Timestamptz`, `OptTimestamptz`, `TimePtr`) and typed-UUID helpers (`UUIDOf`, `OptUUIDOf`, `UUIDPtr`); `MapErr` classifies a driver error into a [corekit](https://github.com/ralvarezdev/corekit) kind (`ErrNoRows` -> `KindNotFound`, unique violation -> `KindConflict`); depends on pgx, corekit and shopspring/decimal only, never testcontainers
-- **`pgerr`** — SQLSTATE classification: `HasCode`, `IsUniqueViolation`, `IsForeignKeyViolation` and the `UniqueViolation`, `ForeignKeyViolation`, `RestrictViolation`, `LockNotAvailable` codes, over `errors.As` on `*pgconn.PgError`
+- **`postgres` (root)** — conversion helpers, `RunInTx` (pgx) and `RunInSQLTx` (`database/sql`): commit, or roll back on error or panic, even after the context is cancelled; nullable-value helpers (`OptText`, `TextPtr`, `Timestamptz`, `OptTimestamptz`, `TimePtr`) and typed-UUID helpers (`UUIDOf`, `OptUUIDOf`, `UUIDPtr`); `MapErr` classifies a driver error into a [errkind](https://github.com/ralvarezdev/errkind) kind (`ErrNoRows` -> `KindNotFound`, unique violation -> `KindConflict`); depends on pgx, errkind and shopspring/decimal only, never testcontainers
+- **`postgres`** — SQLSTATE classification: `HasCode`, `IsUniqueViolation`, `IsForeignKeyViolation` and the `UniqueViolation`, `ForeignKeyViolation`, `RestrictViolation`, `LockNotAvailable` codes, over `errors.As` on `*pgconn.PgError`
 - **`migrate`** — embedded goose migrations per module (`Up`, `Down`, `Version`, `Status`, `UpDSN`) with its own version table, so several modules can migrate one database; the only package importing goose
 - **`idempotency`** — Postgres store for `Idempotency-Key`: `Reserve` / `Complete` / `Release` with fenced claims, takeover of abandoned pending claims, `RunCleanup`; create the table with the embedded goose migration (`idempotency.Migrations`, run through `migrate`) or apply `idempotency.Schema` yourself
-- **`pgmetrics`** — the pool's statistics as Prometheus metrics (`Register(reg, pool, labels)`): the `db_pool_*` gauges and counters, read from one snapshot per scrape; the only package importing the Prometheus client
+- **`metrics`** — the pool's statistics as Prometheus metrics (`Register(reg, pool, labels)`): the `db_pool_*` gauges and counters, read from one snapshot per scrape; the only package importing the Prometheus client
 - **`pgtest`** — throwaway Postgres container for integration tests (`StartContainer`, `NewPool` and `NewDB` per test, `Start` for a shared `TestMain` container, `Extensions` for images like timescaledb); the only package importing testcontainers
 
 ---
@@ -29,22 +29,22 @@ func OptUUIDOf[T ~[16]byte](u *T) pgtype.UUID   // nil -> Valid: false
 func UUIDPtr[T ~[16]byte](u pgtype.UUID) *T     // invalid -> nil; UUIDPtr[uuid.UUID](u)
 func NullDecimal(d decimal.Decimal) decimal.NullDecimal // zero -> NULL
 func MapNoRows(err, notFound error, op string) error    // pgx.ErrNoRows -> notFound, else wrap with op
-func MapErr(err error, op string) error                 // pgx.ErrNoRows -> corekit kind NotFound, unique violation -> Conflict, else wrap with op
+func MapErr(err error, op string) error                 // pgx.ErrNoRows -> errkind kind NotFound, unique violation -> Conflict, else wrap with op
 func MapRows[S, T any](rows []S, fn func(S) T) []T
 ```
 
 Transactions:
 
 ```go
-err := pgkit.RunInTx(ctx, pool, func(tx pgx.Tx) error { ... })        // *pgxpool.Pool, *pgx.Conn
-err := pgkit.RunInSQLTx(ctx, db, func(tx *sql.Tx) error { ... })      // *sql.DB, *sql.Conn
+err := postgres.RunInTx(ctx, pool, func(tx pgx.Tx) error { ... })        // *pgxpool.Pool, *pgx.Conn
+err := postgres.RunInSQLTx(ctx, db, func(tx *sql.Tx) error { ... })      // *sql.DB, *sql.Conn
 ```
 
-## pgerr
+## postgres
 
 ```go
-if pgerr.IsUniqueViolation(err) { return ErrAlreadyExists }
-if pgerr.HasCode(err, pgerr.LockNotAvailable) { /* retry */ }
+if postgres.IsUniqueViolation(err) { return ErrAlreadyExists }
+if postgres.HasCode(err, postgres.LockNotAvailable) { /* retry */ }
 ```
 
 ## pgtest
@@ -85,7 +85,7 @@ task lint
 
 ## Related repositories
 
-- [`restkit`](https://github.com/ralvarezdev/restkit) — companion Go kit.
+- [`rest`](https://github.com/ralvarezdev/rest) — companion Go kit.
 
 ## License
 

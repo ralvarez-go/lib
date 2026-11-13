@@ -1,7 +1,7 @@
-# connectrpckit
+# connectrpc
 
 ConnectRPC servers and clients with house defaults — the Connect counterpart of
-[grpckit](https://github.com/ralvarezdev/grpckit) and ginkit.
+[grpc](https://github.com/ralvarezdev/grpc) and gin.
 
 One `http.Handler` serves the **Connect**, **gRPC** and **gRPC-Web** protocols
 from the same generated service, with:
@@ -10,27 +10,27 @@ from the same generated service, with:
 - one structured slog line per call (procedure, code, duration, peer);
 - request-id propagation on the `X-Request-Id` header;
 - optional protobuf validation at the boundary;
-- one central mapping from `corekit.Kind` to `connect.Code`, with
+- one central mapping from `errkind.Kind` to `connect.Code`, with
   `google.rpc.ErrorInfo` / `BadRequest` details;
 - the standard `grpc.health.v1.Health` service and gRPC reflection on a mux.
 
 ## Install
 
 ```sh
-go get go.ralva.dev/connectrpckit
+go get go.ralva.dev/lib/rpc/connectrpc
 ```
 
 ## Server
 
 ```go
-server := connectrpckit.NewServer(connectrpckit.ServerConfig{
+server := connectrpc.NewServer(connectrpc.ServerConfig{
     Logger:     logger,
     RequestID:  true,
-    MapError:   connectrpckit.KindErrorMapper(logger),
+    MapError:   connectrpc.KindErrorMapper(logger),
     Validate:   func(m proto.Message) error { return validator.Validate(m) },
 })
 
-health := connectrpckit.NewHealthHandle("ralvarezdev.identity.v1.PoolService")
+health := connectrpc.NewHealthHandle("ralvarezdev.identity.v1.PoolService")
 
 mux := server.NewServeMux(
     func(opts ...connect.HandlerOption) (string, http.Handler) {
@@ -38,7 +38,7 @@ mux := server.NewServeMux(
     },
     health.Register,
 )
-// mux is an http.Handler: run it with net/http or svckit.
+// mux is an http.Handler: run it with net/http or lifecycle.
 ```
 
 The interceptor order is, outermost first: recovery, logging, request id,
@@ -47,9 +47,9 @@ The interceptor order is, outermost first: recovery, logging, request id,
 ## Client
 
 ```go
-client := connectrpckit.NewClient[GetPoolRequest, GetPoolResponse](
+client := connectrpc.NewClient[GetPoolRequest, GetPoolResponse](
     "https://identity.internal"+identityv1connect.PoolServiceGetPoolProcedure,
-    connectrpckit.ClientConfig{
+    connectrpc.ClientConfig{
         Bearer:    func(ctx context.Context) string { return tokenFrom(ctx) },
         RequestID: true,
         Timeout:   5 * time.Second,
@@ -76,13 +76,13 @@ it until 30 seconds before it expires; its `Bearer` method plugs straight into
 `ClientConfig.Bearer`:
 
 ```go
-source, err := connectrpckit.NewClientCredentialsSource(connectrpckit.ClientCredentialsConfig{
+source, err := connectrpc.NewClientCredentialsSource(connectrpc.ClientCredentialsConfig{
     TokenURL:     "http://identity-service:8080/oauth/token",
     ClientID:     clientID,
     ClientSecret: clientSecret,
 })
 client := notifierv1connect.NewNotificationServiceClient(http.DefaultClient, baseURL,
-    connectrpckit.ClientConfig{RequestID: true, Bearer: source.Bearer}.ClientOptions()...)
+    connectrpc.ClientConfig{RequestID: true, Bearer: source.Bearer}.ClientOptions()...)
 ```
 
 A failed token request adds no header, so the call is answered `Unauthenticated`;

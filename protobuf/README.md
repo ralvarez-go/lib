@@ -1,4 +1,4 @@
-# protokit
+# protobuf
 
 Shared protobuf contract module for the ralvarezdev platform: the common value
 types `<service>` repos and apps exchange — cursor pagination, error details,
@@ -6,7 +6,7 @@ money and calendar dates — kept in one reviewed place instead of drifting
 across repos.
 
 - **Proto module:** `proto/ralvarezdev/common/v1`, linted and versioned with Buf.
-- **Go module:** `go.ralva.dev/protokit`; generated Go is committed
+- **Go module:** `go.ralva.dev/lib/protobuf`; generated Go is committed
   under `gen/go/`.
 
 ## Types
@@ -33,9 +33,9 @@ task test
 ## Usage
 
 ```go
-import commonv1 "go.ralva.dev/protokit/gen/go/ralvarezdev/common/v1"
+import commonv1 "go.ralva.dev/lib/protobuf/gen/go/ralvarezdev/common/v1"
 ```
 
-Buf consumers can depend on `buf.build/ralvarezdev/protokit`.
+Buf consumers can depend on `buf.build/ralvarezdev/protobuf`.
 
 See [AGENTS.md](AGENTS.md) for the full conventions.

@@ -98,7 +98,7 @@ Deliberately left out:
 - Circuit breaker, rate limiter (see [`ratelimit`](https://github.com/ralvarezdev/ratelimit)) and bulkhead.
 - Metrics hooks (Prometheus/OpenTelemetry); use `OnRetry` / `OnRestart` for now.
 - Hedged requests and retry budgets shared across calls.
-- A [`restkit`](https://github.com/ralvarezdev/restkit) adapter that feeds HTTP `Retry-After` into `retry.After`.
+- A [`rest`](https://github.com/ralvarezdev/rest) adapter that feeds HTTP `Retry-After` into `retry.After`.
 - Supervising processes or child trees; `supervise` only restarts functions.
 
 ---

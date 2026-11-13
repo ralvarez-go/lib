@@ -1,23 +1,23 @@
-# sqlitekit
+# sqlite
 
 One correct way to open SQLite databases from Go with the pure Go
 [modernc.org/sqlite](https://pkg.go.dev/modernc.org/sqlite) driver (no cgo):
 WAL, foreign keys and a busy timeout applied to every pooled connection, a
 single-connection default, an in-memory helper for tests and embedded
 [goose](https://github.com/pressly/goose) migrations. The SQLite counterpart
-of [pgkit](https://github.com/ralvarezdev/pgkit).
+of [postgres](https://github.com/ralvarezdev/postgres).
 
 ## Why
 
 PRAGMAs sent with `db.Exec` only reach the one pooled connection that ran
-them. sqlitekit puts every pragma in the DSN as `_pragma=name(value)`, which
+them. sqlite puts every pragma in the DSN as `_pragma=name(value)`, which
 the driver applies to each connection it opens.
 
 ---
 
 ## Packages
 
-- **`sqlitekit` (root)** — `Open`, `OpenMemory`, `DSN`, `Config`; depends on modernc.org/sqlite only
+- **`sqlite` (root)** — `Open`, `OpenMemory`, `DSN`, `Config`; depends on modernc.org/sqlite only
 - **`migrate`** — embedded goose migrations per module (`Up`, `Down`, `Version`, `Status`, `Open`, `OpenMemory`) with its own version table and no goose global state; the only package importing goose
 
 ---
@@ -25,7 +25,7 @@ the driver applies to each connection it opens.
 ## Usage
 
 ```go
-db, err := sqlitekit.Open(ctx, "data/app.db", sqlitekit.Config{})
+db, err := sqlite.Open(ctx, "data/app.db", sqlite.Config{})
 ```
 
 `Config{}` means WAL, `synchronous=NORMAL`, foreign keys on, a 5 second busy
@@ -54,7 +54,7 @@ Migrations:
 //go:embed migrations/*.sql
 var migrations embed.FS
 
-db, err := migrate.Open(ctx, path, sqlitekit.Config{}, migrate.Config{
+db, err := migrate.Open(ctx, path, sqlite.Config{}, migrate.Config{
     FS: migrations, Dir: "migrations", TableName: "app_schema_version",
 })
 ```
@@ -91,7 +91,7 @@ task lint
 
 ## Related repositories
 
-- [`restkit`](https://github.com/ralvarezdev/restkit) — companion Go kit.
+- [`rest`](https://github.com/ralvarezdev/rest) — companion Go kit.
 
 ## License
 
