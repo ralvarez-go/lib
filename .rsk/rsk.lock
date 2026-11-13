@@ -89,3 +89,93 @@ version = 1
   name = "adhd-mode"
   version = "1.0.2"
   source = "registry"
+
+[[skills]]
+  name = "nethttp-architect"
+  version = "1.1.1"
+  source = "registry"
+
+[[skills]]
+  name = "connectrpc-architect"
+  version = "1.1.0"
+  source = "registry"
+
+[[skills]]
+  name = "protobuf-architect"
+  version = "1.1.0"
+  source = "registry"
+
+[[skills]]
+  name = "event-driven-architect"
+  version = "1.1.1"
+  source = "registry"
+
+[[skills]]
+  name = "observability-architect"
+  version = "1.1.0"
+  source = "registry"
+
+[[skills]]
+  name = "wails-architect"
+  version = "1.0.2"
+  source = "registry"
+
+[[skills]]
+  name = "api-contract-reviewer"
+  version = "1.1.0"
+  source = "registry"
+
+[[skills]]
+  name = "security-reviewer"
+  version = "1.1.0"
+  source = "registry"
+
+[[skills]]
+  name = "tdd"
+  version = "1.1.2"
+  source = "registry"
+
+[[skills]]
+  name = "cli-tool-architect"
+  version = "1.1.1"
+  source = "registry"
+
+[[skills]]
+  name = "codebase-hygiene-reviewer"
+  version = "1.2.1"
+  source = "registry"
+
+[[skills]]
+  name = "backend-performance-architect"
+  version = "1.0.2"
+  source = "registry"
+
+[[skills]]
+  name = "design-patterns"
+  version = "1.1.2"
+  source = "registry"
+
+[[skills]]
+  name = "ddd-architect"
+  version = "1.1.1"
+  source = "registry"
+
+[[skills]]
+  name = "improve-codebase-architecture"
+  version = "1.2.2"
+  source = "registry"
+
+[[skills]]
+  name = "feature-planner"
+  version = "1.1.1"
+  source = "registry"
+
+[[skills]]
+  name = "grill-with-docs"
+  version = "1.1.2"
+  source = "registry"
+
+[[skills]]
+  name = "performance-reviewer"
+  version = "1.1.0"
+  source = "registry"
