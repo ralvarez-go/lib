@@ -150,6 +150,20 @@ tasks:
           echo "$m: stdlib only"
         done
 
+  # Every module imports go.ralva.dev/lib/... or one of the modules that stay out of this workspace.
+  # A retired path (go.ralva.dev/restkit, /corekit, ...) resolves from the module cache and silently
+  # links a second copy of the code, so it must fail here rather than compile.
+  paths:check:
+    desc: No module imports a retired or unknown go.ralva.dev path
+    cmds:
+      - |
+        set -e
+        out=$(grep -rhoE 'go\.ralva\.dev/[a-z0-9/_-]+' --include='*.go' --include='go.mod' . \
+          | grep -v '^go\.ralva\.dev/lib/' \
+          | grep -vE '^go\.ralva\.dev/(identity|notifier|contracts)(/|$)' || true)
+        [ -z "$out" ] || { echo "retired or unknown module paths:"; echo "$out" | sort -u; exit 1; }
+        echo "paths: only go.ralva.dev/lib, identity, notifier and contracts"
+
   scan:fs:
     desc: Scan the filesystem for vulnerabilities in dependencies
     cmds:
@@ -177,11 +191,12 @@ tasks:
         git push origin "{{.MODULE}}/v{{.VERSION}}"
 
   check:
-    desc: Pre-commit gate — fmt, lint, stdlib:check, scan
+    desc: Pre-commit gate — fmt, lint, stdlib:check, paths:check, scan
     cmds:
       - task: fmt
       - task: lint
       - task: stdlib:check
+      - task: paths:check
       - task: scan
 
   # ci.yml is workflow_dispatch only, so nothing runs on a billed GitHub-hosted runner. This is the

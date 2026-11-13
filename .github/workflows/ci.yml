@@ -26,6 +26,14 @@ jobs:
             echo "== $dir"
             (cd "$dir" && go build ./... && go vet ./... && go test -race ./...)
           done
+      - name: no retired module paths
+        run: |
+          set -e
+          out=$(grep -rhoE 'go\.ralva\.dev/[a-z0-9/_-]+' --include='*.go' --include='go.mod' . \
+            | grep -v '^go\.ralva\.dev/lib/' \
+            | grep -vE '^go\.ralva\.dev/(identity|notifier|contracts)(/|$)' || true)
+          [ -z "$out" ] || { echo "retired or unknown module paths:"; echo "$out" | sort -u; exit 1; }
+
       - name: the vocabulary modules stay stdlib-only
         run: |
           set -e

@@ -37,7 +37,7 @@ type FetchResponse struct {
 // sends the call through the JavaScript bridge instead, and the handler (the
 // proxy with its cookie jar) sees the real method, headers and body.
 //
-// The bound method is "go.ralva.dev/wails.Fetcher.Fetch".
+// The bound method is "go.ralva.dev/lib/wails.Fetcher.Fetch".
 type Fetcher struct {
 	handler http.Handler
 }
