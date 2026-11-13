@@ -1,0 +1,32 @@
+# Changelog
+
+All notable changes to this project are documented in this file. The format
+follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
+project adheres to [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.3.0] - 2026-11-07
+
+### Changed
+
+- **Breaking:** the module path is `go.ralva.dev/sqlitekit` (was `go.ralvarez.dev/sqlitekit`); every import changes. The old host keeps serving the earlier tags. Minor bump.
+
+## [0.2.0] - 2026-10-31
+
+### Changed
+- **Breaking:** the module path is `go.ralvarez.dev/sqlitekit` (was `github.com/ralvarezdev/sqlitekit`); every import changes. Minor bump.
+
+## [0.1.1] - 2026-10-13
+
+- No functional changes.
+
+## [0.1.0] - 2026-09-30
+
+### Added
+
+- Add `Open`, `OpenMemory`, `DSN` and the `goose` migrate subpackage.
+
+[Unreleased]: https://github.com/ralvarezdev/sqlitekit/compare/v0.1.1...HEAD
+[0.1.0]: https://github.com/ralvarezdev/sqlitekit/releases/tag/v0.1.0
+[0.1.1]: https://github.com/ralvarezdev/sqlitekit/compare/v0.1.0...v0.1.1
