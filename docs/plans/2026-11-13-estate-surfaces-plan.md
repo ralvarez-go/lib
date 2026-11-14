@@ -28,7 +28,7 @@ The rule that drives all of it:
 | `lib` | 22 modules published, tagged, 580/580 commits signed, all gates green |
 | Consumers | 6 adopted and committed: `autobacklog`, `autoreports`, `ralvaskills`, `ralvadocket`, `ralvasend`, `repuestos-edge-insiders`; `ralvafi/shell` builds |
 | Blocked | `ralvafi`, `ralvagym`, `ralvapass` — the published `identitygin`/`identityclient`/`notifierclient` still import the retired paths |
-| Sources | 20 archived; zips in `~/Dev/active/libraries/ralvarez-go-archived/` |
+| Sources | 20 archived; zips in `~/Dev/active/libraries/ralvarez-go/archived/zips/` |
 | Pending | `identityclient`, `identitygin`, `identityotel`, `notifierclient` still in their own repositories |
 
 ## The target

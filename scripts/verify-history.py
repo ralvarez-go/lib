@@ -42,7 +42,7 @@ def log(repo: str, rev: str | None = None) -> set[str]:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument('--source-root',
-                    default=str(pathlib.Path.home() / 'Dev/active/libraries/ralvarez-go'))
+                    default=str(pathlib.Path.home() / 'Dev/active/libraries/ralvarez-go/archived'))
     args = ap.parse_args()
     root = pathlib.Path(args.source_root)
 
