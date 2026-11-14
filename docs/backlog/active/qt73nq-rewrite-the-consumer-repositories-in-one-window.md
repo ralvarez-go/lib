@@ -2,8 +2,6 @@
 title: Rewrite the consumer repositories in one window
 priority: p1
 section: consumers
-blocked_by:
-    - 4yha4d
 ---
 Twelve repositories require a house module; the per-project lists, the `corekit` split order and the
 worktrees to skip are in the design's "Consumers to rewrite" section. Do it in one window: a
@@ -50,3 +48,18 @@ Run it **after** the modules are published (`hc259t`), then per repository:
 
 Nothing is pushed; each repository's commit is local and only `*.go`, `go.mod` and `go.sum` were
 staged, so every other session's work is still uncommitted.
+
+### Progress, 2026-11-13 (later)
+
+Nine of eleven are on `lib` and building: the six from before, plus `identity`, `notifier`, `ralvagym`
+and `repuestos-edge-insiders` (the last re-run after the four client mappings existed — it had been
+adopted while still requiring `identityclient v0.18.0` and `identitygin v0.10.0`).
+
+Two remain, both tidy-level:
+
+- **`ralvafi`** — its code is clean; one missing `go.sum` entry, so `go mod tidy` never finished.
+- **`ralvapass`** — six `// indirect` requires still name retired modules (`corekit`, `email`, `outbox`,
+  `pgkit`), and a graph edge still imports `go.ralva.dev/email`, which is what produces the
+  `lib/email.Address` clash. Dropping the indirects and re-tidying is the first thing to try.
+
+No `replace` and no `go.work` in any consumer: the workspace in `lib` is the only one, `use` only.
