@@ -50,4 +50,12 @@ grep -v '^go.ralva.dev/lib/' go.sum > go.sum.tmp 2>/dev/null || true
 mv go.sum.tmp go.sum 2>/dev/null || true
 
 go mod tidy
+
+# pgx 5.12 added BatchResults.Tx and the published identity/v3 does not implement it; hold the whole
+# estate at 5.11 until identity catches up (backlog 4tw613).
+if grep -q 'github.com/jackc/pgx/v5' go.mod 2>/dev/null; then
+  go get github.com/jackc/pgx/v5@v5.11.0 >/dev/null
+  go mod tidy
+fi
+
 go build ./...

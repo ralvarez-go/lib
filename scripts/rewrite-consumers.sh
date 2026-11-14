@@ -97,7 +97,9 @@ IMPORT_RE = re.compile(r'^(?P<indent>\s*)(?:(?P<alias>[A-Za-z_][A-Za-z0-9_]*|\.|
 
 def pkg_name(path: str) -> str:
     seg = path.rstrip('/').split('/')[-1]
-    return re.sub(r'^v[0-9]+$', '', seg) or path.split('/')[-2]
+    seg = re.sub(r'^v[0-9]+$', '', seg) or path.split('/')[-2]
+    # `x/nats.go` is package nats, `y/foo-go` is package foo: the suffix is part of the path only.
+    return re.sub(r'(\.go|-go|\.v[0-9]+)$', '', seg)
 
 KEYS = sorted(MAP, key=lambda kv: len(kv[0]), reverse=True)
 
