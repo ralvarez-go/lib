@@ -14,22 +14,13 @@ related:
 ## You are here
 
 - `lib` = `~/Dev/active/libraries/ralvarez-go/lib`. **22 modules published** on `go.ralva.dev/lib`, all
-  gates green, 580/580 commits signed. Run `git status` — a few doc/script commits are ahead of origin.
-- **The estate is nearly consolidated.** Every product is a framework plus a deployment that owns its
-  client:
-  - `identity` — `identity/v3` (domain, unchanged), `identity/gin`, `identity/otel`; tagged `v3.5.1`,
-    `gin/v0.11.0`, `otel/v0.3.0`.
-  - `ralvapass` — the service, `client` (port + Connect), `flows`; tagged `client/v0.21.0`,
-    `flows/v0.1.0`.
-  - `ralvasend` — the service, `client`; tagged `client/v0.1.0`.
-  - `notifier` — the delivery framework, tagged `v0.2.0`. **Its repository was unarchived to push.**
-- **Nine of eleven consumers are on `lib` and building**: `autobacklog`, `autoreports`, `ralvaskills`,
-  `ralvadocket`, `ralvasend`, `repuestos-edge-insiders`, `identity`, `notifier`, `ralvagym`.
-- **Two remain, both tidy-level**: `ralvafi` (one missing `go.sum` entry) and `ralvapass` (six
-  `// indirect` requires still name retired modules, and a graph edge still imports
-  `go.ralva.dev/email`).
+  gates green, 580/580 commits signed. A handful of doc/script commits are ahead of origin.
+- **Ten of eleven consumers are on `lib` and building.** `ralvapass` landed this evening;
+  `ralvafi` is one published tag away.
+- **Six published modules need re-cutting before the last consumer can tidy** — `q5kvnj`, p1. Every
+  fix is already in a worktree and green; only the tags are missing.
 - **No `replace` anywhere. One `go.work` — this repository's own, `use` only.**
-- Backlog (`rdk list`): **1 active, 9 pending, 11 done**.
+- Backlog (`rdk list`): **1 active, 10 pending, 12 done**.
 
 ## Read first
 
@@ -51,52 +42,87 @@ related:
 - The stdlib rule covers `errkind`, `lifecycle`, `tick`, `resilience`; `conv` is exempt.
 - **Module tags for a subdirectory are the directory**, not the module path: `gin/v0.11.0`, not
   `identity/gin/v0.11.0`.
+- `identityauth` is the alias for `go.ralva.dev/identity/v3/auth` everywhere; `libauth` is retired.
 - `pgx`: `identity/v3` v3.5.1 implements `BatchResults.Tx`, so the 5.11 hold can be lifted.
 
-## Workstream A — finish the two consumers (`qt73nq`, p1, active)
+## Workstream A — the last consumer (`qt73nq`, p1, active)
+
+**`ralvapass` is done.** Build and tests are clean: alias renamed in 26 files, six retired
+`// indirect` requires dropped, `identity/v3` bumped to v3.5.1, two name collisions fixed
+(`lib/nats` vs `nats.go`, `lib/lifecycle` vs the local type), two one-line functions in
+`flows/rest.go` made multi-line.
+
+**`ralvafi`** is blocked on `q5kvnj` alone. Its code is clean; its `go.sum` was never populated
+because `lib/config` could not serve the `viper` subpackage (see below).
 
 ```sh
 GOTOOLCHAIN=auto scripts/adopt-lib.sh <repo>
 go test ./... && git add -- '*.go' go.mod go.sum && git commit
 ```
 
-- **`ralvafi`**: clean in code; `go mod tidy` never finished (missing `go.sum`). Run it, read the error.
-- **`ralvapass`**: drop the six retired `// indirect` requires, then tidy; the `lib/email.Address` vs
-  `go.ralva.dev/email.Address` clash means one graph edge still imports the retired module.
+## Workstream B — cut the six tags (`q5kvnj`, p1) — **do this first**
 
-## Workstream B — the notifier duplication (`vq291p`, p1)
+| Module | Current | Why |
+|---|---|---|
+| `lib/config` | `config/v0.5.0` | `go.mod` never required `github.com/spf13/viper`; `config/viper` could not build for any consumer |
+| `identity/gin` | `gin/v0.11.0` | the tag still requires `corekit`, `email`, `outbox`, `pgkit`, `tick` |
+| `ralvapass/client` | `client/v0.21.0` | the tag still requires `go.ralva.dev/email` |
+| `identity/otel` | `otel/v0.3.0` | phantom `lib/email v0.7.0`, `lib/ratelimit v0.8.0` |
+| `lib/http/rest` | `http/rest/v0.21.0` | tag moved after publication — no longer matches the sum recorded in `db/postgres`, `http/gin`, `http/nethttp` |
+| `lib/db/postgres` | `db/postgres/v0.14.0` | same, against `outbox` and `webpush` |
+
+All six are fixed in their worktrees. Gate:
+
+```sh
+for d in $(find . -name go.mod -not -path './.git/*' | sed 's|/go.mod||'); do
+  (cd $d && GOWORK=off go build ./... || echo "FAIL $d")
+done
+```
+
+`GOWORK=off` is the point: the workspace in `lib` masks a module that forgot a dependency, which is
+exactly how `config` shipped broken.
+
+## Workstream C — the notifier duplication (`vq291p`, p1)
 
 `notifierclient` is moved, but **`ralvasend` still does not import `go.ralva.dev/notifier`**. The
 delivery logic — idempotent enqueue, the backoff worker, permanent-failure classification, rate limits,
 attempt history, dead letters, outbox events — lives twice. Largest remaining duplication in the
 estate; a real refactor of a running service.
 
-## Workstream C — pgx (`4tw613`, p1)
+## Workstream D — pgx (`4tw613`, p1)
 
-`identity/v3` v3.5.1 has the `Tx()` method. Left: bump `outbox` and `webpush` off the 5.11 hold, retag
-them, and let the consumers follow.
+`identity/v3` v3.5.1 has the `Tx()` method. Left: bump `outbox` and `webpush` off the 5.11 hold. They
+also need their `db/postgres` sums fixed, so land this after `q5kvnj`.
 
-## Workstream D — housekeeping
+## Workstream E — housekeeping
 
-`vex5dv` archive the four superseded client repositories (`identityclient`, `identitygin`,
-`identityotel`, `notifierclient`) · `c1bcnq` unify `identityauth` vs `libauth` (53 / 52 files) ·
+`pnjacz` (p2) move `GOMODCACHE` off `/mnt/secondary` · `fsyvyf` (p3) stale rsk binaries ·
 `02jb3d` `stylecheck`/`governance` in `lib` · `vq3bdd` `protobuf` into `contracts` · `h2007j` `ports` ·
-`vabpfq` tag dates · `fsyvyf` stale rsk binaries.
+`vabpfq` tag dates.
 
 ## Gotchas
 
-- **A tag must be cut after the commit it releases.** `v3.5.0` was tagged for the `Tx()` fix and
-  shipped the old imports, which put all three consumers back on the wall.
+- **`GOMODCACHE=/mnt/secondary/dev-cache/go-mod` lies.** It answers *"module … does not contain
+  package"* for a module whose zip, extracted dir and tag all contain it. The same module resolves
+  correctly from a cache under `/tmp`. If a module error makes no sense, re-test with
+  `GOMODCACHE=$(mktemp -d)` before believing it. This cost hours of wrong hypotheses.
+- **A `go.work` masks a missing dependency.** A module that imports a third-party package without
+  requiring it builds in the workspace and nowhere else. Always verify a module with `GOWORK=off`.
+- **A tag must be cut after the commit it releases**, and **never moved** — `http/rest/v0.21.0` and
+  `db/postgres/v0.14.0` were, and every consumer that recorded the old sum now fails to verify. Cut a
+  new version instead.
+- **A published module's `go.mod` can carry retired requires** even when its imports are clean: the
+  rewrite fixed imports, not `require` lines. `identity/gin v0.11.0` did, and every consumer tidy hit
+  a 404 on `go.ralva.dev/pgkit`.
 - **Subdirectory module tags are directory-based**: `gin/v0.11.0`, `otel/v0.3.0`, `client/v0.21.0`.
-- **A `require` at `v0.0.0` forces a fetch even for a workspace module.** While unpublished: `use` in
-  `go.work`, no require. After publishing: real versions, no replace.
 - **The rewrite carries the old version onto the new path** (`identitygin v0.10.0` →
-  `identity/gin v0.10.0`). `scripts/adopt-lib.sh` now pins the six non-`lib` modules itself.
+  `identity/gin v0.10.0`). Some of those versions were never tagged in `lib`; `scripts/adopt-lib.sh`
+  now pins the real ones.
 - **Forced aliases are load-bearing**: `ginlib` (SDK), `identitygin` (package is `gin`), `identityclient`
-  and `notifierclient` (leaf is `client`, collides with locals), `natslib`.
+  and `notifierclient` (leaf is `client`), `natslib` where `nats.go` is also imported.
+- **A local type can collide with an import**: `lifecycle` and `nats` both did in `ralvapass`.
 - **A consumer may pin an older Go**: `GOTOOLCHAIN=auto` when its `go.mod` says 1.27.4.
 - **`rm -rf` on the module cache fails silently** — `chmod -R u+w` first.
-- **A moved tag breaks checksums**; never move a published one, bump the version.
 - **`task tag` pushes.** Commits are GPG-signed; re-signing rewrites the hash but not the dates.
 
 ## Verification
@@ -106,11 +132,7 @@ task modules && task build && task test:short
 task lint && task stdlib:check && task paths:check && task history:check
 
 GOPROXY=direct GOMODCACHE=$(mktemp -d) go list -m go.ralva.dev/lib/errkind@v0.7.0
-GOPROXY=direct GOMODCACHE=$(mktemp -d) go list -m go.ralva.dev/identity/gin@v0.11.0
-
-# the estate
-rg 'go\.ralva\.dev/(corekit|restkit|ginkit|pgkit|mcpkit|termkit|svckit|viperkit|identityclient|identitygin|notifierclient)' \
-   -g '*.go' -g 'go.mod' projects libraries | grep -v ralvarez-go/{corekit,restkit,ginkit,pgkit,mcpkit,termkit,svckit,viperkit,identityclient,identitygin,identityotel,notifierclient}
+GOPROXY=direct GOMODCACHE=$(mktemp -d) go list -m go.ralva.dev/identity/gin@v0.11.1
 ```
 
 ## Open questions

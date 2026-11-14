@@ -63,3 +63,23 @@ Two remain, both tidy-level:
   `lib/email.Address` clash. Dropping the indirects and re-tidying is the first thing to try.
 
 No `replace` and no `go.work` in any consumer: the workspace in `lib` is the only one, `use` only.
+
+### Progress, 2026-11-13 (evening)
+
+**`ralvapass` is done**: 10 of 11. `libauth` → `identityauth` (26 files), six retired `// indirect`
+requires dropped, `identity/v3` bumped to v3.5.1 (the `email.Address` clash was v3.5.0, not its own
+code), two name collisions fixed (`lib/nats` vs `nats.go` in `audit/bus/recorder.go`, `lib/lifecycle`
+vs the local `lifecycle` type in `internal/bootstrap`), and the two one-line functions in `flows/rest.go`
+that its stylecheck test rejects. `go build ./...` and `go test ./...` are clean.
+
+**`ralvafi` is one published tag away.** Two real causes, neither in its own code:
+
+1. `lib/config`'s `go.mod` never required `github.com/spf13/viper`, so the `config/viper` subpackage
+   could not build for *any* consumer — the workspace in `lib` masked it. Fixed in the tree
+   (`config/go.mod` + `go.sum`); it builds and tests standalone with `GOWORK=off`.
+2. The `GOMODCACHE` on `/mnt/secondary/dev-cache/go-mod` answers "module … does not contain package"
+   for a module whose zip, extracted dir and tag all contain it. The same module resolves correctly
+   from a cache in `/tmp`. The cache, not the code.
+
+Also found: the published `identity/gin v0.11.0` and `ralvapass/client v0.21.0` still required the
+retired modules, so every consumer tidy hit a 404. Both tidied and building in their worktrees.
