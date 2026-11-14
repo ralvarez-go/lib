@@ -6,6 +6,15 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `NewKV`/`KV`: a bucket wrapper that retries transient NATS failures
+  (`ErrConnectionClosed`, `ErrConnectionReconnecting`, `ErrTimeout`,
+  `ErrNoServers`) with bounded exponential backoff and structured logs, leaving
+  permanent errors (missing key, missing bucket, canceled context) untouched.
+  Backlog `v4jswk`.
+
+
 ## [0.5.0] - 2026-11-07
 
 ### Changed

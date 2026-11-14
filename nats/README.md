@@ -12,6 +12,7 @@ It owns the generic parts and nothing else:
 - a worker runner with a drain timeout that lets in-flight handlers finish (`Run`)
 - max-delivery advisories (`WatchMaxDeliver`) and consumer backlog gauges (`Pending`)
 - singleton jobs: `RunSingleton` runs a job on one replica at a time with a lease in a JetStream key-value bucket
+- a key-value wrapper that retries transient NATS failures with backoff and logs them (`NewKV`)
 - a reply inbox of its own per user, and a counter for operations the server refuses (`Config.InboxPrefix`)
 - Prometheus instruments named `<namespace>_nats_*` (`NewMetrics`)
 
