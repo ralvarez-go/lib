@@ -26,3 +26,27 @@ over the twelve consumers reports **462 files in 10 app repositories + 75 in ide
 
 Run it **after** the modules are published (`hc259t`), then per repository:
 `go get <printed paths>@latest && go mod tidy && task lint test`.
+
+### Progress, 2026-11-13
+
+**Six adopted, committed and green** (`build: adopt go.ralva.dev/lib` in each):
+
+| Repository | Packages tested | Note |
+|---|---|---|
+| `autobacklog` | 4 | |
+| `autoreports` | 16 | |
+| `ralvaskills` | 16 | |
+| `ralvadocket` | 8 | |
+| `ralvasend` | 15 | ours aliased `natslib` where `nats.go` is also imported |
+| `repuestos-edge-insiders` | 18 | 35 old imports; not blocked after all — it never touches the clashing types |
+
+`ralvafi/shell` builds too, but it lives inside the `ralvafi` repository and waits for that commit.
+
+**Three remain, all blocked by `4yha4d`**: `ralvafi`, `ralvagym`, `ralvapass` — the published
+`identitygin`/`identityclient`/`notifierclient` give them a second `problem.Problem` and
+`email.Address`. `ralvafi` and `ralvagym` also need the pgx 5.11 hold (`4tw613`).
+
+**Untouched on purpose**: `ralvapass.rename`, `ralvasend.rename`, `ralvadocket.wt/*`.
+
+Nothing is pushed; each repository's commit is local and only `*.go`, `go.mod` and `go.sum` were
+staged, so every other session's work is still uncommitted.
