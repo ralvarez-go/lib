@@ -25,19 +25,33 @@ vers = {}
 for tag in subprocess.run(['git', '-C', str(lib), 'tag'], capture_output=True, text=True).stdout.split():
     mod, version = tag.rsplit('/v', 1)
     vers['go.ralva.dev/lib/' + mod] = 'v' + version
+# Modules outside this workspace that a consumer now requires at a version the rewrite cannot infer:
+# the rewrite changes the path but carries the old version over, and the old version does not exist
+# under the new path.
+NONLIB = {
+    'go.ralva.dev/identity/v3': 'v3.5.1',
+    'go.ralva.dev/identity/gin': 'v0.11.0',
+    'go.ralva.dev/identity/otel': 'v0.3.0',
+    'go.ralva.dev/ralvapass/client': 'v0.21.0',
+    'go.ralva.dev/ralvapass/flows': 'v0.1.0',
+    'go.ralva.dev/ralvasend/client': 'v0.1.0',
+}
 # module paths (relative to lib), for the requires that must survive
 mods = {p.parent.relative_to(lib).as_posix() for p in lib.rglob('go.mod') if '.git/' not in str(p)}
 
 gomod = pathlib.Path('go.mod')
 lines = []
 for line in gomod.read_text().split('\n'):
-    m = re.match(r'\s*(go\.ralva\.dev/lib/\S+) (v\S+)', line)
+    m = re.match(r'\s*(go\.ralva\.dev/\S+) (v\S+)', line)
     if m:
         path = m.group(1)
-        if path.removeprefix('go.ralva.dev/lib/') not in mods:
-            continue                      # a package inside a module, not a module: no require
-        if path in vers:
-            line = line.replace(m.group(2), vers[path])
+        if path.startswith('go.ralva.dev/lib/'):
+            if path.removeprefix('go.ralva.dev/lib/') not in mods:
+                continue                  # a package inside a module, not a module: no require
+            if path in vers:
+                line = line.replace(m.group(2), vers[path])
+        elif path in NONLIB:
+            line = line.replace(m.group(2), NONLIB[path])
     lines.append(line)
 gomod.write_text('\n'.join(lines))
 PY
