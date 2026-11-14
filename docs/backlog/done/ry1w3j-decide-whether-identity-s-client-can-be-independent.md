@@ -14,3 +14,13 @@ module, so the client depends on those instead of the service. That is a refacto
 itself, not part of the migration.
 
 Gate: either the client moves with identity (current plan) or the jwt package is extracted first.
+
+### Answered, 2026-11-13
+
+It does not stand alone, and it should not: the client speaks `identityv1`, which only `ralvapass`
+implements, so it belongs to the deployment as `ralvapass/client` — port, `wire` and one module per
+transport. The identity repository keeps the framework: the domain, the otel adapter and the gin
+middleware.
+
+The dependency that made it *look* independent — `identity/v3`'s `auth/jwt` verifier — is a reason to
+keep the verifier in the framework, not a reason to move the client there.
