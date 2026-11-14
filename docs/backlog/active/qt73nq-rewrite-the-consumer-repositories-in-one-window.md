@@ -2,6 +2,8 @@
 title: Rewrite the consumer repositories in one window
 priority: p1
 section: consumers
+blocked_by:
+    - 4yha4d
 ---
 Twelve repositories require a house module; the per-project lists, the `corekit` split order and the
 worktrees to skip are in the design's "Consumers to rewrite" section. Do it in one window: a

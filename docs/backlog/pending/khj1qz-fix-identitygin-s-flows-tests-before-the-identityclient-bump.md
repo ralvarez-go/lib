@@ -2,6 +2,8 @@
 title: Fix identitygin's flows tests before the identityclient bump
 priority: p2
 section: consumers
+blocked_by:
+    - 4yha4d
 ---
 `identityclient` v0.20.0 removed its `rest/` subpackage (`623345c refactor!: move the gin adapter to
 identitygin`). `identitygin` still pins `identityclient v0.19.0`, and its `flows/rest_test.go` imports
