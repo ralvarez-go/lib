@@ -1,2 +1,2 @@
-go.ralva.dev/lib/http/rest v0.21.0 h1:AAEKKVqyzFObzcfYKzG6W8jxa3CwBKsTmFpHxAoF9ag=
-go.ralva.dev/lib/http/rest v0.21.0/go.mod h1:hjVzUMxrZR3GlRm3U8mb/eas+CI/KNFQhvlfifF5YJU=
+go.ralva.dev/lib/http/rest v0.21.1 h1:LgsQxBaukWI8/qpGdvdS4zWtG09kryVpFYo3+vHj3EQ=
+go.ralva.dev/lib/http/rest v0.21.1/go.mod h1:11pae43y7MStnbQmx8nUlXF/qM6FehNmN+4lEuMqReY=

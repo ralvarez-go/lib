@@ -83,3 +83,12 @@ that its stylecheck test rejects. `go build ./...` and `go test ./...` are clean
 
 Also found: the published `identity/gin v0.11.0` and `ralvapass/client v0.21.0` still required the
 retired modules, so every consumer tidy hit a 404. Both tidied and building in their worktrees.
+
+### Done, 2026-11-13 (night)
+
+**All eleven consumers are on `lib` and building.** The last two were blocked on published modules, not
+on their own code: `q5kvnj` cut the seven tags they needed (`config/v0.5.1`, `http/rest/v0.21.1`,
+`http/nethttp/v0.1.1`, `db/postgres/v0.14.1`, `identity/gin v0.11.1`, `identity/otel v0.3.1`,
+`ralvapass/client v0.21.1`). `ralvafi` needed two unaliased imports corrected (`lib/mcpserver/config`
+and `lib/term/settings` were aliased away from the name the file used) and `repuestos-edge-insiders`
+two retired indirects and `identity/v3` v3.5.0.

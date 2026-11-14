@@ -75,10 +75,10 @@ go.mongodb.org/mongo-driver/v2 v2.10.0 h1:BYJLuVSu3/xDvToG+VQyoTPS+jxq9tuQDf+1nA
 go.mongodb.org/mongo-driver/v2 v2.10.0/go.mod h1:PxPyIAlsI1jkYZvUNfTr++ggyBP+RSaxHYctt6TcZc4=
 go.ralva.dev/lib/errkind v0.7.0 h1:US9hH+5v/ClNb5HhSv239Hlf5TovWPXFu0Zgds7i9mo=
 go.ralva.dev/lib/errkind v0.7.0/go.mod h1:GIJELe0NP2bhQMmC5LZQaBLnZpt08oZA3RBG41+RLzE=
-go.ralva.dev/lib/http/nethttp v0.1.0 h1:vv5nPA0zq9GSLaOlLyMBSHTHOfjkYObl5i+lM+nWyAs=
-go.ralva.dev/lib/http/nethttp v0.1.0/go.mod h1:nO83SelnHRP8nYw7fr2tDRF05Js+/PM5Hs94Jh5ZYck=
-go.ralva.dev/lib/http/rest v0.21.0 h1:AAEKKVqyzFObzcfYKzG6W8jxa3CwBKsTmFpHxAoF9ag=
-go.ralva.dev/lib/http/rest v0.21.0/go.mod h1:hjVzUMxrZR3GlRm3U8mb/eas+CI/KNFQhvlfifF5YJU=
+go.ralva.dev/lib/http/nethttp v0.1.1 h1:hw7AcBPrOX/pA61u3nD8DD2d5Nr1fbDFND5WimnfWj8=
+go.ralva.dev/lib/http/nethttp v0.1.1/go.mod h1:yGTBozKmigRo7MrxopS4PIG3WNskS2L5mtl7x5PwV3g=
+go.ralva.dev/lib/http/rest v0.21.1 h1:LgsQxBaukWI8/qpGdvdS4zWtG09kryVpFYo3+vHj3EQ=
+go.ralva.dev/lib/http/rest v0.21.1/go.mod h1:11pae43y7MStnbQmx8nUlXF/qM6FehNmN+4lEuMqReY=
 go.ralva.dev/lib/ratelimit v0.9.0 h1:P01Nhv82uk8Z+8YoOj5w0uvlEX1I3cVQt/MPlH96qTI=
 go.ralva.dev/lib/ratelimit v0.9.0/go.mod h1:0ed4BCYzujF+PTaXUWyBRDpF76LW1hCGcpvX1/GA+CU=
 go.uber.org/mock v0.6.0 h1:hyF9dfmbgIX5EfOdasqLsWD6xqpNZlXblLB/Dbnwv3Y=
