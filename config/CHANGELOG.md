@@ -6,6 +6,14 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `viper.Load[T]`: one loader with `flag > environment > TOML > default`
+  precedence, explicit per-key environment bindings, an optional TOML file
+  (`CONFIG_FILE_<service>` overrides the path), rejection of file keys the
+  struct does not consume, and an optional validator. Backlog `tcmxyt`.
+
+
 ## [0.4.0] - 2026-11-07
 
 ### Changed

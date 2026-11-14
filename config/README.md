@@ -34,6 +34,7 @@ func ResolveFileSecrets(vars ...string) error
 // go.ralva.dev/lib/config/viper
 func RejectFileSecrets(v *viper.Viper, keys ...string) error
 func BindEnv(v *viper.Viper, key, envVar string) error
+func Load[T any](o Options[T]) (*T, error)          // flag > env > TOML > default
 ```
 
 Semantics: an **unset or empty** `<VAR>_FILE` is a no-op; a **set but
