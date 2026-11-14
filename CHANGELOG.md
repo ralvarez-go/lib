@@ -20,6 +20,10 @@ itself (scaffolding, workspace tooling, naming rules).
 
 - `term` (from `termkit`, with `huhform`/`dates`/`config` as `huh`/`datepicker`/`settings`) and
   `protobuf` (from `protokit`).
+- `config/viper.Load[T]`: one loader with flag > environment > TOML > default, explicit key→env
+  bindings, unknown file keys rejected and an optional validator (backlog `tcmxyt`).
+- `nats.NewKV`: a bucket wrapper that retries the transient NATS sentinels with bounded backoff and
+  structured logs (backlog `v4jswk`).
 
 ### Changed
 
