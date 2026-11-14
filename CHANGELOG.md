@@ -23,6 +23,11 @@ itself (scaffolding, workspace tooling, naming rules).
 
 ### Changed
 
+- The README and `AGENTS.md` record the finished estate: where a module lives when it is not here
+  (the framework owns what works without a deployment, the deployment owns its client), the eleven
+  consumers, the tag discipline (cut after the commit, never move a published one, `v0.0.0` forces a
+  fetch) and how to verify a published tag from a throwaway cache.
+
 - The lint gate is the workspace's, not each source repository's. Where the stricter rules found
   real issues they were fixed (named constants, `maps.Clone`, `bytes.Equal`, `0o750` config dirs,
   wrapped errors); where they were about the shape of test fixtures or thin wrappers, the config

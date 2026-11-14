@@ -9,9 +9,18 @@ The house Go libraries as one repository: one module per library, served as
 - `task modules` — list the workspace modules
 - `task check` — the pre-commit gate: fmt, lint, `stdlib:check`, trivy
 - `task test` (`-race`), `task test:short`, `task ci:local` (check + test)
-- `task tag MODULE=http/rest VERSION=0.20.0`
+- `task tag MODULE=http/rest VERSION=0.21.1`
 
 Every task loops over the modules it finds; a task taking `MODULE` runs on one.
+
+## Where a module lives
+
+**A module lives with the thing it is a surface of.** The framework owns what works without a
+deployment (`identity/v3`, `identity/gin`, `identity/otel`, `notifier`); the deployment owns what only
+exists because it runs (`ralvapass/{client,flows}`, `ralvasend/client`, the services). Those live in
+their own repositories, not here. `contracts` is the published language: the service and its client
+both compile against it, neither owns it. The table is in
+[`README.md#what-is-not-here`](README.md#what-is-not-here).
 
 ## House rules
 
@@ -31,6 +40,14 @@ Every task loops over the modules it finds; a task taking `MODULE` runs on one.
 - **Additive changes only.** Run `git diff <prev-tag>` and check the public API before tagging; the
   identity v1.5.0 release shipped 17 unreleased commits under an "additive" label.
 - **Each module keeps its own `CHANGELOG.md`** and its own tag line.
+- **Tag after the commit, never before.** A tag names a commit; cutting it on the previous one ships
+  the old code. **Never move a published tag** — it breaks every consumer's checksum; bump instead.
+- **A `require` at `v0.0.0` forces a fetch even for a workspace module.** While unpublished,
+  `go work use ./<path>` and require nothing; after publishing, pin the real version, no `replace`.
+- **Tags are the directory**, not the module path: `http/rest/v0.21.1`. `tag.gpgSign = true` hangs
+  without a pinentry, and the existing tags are lightweight: `git -c tag.gpgSign=false tag …`.
+- **Verify a published tag from a throwaway cache**, not yours:
+  `GOPROXY=direct GOMODCACHE=$(mktemp -d) go list -m go.ralva.dev/lib/errkind@v0.7.0`.
 - Extend a module only when a second consumer imports it.
 - **`task deadcode` is advisory.** For a library it reports exported API that no test calls, which is
   normal for consumer-facing helpers — the caller lives in another module. A hit is a prompt to add a

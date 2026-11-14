@@ -8,6 +8,27 @@ each module keeps its own `go.mod`, tags and `CHANGELOG.md`.
 [The consolidation design](docs/designs/2026-11-13-library-consolidation.md) has the reasoning and
 the old-to-new map.
 
+Eleven repositories build against these modules and no consumer carries a `replace`:
+`autobacklog`, `autoreports`, `ralvaskills`, `ralvadocket`, `ralvasend`,
+`repuestos-edge-insiders`, `identity`, `notifier`, `ralvagym`, `ralvapass` and `ralvafi`.
+
+## What is not here
+
+A module lives with the thing it is a surface *of*: the framework owns what works without a
+deployment, the deployment owns what only exists because it runs
+([the estate plan](docs/plans/2026-11-13-estate-surfaces-plan.md)).
+
+| Module | Lives in | Why it is not in `lib` |
+|---|---|---|
+| `identity/v3`, `identity/gin`, `identity/otel` | `ralvarez-go/identity` | the framework: domain, middleware, the otel adapter |
+| `ralvapass/client`, `ralvapass/flows` | `ralvarez-apps/ralvapass` | the deployment's client and its sign-in flows |
+| `ralvasend/client` | `ralvarez-apps/ralvasend` | same, for the delivery deployment |
+| `notifier` | `ralvarez-go/notifier` | the delivery framework itself |
+| `contracts` | `ralvarez-apis/contracts` | the published language the service and the client both compile against |
+
+Their tags follow the same directory rule as here: `gin/v0.11.1`, `otel/v0.3.1`,
+`client/v0.21.1` — the directory, never the module path.
+
 ## Layout
 
 ```
@@ -29,8 +50,8 @@ A directory is a module when it holds a `go.mod`, and the directory name is the 
 2. **A group directory is a capability; a leaf is a vendor.** `http/gin`, `rpc/grpc`, `db/postgres`.
    Same shape as the adapter rule in `go-architect` (`client/rest`, `client/grpc`).
 3. **A group exists only when it has a second real child.** `http/` earns it (`nethttp` is next).
-   `config`, `messaging`, `desktop` and `mcpserver` stay flat with the vendor hidden behind the
-   capability name.
+   `config`, `nats`, `wails`, `term` and `mcpserver` stay flat: either the vendor is the whole
+   capability, or the capability name hides it (`term` for bubbletea and friends).
 4. **One module per vendor inside a group.** A single `http` module holding gin *and* nethttp would
    put gin in every nethttp consumer's `go.sum` and module graph.
 
@@ -43,7 +64,11 @@ When a file imports both the vendor and our leaf, ours takes the `lib` suffix:
 | `http/gin` | `gin` | `ginlib` |
 | `rpc/grpc` | `grpc` | `grpclib` |
 | `db/sqlite` | `sqlite` | `sqlitelib` |
-| `http/rest`, `rpc/connectrpc`, `db/postgres`, `mcpserver`, `config`, `messaging`, `desktop` | same | none |
+| every other module | its directory name | none |
+
+The alias is per file, not a global rule: a subpackage or a local package with the same leaf takes a
+local disambiguator instead (`restlib`, `natslib`, `termlib`, `tkcli`, `termkitconfig`), and
+`go.ralva.dev/identity/gin` is always `identitygin` because its package is `gin`.
 
 ## The stdlib-only rule
 
@@ -84,17 +109,31 @@ task ci:local       # check + test
 
 ## Releases
 
-Tags are per module: `http/rest/v0.20.0`, `db/postgres/v0.14.0`. Independent versioning survives —
-`term` moves fastest and must not drag the rest. `task tag MODULE=… VERSION=…` validates the semver,
-tags and pushes.
+Tags are per module and named after the directory: `http/rest/v0.21.1`, `db/postgres/v0.14.1`.
+Independent versioning survives — `term` moves fastest and must not drag the rest.
+`task tag MODULE=… VERSION=…` validates the semver, tags and pushes.
+
+- **Cut the tag after the commit it releases.** `v3.5.0` in `identity` was tagged on the fix and
+  shipped the old imports, which put all three consumers back on the wall.
+- **Never move a published tag.** It breaks every consumer's checksum; bump the version instead.
+- **A `require` at `v0.0.0` forces a fetch even for a workspace module.** While a module is
+  unpublished, `go work use ./<path>` it and require nothing; after publishing, pin the real version
+  and no `replace`.
+- `tag.gpgSign = true` hangs without a pinentry. The existing tags are lightweight, so cut them with
+  `git -c tag.gpgSign=false tag …` from an agent.
+- Verify a published tag from a throwaway cache, not yours:
+
+  ```sh
+  GOPROXY=direct GOMODCACHE=$(mktemp -d) go list -m go.ralva.dev/lib/errkind@v0.7.0
+  ```
 
 ## Status
 
-22 modules are grafted with their history: the vocabulary (`errkind`, `conv`, `tick`, `lifecycle`,
-`resilience`), the transports (`http/rest`, `http/nethttp`, `http/gin`, `rpc/grpc`,
+22 modules are grafted with their history and published: the vocabulary (`errkind`, `conv`, `tick`,
+`lifecycle`, `resilience`), the transports (`http/rest`, `http/nethttp`, `http/gin`, `rpc/grpc`,
 `rpc/connectrpc`, `mcpserver`), the data layer (`db/postgres`, `db/sqlite`, `outbox`), the
 platform (`config`, `nats`, `wails`, `term`, `protobuf`) and the rest (`email`, `webpush`,
-`ratelimit`).
+`ratelimit`). Every consumer in the list above compiles against these tags with no `replace`.
 
 Not grafted, by decision: `stylecheck` (was `stylekit`) and `governance` (was `repokit`) — they are
 repository tooling rather than library code, and move only after the rest is settled
