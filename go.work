@@ -15,6 +15,7 @@ use (
 	./lifecycle
 	./mcpserver
 	./nats
+	./obs
 	./outbox
 	./protobuf
 	./ratelimit
@@ -26,4 +27,3 @@ use (
 	./wails
 	./webpush
 )
-

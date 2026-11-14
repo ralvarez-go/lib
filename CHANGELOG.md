@@ -24,6 +24,8 @@ itself (scaffolding, workspace tooling, naming rules).
   bindings, unknown file keys rejected and an optional validator (backlog `tcmxyt`).
 - `nats.NewKV`: a bucket wrapper that retries the transient NATS sentinels with bounded backoff and
   structured logs (backlog `v4jswk`).
+- `obs`: `NewLogger` (JSON `slog` with sensitive-key redaction), `ParseLevel` and `InitTracer` (OTLP
+  HTTP, W3C propagator, no package-level tracer) (backlog `eeevvr`).
 
 ### Changed
 

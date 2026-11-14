@@ -1,0 +1,14 @@
+# Changelog
+
+All notable changes to this project are documented in this file. The format
+follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
+project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Repository module: `NewLogger` (JSON `slog` with sensitive-key redaction),
+  `ParseLevel` (case- and whitespace-insensitive, `warning` alias, `info`
+  fallback) and `InitTracer` (OTLP HTTP, W3C propagator, no-op when the
+  endpoint is empty, no package-level tracer). Backlog `eeevvr`.
