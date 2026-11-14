@@ -67,6 +67,13 @@ MAP = [
     ('go.ralva.dev/wailskit', 'go.ralva.dev/lib/wails'),
     ('go.ralva.dev/termkit', 'go.ralva.dev/lib/term'),
     ('go.ralva.dev/protokit', 'go.ralva.dev/lib/protobuf'),
+    # The identity and notifier surfaces, which moved to the deployments that implement their APIs.
+    # Each keeps its old identifier as an alias: the new package leaves are `gin` and `client`, and
+    # both collide with a framework import and with local variables.
+    ('go.ralva.dev/identitygin', 'go.ralva.dev/identity/gin'),
+    ('go.ralva.dev/identityotel', 'go.ralva.dev/identity/otel'),
+    ('go.ralva.dev/identityclient', 'go.ralva.dev/ralvapass/client'),
+    ('go.ralva.dev/notifierclient', 'go.ralva.dev/ralvasend/client'),
     ('go.ralva.dev/email', 'go.ralva.dev/lib/email'),
     ('go.ralva.dev/outbox', 'go.ralva.dev/lib/outbox'),
     ('go.ralva.dev/webpush', 'go.ralva.dev/lib/webpush'),
@@ -91,6 +98,13 @@ OLD_IDENT = {
     'go.ralva.dev/termkit/huhform': 'huhform', 'go.ralva.dev/termkit/dates': 'dates',
     'go.ralva.dev/termkit/config': 'config', 'go.ralva.dev/termkit': 'termkit',
     'go.ralva.dev/protokit': 'protokit',
+}
+# Import paths whose new package name would collide, so the old identifier stays as an alias.
+FORCED_ALIAS = {
+    'go.ralva.dev/identitygin': 'identitygin',
+    'go.ralva.dev/identityotel': 'identityotel',
+    'go.ralva.dev/identityclient': 'identityclient',
+    'go.ralva.dev/notifierclient': 'notifierclient',
 }
 
 IMPORT_RE = re.compile(r'^(?P<indent>\s*)(?:(?P<alias>[A-Za-z_][A-Za-z0-9_]*|\.|_)\s+)?"(?P<path>[^"]+)"', re.M)
@@ -133,8 +147,9 @@ def rewrite_go(path: pathlib.Path) -> tuple[str, int]:
     for alias, old_path, module, new_path in moves:
         old_local = alias or (OLD_IDENT.get(module) if old_path == module else pkg_name(old_path)) \
             or pkg_name(old_path)
-        new_local = alias or pkg_name(new_path)
-        if new_local in taken and taken[new_local] != old_path:
+        forced = FORCED_ALIAS.get(module)
+        new_local = forced or alias or pkg_name(new_path)
+        if not forced and new_local in taken and taken[new_local] != old_path:
             new_local = new_local + 'lib'
         renames.append((old_local, new_local, old_path, new_path,
                         None if new_local == pkg_name(new_path) and not alias else new_local))
