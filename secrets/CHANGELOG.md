@@ -6,6 +6,8 @@ All notable changes to this module are documented in this file. The format follo
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-15
+
 ### Added
 
 - `secrets.Store` (`Put`, `Get`, `Delete`) with `ErrNotFound`, `ErrUnavailable`, `ErrInvalidName` and `ValidName`.
