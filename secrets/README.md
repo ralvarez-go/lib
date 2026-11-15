@@ -9,10 +9,10 @@ store, _ := openbao.New(openbao.Config{
     Address:      "http://openbao:8200",
     RoleIDFile:   "/run/secrets/openbao-role-id",
     SecretIDFile: "/run/secrets/openbao-secret-id",
-    Prefix:       "notifier", // the service's policy is one path: secret/data/notifier/*
+    Prefix:       "ralvasend", // the service's policy is one path: secret/data/ralvasend/*
 })
-err := store.Put(ctx, "repuestos/vapid", privateKey)
-value, err := store.Get(ctx, "repuestos/vapid") // errors.Is(err, secrets.ErrNotFound)
+err := store.Put(ctx, "vapid/repuestos", privateKey)
+value, err := store.Get(ctx, "vapid/repuestos") // errors.Is(err, secrets.ErrNotFound)
 ```
 
 | package | what it is |
