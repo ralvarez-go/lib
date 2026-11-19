@@ -734,16 +734,29 @@ func TestRunnerStopsWithParentContext(t *testing.T) {
 func TestNoGoroutineLeak(t *testing.T) {
 	before := runtime.NumGoroutine()
 	for range 20 {
+		ran := make(chan struct{}, 1)
 		r, err := tick.Start(
 			context.Background(),
 			time.Millisecond,
 			tick.Config{RunImmediately: true, Jitter: 500 * time.Microsecond},
-			func(ctx context.Context) error { return nil },
+			func(ctx context.Context) error {
+				select {
+				case ran <- struct{}{}:
+				default:
+				}
+				return nil
+			},
 		)
 		if err != nil {
 			t.Fatal(err)
 		}
-		time.Sleep(3 * time.Millisecond)
+		// Wait for the ticker to actually run instead of assuming it within a
+		// fixed delay; the deadline only bounds a hang.
+		select {
+		case <-ran:
+		case <-time.After(wait):
+			t.Fatal("ticker never ran")
+		}
 		if err := r.Stop(context.Background()); err != nil {
 			t.Fatal(err)
 		}

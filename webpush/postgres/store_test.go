@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
+	"flag"
 	"log"
 	"os"
 	"testing"
@@ -43,6 +44,12 @@ func pubKey(seed string) string {
 var testPool *pgxpool.Pool
 
 func TestMain(m *testing.M) {
+	flag.Parse()
+	if testing.Short() {
+		// Container-backed package: the unit tier (-short) runs without Docker.
+		log.Print("skipping: container-backed tests need -short off")
+		os.Exit(0)
+	}
 	ctx := context.Background()
 
 	c, err := testcontainer.StartContainer(ctx)
