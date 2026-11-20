@@ -6,7 +6,7 @@ require (
 	github.com/SherClockHolmes/webpush-go v1.4.0
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/pressly/goose/v3 v3.30.0
-	go.ralva.dev/lib/db/postgres v0.14.1
+	go.ralva.dev/lib/db/postgres v0.15.0
 )
 
 require (

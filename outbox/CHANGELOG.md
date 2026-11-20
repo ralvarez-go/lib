@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-11-20
+### Changed
+- `db/postgres` v0.15.0: one pgx (5.13) across the estate. No API change.
+
 ## [0.6.0] - 2026-11-13
 
 ## [0.5.0] - 2026-11-07
