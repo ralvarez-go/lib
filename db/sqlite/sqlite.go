@@ -68,7 +68,7 @@ const (
 )
 
 // ErrPathEmpty is returned by Open and DSN-based helpers when path is empty.
-var ErrPathEmpty = errors.New("sqlitekit: path is required")
+var ErrPathEmpty = errors.New("sqlite: path is required")
 
 // JournalMode selects the journal_mode pragma. The zero value is WAL.
 type JournalMode uint8
@@ -223,7 +223,7 @@ func Open(ctx context.Context, path string, cfg Config) (*sql.DB, error) {
 func OpenMemory(ctx context.Context, cfg Config) (*sql.DB, error) {
 	var b [memoryNameBytes]byte
 	if _, err := rand.Read(b[:]); err != nil {
-		return nil, fmt.Errorf("sqlitekit: memory name: %w", err)
+		return nil, fmt.Errorf("sqlite: memory name: %w", err)
 	}
 	dsn := "file:" + url.PathEscape("sqlitekit-"+hex.EncodeToString(b[:])) + "?" +
 		query(cfg.pragmas(true), "mode=memory", "cache=shared")
@@ -235,7 +235,7 @@ func OpenMemory(ctx context.Context, cfg Config) (*sql.DB, error) {
 func openDSN(ctx context.Context, dsn string, cfg Config) (*sql.DB, error) {
 	db, err := sql.Open(DriverName, dsn)
 	if err != nil {
-		return nil, fmt.Errorf("sqlitekit: open: %w", err)
+		return nil, fmt.Errorf("sqlite: open: %w", err)
 	}
 	n := cfg.maxConns()
 	db.SetMaxOpenConns(n)
@@ -245,7 +245,7 @@ func openDSN(ctx context.Context, dsn string, cfg Config) (*sql.DB, error) {
 	if err := db.PingContext(ctx); err != nil {
 		_ = db.Close()
 
-		return nil, fmt.Errorf("sqlitekit: ping: %w", err)
+		return nil, fmt.Errorf("sqlite: ping: %w", err)
 	}
 
 	return db, nil
