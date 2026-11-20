@@ -12,3 +12,7 @@ Keep it standalone, off the vanity host. It is a CLI over `ports.toml`, not a li
 workspace rule is one directory = one module = one published library; `go.ralva.dev/lib/ports` would
 publish a command that no consumer imports. Rename `cmd/ports` to `cmd/allocate` only if it ever
 moves, so the stutter is fixed at the same time.
+
+### Decided 2026-11-20
+Stay standalone and off the vanity host. No code moves; `cmd/ports` keeps its stutter until it moves,
+and the rename is part of that move if it ever happens.

@@ -19,3 +19,6 @@ Stay standalone. `lib` is Go plumbing with 24 published modules and 11 consumers
 gate, and they share no dependency with anything here. Moving them would put a linter's vendor tree
 in every consumer's module graph for a capability no consumer imports at runtime.
 Record the answer in the design's step 7; no code moves.
+
+### Decided 2026-11-20
+Stay standalone. No code moves; the answer belongs in the design's step 7.

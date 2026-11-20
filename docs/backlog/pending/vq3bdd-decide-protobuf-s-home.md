@@ -42,3 +42,9 @@ Three more facts settled it:
 
 So `lib` holds no `.proto` sources and no contract-generated Go. The move keeps the schemas next to
 the language they publish, and `s8h2sw` is fixed where the generator config lives.
+
+### Settled, not yet executed
+The decision is made: `protobuf` moves to `ralvarez-apis` beside `contracts`. The move itself lives
+in that repository, so this item closes when `lib` no longer holds `proto/` or `gen/`. Until then
+`lib` still ships a module that panics on import (`s8h2sw`), so the move and the fix can be one
+change: regenerate where the schemas live, consume the generated Go from there.

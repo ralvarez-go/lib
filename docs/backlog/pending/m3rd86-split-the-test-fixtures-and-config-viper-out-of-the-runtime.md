@@ -41,3 +41,7 @@ Source: `/tmp/opencode/hygiene-report-2026-11-20.md` §F2.
   the require, not the code — but it needs one window across those four, and their `go.mod` pins must
   move at the same time. `outbox/storetest` and `secrets/storetest` carry no container runtime, so
   they stay where they are.
+
+### Pushed 2026-11-20
+Every commit and tag above is on the remote (`origin/main` and the six tags). What remains is
+`config/viper` and it needs the four consumer repositories in one window; nothing else here is open.
