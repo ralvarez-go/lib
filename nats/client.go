@@ -27,14 +27,14 @@ func Dial(cfg Config) (*Client, error) {
 	cfg = cfg.withDefaults()
 
 	if strings.TrimSpace(cfg.URL) == "" {
-		return nil, errors.New("natskit: the server URL is required")
+		return nil, errors.New("nats: the server URL is required")
 	}
 	if cfg.PasswordFile == "" {
-		return nil, errors.New("natskit: the password file is required")
+		return nil, errors.New("nats: the password file is required")
 	}
 	raw, err := os.ReadFile(cfg.PasswordFile)
 	if err != nil {
-		return nil, fmt.Errorf("natskit: read the password file: %w", err)
+		return nil, fmt.Errorf("nats: read the password file: %w", err)
 	}
 	password := strings.TrimSpace(string(raw))
 
@@ -70,14 +70,14 @@ func Dial(cfg Config) (*Client, error) {
 
 	conn, err := nats.Connect(cfg.URL, options...)
 	if err != nil {
-		return nil, fmt.Errorf("natskit: connect to %s: %w", cfg.URL, err)
+		return nil, fmt.Errorf("nats: connect to %s: %w", cfg.URL, err)
 	}
 
 	js, err := jetstream.New(conn)
 	if err != nil {
 		conn.Close()
 
-		return nil, fmt.Errorf("natskit: jetstream: %w", err)
+		return nil, fmt.Errorf("nats: jetstream: %w", err)
 	}
 
 	return &Client{conn: conn, js: js, metrics: metrics, cfg: cfg}, nil
@@ -122,7 +122,7 @@ func (c *Client) JetStream() jetstream.JetStream { //nolint:ireturn // the vendo
 // from every replica; a conflicting existing stream is an error.
 func (c *Client) EnsureStream(ctx context.Context, cfg jetstream.StreamConfig) error {
 	if _, err := c.js.CreateOrUpdateStream(ctx, cfg); err != nil {
-		return fmt.Errorf("natskit: ensure stream %s: %w", cfg.Name, err)
+		return fmt.Errorf("nats: ensure stream %s: %w", cfg.Name, err)
 	}
 
 	return nil
@@ -137,7 +137,7 @@ func (c *Client) EnsureConsumer( //nolint:ireturn // the vendor interface is the
 ) (jetstream.Consumer, error) {
 	consumer, err := c.js.CreateOrUpdateConsumer(ctx, stream, cfg)
 	if err != nil {
-		return nil, fmt.Errorf("natskit: ensure consumer %s: %w", cfg.Durable, err)
+		return nil, fmt.Errorf("nats: ensure consumer %s: %w", cfg.Durable, err)
 	}
 
 	return consumer, nil
@@ -154,11 +154,11 @@ func (c *Client) EnsureConsumer( //nolint:ireturn // the vendor interface is the
 func (c *Client) Pending(ctx context.Context, consumer jetstream.Consumer, lane string) (uint64, error) {
 	named := consumer.CachedInfo()
 	if named == nil {
-		return 0, errors.New("natskit: consumer info: the consumer has no cached info")
+		return 0, errors.New("nats: consumer info: the consumer has no cached info")
 	}
 	fresh, err := c.js.Consumer(ctx, named.Stream, named.Name)
 	if err != nil {
-		return 0, fmt.Errorf("natskit: consumer info: %w", err)
+		return 0, fmt.Errorf("nats: consumer info: %w", err)
 	}
 	info := fresh.CachedInfo()
 	c.metrics.pending.WithLabelValues(lane).Set(float64(info.NumPending))

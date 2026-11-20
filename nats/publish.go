@@ -45,7 +45,7 @@ func (c *Client) Publish(ctx context.Context, message Message) error {
 	if _, err := c.js.PublishMsg(publishCtx, msg, options...); err != nil {
 		c.metrics.publishFailures.WithLabelValues(message.Lane).Inc()
 
-		return fmt.Errorf("natskit: publish to %s: %w", message.Subject, err)
+		return fmt.Errorf("nats: publish to %s: %w", message.Subject, err)
 	}
 	c.metrics.published.WithLabelValues(message.Lane).Inc()
 

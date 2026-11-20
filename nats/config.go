@@ -58,7 +58,7 @@ func (c Config) inboxPrefix() (string, error) {
 		prefix = "_INBOX." + c.User
 	}
 	if !validSubject(prefix) {
-		return "", fmt.Errorf("natskit: %q is not a valid inbox prefix", prefix)
+		return "", fmt.Errorf("nats: %q is not a valid inbox prefix", prefix)
 	}
 
 	return prefix, nil

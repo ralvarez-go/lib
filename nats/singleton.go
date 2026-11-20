@@ -60,7 +60,7 @@ type locks struct {
 // elected again.
 func (c *Client) EnsureLockBucket(ctx context.Context, bucket string, ttl time.Duration) error {
 	if ttl < time.Second {
-		return errors.New("natskit: a lock bucket's ttl must be at least one second")
+		return errors.New("nats: a lock bucket's ttl must be at least one second")
 	}
 	kv, err := c.js.CreateOrUpdateKeyValue(
 		ctx,
@@ -71,7 +71,7 @@ func (c *Client) EnsureLockBucket(ctx context.Context, bucket string, ttl time.D
 		},
 	)
 	if err != nil {
-		return fmt.Errorf("natskit: ensure lock bucket %s: %w", bucket, err)
+		return fmt.Errorf("nats: ensure lock bucket %s: %w", bucket, err)
 	}
 
 	c.locks.mu.Lock()
@@ -91,7 +91,7 @@ func (c *Client) lockBucketFor(name string) (*lockBucket, error) {
 
 	bucket, ok := c.locks.buckets[name]
 	if !ok {
-		return nil, fmt.Errorf("natskit: lock bucket %s was not ensured", name)
+		return nil, fmt.Errorf("nats: lock bucket %s was not ensured", name)
 	}
 
 	return bucket, nil

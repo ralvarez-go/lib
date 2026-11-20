@@ -74,7 +74,7 @@ func NewMetrics(namespace string, reg prometheus.Registerer) (*Metrics, error) {
 	}
 	for _, collector := range m.collectors() {
 		if err := reg.Register(collector); err != nil {
-			return nil, fmt.Errorf("natskit: register metrics: %w", err)
+			return nil, fmt.Errorf("nats: register metrics: %w", err)
 		}
 	}
 
