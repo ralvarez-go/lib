@@ -15,7 +15,7 @@ import (
 func Probe(ctx context.Context, url string) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, http.NoBody)
 	if err != nil {
-		return fmt.Errorf("svckit: build probe request: %w", err)
+		return fmt.Errorf("lifecycle: build probe request: %w", err)
 	}
 
 	client := &http.Client{
@@ -23,12 +23,12 @@ func Probe(ctx context.Context, url string) error {
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		return fmt.Errorf("svckit: probe %s: %w", url, err)
+		return fmt.Errorf("lifecycle: probe %s: %w", url, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("svckit: probe %s: status %d", url, resp.StatusCode)
+		return fmt.Errorf("lifecycle: probe %s: status %d", url, resp.StatusCode)
 	}
 
 	return nil

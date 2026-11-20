@@ -5,6 +5,12 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-11-20
+### Changed
+- Error strings name the module they come from (`lifecycle: ...`), not the repository it was
+  imported from. The sentinel values are unchanged, so `errors.Is` and `errors.As` behave
+  exactly as before; only the message text differs.
+
 ## [0.6.0] - 2026-11-13
 ### Changed
 - Moved to the `lib` workspace as `go.ralva.dev/lib/lifecycle` (was `go.ralva.dev/svckit`); package `svckit` → `lifecycle`. Git history is carried
