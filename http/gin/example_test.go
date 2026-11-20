@@ -1,0 +1,25 @@
+package gin_test
+
+import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+
+	"github.com/gin-gonic/gin"
+
+	libgin "go.ralva.dev/lib/http/gin"
+)
+
+func ExampleAbort() {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	r.GET("/loans/1", func(c *gin.Context) {
+		libgin.Abort(c, http.StatusConflict, "already exists")
+	})
+
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/loans/1", nil))
+
+	fmt.Println(w.Code)
+	// Output: 409
+}
