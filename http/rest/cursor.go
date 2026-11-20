@@ -13,7 +13,7 @@ import (
 const fieldSep = "\x1f"
 
 // ErrInvalidCursor is returned when a cursor token cannot be decoded.
-var ErrInvalidCursor = errors.New("restkit: invalid cursor")
+var ErrInvalidCursor = errors.New("rest: invalid cursor")
 
 // EncodeCursor builds an opaque cursor token from a sort value and a
 // tiebreaker id, for keyset pagination (WHERE (sort, id) < (?, ?)). Pass an

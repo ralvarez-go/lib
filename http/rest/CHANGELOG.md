@@ -6,6 +6,12 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.21.2] - 2026-11-20
+### Changed
+- Error strings name the module they come from (`rest: ...`), not the repository it was
+  imported from. The sentinel values are unchanged, so `errors.Is` and `errors.As` behave
+  exactly as before; only the message text differs.
+
 ## [0.21.1] - 2026-11-13
 
 - No functional changes.

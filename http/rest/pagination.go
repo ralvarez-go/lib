@@ -57,13 +57,13 @@ func PageSizeStrict(raw string, def, maxSize int) (int, error) {
 	}
 	n, err := strconv.Atoi(raw)
 	if err != nil {
-		return 0, fmt.Errorf("restkit: invalid page size %q", raw)
+		return 0, fmt.Errorf("rest: invalid page size %q", raw)
 	}
 	if n < 1 {
-		return 0, fmt.Errorf("restkit: page size %d must be at least 1", n)
+		return 0, fmt.Errorf("rest: page size %d must be at least 1", n)
 	}
 	if maxSize > 0 && n > maxSize {
-		return 0, fmt.Errorf("restkit: page size %d exceeds the maximum of %d", n, maxSize)
+		return 0, fmt.Errorf("rest: page size %d exceeds the maximum of %d", n, maxSize)
 	}
 
 	return n, nil
@@ -77,10 +77,10 @@ func PageNumberStrict(raw string, def int) (int, error) {
 	}
 	n, err := strconv.Atoi(raw)
 	if err != nil {
-		return 0, fmt.Errorf("restkit: invalid page number %q", raw)
+		return 0, fmt.Errorf("rest: invalid page number %q", raw)
 	}
 	if n < 1 {
-		return 0, fmt.Errorf("restkit: page number %d must be at least 1", n)
+		return 0, fmt.Errorf("rest: page number %d must be at least 1", n)
 	}
 
 	return n, nil
