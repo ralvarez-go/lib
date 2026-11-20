@@ -228,7 +228,9 @@ tasks:
           git diff --quiet "$prev" HEAD -- "{{.MODULE}}" &&
             { echo "{{.MODULE}} is unchanged since $prev; there is nothing to release"; exit 1; }
         fi
-        git tag "{{.MODULE}}/v{{.VERSION}}"
+        # Every published tag is lightweight: `tag.gpgSign=true` is set globally, and a Git that
+        # honours it wants an annotated tag with a message, which opens an editor and hangs here.
+        git -c tag.gpgsign=false tag "{{.MODULE}}/v{{.VERSION}}"
         git push origin "{{.MODULE}}/v{{.VERSION}}"
 
   check:
