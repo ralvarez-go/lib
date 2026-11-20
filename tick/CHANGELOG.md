@@ -1,18 +1,14 @@
 # Changelog
-
-## Unreleased
-
-### Changed
-
-- Moved to the `lib` workspace as `go.ralva.dev/lib/tick` (was `go.ralva.dev/tick`); package `tick` → `tick`. Git history is carried
-  from the source repository.
-
-
 All notable changes to this project are documented in this file. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
-project adheres to [Semantic Versioning](https://semver.org/).
+project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.4.0] - 2026-11-13
+### Changed
+- Moved to the `lib` workspace as `go.ralva.dev/lib/tick` (was `go.ralva.dev/tick`); package `tick` → `tick`. Git history is carried
+  from the source repository.
 
 ## [0.3.0] - 2026-11-07
 

@@ -6,6 +6,14 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-11-13
+
+### Changed
+- **Breaking:** the module path is `go.ralva.dev/lib/mcpserver` (was `go.ralva.dev/mcpkit`);
+  every import changes.
+- `mcpserver/config` is folded into this module: one module per capability, so the installer and
+  the server it configures ship together.
+
 ## [0.12.0] - 2026-11-07
 
 ### Added

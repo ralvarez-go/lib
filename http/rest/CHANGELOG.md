@@ -6,6 +6,15 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.21.1] - 2026-11-13
+
+- No functional changes.
+
+## [0.21.0] - 2026-11-13
+
+### Changed
+- **Breaking:** the module path is `go.ralva.dev/lib/http/rest` (was `go.ralva.dev/restkit`);
+  every import changes.
 ### Added
 - `client.Get`, `client.List`, `client.Post`, `client.Put` and `client.Delete` — the request helpers every consumer wrote around `Do` (`ralvafi/internal/restwire`, `identityclient/rest`, the `uns-platform` REST adapters): they pick the method, keep the envelope and the `APIError` mapping, and `List` returns the pagination metadata. `Do` and `Pages` are unchanged.
 

@@ -6,6 +6,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-14
+
 ### Added
 
 - `viper.Load[T]`: one loader with `flag > environment > TOML > default`
@@ -13,6 +15,17 @@ project adheres to [Semantic Versioning](https://semver.org/).
   (`CONFIG_FILE_<service>` overrides the path), rejection of file keys the
   struct does not consume, and an optional validator. Backlog `tcmxyt`.
 
+## [0.5.1] - 2026-11-13
+
+### Fixed
+- The `viper` subpackage declares its `viper` requirement, so a module that imports
+  only the root package resolves.
+
+## [0.5.0] - 2026-11-13
+
+### Changed
+- **Breaking:** the module path is `go.ralva.dev/lib/config` (was `go.ralva.dev/viperkit`);
+  every import changes.
 
 ## [0.4.0] - 2026-11-07
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [0.7.0] - 2026-11-13
+
 ### Changed
 
 - Moved to the `lib` workspace: module path `go.ralva.dev/corekit` → `go.ralva.dev/lib/errkind`,

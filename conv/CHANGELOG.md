@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [0.7.0] - 2026-11-13
+
 ### Changed
 
 - Moved to the `lib` workspace: `go.ralva.dev/corekit/xconv` → `go.ralva.dev/lib/conv`, package

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-11-13
+
+### Changed
+- **Breaking:** the module path is `go.ralva.dev/lib/http/gin` (was `go.ralva.dev/ginkit`);
+  every import changes.
+### Removed
+- The deprecated page-query wrappers: `rest` owns pagination, and `gin` re-exported it
+  while the split was in flight.
+
 ## [0.19.0] - 2026-11-07
 
 ### Changed
