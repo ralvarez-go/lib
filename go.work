@@ -6,6 +6,7 @@ use (
 	./config
 	./conv
 	./db/postgres
+	./db/postgres/pgtest
 	./db/sqlite
 	./email
 	./errkind
@@ -19,6 +20,7 @@ use (
 	./outbox
 	./protobuf
 	./ratelimit
+	./ratelimit/valkeytest
 	./resilience
 	./rpc/connectrpc
 	./rpc/grpc
