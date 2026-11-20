@@ -45,3 +45,13 @@ Source: `/tmp/opencode/hygiene-report-2026-11-20.md` §F2.
 ### Pushed 2026-11-20
 Every commit and tag above is on the remote (`origin/main` and the six tags). What remains is
 `config/viper` and it needs the four consumer repositories in one window; nothing else here is open.
+
+### config/viper split, 2026-11-20
+- `go.ralva.dev/lib/config/viper` v0.1.0 is its own module; `config` v0.7.0 no longer requires
+  viper, pflag or mapstructure. Import paths unchanged.
+- Proof of the gate: a scratch module that imports only `go.ralva.dev/lib/config` at v0.7.0 has
+  **zero** requires in its `go.mod` (it used to pull all three), and builds.
+- The four consumer repositories still import `go.ralva.dev/lib/config/viper` and stay on config
+  v0.5.1/v0.6.0, which still ship the package. They migrate by adding the require in their next
+  release window; nothing is broken until then, and uns-platform has 229 uncommitted files, so it
+  gets its own window regardless.
