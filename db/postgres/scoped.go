@@ -14,7 +14,7 @@ const setConfigSQL = `SELECT set_config($1, $2, true)`
 
 // ErrNoBatchSender is returned when a ContextDB with settings wraps a DBTX that
 // cannot send a batch.
-var ErrNoBatchSender = errors.New("pgkit: ContextDB settings need a DBTX that implements BatchSender")
+var ErrNoBatchSender = errors.New("postgres: ContextDB settings need a DBTX that implements BatchSender")
 
 type pair struct{ name, value string }
 
@@ -68,7 +68,7 @@ func (c ContextDB) send(
 		if _, err := br.Exec(); err != nil {
 			_ = br.Close()
 
-			return nil, fmt.Errorf("pgkit: set %s: %w", kv.name, err)
+			return nil, fmt.Errorf("postgres: set %s: %w", kv.name, err)
 		}
 	}
 

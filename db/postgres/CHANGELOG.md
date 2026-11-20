@@ -6,6 +6,12 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-11-20
+### Changed
+- Error strings name the module they come from (`postgres: ...`), not the repository it was
+  imported from. The sentinel values are unchanged, so `errors.Is` and `errors.As` behave
+  exactly as before; only the message text differs.
+
 ## [0.16.0] - 2026-11-20
 ### Changed
 - **Breaking:** `pgtest` is its own module, `go.ralva.dev/lib/db/postgres/pgtest` v0.1.0. The import

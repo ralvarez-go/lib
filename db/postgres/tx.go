@@ -21,7 +21,7 @@ type Beginner interface {
 func RunInTx(ctx context.Context, b Beginner, fn func(tx pgx.Tx) error) error {
 	tx, err := b.Begin(ctx)
 	if err != nil {
-		return fmt.Errorf("pgkit: begin transaction: %w", err)
+		return fmt.Errorf("postgres: begin transaction: %w", err)
 	}
 	defer func() {
 		// A no-op after Commit; the error is ErrTxClosed then, so it is ignored.
@@ -32,7 +32,7 @@ func RunInTx(ctx context.Context, b Beginner, fn func(tx pgx.Tx) error) error {
 		return err
 	}
 	if err := tx.Commit(ctx); err != nil {
-		return fmt.Errorf("pgkit: commit transaction: %w", err)
+		return fmt.Errorf("postgres: commit transaction: %w", err)
 	}
 
 	return nil

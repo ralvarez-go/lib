@@ -22,7 +22,7 @@ type SQLBeginner interface {
 func RunInSQLTx(ctx context.Context, b SQLBeginner, fn func(tx *sql.Tx) error) error {
 	tx, err := b.BeginTx(ctx, nil)
 	if err != nil {
-		return fmt.Errorf("pgkit: begin transaction: %w", err)
+		return fmt.Errorf("postgres: begin transaction: %w", err)
 	}
 	defer func() {
 		// A no-op after Commit; the error is sql.ErrTxDone then, so it is ignored.
@@ -33,7 +33,7 @@ func RunInSQLTx(ctx context.Context, b SQLBeginner, fn func(tx *sql.Tx) error) e
 		return err
 	}
 	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("pgkit: commit transaction: %w", err)
+		return fmt.Errorf("postgres: commit transaction: %w", err)
 	}
 
 	return nil

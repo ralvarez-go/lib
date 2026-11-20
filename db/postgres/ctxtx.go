@@ -133,7 +133,7 @@ func (t *Transactor) WithinTx(ctx context.Context, fn func(ctx context.Context) 
 	return RunInTx(ctx, t.b, func(tx pgx.Tx) error {
 		for _, kv := range resolve(ctx, t.settings) {
 			if _, err := tx.Exec(ctx, setConfigSQL, kv.name, kv.value); err != nil {
-				return fmt.Errorf("pgkit: set %s: %w", kv.name, err)
+				return fmt.Errorf("postgres: set %s: %w", kv.name, err)
 			}
 		}
 
