@@ -6,6 +6,23 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- `pgx` moves to 5.13.0. The hold at 5.11 existed because `identity/v3` v3.4.0 did not implement
+  `pgx.BatchResults.Tx`; v3.5.1 does, and `outbox` and `webpush` were already on 5.13, so the estate
+  is one pgx version again (backlog `4tw613`).
+
+## [0.14.1] - 2026-11-13
+
+### Changed
+- `pgx` is held at 5.11.0: pgx 5.12 added `Tx()` to `pgx.BatchResults`, and the
+  published `identity/v3` v3.4.0 does not implement it (backlog `4tw613`).
+
+## [0.14.0] - 2026-11-13
+
+### Changed
+- **Breaking:** the module path is `go.ralva.dev/lib/db/postgres` (was `go.ralva.dev/pgkit`);
+  every import changes.
+
 ## [0.13.0] - 2026-11-07
 
 ### Changed
