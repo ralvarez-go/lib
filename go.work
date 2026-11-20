@@ -4,6 +4,7 @@ go 1.27.3
 // requires name real versions and no replace is needed.
 use (
 	./config
+	./config/viper
 	./conv
 	./db/postgres
 	./db/postgres/pgtest
