@@ -6,6 +6,13 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-11-20
+### Changed
+- **Breaking:** `pgtest` is its own module, `go.ralva.dev/lib/db/postgres/pgtest` v0.1.0. The import
+  path is unchanged, but a module that uses the container fixture must require it. This module no
+  longer needs a container runtime to build its packages.
+
+
 ## [0.15.0] - 2026-11-20
 
 ### Changed

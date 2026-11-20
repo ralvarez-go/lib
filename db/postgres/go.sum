@@ -157,6 +157,8 @@ go.opentelemetry.io/otel/sdk/metric v1.47.0 h1:lfISg2j93VT6yqdk9OfUaZmw/GfcZqCCV
 go.opentelemetry.io/otel/sdk/metric v1.47.0/go.mod h1:ypLp+mW1Nt2x+Szt3b5/i1syodyts49lMOwxpDI3VGw=
 go.opentelemetry.io/otel/trace v1.47.0 h1:JOjX/Oci8K94QHddo+bbfya/Ai/nf6/dt9ZfrFNWSrM=
 go.opentelemetry.io/otel/trace v1.47.0/go.mod h1:jNaSLa2PZEYFG6fRjJABAu+bw4FS08uDmPg28lTghu0=
+go.ralva.dev/lib/db/postgres/pgtest v0.1.0 h1:ypB9p3N3sAdAfFnkYZ5rgLv1EM72sanPI5dxwk/o83k=
+go.ralva.dev/lib/db/postgres/pgtest v0.1.0/go.mod h1:pJxjlJmdrsvGDc0TCb21lenDPFBILeza/LGJV5HtuTI=
 go.ralva.dev/lib/errkind v0.7.0 h1:US9hH+5v/ClNb5HhSv239Hlf5TovWPXFu0Zgds7i9mo=
 go.ralva.dev/lib/errkind v0.7.0/go.mod h1:GIJELe0NP2bhQMmC5LZQaBLnZpt08oZA3RBG41+RLzE=
 go.ralva.dev/lib/http/rest v0.21.1 h1:LgsQxBaukWI8/qpGdvdS4zWtG09kryVpFYo3+vHj3EQ=

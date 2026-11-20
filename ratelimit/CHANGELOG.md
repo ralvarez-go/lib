@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-11-20
+### Changed
+- **Breaking:** `valkeytest` is its own module, `go.ralva.dev/lib/ratelimit/valkeytest` v0.1.0. The
+  import path is unchanged; require it where the fixture is used.
+- `valkey-go` moves to v1.0.80.
+
+
 ## [0.9.0] - 2026-11-13
 
 ## [0.8.0] - 2026-11-07
