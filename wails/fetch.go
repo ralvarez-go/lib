@@ -54,18 +54,18 @@ func NewFetcher(h http.Handler) *Fetcher {
 func (f *Fetcher) Fetch(req FetchRequest) (FetchResponse, error) {
 	raw, err := base64.StdEncoding.DecodeString(req.Body)
 	if err != nil {
-		return FetchResponse{}, fmt.Errorf("wailskit: fetch body is not base64: %w", err)
+		return FetchResponse{}, fmt.Errorf("wails: fetch body is not base64: %w", err)
 	}
 	method := req.Method
 	if method == "" {
 		method = http.MethodGet
 	}
 	if !strings.HasPrefix(req.Path, "/") {
-		return FetchResponse{}, fmt.Errorf("wailskit: fetch path %q must start with /", req.Path)
+		return FetchResponse{}, fmt.Errorf("wails: fetch path %q must start with /", req.Path)
 	}
 	r, err := http.NewRequestWithContext(context.Background(), method, fetchHost+req.Path, bytes.NewReader(raw))
 	if err != nil {
-		return FetchResponse{}, fmt.Errorf("wailskit: fetch request: %w", err)
+		return FetchResponse{}, fmt.Errorf("wails: fetch request: %w", err)
 	}
 	for name, values := range req.Headers {
 		for _, value := range values {

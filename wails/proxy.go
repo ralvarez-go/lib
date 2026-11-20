@@ -35,7 +35,7 @@ type Proxy struct {
 // NewProxy builds a Proxy for cfg.
 func NewProxy(cfg ProxyConfig) (*Proxy, error) {
 	if cfg.Target == nil || cfg.Target.Scheme == "" || cfg.Target.Host == "" {
-		return nil, errors.New("wailskit: ProxyConfig.Target needs a scheme and a host")
+		return nil, errors.New("wails: ProxyConfig.Target needs a scheme and a host")
 	}
 	jar := cfg.Jar
 	if jar == nil {
