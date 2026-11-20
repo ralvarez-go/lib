@@ -7,11 +7,11 @@ import (
 )
 
 func ExampleText() {
-	// A nullable text column: empty is NULL, never the empty string.
-	fmt.Println(postgres.Text("").Valid, postgres.Text("").String == "")
-
+	// A nullable text column: Text is present, OptText was nil.
 	value := postgres.Text("vip")
 	fmt.Println(value.Valid, value.String)
-	// Output: false true
-	// true vip
+
+	fmt.Println(postgres.OptText(nil).Valid)
+	// Output: true vip
+	// false
 }

@@ -27,3 +27,17 @@ It reaches consumers, not just this repo: `ralvasend/go.mod` lists
 - No `replace`; tags cut per module.
 
 Source: `/tmp/opencode/hygiene-report-2026-11-20.md` §F2.
+
+### Landed 2026-11-20 (uncommitted note; committed as 97218e8 and 79de286)
+- `db/postgres/pgtest` is `go.ralva.dev/lib/db/postgres/pgtest` v0.1.0 and
+  `ratelimit/valkeytest` is `go.ralva.dev/lib/ratelimit/valkeytest` v0.1.0. Same import paths; each
+  carries its own container runtime.
+- The parents require them by version: `db/postgres` v0.16.0, `ratelimit` v0.10.0.
+- Proof of the gate: a scratch module that imports `db/postgres` v0.16.0 and runs `go mod tidy` has
+  **zero** testcontainers entries (it had two before), and builds.
+- Still open: `config/viper`. Four consumer repositories import
+  `go.ralva.dev/lib/config/viper` (ralvafi, ralvagym, repuestos-edge-insiders, uns-platform), so
+  moving it to `go.ralva.dev/lib/config/viper` as its own module changes their import paths only in
+  the require, not the code — but it needs one window across those four, and their `go.mod` pins must
+  move at the same time. `outbox/storetest` and `secrets/storetest` carry no container runtime, so
+  they stay where they are.

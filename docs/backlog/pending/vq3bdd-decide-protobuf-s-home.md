@@ -32,3 +32,13 @@ ones `identityclient` imports as `commonv1`. Two homes for one schema.
 
 That settles the item: `protobuf` duplicates contracts and nothing in `lib` imports it, so it moves
 next to `contracts` (or is retired there), and `lib` keeps no `.proto` sources.
+
+### Decision 2026-11-20: move it next to `contracts`
+Three more facts settled it:
+- The generated Go **panics on import** (`s8h2sw`), so the module has no working consumers to keep.
+- The `.proto` still declares `option go_package = "go.ralva.dev/protokit/gen/go/..."`, a retired
+  path, and there is no `buf.yaml`, `buf.gen.yaml` or lockfile here to regenerate it.
+- The four schemas are byte-for-byte the ones `contracts` already holds.
+
+So `lib` holds no `.proto` sources and no contract-generated Go. The move keeps the schemas next to
+the language they publish, and `s8h2sw` is fixed where the generator config lives.
