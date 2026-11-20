@@ -35,3 +35,11 @@ go.ralva.dev/lib/protobuf/gen/go/ralvarezdev/common/v1.init.0()
 
 Related: `vq3bdd` decides whether this module moves next to `contracts`; either decision needs the
 panic fixed first, because a module that crashes on import has no consumers to move.
+
+### Fixed 2026-11-20, protobuf v0.3.1
+- Regenerated from the protos with `buf` and `protoc-gen-go` pinned in `mise.toml`, plus a committed
+  `buf.yaml`, `buf.gen.yaml` and `buf.lock`: `task proto:generate` now reproduces the output.
+- `option go_package` is `go.ralva.dev/lib/protobuf/...` in all four protos, so the descriptor no
+  longer disagrees with the code it labels.
+- `gen/.../roundtrip_test.go` imports the package and marshals one message: the panic cannot return
+  silently. `go test ./protobuf/...` passes.

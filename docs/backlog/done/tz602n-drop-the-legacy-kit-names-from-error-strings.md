@@ -24,3 +24,12 @@ Not semver-breaking (no identifier changes), but it is the same drift the import
 - One minor bump per touched module, notes in the CHANGELOG.
 
 Source: `/tmp/opencode/hygiene-report-2026-11-20.md` §F8.
+
+### Done 2026-11-20, released per module
+- 52 error prefixes in 22 files now name the module: `restkit:` → `rest:`, `ginkit:` → `gin:`,
+  `pgkit:` → `postgres:`, `natskit:` → `nats:`, `sqlitekit:` → `sqlite:`, `svckit:` → `lifecycle:`,
+  `viperkit:` → `config:`, `wailskit:` → `wails:`, `grpckit:` → `grpc:`,
+  `connectrpckit:` → `connectrpc:`. Sentinels untouched.
+- One patch release per module, each tag on its own commit: config v0.6.1, db/postgres v0.16.1,
+  db/sqlite v0.4.1, http/gin v0.20.1, http/rest v0.21.2, lifecycle v0.6.1, nats v0.7.1,
+  rpc/connectrpc v0.5.1, rpc/grpc v0.11.1, wails v0.4.1.

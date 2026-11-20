@@ -20,3 +20,9 @@ Worked around twice tonight by prefixing the command:
 - Recorded where a new machine is provisioned (mise.toml or the setup notes), not only in a shell.
 
 Found while splitting `db/postgres/pgtest` (item `m3rd86`).
+
+### Done 2026-11-20
+- `go env -w GOPRIVATE='github.com/ralvarezdev/*,go.ralva.dev/*'`.
+- Verified by fetching a tag that was minutes old with no env prefix
+  (`go list -m go.ralva.dev/lib/protobuf@v0.3.1`).
+- Not recorded anywhere a new machine would inherit it; the line belongs in the setup notes.

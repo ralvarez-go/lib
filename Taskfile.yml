@@ -249,6 +249,13 @@ tasks:
           echo "{{.MODULE}} is unchanged since $prev; there is nothing to release"
           exit 1
         fi
+        # A tag names its commit, so HEAD has to be the commit that changes the module. Tagging a
+        # later commit (the state after a batch of unrelated commits) is how 27 tags ended up pointing
+        # at code they do not describe.
+        if git diff --quiet HEAD^ HEAD -- "{{.MODULE}}"; then
+          echo "HEAD does not touch {{.MODULE}}; check out the commit that changes it, then tag"
+          exit 1
+        fi
         # Every published tag is lightweight: `tag.gpgSign=true` is set globally, and a Git that
         # honours it wants an annotated tag with a message, which opens an editor and hangs here.
         git -c tag.gpgsign=false tag "{{.MODULE}}/v{{.VERSION}}"

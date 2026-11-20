@@ -17,3 +17,8 @@ helpers only.
   answer) — decided, not implied.
 
 Source: `/tmp/opencode/hygiene-report-2026-11-20.md` §F7.
+
+### Done 2026-11-20
+- `config/config.go` documents the choice: `viper.Load` assembles a service's struct with
+  flag > environment > TOML > default; the package-level readers are the low-precedence fallback at
+  the point of use; file-sourced secrets apply to both.
