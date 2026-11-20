@@ -10,6 +10,22 @@
 // The root package is stdlib-only; the viper-specific helpers live in the
 // viper subpackage, so a consumer that only needs file resolution never
 // compiles viper.
+//
+// # Which API to use
+//
+// A binary that assembles one configuration struct uses viper.Load: it takes
+// the whole struct and applies flag > environment > TOML > default precedence,
+// rejects keys the struct does not consume, and validates once.
+//
+// The package-level readers (String, Int, Bool, Duration, List and Secret) read
+// one value from the ambient environment at the point of use. They are the
+// low-precedence fallback for a value that no flag or file overrides -- a
+// library's default, a test, a small command -- not the way to build a
+// service's configuration. A new call site in a service should reach for Load.
+//
+// File-sourced secrets apply to both: ResolveFileSecret and ResolveFileSecrets
+// copy VAR_FILE into VAR before Load runs, and ReadFileSecret reads one without
+// touching the environment when the value stays in a struct.
 package config
 
 import (
@@ -45,7 +61,7 @@ func ReadFileSecret(variable string) (value string, ok bool, err error) {
 
 	body, err := os.ReadFile(path)
 	if err != nil {
-		return "", false, fmt.Errorf("viperkit: read %s: %w", name, err)
+		return "", false, fmt.Errorf("config: read %s: %w", name, err)
 	}
 
 	return strings.TrimRight(string(body), "\r\n"), true, nil
@@ -65,7 +81,7 @@ func ResolveFileSecret(variable string) (ok bool, err error) {
 	}
 
 	if err := os.Setenv(variable, value); err != nil {
-		return false, fmt.Errorf("viperkit: set %s from %s: %w", variable, FileSecretName(variable), err)
+		return false, fmt.Errorf("config: set %s from %s: %w", variable, FileSecretName(variable), err)
 	}
 
 	return true, nil
