@@ -18,14 +18,14 @@ import (
 var (
 	// ErrNoTransportSecurity is returned by [NewClient] when neither TLS nor
 	// Insecure is set: a client never falls back to plaintext silently.
-	ErrNoTransportSecurity = errors.New("grpckit: set ClientConfig.TLS or ClientConfig.Insecure")
+	ErrNoTransportSecurity = errors.New("grpc: set ClientConfig.TLS or ClientConfig.Insecure")
 
 	// ErrConflictingTransport is returned when both TLS and Insecure are set.
-	ErrConflictingTransport = errors.New("grpckit: ClientConfig.TLS and ClientConfig.Insecure are mutually exclusive")
+	ErrConflictingTransport = errors.New("grpc: ClientConfig.TLS and ClientConfig.Insecure are mutually exclusive")
 
 	// ErrInsecureRemote is returned when Insecure is set for a target that is
 	// not loopback or a unix socket and AllowInsecureRemote is false.
-	ErrInsecureRemote = errors.New("grpckit: plaintext gRPC to a non-loopback target needs AllowInsecureRemote")
+	ErrInsecureRemote = errors.New("grpc: plaintext gRPC to a non-loopback target needs AllowInsecureRemote")
 )
 
 // ClientConfig configures [NewClient]. Exactly one transport must be chosen.
@@ -112,7 +112,7 @@ func NewClient(target string, cfg ClientConfig) (*grpc.ClientConn, error) {
 
 	conn, err := grpc.NewClient(target, opts...)
 	if err != nil {
-		return nil, fmt.Errorf("grpckit: new client %q: %w", target, err)
+		return nil, fmt.Errorf("grpc: new client %q: %w", target, err)
 	}
 	return conn, nil
 }
