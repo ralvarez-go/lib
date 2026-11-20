@@ -24,7 +24,7 @@ const (
 )
 
 // ErrTokenRequest is wrapped by every failure to obtain a token.
-var ErrTokenRequest = errors.New("connectrpckit: token request failed")
+var ErrTokenRequest = errors.New("connectrpc: token request failed")
 
 // ClientCredentialsConfig configures a ClientCredentialsSource.
 type ClientCredentialsConfig struct {
