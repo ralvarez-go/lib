@@ -2,7 +2,7 @@
 
 # Pinned skills
 
-## rsk-guide v0.5.3
+## rsk-guide v0.5.4
 
 Operator's summary of the `rsk` CLI: manage ralvaskills skills via the `.rsk/` manifest, bundles, global installs, and the `rsk mcp` server.
 
@@ -33,7 +33,7 @@ Invoke the full rsk-guide skill for: setting up a project manifest or bundle, ch
 
 Full guide: invoke the rsk-guide skill.
 
-## go-architect v1.20.2
+## go-architect v1.20.3
 
 Go 1.27.3: enums, struct layout, interfaces, concurrency, errors, DB access, packages, lint, go.work, app-repo layout.
 
@@ -44,7 +44,7 @@ Go 1.27.3: enums, struct layout, interfaces, concurrency, errors, DB access, pac
 - A literal used twice becomes a named constant.
 - Order struct fields largest → smallest; `New...` constructors; functional options for complex setup.
 - Typed structs over `map[string]any`; prefer stdlib (`cmp`, `slices`, `maps`, `iter`, `log/slog`); host:port via `net.JoinHostPort`, never `fmt.Sprintf`.
-- Define interfaces where used, 1–3 methods; accept interfaces, return concrete types.
+- Define interfaces where used, 1-3 methods; accept interfaces, return concrete types.
 - `iter.Seq[T]` for large, short-circuitable or cursor-backed sequences; `[]T` for small bounded results.
 - Embed `sync.RWMutex` directly above the fields it guards; `sync.WaitGroup.Go`; `time.Minute`, not `time.Second * 60`.
 - `context.Context` first parameter for blocking or I/O; `signal.NotifyContext` for shutdown.
@@ -74,7 +74,7 @@ Invoke the full skill when: writing, reviewing or scaffolding Go code, or placin
 
 Full guide: invoke the go-architect skill.
 
-## repo-tooling-architect v1.6.3
+## repo-tooling-architect v1.6.4
 
 Repo-root tooling: `.editorconfig`, `.gitignore`, version pins, task runner, minimal pre-commit, env files, Renovate, agent instructions.
 
@@ -82,10 +82,10 @@ Repo-root tooling: `.editorconfig`, `.gitignore`, version pins, task runner, min
 - Add a tool only when it pays back on day one, costs less than going without, and no language-native option covers it; when in doubt, skip.
 - Always include `.editorconfig` and `.gitignore`; trim `.gitignore` per language, starting from github/gitignore.
 - Local-only exclusions go in `.git/info/exclude` or `~/.gitignore_global`, not the repo `.gitignore`.
-- Pin tools in one committed file — `mise.toml` by default, `.prototools` as alternative; CI installs the same versions.
+- Pin tools in one committed file - `mise.toml` by default, `.prototools` as alternative; CI installs the same versions.
 - Skip a task runner for single-language projects; add one for multi-language, multi-service, or many multi-step commands.
 - Task (`Taskfile.yml`) is the default, just (`justfile`) the alternative; settle on one per repo.
-- Task names: `module[:submodule…]:verb[:target|mode]` — verb after the module, env and service as targets, unprefixed only for repo-wide entry points (grammar in `TASKFILE.md`). Stay flat until a module has 5+ tasks.
+- Task names: `module[:submodule…]:verb[:target|mode]` - verb after the module, env and service as targets, unprefixed only for repo-wide entry points (grammar in `TASKFILE.md`). Stay flat until a module has 5+ tasks.
 - Pre-commit stays minimal: whitespace, EOF, large files, merge conflicts, YAML/JSON, gitleaks; language linters run in the editor and CI.
 - Non-secret config: committed `.env` plus git-ignored `.env.local`, loaded by Task `dotenv:`. Real secrets come from an external secret manager.
 - `.gitignore` must include `.env.local`; audit any `.env*` pattern. No `direnv` unless you need auto-activation on `cd`.
@@ -106,7 +106,7 @@ Invoke the full skill when: scaffolding or auditing a repo's tooling layer, choo
 
 Full guide: invoke the repo-tooling-architect skill.
 
-## docs-architect v1.2.1
+## docs-architect v1.2.2
 
 Purpose: one `docs/` tree where the folder is the doc type, frontmatter is the state, and moving a file is a state change.
 
@@ -133,13 +133,13 @@ Purpose: one `docs/` tree where the folder is the doc type, frontmatter is the s
 - Never reuse an ADR number. Keep `adr/` flat; no per-project subfolder there.
 - Create a per-project subfolder inside a type only after ~10 files of that type.
 - Migrate: propose moves and renames, wait for approval, then move.
-- Stale work is pruned, not archived: a backlog item unmoved for 2–3 months is deleted or demoted, and drafts older than 2 months are promoted or deleted.
+- Stale work is pruned, not archived: a backlog item unmoved for 2-3 months is deleted or demoted, and drafts older than 2 months are promoted or deleted.
 - Never duplicate these conventions in `CLAUDE.md`/`AGENTS.md`; point them at `docs/`.
 
 Invoke the full skill when: setting up `docs/`, writing a plan/design/ADR/review, triaging a backlog, or reorganizing an existing docs folder.
 Full guide: invoke the docs-architect skill.
 
-## commit-author v1.12.1
+## commit-author v1.12.2
 
 Write Conventional Commits messages from a staged diff. Activates only when the user explicitly asks to commit or write the message.
 
@@ -164,7 +164,7 @@ Invoke the full skill when: the user wants a commit message or asks to commit, a
 
 Full guide: invoke the commit-author skill.
 
-## test-designer v1.1.0
+## test-designer v1.1.1
 
 Test suite design: logic tests separated from e2e tests, no time-based waiting, injectable clocks, readiness-gated e2e, redundancy pruning, flake triage.
 
