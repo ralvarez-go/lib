@@ -6,6 +6,15 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-20
+
+### Changed
+- **Breaking:** `viper.Load` and its helpers are their own module,
+  `go.ralva.dev/lib/config/viper` v0.1.0. A consumer that imports
+  `go.ralva.dev/lib/config/viper` adds that require; the import path is unchanged.
+- This module no longer requires `viper`, `pflag` or `mapstructure`: the root package is
+  stdlib-only in the dependency graph, not just in its imports.
+
 ## [0.6.1] - 2026-11-20
 ### Changed
 - Error strings name the module they come from (`config: ...`), not the repository it was
