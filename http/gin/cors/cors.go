@@ -35,7 +35,7 @@ const (
 // ErrConfig is returned, wrapped, when a CORS or RequireOrigin
 // configuration is unsafe or malformed. It is a startup error: the service
 // should not boot with it.
-var ErrConfig = errors.New("ginkit: invalid CORS config")
+var ErrConfig = errors.New("gin: invalid CORS config")
 
 // Config configures CORS. Origins are exact matches: a scheme, a host and
 // an optional port, with no path.

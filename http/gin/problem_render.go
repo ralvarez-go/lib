@@ -17,10 +17,10 @@ func (r problemRender) Render(w http.ResponseWriter) error {
 	r.WriteContentType(w)
 	body, err := r.p.MarshalJSON()
 	if err != nil {
-		return fmt.Errorf("ginkit: render problem: %w", err)
+		return fmt.Errorf("gin: render problem: %w", err)
 	}
 	if _, err := w.Write(body); err != nil {
-		return fmt.Errorf("ginkit: write problem: %w", err)
+		return fmt.Errorf("gin: write problem: %w", err)
 	}
 
 	return nil

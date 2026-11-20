@@ -21,7 +21,7 @@ const (
 
 // ErrEmptyBearerSecret is returned by RequireBearer when the configured
 // secret is empty.
-var ErrEmptyBearerSecret = errors.New("ginkit: bearer secret must not be empty")
+var ErrEmptyBearerSecret = errors.New("gin: bearer secret must not be empty")
 
 // RequireBearer gates requests behind a shared secret presented as
 // "Authorization: Bearer <secret>" (the scheme is matched case-insensitively).
