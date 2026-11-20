@@ -7,12 +7,11 @@
 package commonv1
 
 import (
+	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
-
-	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
-	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 )
 
 const (
@@ -167,7 +166,7 @@ const file_ralvarezdev_common_v1_error_proto_rawDesc = "" +
 	"\x10field_violations\x18\x04 \x03(\v2%.ralvarezdev.common.v1.FieldViolationR\x0ffieldViolations\"H\n" +
 	"\x0eFieldViolation\x12\x14\n" +
 	"\x05field\x18\x01 \x01(\tR\x05field\x12 \n" +
-	"\vdescription\x18\x02 \x01(\tR\vdescriptionB=Z;go.ralva.dev/lib/protobuf/gen/go/ralvarezdev/common/v1;commonv1b\x06proto3"
+	"\vdescription\x18\x02 \x01(\tR\vdescriptionBAZ?go.ralva.dev/lib/protobuf/gen/go/ralvarezdev/common/v1;commonv1b\x06proto3"
 
 var (
 	file_ralvarezdev_common_v1_error_proto_rawDescOnce sync.Once

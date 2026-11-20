@@ -7,13 +7,12 @@
 package commonv1
 
 import (
-	reflect "reflect"
-	sync "sync"
-	unsafe "unsafe"
-
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	reflect "reflect"
+	sync "sync"
+	unsafe "unsafe"
 )
 
 const (
@@ -140,7 +139,7 @@ const file_ralvarezdev_common_v1_pagination_proto_rawDesc = "" +
 	"\x06cursor\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\x80\x04R\x06cursor\"+\n" +
 	"\bPageInfo\x12\x1f\n" +
 	"\vnext_cursor\x18\x01 \x01(\tR\n" +
-	"nextCursorB=Z;go.ralva.dev/lib/protobuf/gen/go/ralvarezdev/common/v1;commonv1b\x06proto3"
+	"nextCursorBAZ?go.ralva.dev/lib/protobuf/gen/go/ralvarezdev/common/v1;commonv1b\x06proto3"
 
 var (
 	file_ralvarezdev_common_v1_pagination_proto_rawDescOnce sync.Once

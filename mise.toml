@@ -9,3 +9,7 @@ golangci-lint = "2.14.0"
 "go:github.com/dkorunic/betteralign/cmd/betteralign" = "0.15.4"
 "go:golang.org/x/tools/cmd/goimports" = "0.48.0"
 trivy = "0.72.0"
+# Protobuf generation for the protobuf module: `task proto:generate` must be
+# reproducible, and an unpinned buf makes the shim refuse to run in this repo.
+buf = "1.71.0"
+"go:google.golang.org/protobuf/cmd/protoc-gen-go" = "1.36.12"

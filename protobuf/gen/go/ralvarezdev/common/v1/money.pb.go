@@ -7,12 +7,11 @@
 package commonv1
 
 import (
+	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
-
-	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
-	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 )
 
 const (
@@ -89,7 +88,7 @@ const file_ralvarezdev_common_v1_money_proto_rawDesc = "" +
 	"!ralvarezdev/common/v1/money.proto\x12\x15ralvarezdev.common.v1\";\n" +
 	"\x05Money\x12\x1a\n" +
 	"\bcurrency\x18\x01 \x01(\tR\bcurrency\x12\x16\n" +
-	"\x06amount\x18\x02 \x01(\tR\x06amountB=Z;go.ralva.dev/lib/protobuf/gen/go/ralvarezdev/common/v1;commonv1b\x06proto3"
+	"\x06amount\x18\x02 \x01(\tR\x06amountBAZ?go.ralva.dev/lib/protobuf/gen/go/ralvarezdev/common/v1;commonv1b\x06proto3"
 
 var (
 	file_ralvarezdev_common_v1_money_proto_rawDescOnce sync.Once

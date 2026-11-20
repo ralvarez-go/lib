@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package ralvarezdev.common.v1;
 
-option go_package = "go.ralva.dev/protokit/gen/go/ralvarezdev/common/v1;commonv1";
+option go_package = "go.ralva.dev/lib/protobuf/gen/go/ralvarezdev/common/v1;commonv1";
 
 // Date is a calendar date with no time zone.
 //

@@ -4,7 +4,7 @@ package ralvarezdev.common.v1;
 
 import "buf/validate/validate.proto";
 
-option go_package = "go.ralva.dev/protokit/gen/go/ralvarezdev/common/v1;commonv1";
+option go_package = "go.ralva.dev/lib/protobuf/gen/go/ralvarezdev/common/v1;commonv1";
 
 // PageRequest selects one page of a cursor-paginated collection.
 //
