@@ -3,6 +3,16 @@ title: Hold pgx at 5.11 until identity implements BatchResults.Tx
 priority: p1
 section: libs
 ---
+### Status 2026-11-20: the hold is lifted in the tree; the tags are not cut
+`identity/v3` v3.5.1 ships `func (r errorBatchResults) Tx() pgx.Tx` (`auth/postgres/store.go:204`),
+and `ralvapass` already pins v3.5.1 with pgx 5.13.0. `outbox` and `webpush` were already on
+5.13 — only `db/postgres` was held, so the estate was split across two pgx versions.
+`db/postgres` now requires pgx 5.13.0 (uncommitted); `go build ./...` passes in all 24 modules and
+`go test -short` passes in `db/postgres`.
+Remaining: cut `db/postgres/v0.15.0`, then bump `outbox` and `webpush` to it. `task tag` now refuses
+a tag with no `## [x.y.z]` CHANGELOG entry, so add the note first.
+
+---
 pgx v5.12 added `Tx()` to `pgx.BatchResults`. The published `identity/v3` v3.4.0 implements the
 interface without it, so any graph that resolves 5.12 or newer fails inside identity's Postgres
 store:
