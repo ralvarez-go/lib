@@ -185,6 +185,13 @@ tasks:
     cmds:
       - python3 scripts/verify-history.py
 
+  # Audits the tags already cut. A tag that names another commit is grandfathered when it predates
+  # FREEZE in the script; everything cut by `task tag` from now on has to name its module's code.
+  release:check:
+    desc: Every module's CHANGELOG matches its tag, and tags cut since FREEZE touch their module
+    cmds:
+      - python3 scripts/verify-release.py
+
   scan:fs:
     desc: Scan the filesystem for vulnerabilities in dependencies
     cmds:
@@ -202,12 +209,25 @@ tasks:
       - task: scan:secrets
 
   tag:
-    desc: 'Tag one module: task tag MODULE=http/rest VERSION=0.20.0'
+    desc: 'Tag one module: task tag MODULE=http/rest VERSION=0.21.2'
     cmds:
       - |
+        set -e
         [ -n "{{.MODULE}}" ] || { echo "MODULE is required, e.g. MODULE=http/rest"; exit 1; }
         [ -f "{{.MODULE}}/go.mod" ] || { echo "no module at {{.MODULE}}"; exit 1; }
         echo "{{.VERSION}}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "VERSION must be X.Y.Z"; exit 1; }
+        # A tag is the only release signal a consumer has, so it must describe this module's code:
+        # the CHANGELOG carries the version, the entry is committed, and the module changed since
+        # the previous tag. Without this, a tag names some other commit and the notes go stale.
+        cl="{{.MODULE}}/CHANGELOG.md"
+        [ -f "$cl" ] || { echo "$cl is missing"; exit 1; }
+        grep -qE "^## \[?{{.VERSION}}\]?" "$cl" || { echo "$cl has no '## [{{.VERSION}}]' entry"; exit 1; }
+        git diff --quiet HEAD -- "$cl" || { echo "$cl has uncommitted changes; commit the entry first"; exit 1; }
+        prev=$(git tag --list "{{.MODULE}}/v*" --sort=-v:refname | head -1)
+        if [ -n "$prev" ]; then
+          git diff --quiet "$prev" HEAD -- "{{.MODULE}}" &&
+            { echo "{{.MODULE}} is unchanged since $prev; there is nothing to release"; exit 1; }
+        fi
         git tag "{{.MODULE}}/v{{.VERSION}}"
         git push origin "{{.MODULE}}/v{{.VERSION}}"
 
@@ -218,6 +238,7 @@ tasks:
       - task: lint
       - task: stdlib:check
       - task: paths:check
+      - task: release:check
       - task: scan
 
   # ci.yml is workflow_dispatch only, so nothing runs on a billed GitHub-hosted runner. This is the

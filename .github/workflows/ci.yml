@@ -34,6 +34,9 @@ jobs:
             | grep -vE '^go\.ralva\.dev/(identity|notifier|contracts)(/|$)' || true)
           [ -z "$out" ] || { echo "retired or unknown module paths:"; echo "$out" | sort -u; exit 1; }
 
+      - name: every module's CHANGELOG matches its tag
+        run: python3 scripts/verify-release.py
+
       - name: the vocabulary modules stay stdlib-only
         run: |
           set -e
