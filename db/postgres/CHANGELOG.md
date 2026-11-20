@@ -6,6 +6,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-11-20
+
 ### Changed
 - `pgx` moves to 5.13.0. The hold at 5.11 existed because `identity/v3` v3.4.0 did not implement
   `pgx.BatchResults.Tx`; v3.5.1 does, and `outbox` and `webpush` were already on 5.13, so the estate
