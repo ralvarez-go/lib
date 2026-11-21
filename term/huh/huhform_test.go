@@ -13,6 +13,7 @@ import (
 
 	"go.ralva.dev/lib/term"
 	"go.ralva.dev/lib/term/form"
+	termformat "go.ralva.dev/lib/term/format"
 )
 
 func testFields(t *testing.T) []*form.Field {
@@ -108,7 +109,7 @@ func TestLongEnumsFilterAndShortOnesDoNot(t *testing.T) {
 func TestThemeFollowsTheColors(t *testing.T) {
 	t.Parallel()
 
-	if Theme(term.Catppuccin) == nil {
+	if Theme(termformat.Catppuccin) == nil {
 		t.Fatal("Theme returned nil")
 	}
 }

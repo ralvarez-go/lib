@@ -24,6 +24,7 @@ import (
 
 	"go.ralva.dev/lib/term"
 	"go.ralva.dev/lib/term/datepicker"
+	termformat "go.ralva.dev/lib/term/format"
 )
 
 type (
@@ -95,7 +96,7 @@ type (
 
 	// Model is the bubbletea form: nav, typed widgets, validation, and argv.
 	Model struct {
-		theme     term.Theme
+		theme     termformat.Theme
 		keys      term.KeyMap
 		now       time.Time
 		title     string
@@ -245,7 +246,7 @@ func NewAt(title, subtitle string, fields []*Field, now time.Time) *Model {
 		fields:   fields,
 		now:      now,
 		keys:     term.DefaultKeyMap(),
-		theme:    term.TokyoNight,
+		theme:    termformat.TokyoNight,
 	}
 	m.focus()
 
@@ -660,7 +661,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (m *Model) SetKeys(keys term.KeyMap) { m.keys = keys }
 
 // SetTheme replaces the theme the form renders with (default TokyoNight).
-func (m *Model) SetTheme(theme term.Theme) { m.theme = theme.OrDefault() }
+func (m *Model) SetTheme(theme termformat.Theme) { m.theme = theme.OrDefault() }
 
 // handleKey processes navigation, toggles, and submission, reporting whether it
 // consumed the key.
@@ -949,7 +950,7 @@ func (m *Model) View() string {
 	b.WriteByte('\n')
 	if m.confirm {
 		hint := "enter: run · esc: back"
-		if term.IsNarrow(m.width) {
+		if termformat.IsNarrow(m.width) {
 			hint = "enter · esc"
 		}
 		b.WriteString(m.theme.MutedStyle().Render("will run: " + strings.Join(m.Argv(nil), " ")))
@@ -957,7 +958,7 @@ func (m *Model) View() string {
 		b.WriteString(m.theme.MutedStyle().Render(hint))
 	} else {
 		hint := "tab next · space toggle/cycle · enter confirm · esc back"
-		if term.IsNarrow(m.width) {
+		if termformat.IsNarrow(m.width) {
 			hint = "tab · space · enter · esc"
 		}
 		b.WriteString(m.theme.MutedStyle().Render(hint))
@@ -1032,7 +1033,7 @@ func (m *Model) valueView(field *Field) string {
 
 // hint is the dim usage text shown after a field's value.
 func (m *Model) hint(field *Field) string {
-	if field.Help == "" || field.Help == field.Label || term.IsNarrow(m.width) {
+	if field.Help == "" || field.Help == field.Label || termformat.IsNarrow(m.width) {
 		return ""
 	}
 

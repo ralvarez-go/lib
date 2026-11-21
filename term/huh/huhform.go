@@ -19,6 +19,7 @@ import (
 	"go.ralva.dev/lib/term"
 	"go.ralva.dev/lib/term/datepicker"
 	"go.ralva.dev/lib/term/form"
+	termformat "go.ralva.dev/lib/term/format"
 )
 
 // Form is a huh form built from term fields, plus the values and the
@@ -45,7 +46,7 @@ type Options struct {
 	// so irrelevant fields drop out as other values change.
 	HideStep func(step string) bool
 	// Colors is the term theme the form is drawn in (default TokyoNight).
-	Colors term.Theme
+	Colors termformat.Theme
 	// NoneLabel is the "leave unset" choice of an optional enum ("(none)").
 	NoneLabel string
 	// Redacted replaces a secret's value where argv is displayed ("***").
@@ -58,8 +59,8 @@ type Options struct {
 	// TextLines is how many lines a text-area field renders (5).
 	TextLines int
 	// SelectAlign is where a boolean field's Yes/No toggle sits relative to its
-	// question (default term.SelectAlignLeft).
-	SelectAlign term.SelectAlign
+	// question (default termformat.SelectAlignLeft).
+	SelectAlign termformat.SelectAlign
 }
 
 const (
@@ -240,7 +241,7 @@ func (f *Form) build(field *form.Field) huh.Field {
 
 		// The toggle's alignment is an option rather than fixed: huh centers it within
 		// the question's width, so bool fields of differing question lengths
-		// land on different columns. See term.SelectAlign.
+		// land on different columns. See termformat.SelectAlign.
 		return huh.NewConfirm().
 			Title(field.Label).
 			Description(field.Help).

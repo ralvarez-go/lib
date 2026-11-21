@@ -30,6 +30,7 @@ import (
 	"github.com/spf13/viper"
 
 	"go.ralva.dev/lib/term"
+	termformat "go.ralva.dev/lib/term/format"
 	"go.ralva.dev/lib/term/session"
 )
 
@@ -106,7 +107,7 @@ func (s Settings) Apply(cfg *session.Config) error {
 	}
 
 	if s.Palette != "" {
-		theme, ok := term.ThemeFor(s.Palette)
+		theme, ok := termformat.ThemeFor(s.Palette)
 		if !ok {
 			return fmt.Errorf("unknown palette %q", s.Palette)
 		}

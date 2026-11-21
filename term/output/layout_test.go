@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"go.ralva.dev/lib/term"
+	termformat "go.ralva.dev/lib/term/format"
 	"go.ralva.dev/lib/term/output"
 )
 
@@ -30,7 +31,7 @@ func TestTableLayout(t *testing.T) {
 		var buf bytes.Buffer
 		output.NewWithOptions(&buf, output.FormatTable, output.Options{
 			NoColor: true,
-			Layout:  term.TableBorderless,
+			Layout:  termformat.TableBorderless,
 		}).Table(header, rows)
 
 		return buf.String()
@@ -46,7 +47,7 @@ func TestTableLayout(t *testing.T) {
 		var buf bytes.Buffer
 		output.NewWithOptions(&buf, output.FormatTable, output.Options{
 			NoColor: true,
-			Layout:  term.TableHeaderless,
+			Layout:  termformat.TableHeaderless,
 		}).Table(header, rows)
 
 		return buf.String()

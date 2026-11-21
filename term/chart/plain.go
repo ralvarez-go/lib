@@ -3,7 +3,7 @@ package chart
 import (
 	"github.com/guptarohit/asciigraph"
 
-	"go.ralva.dev/lib/term"
+	termformat "go.ralva.dev/lib/term/format"
 )
 
 // Plain renders c as a line chart width columns wide using asciigraph, for
@@ -12,7 +12,7 @@ import (
 // emits color when capa.Color is true: series legends carry ANSI resets, so
 // they are omitted when color is off to keep piped output escape-free. It
 // returns "" when there is no data or width is too small.
-func (c Chart) Plain(width int, capa term.Capability) string {
+func (c Chart) Plain(width int, capa termformat.Capability) string {
 	series := nonEmptySeries(c.Series)
 	if len(series) == 0 || width < minChartDim {
 		return ""

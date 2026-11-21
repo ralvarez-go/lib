@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"go.ralva.dev/lib/term"
+	termformat "go.ralva.dev/lib/term/format"
 )
 
 // Table describes a list view: its column headers and how to project one item
@@ -11,7 +12,7 @@ import (
 // ID names each item for row actions and Actions lists the keybindings offered
 // for the selected row (both only consulted under a capture).
 type Table[T any] struct {
-	Sort *term.Sort
+	Sort *termformat.Sort
 	Row  func(T) []any
 	ID   func(T) string
 	// Title labels the captured table (only consulted under a capture), e.g.
@@ -28,7 +29,7 @@ type Table[T any] struct {
 func Render[T any](f *Formatter, items []T, t Table[T]) error {
 	if err := f.Auto(items, func(out *Formatter) {
 		out.tableLayout(
-			rowLayout(t), t.Title, t.Headers, term.Rows(items, termkitTable(t)), rowIDs(items, t), t.Actions,
+			rowLayout(t), t.Title, t.Headers, termformat.Rows(items, termkitTable(t)), rowIDs(items, t), t.Actions,
 			tableSortOpt(t.Sort)...)
 	}); err != nil {
 		return fmt.Errorf("render output: %w", err)
@@ -41,7 +42,14 @@ func Render[T any](f *Formatter, items []T, t Table[T]) error {
 func RenderOne[T any](f *Formatter, item T, t Table[T]) error {
 	if err := f.Auto(item, func(out *Formatter) {
 		out.tableLayout(
-			rowLayout(t), t.Title, t.Headers, term.Rows([]T{item}, termkitTable(t)), rowIDs([]T{item}, t), t.Actions,
+			rowLayout(
+				t,
+			),
+			t.Title,
+			t.Headers,
+			termformat.Rows([]T{item}, termkitTable(t)),
+			rowIDs([]T{item}, t),
+			t.Actions,
 			tableSortOpt(t.Sort)...)
 	}); err != nil {
 		return fmt.Errorf("render output: %w", err)
@@ -51,7 +59,7 @@ func RenderOne[T any](f *Formatter, item T, t Table[T]) error {
 
 // RenderRows renders already-built rows. v is the JSON/YAML payload used for
 // non-table formats.
-func RenderRows(f *Formatter, v any, headers []string, rows [][]any, sortBy ...term.Sort) error {
+func RenderRows(f *Formatter, v any, headers []string, rows [][]any, sortBy ...termformat.Sort) error {
 	return RenderRowsWith(f, v, headers, rows, nil, nil, sortBy...)
 }
 
@@ -61,7 +69,7 @@ func RenderRows(f *Formatter, v any, headers []string, rows [][]any, sortBy ...t
 // is the JSON/YAML payload used for non-table formats.
 func RenderRowsWith(
 	f *Formatter, v any, headers []string, rows [][]any,
-	ids []string, actions []term.RowAction, sortBy ...term.Sort,
+	ids []string, actions []term.RowAction, sortBy ...termformat.Sort,
 ) error {
 	if err := f.Auto(v, func(out *Formatter) {
 		out.table("", headers, rows, ids, actions, sortBy...)
@@ -71,20 +79,20 @@ func RenderRowsWith(
 	return nil
 }
 
-// termkitTable narrows a Table to the term.Table the row builder needs.
-func termkitTable[T any](t Table[T]) term.Table[T] {
-	return term.Table[T]{Row: t.Row}
+// termkitTable narrows a Table to the termformat.Table the row builder needs.
+func termkitTable[T any](t Table[T]) termformat.Table[T] {
+	return termformat.Table[T]{Row: t.Row}
 }
 
 // rowLayout maps a Table's framing flags to a term layout.
-func rowLayout[T any](t Table[T]) term.TableLayout {
+func rowLayout[T any](t Table[T]) termformat.TableLayout {
 	switch {
 	case t.Headerless:
-		return term.TableHeaderless
+		return termformat.TableHeaderless
 	case t.Borderless:
-		return term.TableBorderless
+		return termformat.TableBorderless
 	default:
-		return term.TableBoxed
+		return termformat.TableBoxed
 	}
 }
 
@@ -103,9 +111,9 @@ func rowIDs[T any](items []T, t Table[T]) []string {
 
 // tableSortOpt converts a sort pointer into Table's variadic argument, or nil
 // when there is no sort.
-func tableSortOpt(sort *term.Sort) []term.Sort {
+func tableSortOpt(sort *termformat.Sort) []termformat.Sort {
 	if sort == nil {
 		return nil
 	}
-	return []term.Sort{*sort}
+	return []termformat.Sort{*sort}
 }

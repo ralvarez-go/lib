@@ -7,6 +7,7 @@ import (
 	"github.com/spf13/viper"
 
 	"go.ralva.dev/lib/term"
+	termformat "go.ralva.dev/lib/term/format"
 	"go.ralva.dev/lib/term/session"
 	"go.ralva.dev/lib/term/settings"
 )
@@ -117,7 +118,7 @@ func TestApplySetsTheSessionColors(t *testing.T) {
 	if err := load(t, "termkit: {palette: catppuccin}\n").Apply(&cfg); err != nil {
 		t.Fatalf("Apply: %v", err)
 	}
-	if cfg.Colors != term.Catppuccin {
+	if cfg.Colors != termformat.Catppuccin {
 		t.Fatalf("colors = %v, want catppuccin's", cfg.Colors)
 	}
 }

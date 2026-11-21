@@ -7,13 +7,14 @@ import (
 
 	"go.ralva.dev/lib/term"
 	"go.ralva.dev/lib/term/chart"
+	termformat "go.ralva.dev/lib/term/format"
 )
 
 // artFormatter returns a table formatter whose capability claims an art-capable
 // terminal of a known width, so chart drawing is deterministic in tests.
 func artFormatter(out *bytes.Buffer) *Formatter {
 	f := New(out, FormatTable, "never", true, false)
-	capa := term.Capability{Art: true, Width: 80}
+	capa := termformat.Capability{Art: true, Width: 80}
 	f.capability = &capa
 	return f
 }
@@ -37,14 +38,14 @@ func TestChartIsNoOpWithoutArtOrTable(t *testing.T) {
 	series := []chart.Series{{Name: "earnings", Values: []float64{1, 2, 3}}}
 
 	noArt := New(&bytes.Buffer{}, FormatTable, "never", true, false)
-	capa := term.Capability{Art: false, Width: 80}
+	capa := termformat.Capability{Art: false, Width: 80}
 	noArt.capability = &capa
 	if noArt.Chart("t", series) {
 		t.Fatal("Chart drew on a non-art terminal")
 	}
 
 	json := New(&bytes.Buffer{}, FormatJSON, "never", true, false)
-	jsonCapa := term.Capability{Art: true, Width: 80}
+	jsonCapa := termformat.Capability{Art: true, Width: 80}
 	json.capability = &jsonCapa
 	if json.Chart("t", series) {
 		t.Fatal("Chart drew for JSON output")
@@ -105,7 +106,7 @@ func TestSetThemeAndChartSize(t *testing.T) {
 
 	f := artFormatter(&bytes.Buffer{})
 
-	var custom term.Theme
+	var custom termformat.Theme
 	f.SetTheme(custom)
 	if f.capability.Theme != custom {
 		t.Fatal("SetTheme did not replace the formatter's palette")

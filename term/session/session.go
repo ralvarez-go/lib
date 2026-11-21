@@ -28,6 +28,7 @@ import (
 
 	"go.ralva.dev/lib/term"
 	"go.ralva.dev/lib/term/form"
+	termformat "go.ralva.dev/lib/term/format"
 	"go.ralva.dev/lib/term/huh"
 	"go.ralva.dev/lib/term/markdown"
 )
@@ -71,7 +72,7 @@ type (
 		Run           RunFunc
 		Runnable      func(*cobra.Command) bool
 		RowAction     RowAction
-		Colors        term.Theme
+		Colors        termformat.Theme
 		Title         string
 		ConfirmPrompt string
 		PickerTitle   string
@@ -130,7 +131,7 @@ type (
 	groupDelegate struct { //nolint:govet // fieldalignment wants colors first (8 bytes), but embeddedstructfieldcheck requires the embedded field first
 		list.DefaultDelegate
 
-		colors term.Theme
+		colors termformat.Theme
 	}
 
 	// runProgress is the Progress the session hands a running command. The
@@ -184,7 +185,7 @@ type (
 		resultSource *cobra.Command
 		form         *huh.Form
 		formOpts     huh.Options
-		colors       term.Theme
+		colors       termformat.Theme
 		progress     runProgress
 		prompt       string
 		title        string
@@ -568,7 +569,7 @@ func (i item) FilterValue() string { return i.path }
 
 // newGroupDelegate builds a group-aware delegate on top of the default one,
 // sized so the header line fits one row per item.
-func newGroupDelegate(colors term.Theme) groupDelegate {
+func newGroupDelegate(colors termformat.Theme) groupDelegate {
 	delegate := list.NewDefaultDelegate()
 	delegate.SetHeight(groupItemHeight)
 	delegate.SetSpacing(0)
@@ -581,7 +582,7 @@ func newGroupDelegate(colors term.Theme) groupDelegate {
 // tintPaginator bakes the theme into the list's page indicator: the dots are
 // rendered from strings the paginator captured at construction, so they are
 // recolored here, while the arabic fallback is styled at render time.
-func tintPaginator(l *list.Model, colors term.Theme) {
+func tintPaginator(l *list.Model, colors termformat.Theme) {
 	l.Paginator.ActiveDot = l.Styles.ActivePaginationDot.Foreground(colors.Accent).String()
 	l.Paginator.InactiveDot = l.Styles.InactivePaginationDot.Foreground(colors.Muted).String()
 	l.Styles.ArabicPagination = l.Styles.ArabicPagination.Foreground(colors.Muted)
@@ -639,7 +640,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.list.SetSize(typed.Width, max(minListHeight, typed.Height-chromeRows))
 		m.bar.Width = max(minProgressWidth, typed.Width-2)
 		// A narrow terminal drops the list's own (verbose) help.
-		m.list.SetShowHelp(!term.IsNarrow(typed.Width))
+		m.list.SetShowHelp(!termformat.IsNarrow(typed.Width))
 		cmd := m.forward(msg)
 
 		return m, cmd
@@ -1090,7 +1091,7 @@ func (m *Model) View() string {
 	case screenConfirm:
 		yes, no := term.Label(m.keys.Yes), term.Label(m.keys.No)
 		hint := yes + " confirm · " + no + " cancel"
-		if term.IsNarrow(m.width) {
+		if termformat.IsNarrow(m.width) {
 			hint = yes + " · " + no
 		}
 		return "\n  " + m.colors.WarningStyle().Render(fmt.Sprintf(m.prompt, m.crumb)) +
@@ -1133,8 +1134,8 @@ func themeNames(configured []string) []string {
 	if len(configured) > 0 {
 		return slices.Clone(configured)
 	}
-	names := make([]string, 0, len(term.Themes()))
-	for name := range term.Themes() {
+	names := make([]string, 0, len(termformat.Themes()))
+	for name := range termformat.Themes() {
 		names = append(names, name)
 	}
 	slices.Sort(names)
@@ -1144,19 +1145,19 @@ func themeNames(configured []string) []string {
 
 // storedTheme returns the theme store remembered, when it names an offered
 // theme, and its name so the theme screen can mark it; "" when there is none.
-func storedTheme(store ThemeStore, themes []string) (themeName string, theme term.Theme) {
+func storedTheme(store ThemeStore, themes []string) (themeName string, theme termformat.Theme) {
 	if store == nil {
-		return "", term.Theme{}
+		return "", termformat.Theme{}
 	}
 	themeName = store.Theme()
 	if !slices.Contains(themes, themeName) {
-		return "", term.Theme{}
+		return "", termformat.Theme{}
 	}
-	if found, ok := term.ThemeFor(themeName); ok {
+	if found, ok := termformat.ThemeFor(themeName); ok {
 		return themeName, found
 	}
 
-	return "", term.Theme{}
+	return "", termformat.Theme{}
 }
 
 // themeView lists the offered palettes, marking the active one and the cursor.
@@ -1202,7 +1203,7 @@ func (m *Model) updateTheme(press tea.KeyMsg) (tea.Model, tea.Cmd) {
 // chrome whose styles were baked from the old theme, and returns to the picker
 // with a toast.
 func (m *Model) applyTheme(name string) tea.Cmd {
-	theme, ok := term.ThemeFor(name)
+	theme, ok := termformat.ThemeFor(name)
 	if !ok {
 		m.screen = screenPicker
 
@@ -1257,9 +1258,9 @@ func (m *Model) progressView() string {
 
 // newProgressBar builds the running screen's progress bar, filled with the
 // theme's accent.
-func newProgressBar(colors term.Theme) progress.Model {
+func newProgressBar(colors termformat.Theme) progress.Model {
 	return progress.New(
-		progress.WithSolidFill(term.AdaptiveHex(colors.Accent, term.HasDarkBackground())),
+		progress.WithSolidFill(termformat.AdaptiveHex(colors.Accent, termformat.HasDarkBackground())),
 		progress.WithWidth(listWidth),
 	)
 }

@@ -9,6 +9,7 @@ import (
 
 	"go.ralva.dev/lib/term"
 	"go.ralva.dev/lib/term/chart"
+	termformat "go.ralva.dev/lib/term/format"
 	"go.ralva.dev/lib/term/output"
 )
 
@@ -158,7 +159,7 @@ func TestRenderSortKeepsIDsAligned(t *testing.T) {
 		Headers: []string{"NAME", "N"},
 		Row:     func(r row) []any { return []any{r.Name, r.N} },
 		ID:      func(r row) string { return r.Name },
-		Sort:    &term.Sort{Column: "N"},
+		Sort:    &termformat.Sort{Column: "N"},
 	}
 	if err := output.Render(f, []row{{Name: "b", N: 2}, {Name: "a", N: 1}}, tbl); err != nil {
 		t.Fatalf("Render: %v", err)

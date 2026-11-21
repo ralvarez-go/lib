@@ -3,12 +3,12 @@ package huh
 import (
 	"github.com/charmbracelet/huh"
 
-	"go.ralva.dev/lib/term"
+	termformat "go.ralva.dev/lib/term/format"
 )
 
 // Theme builds a huh theme from a term theme (zero: TokyoNight), so forms
 // match the tables and charts.
-func Theme(colors term.Theme) *huh.Theme {
+func Theme(colors termformat.Theme) *huh.Theme {
 	colors = colors.OrDefault()
 	t := huh.ThemeBase()
 

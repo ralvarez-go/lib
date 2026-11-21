@@ -17,6 +17,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"go.ralva.dev/lib/term"
+	termformat "go.ralva.dev/lib/term/format"
 )
 
 type fakeHistory struct {
@@ -348,7 +349,7 @@ func TestHelpOverlayShowsConsumerHelp(t *testing.T) {
 	})
 	m.help = true
 
-	view := term.StripANSI(m.View())
+	view := termformat.StripANSI(m.View())
 	for _, want := range []string{"about", "Run reports from here.", "keys"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("help overlay missing %q:\n%s", want, view)
@@ -946,7 +947,7 @@ func TestThemeScreenAppliesAndPersists(t *testing.T) {
 		},
 	})
 
-	if m.themeName != "catppuccin" || m.colors != term.Catppuccin {
+	if m.themeName != "catppuccin" || m.colors != termformat.Catppuccin {
 		t.Fatalf("the stored theme should be applied at build, name = %q", m.themeName)
 	}
 
@@ -966,7 +967,7 @@ func TestThemeScreenAppliesAndPersists(t *testing.T) {
 	if store.theme != "tokyonight" {
 		t.Fatalf("SetTheme = %q, want tokyonight", store.theme)
 	}
-	if m.colors != term.TokyoNight || m.formOpts.Colors != term.TokyoNight {
+	if m.colors != termformat.TokyoNight || m.formOpts.Colors != termformat.TokyoNight {
 		t.Fatal("applying a theme should switch the session's colors")
 	}
 	if m.screen != screenPicker {
@@ -1297,7 +1298,7 @@ func TestFinishShowsARawResult(t *testing.T) {
 	if m.screen != screenResult {
 		t.Fatalf("screen = %v, want result", m.screen)
 	}
-	if view := term.StripANSI(m.View()); !strings.Contains(view, `{"total":8}`) {
+	if view := termformat.StripANSI(m.View()); !strings.Contains(view, `{"total":8}`) {
 		t.Fatalf("raw payload missing from the result:\n%s", view)
 	}
 }
@@ -1318,7 +1319,7 @@ func TestFailedRunWithOutputShowsTheResult(t *testing.T) {
 	if m.screen != screenResult {
 		t.Fatalf("screen = %v, want result (partial output shown)", m.screen)
 	}
-	view := term.StripANSI(m.View())
+	view := termformat.StripANSI(m.View())
 	if !strings.Contains(view, "boom") || !strings.Contains(view, "Week total: 8h") {
 		t.Fatalf("result missing the error or the output:\n%s", view)
 	}

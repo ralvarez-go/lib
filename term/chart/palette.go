@@ -3,12 +3,12 @@ package chart
 import (
 	"github.com/charmbracelet/lipgloss"
 
-	"go.ralva.dev/lib/term"
+	termformat "go.ralva.dev/lib/term/format"
 )
 
 // seriesColors returns the ordered theme colors a chart's data series cycle
 // through. An array (rather than a slice) keeps SeriesStyle allocation-free.
-func seriesColors(theme term.Theme) [7]lipgloss.AdaptiveColor {
+func seriesColors(theme termformat.Theme) [7]lipgloss.AdaptiveColor {
 	return [7]lipgloss.AdaptiveColor{
 		theme.Accent,
 		theme.Brand,
@@ -24,7 +24,7 @@ func seriesColors(theme term.Theme) [7]lipgloss.AdaptiveColor {
 // capability theme's semantic colors (accent first, muted last). i may be
 // negative. When capa.Color is false it returns a plain style with no
 // foreground, for NO_COLOR / non-TTY output.
-func SeriesStyle(i int, capa term.Capability) lipgloss.Style {
+func SeriesStyle(i int, capa termformat.Capability) lipgloss.Style {
 	if !capa.Color {
 		return lipgloss.NewStyle()
 	}
@@ -33,7 +33,7 @@ func SeriesStyle(i int, capa term.Capability) lipgloss.Style {
 }
 
 // SeriesStyles returns n series styles, cycling the theme as needed.
-func SeriesStyles(n int, capa term.Capability) []lipgloss.Style {
+func SeriesStyles(n int, capa termformat.Capability) []lipgloss.Style {
 	styles := make([]lipgloss.Style, n)
 	for i := range styles {
 		styles[i] = SeriesStyle(i, capa)
@@ -42,7 +42,7 @@ func SeriesStyles(n int, capa term.Capability) []lipgloss.Style {
 }
 
 // AxisStyle is the style for chart axes.
-func AxisStyle(capa term.Capability) lipgloss.Style {
+func AxisStyle(capa termformat.Capability) lipgloss.Style {
 	if !capa.Color {
 		return lipgloss.NewStyle()
 	}
@@ -50,7 +50,7 @@ func AxisStyle(capa term.Capability) lipgloss.Style {
 }
 
 // LabelStyle is the style for axis tick labels.
-func LabelStyle(capa term.Capability) lipgloss.Style {
+func LabelStyle(capa termformat.Capability) lipgloss.Style {
 	if !capa.Color {
 		return lipgloss.NewStyle()
 	}
@@ -58,7 +58,7 @@ func LabelStyle(capa term.Capability) lipgloss.Style {
 }
 
 // TitleStyle is the style for a chart's title line.
-func TitleStyle(capa term.Capability) lipgloss.Style {
+func TitleStyle(capa termformat.Capability) lipgloss.Style {
 	if !capa.Color {
 		return lipgloss.NewStyle()
 	}

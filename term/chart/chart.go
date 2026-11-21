@@ -14,7 +14,7 @@ type (
 	}
 
 	// Chart is a line-chart descriptor: a title and one or more named series. It
-	// says what to plot, mirroring term.Table; Line and Plain decide how, per
+	// says what to plot, mirroring termformat.Table; Line and Plain decide how, per
 	// terminal capability.
 	Chart struct {
 		Title  string

@@ -5,6 +5,7 @@ import (
 
 	"go.ralva.dev/lib/term"
 	"go.ralva.dev/lib/term/chart"
+	termformat "go.ralva.dev/lib/term/format"
 )
 
 // chartPanel adapts a line chart to term's Panel interface so a result view
@@ -14,7 +15,7 @@ import (
 type chartPanel struct {
 	title  string
 	series []chart.Series
-	capa   term.Capability
+	capa   termformat.Capability
 	fit    chart.Fit
 }
 
@@ -22,7 +23,7 @@ type chartPanel struct {
 type barPanel struct {
 	title string
 	bars  []chart.Bar
-	capa  term.Capability
+	capa  termformat.Capability
 }
 
 // Chart renders a titled line chart for series. On an art-capable table

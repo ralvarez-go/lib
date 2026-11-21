@@ -6,6 +6,14 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.69.1] - 2026-11-21
+
+### Changed
+- The subpackages reach the formatting API through `term/format` instead of the root, so `chart`,
+  `markdown`, `datepicker`, `history`, `prefs` and `format` no longer compile the root's cobra and
+  bubbletea surface. `output`, `cli`, `form`, `huh`, `session` and `settings` still import the root
+  for the interactive types they genuinely use. No API change.
+
 ## [0.69.0] - 2026-11-21
 
 ### Added
