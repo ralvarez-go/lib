@@ -11,5 +11,5 @@ func ExampleDial() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	defer client.Close()
+	client.Close()
 }

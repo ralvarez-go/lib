@@ -12,9 +12,10 @@ func ExampleOpenMemory() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	defer func() { _ = db.Close() }()
 
-	if err := db.PingContext(context.Background()); err != nil {
+	err = db.PingContext(context.Background())
+	_ = db.Close()
+	if err != nil {
 		log.Fatal(err)
 	}
 }

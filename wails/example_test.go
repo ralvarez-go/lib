@@ -8,6 +8,6 @@ import (
 
 func ExampleFetchShim() {
 	shim := wails.FetchShim([]string{"/api"})
-	fmt.Println(len(shim) > 0)
+	fmt.Println(shim != "")
 	// Output: true
 }

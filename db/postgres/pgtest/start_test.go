@@ -3,6 +3,7 @@ package pgtest_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -71,7 +72,7 @@ func TestStart_createsExtensionsBeforeMigrate(t *testing.T) {
 		Migrate: func(ctx context.Context, dsn string) error {
 			conn, err := pgx.Connect(ctx, dsn)
 			if err != nil {
-				return err
+				return fmt.Errorf("connect for extension check: %w", err)
 			}
 			defer conn.Close(ctx)
 
