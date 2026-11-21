@@ -1,8 +1,10 @@
 # nethttp
 
-The `net/http` adapter for [`rest`](../rest): RFC 9457 problem responses, a request-id middleware, panic recovery, health and readiness probes, and a single-page-app file handler. It imports only the standard library and `rest/problem`, so a service that does not use a router framework — or wants one less dependency in its graph — gets the house conventions without pulling `gin`.
+The `net/http` adapter for [`rest`](../rest): RFC 9457 problem responses, a request-id middleware, panic recovery, health and readiness probes, a server bootstrap, and a single-page-app file handler. It imports only the standard library, `rest/problem` and `lifecycle`, so a service that does not use a router framework — or wants one less dependency in its graph — gets the house conventions without pulling `gin`.
 
 ## What it provides
+
+- **Server** — `NewServer(ServerConfig)` builds an `http.Server` that serves `GET /healthz` (plus `GET /readyz` and `GET /metrics` when configured), wraps a caller-owned mux (or an application `Handler` mounted at `/`, for a router from another package) in `RequestID` and `Recovery`, applies the lifecycle default timeouts, and shuts down gracefully through `Serve(ctx)`.
 
 - **Problems** — `WriteProblem` writes an `application/problem+json` body; `Config.WriteError` logs the error with the request context and writes a problem for a status, hiding 5xx detail unless `Config.Debug` is set.
 - **Recovery** — `Config.Recovery` turns a panic into a 500 problem and logs the stack. It re-panics `http.ErrAbortHandler`, as `net/http` expects.
@@ -29,6 +31,22 @@ h = nethttp.RequestID(h)
 h = nethttp.SecureHeaders(secure)(h)
 
 _ = http.ListenAndServe(addr, h)
+```
+
+Or let the package run it. `NewServer` mounts the probe and metrics routes and owns the middleware chain, so the caller only registers application routes:
+
+```go
+srv := nethttp.NewServer(nethttp.ServerConfig{
+    Name:      "loans",
+    Addr:      ":8080",
+    Logger:    log,
+    Problems:  nethttp.Config{Logger: log, Catalog: problems},
+    Metrics:   promhttp.Handler(),
+    Readiness: map[string]nethttp.Check{"postgres": pool.Ping},
+})
+srv.Mux().Handle("GET /loans/{id}", getLoan)
+
+_ = srv.Serve(ctx) // graceful shutdown when ctx is canceled
 ```
 
 A handler that fails writes the same body through one call:
