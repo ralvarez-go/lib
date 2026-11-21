@@ -95,6 +95,27 @@ tasks:
         done
         [ -n "$found" ] || echo "no sqlc.yaml in the tree"
 
+  # The gate for the task above. Snapshotting porcelain both ways is what makes it safe in a dirty
+  # tree: a pre-existing user change cannot fail it, only a change the generator made can.
+  sqlc:check:
+    desc: Fail if a committed sqlc tree differs from what its config generates
+    cmds:
+      - |
+        set -e
+        before=$(git status --porcelain)
+        task --silent sqlc:generate >/dev/null
+        after=$(git status --porcelain)
+        if [ "$before" = "$after" ]; then
+          echo "sqlc: generated trees match their configs"
+          exit 0
+        fi
+        echo "sqlc generate changed the tree:"
+        b=$(mktemp); a=$(mktemp)
+        printf '%s\n' "$before" > "$b"
+        printf '%s\n' "$after" > "$a"
+        diff -u "$b" "$a" || true
+        exit 1
+
   fmt:
     desc: goimports with the workspace as local prefix, then gofmt and golines, in every module
     cmds:
@@ -281,12 +302,13 @@ tasks:
         git push origin "{{.MODULE}}/v{{.VERSION}}"
 
   check:
-    desc: Pre-commit gate — fmt, lint, stdlib:check, paths:check, scan
+    desc: Pre-commit gate — fmt, lint, stdlib:check, paths:check, sqlc:check, scan
     cmds:
       - task: fmt
       - task: lint
       - task: stdlib:check
       - task: paths:check
+      - task: sqlc:check
       - task: release:check
       - task: licenses:check
       - task: scan

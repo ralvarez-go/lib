@@ -37,6 +37,26 @@ jobs:
       - name: every module's CHANGELOG matches its tag
         run: python3 scripts/verify-release.py
 
+      - name: generated sqlc trees match their config
+        run: |
+          set -e
+          # Same version as mise.toml and the headers in the generated files; a different release
+          # rewrites the header and fails the diff for no real reason.
+          go install github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
+          export PATH="$(go env GOPATH)/bin:$PATH"
+          before=$(git status --porcelain)
+          for dir in $(find . -name sqlc.yaml -not -path './.git/*' -exec dirname {} \; | sed 's|^\./||' | sort); do
+            echo "== $dir"
+            (cd "$dir" && sqlc generate)
+          done
+          after=$(git status --porcelain)
+          if [ "$before" != "$after" ]; then
+            echo "sqlc generate changed the tree:"
+            git status --porcelain
+            exit 1
+          fi
+          echo "sqlc: generated trees match their configs"
+
       - name: the vocabulary modules stay stdlib-only
         run: |
           set -e
