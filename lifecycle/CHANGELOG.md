@@ -4,6 +4,13 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+## [0.7.0] - 2026-11-21
+### Added
+- **`Closers`**: the release stack two deployments were copying — `Add` right after a resource opens,
+  `CloseAll` on the failure path (reverse order, once), and `Release` to hand the lot to the caller
+  and disarm the rollback.
+- **`ServerProtocols`**: the main HTTP listener's protocols — HTTP/1.1 plus cleartext HTTP/2, so a gRPC
+  client reaches the Connect handlers inside the network without TLS.
 
 ## [0.6.1] - 2026-11-20
 ### Changed
