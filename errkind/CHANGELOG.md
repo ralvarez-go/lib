@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## [0.7.1] - 2026-11-21
+### Added
+- A runnable `ExampleKindOf` and the module's LICENSE.
+
 ## [0.7.0] - 2026-11-13
 
 ### Changed

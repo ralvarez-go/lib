@@ -5,6 +5,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+## [0.70.3] - 2026-11-21
 ### Changed
 - `term/result.go`, `term/huh/huhform.go` and `term/output/output.go` are split on their seams (661,
   532 and 381 lines): the result view into model/key/filter/sort/view files, the huh form into

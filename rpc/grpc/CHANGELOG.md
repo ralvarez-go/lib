@@ -6,6 +6,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.11.2] - 2026-11-21
+### Changed
+- `google.golang.org/genproto/googleapis/rpc` refreshed and `golang.org/x/net` v0.63.0 (was
+  v0.62.0).
+
 ## [0.11.1] - 2026-11-20
 ### Changed
 - Error strings name the module they come from (`grpc: ...`), not the repository it was

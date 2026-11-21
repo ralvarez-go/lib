@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-11-21
+### Changed
+- `ExampleFetchShim` compares the shim to `""` instead of measuring its length.
+
 ## [0.4.1] - 2026-11-20
 ### Changed
 - Error strings name the module they come from (`wails: ...`), not the repository it was

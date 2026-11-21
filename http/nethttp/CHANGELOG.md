@@ -5,6 +5,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-11-21
+### Changed
+- `go.ralva.dev/lib/http/rest` v0.21.2 (was v0.21.1).
+
 ## [0.2.0] - 2026-11-21
 
 ### Added

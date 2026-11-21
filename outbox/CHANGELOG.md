@@ -6,6 +6,14 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-11-21
+### Added
+- A runnable `ExampleNewEvent`.
+
+### Changed
+- `go.ralva.dev/lib/db/postgres` v0.16.1 (was v0.15.0), with `db/postgres/pgtest` v0.1.0 for the
+  tests.
+
 ## [0.6.1] - 2026-11-20
 ### Changed
 - `db/postgres` v0.15.0: one pgx (5.13) across the estate. No API change.

@@ -6,6 +6,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-11-21
+### Added
+- A runnable `ExampleNew` for `resilience/backoff` and the module's LICENSE.
+
 ## [0.5.0] - 2026-11-13
 
 ## [0.4.0] - 2026-11-07

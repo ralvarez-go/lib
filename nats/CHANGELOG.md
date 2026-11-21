@@ -6,6 +6,13 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-11-21
+### Changed
+- `github.com/nats-io/nats.go` v1.56.0 (was v1.55.0).
+
+### Fixed
+- `ExampleDial` closes the connection before a possible `log.Fatal`, which skips deferred calls.
+
 ## [0.7.1] - 2026-11-20
 ### Changed
 - Error strings name the module they come from (`nats: ...`), not the repository it was

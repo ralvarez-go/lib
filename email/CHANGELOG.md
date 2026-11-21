@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-11-21
+### Changed
+- `golang.org/x/net` v0.63.0 (was v0.62.0).
+
 ## [0.9.0] - 2026-11-21
 ### Changed
 - **Breaking:** `email/logger` is now `email/logmailer` (package `logmailer`). The old name described

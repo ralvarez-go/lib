@@ -5,6 +5,14 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-11-21
+### Added
+- A runnable `ExampleStart` and the module's LICENSE.
+
+### Fixed
+- `TestNoGoroutineLeak` waits for the ticker to run instead of sleeping a fixed delay, so it no
+  longer flakes under load. Test-only.
+
 ## [0.4.0] - 2026-11-13
 ### Changed
 - Moved to the `lib` workspace as `go.ralva.dev/lib/tick` (was `go.ralva.dev/tick`); package `tick` → `tick`. Git history is carried

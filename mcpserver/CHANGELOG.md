@@ -6,6 +6,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-11-21
+### Changed
+- `go.ralva.dev/lib/lifecycle` v0.6.1 (was v0.6.0) and `go.ralva.dev/lib/ratelimit` v0.10.0
+  (was v0.9.0).
+
 ## [0.14.0] - 2026-11-21
 ### Changed
 - **Breaking:** `mcpserver/http` is now `mcpserver/mcphttp` (package `mcphttp`). Named `http`, every
