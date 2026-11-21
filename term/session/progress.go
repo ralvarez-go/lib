@@ -1,13 +1,8 @@
 package session
 
 import (
-	"strings"
-	"time"
-
 	"github.com/charmbracelet/bubbles/progress"
-	tea "github.com/charmbracelet/bubbletea"
 
-	"go.ralva.dev/lib/term"
 	termformat "go.ralva.dev/lib/term/format"
 )
 
@@ -35,34 +30,6 @@ func newProgressBar(colors termformat.Theme) progress.Model {
 		progress.WithSolidFill(termformat.AdaptiveHex(colors.Accent, termformat.HasDarkBackground())),
 		progress.WithWidth(listWidth),
 	)
-}
-
-// pickerView is the command list plus a footer showing the current toast, or
-// the key hint when none is showing.
-func (m *Model) pickerView() string {
-	var b strings.Builder
-	b.WriteString(m.list.View())
-
-	if m.toast.text != "" {
-		b.WriteString("\n" + m.toastView())
-	} else {
-		b.WriteString("\n" + m.colors.MutedStyle().Render(term.Label(m.keys.Help)+" for keys"))
-	}
-
-	return b.String()
-}
-
-// showPicker returns to the picker showing t as a transient toast, arming its
-// expiry with a tick.
-func (m *Model) showPicker(t toast) tea.Cmd {
-	m.screen = screenPicker
-	m.toastSeq++
-	t.id = m.toastSeq
-	m.toast = t
-
-	return tea.Tick(toastTimeout(t.kind), func(time.Time) tea.Msg {
-		return toastExpireMsg{id: t.id}
-	})
 }
 
 // Report implements term.Progress.
