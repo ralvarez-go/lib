@@ -26,3 +26,9 @@ Found while splitting `db/postgres/pgtest` (item `m3rd86`).
 - Verified by fetching a tag that was minutes old with no env prefix
   (`go list -m go.ralva.dev/lib/protobuf@v0.3.1`).
 - Not recorded anywhere a new machine would inherit it; the line belongs in the setup notes.
+
+### Recorded 2026-11-21
+The missing half of the gate: `README.md` now has a Setup section with
+`go env -w GOPRIVATE='github.com/ralvarezdev/*,go.ralva.dev/*'` and why it is required, so a new
+machine inherits it from the repository and not from this shell history. Not `mise.toml`: it is a
+`go env -w` setting, not a tool pin, and mise only exports `[env]` where `mise activate` runs.

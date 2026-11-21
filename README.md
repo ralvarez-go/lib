@@ -12,6 +12,18 @@ Eleven repositories build against these modules and no consumer carries a `repla
 `autobacklog`, `autoreports`, `ralvaskills`, `ralvadocket`, `ralvasend`,
 `repuestos-edge-insiders`, `identity`, `notifier`, `ralvagym`, `ralvapass` and `ralvafi`.
 
+## Setup
+
+```sh
+mise install
+go env -w GOPRIVATE='github.com/ralvarezdev/*,go.ralva.dev/*'
+```
+
+`GOPRIVATE` is not optional: the modules are published from a private remote, so without it `go get`
+and `go mod tidy` for a version that is not already in the module cache go through `proxy.golang.org`
+and fail with `could not read Username for 'https://github.com'`. It is a `go env -w` setting, not a
+repository file, so a new machine gets it from here or from `task deps:check` failing.
+
 ## What is not here
 
 A module lives with the thing it is a surface *of*: the framework owns what works without a
