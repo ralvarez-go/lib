@@ -26,3 +26,6 @@ Remaining: `rsk` (ralvaskills), `gym` (ralvagym) and `ralvafi`.
 only the config/logging flags, and the ldflags point at `cli.{Version,Commit,BuildDate}`. Exit codes
 now follow the shared table (3/4/5/6) instead of 1 for every failure.
 Remaining: `rsk` (ralvaskills) and `gym` (ralvagym).
+2026-11-21: `ralvagym` adopted the contract half — `cli.ExitCode`, the shared exit constants and
+`cli.VersionString` for `gym` and `gymmcp`; it keeps its flag dispatcher because each command owns a
+flag set and the MCP gateway owns its CLI. Only `rsk` remains.
