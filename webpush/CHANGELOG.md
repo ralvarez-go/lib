@@ -5,10 +5,16 @@ All notable changes to this project are documented here. The format follows
 to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+## [0.9.2] - 2026-11-21
 ### Added
 - `sqlc.yaml`, the config `sqlc generate` reads. The README cited it, the tree did not have it, so
   the committed `postgres/db/` could not be regenerated. With sqlc v1.31.1 it reproduces byte for
   byte; the one non-default option is the `uuid` → `string` override the API already assumed.
+### Changed
+- goose v3.30.1 and `db/postgres` v0.16.1 (was v0.15.0); `db/postgres/pgtest` is now a direct
+  requirement for the migration tests. puddle v2.2.4, compress v1.20.5 and properties v1.18.13 in
+  the transitive graph. No API change.
 
 ## [0.9.1] - 2026-11-20
 ### Changed

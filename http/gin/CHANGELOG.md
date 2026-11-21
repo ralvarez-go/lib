@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.2] - 2026-11-21
+### Changed
+- Requires `http/nethttp` v0.2.0, `http/rest` v0.21.2 and `ratelimit` v0.10.0, the versions the
+  workspace already resolves. No API change.
+
 ## [0.20.1] - 2026-11-20
 ### Changed
 - Error strings name the module they come from (`gin: ...`), not the repository it was

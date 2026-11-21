@@ -6,6 +6,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-11-21
+### Changed
+- The viper dependency tree moved: fsnotify v1.10.1, go-toml/v2 v2.4.3, locafero v0.12.0 and
+  yaml/v3 v3.0.6. All are indirect; no direct requirement and no API changed.
+
 ## [0.1.1] - 2026-11-21
 
 ### Fixed

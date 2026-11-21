@@ -6,6 +6,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-11-21
+### Changed
+- goose v3.30.1 (was v3.30.0), with interpolate v0.2.0, libc v1.82.9 and memory v1.13.0 in the
+  transitive graph. No API change.
+
 ## [0.4.1] - 2026-11-20
 ### Changed
 - Error strings name the module they come from (`sqlite: ...`), not the repository it was

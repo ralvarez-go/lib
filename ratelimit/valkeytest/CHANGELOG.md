@@ -6,6 +6,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-11-21
+### Changed
+- The testcontainers graph moved: go-ansiterm, go-winio, containerd/log, purego and gopsutil. All
+  indirect; no direct requirement and no API changed.
+
 ## [0.1.0] - 2026-11-20
 
 ### Added

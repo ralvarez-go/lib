@@ -6,6 +6,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.2] - 2026-11-21
+### Changed
+- goose v3.30.1 (was v3.29.0) and `http/rest` v0.21.2, with puddle v2.2.4 and interpolate v0.2.0 in
+  the transitive graph. No API change.
+
 ## [0.16.1] - 2026-11-20
 ### Changed
 - Error strings name the module they come from (`postgres: ...`), not the repository it was
