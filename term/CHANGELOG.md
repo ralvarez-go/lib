@@ -6,6 +6,12 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.70.1] - 2026-11-21
+### Changed
+- `term/settings` and `term/prefs` state the split in their package docs: settings reads declarative
+  config through viper and never writes; prefs stores what the user chose at the prompt. No API
+  change.
+
 ## [0.70.0] - 2026-11-21
 
 ### Added

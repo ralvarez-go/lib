@@ -3,6 +3,10 @@
 // entered per command field. It is a subpackage (like history) so only CLIs
 // that want a prefs file pull in the code; the session depends on the small
 // interfaces it satisfies, not on this package.
+//
+// It is the store, not the loader: declarative settings a user edits in a file
+// are settings, which reads them from viper. This package writes what the user
+// chose at the prompt and hands it back on the next run.
 package prefs
 
 import (
