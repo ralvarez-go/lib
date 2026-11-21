@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"go.ralva.dev/lib/term"
 	termformat "go.ralva.dev/lib/term/format"
 	"go.ralva.dev/lib/term/output"
+	termresult "go.ralva.dev/lib/term/result"
 )
 
 func TestTableLayout(t *testing.T) {
@@ -82,7 +82,7 @@ func TestJSONCapturedAsRaw(t *testing.T) {
 	t.Parallel()
 
 	f := output.New(io.Discard, output.FormatJSON, "never", true, false)
-	capture := &term.Capture{}
+	capture := &termresult.Capture{}
 	f.SetCapture(capture)
 
 	if err := f.JSON(map[string]int{"a": 1}); err != nil {
@@ -97,7 +97,7 @@ func TestRenderSetsCaptureTitle(t *testing.T) {
 	t.Parallel()
 
 	type row struct{ Name string }
-	capture := &term.Capture{}
+	capture := &termresult.Capture{}
 	f := output.New(io.Discard, output.FormatTable, "never", true, false)
 	f.SetCapture(capture)
 

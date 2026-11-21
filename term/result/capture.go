@@ -1,4 +1,4 @@
-package term
+package result
 
 type (
 	// Panel is a page of non-tabular content in a captured result: a rendered

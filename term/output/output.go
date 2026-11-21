@@ -19,8 +19,8 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"go.ralva.dev/lib/term"
 	termformat "go.ralva.dev/lib/term/format"
+	termresult "go.ralva.dev/lib/term/result"
 )
 
 // OutputFormat is one value of a command's --output/-o flag. Commands accept a
@@ -34,7 +34,7 @@ type OutputFormat string
 type Formatter struct {
 	out          io.Writer
 	capability   *termformat.Capability
-	capture      *term.Capture
+	capture      *termresult.Capture
 	format       OutputFormat
 	captureTitle string
 	layout       termformat.TableLayout
@@ -165,7 +165,7 @@ func NewWithOptions(out io.Writer, format OutputFormat, opts Options) *Formatter
 
 // SetCapture makes Table and Println record into c rather than writing, and
 // nil restores normal writing.
-func (f *Formatter) SetCapture(c *term.Capture) {
+func (f *Formatter) SetCapture(c *termresult.Capture) {
 	f.capture = c
 }
 
@@ -300,7 +300,12 @@ func (f *Formatter) Auto(v any, tableFn func(*Formatter)) error {
 // table renders one table: recorded into the capture under the interactive
 // session, as CSV for -o csv, and written as text otherwise.
 func (f *Formatter) table(
-	title string, header []string, rows [][]any, ids []string, actions []term.RowAction, sortBy ...termformat.Sort,
+	title string,
+	header []string,
+	rows [][]any,
+	ids []string,
+	actions []termresult.RowAction,
+	sortBy ...termformat.Sort,
 ) {
 	f.tableLayout(f.layout, title, header, rows, ids, actions, sortBy...)
 }
@@ -309,7 +314,7 @@ func (f *Formatter) table(
 // pick a layout per table instead of the formatter-wide one.
 func (f *Formatter) tableLayout(
 	layout termformat.TableLayout, title string, header []string, rows [][]any,
-	ids []string, actions []term.RowAction, sortBy ...termformat.Sort,
+	ids []string, actions []termresult.RowAction, sortBy ...termformat.Sort,
 ) {
 	var sort *termformat.Sort
 	if len(sortBy) > 0 {
@@ -324,7 +329,7 @@ func (f *Formatter) tableLayout(
 		if title == "" {
 			title = f.captureTitle
 		}
-		f.capture.AddTable(term.Data{Title: title, Headers: header, Rows: rows, IDs: ids, Actions: actions})
+		f.capture.AddTable(termresult.Data{Title: title, Headers: header, Rows: rows, IDs: ids, Actions: actions})
 		return
 	}
 	termformat.WriteTableStyled(f.out, header, rows, f.capability.Color, sort, layout, f.capability.ActiveTheme())

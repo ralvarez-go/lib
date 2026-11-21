@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"go.ralva.dev/lib/term"
 	"go.ralva.dev/lib/term/chart"
 	termformat "go.ralva.dev/lib/term/format"
+	termresult "go.ralva.dev/lib/term/result"
 )
 
 // artFormatter returns a table formatter whose capability claims an art-capable
@@ -61,7 +61,7 @@ func TestChartUnderCaptureAddsPanel(t *testing.T) {
 	t.Parallel()
 
 	f := artFormatter(&bytes.Buffer{})
-	capture := &term.Capture{}
+	capture := &termresult.Capture{}
 	f.SetCapture(capture)
 
 	if f.Chart("Earnings per week", []chart.Series{{Name: "earnings", Values: []float64{1, 2, 3}}}) {
@@ -91,7 +91,7 @@ func TestBarsDrawAndCapture(t *testing.T) {
 	}
 
 	captured := artFormatter(&bytes.Buffer{})
-	capture := &term.Capture{}
+	capture := &termresult.Capture{}
 	captured.SetCapture(capture)
 	if captured.Bars("Sales", bars) {
 		t.Fatal("Bars should not write to the writer under a capture")

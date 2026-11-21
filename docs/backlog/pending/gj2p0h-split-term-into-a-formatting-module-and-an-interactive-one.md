@@ -51,3 +51,13 @@ Design: [`docs/designs/2026-11-21-term-format-split.md`](../../designs/2026-11-2
 - Next: the result model (`Result`, `Data`, `Panel`, `Capture`, `RowAction`) is what keeps `output`
   on the root; moving it into `term/result` is the real prerequisite for slice 3, not the module
   boundary itself.
+
+### Slice 3, 2026-11-21: the result model gets its own package
+- `term/result` holds `Result`, `Capture`, `Data`, `Panel`, `RowAction`, `RowActionMsg` and the
+  `Capture` methods; `capture_test.go` moved with it. Standard library only.
+- The root aliases them, so `term.Capture` and friends are unchanged for consumers.
+- `term/output` now imports `term/result` and `term/format` and no longer imports the root; its
+  bubbletea comes from `term/chart` → `ntcharts`, not from the root.
+- The module boundary (slice 4's prerequisite) is now a publishing decision, not a code one:
+  `format` and `result` both compile alone. What is left of the root is cobra + bubbletea, which is
+  what a formatting-only consumer should not compile.

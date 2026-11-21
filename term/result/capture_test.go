@@ -1,17 +1,17 @@
-package term_test
+package result_test
 
 import (
 	"testing"
 
-	"go.ralva.dev/lib/term"
+	"go.ralva.dev/lib/term/result"
 )
 
 // TestCaptureRecordsTablesAndMessages pins order and accessors.
 func TestCaptureRecordsTablesAndMessages(t *testing.T) {
 	t.Parallel()
 
-	capture := &term.Capture{}
-	capture.AddTable(term.Data{Headers: []string{"ID"}, Rows: [][]any{{1}}})
+	capture := &result.Capture{}
+	capture.AddTable(result.Data{Headers: []string{"ID"}, Rows: [][]any{{1}}})
 	capture.AddMessage("first")
 	capture.AddMessage("second")
 
@@ -27,7 +27,7 @@ func TestCaptureRecordsTablesAndMessages(t *testing.T) {
 func TestCaptureRecordsRaw(t *testing.T) {
 	t.Parallel()
 
-	capture := &term.Capture{}
+	capture := &result.Capture{}
 	if got := capture.Raw(); got != "" {
 		t.Fatalf("Raw() = %q before SetRaw, want empty", got)
 	}

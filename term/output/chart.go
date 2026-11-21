@@ -3,9 +3,9 @@ package output
 import (
 	"fmt"
 
-	"go.ralva.dev/lib/term"
 	"go.ralva.dev/lib/term/chart"
 	termformat "go.ralva.dev/lib/term/format"
+	termresult "go.ralva.dev/lib/term/result"
 )
 
 // chartPanel adapts a line chart to term's Panel interface so a result view
@@ -28,7 +28,7 @@ type barPanel struct {
 
 // Chart renders a titled line chart for series. On an art-capable table
 // terminal it is written to the formatter's writer; under a capture it is added
-// as a term.Panel page instead, so the interactive session shows the chart
+// as a termresult.Panel page instead, so the interactive session shows the chart
 // and the command's table as pages to Tab between. It is a no-op for JSON/YAML
 // output and non-art terminals, so callers can request a chart unconditionally
 // without corrupting machine-readable output. The bool reports whether a chart
@@ -67,7 +67,7 @@ func (f *Formatter) Bars(title string, bars []chart.Bar) bool {
 
 // writePanel draws a chart panel to the formatter's writer, titled and sized
 // for the terminal, and reports whether anything was written.
-func (f *Formatter) writePanel(title string, panel term.Panel) bool {
+func (f *Formatter) writePanel(title string, panel termresult.Panel) bool {
 	rendered := panel.View(max(f.chartWidth, f.capability.Width), f.chartHeight)
 	if rendered == "" {
 		return false
@@ -77,18 +77,18 @@ func (f *Formatter) writePanel(title string, panel term.Panel) bool {
 	return true
 }
 
-// Title implements term.Panel.
+// Title implements termresult.Panel.
 func (p *chartPanel) Title() string { return p.title }
 
-// View implements term.Panel.
+// View implements termresult.Panel.
 func (p *chartPanel) View(width, height int) string {
 	return chart.Chart{Series: p.series, Fit: p.fit}.Line(width, height, p.capa)
 }
 
-// Title implements term.Panel.
+// Title implements termresult.Panel.
 func (p *barPanel) Title() string { return p.title }
 
-// View implements term.Panel.
+// View implements termresult.Panel.
 func (p *barPanel) View(width, height int) string {
 	return chart.Bars(p.bars, width, height, p.capa)
 }

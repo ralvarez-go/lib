@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"go.ralva.dev/lib/term"
 	"go.ralva.dev/lib/term/chart"
 	termformat "go.ralva.dev/lib/term/format"
 	"go.ralva.dev/lib/term/output"
+	termresult "go.ralva.dev/lib/term/result"
 )
 
 // row is a minimal table item for the render tests.
@@ -118,7 +118,7 @@ func TestCaptureRecordsTablesAndMessages(t *testing.T) {
 	t.Parallel()
 
 	f := output.New(io.Discard, output.FormatTable, "never", true, false)
-	capture := &term.Capture{}
+	capture := &termresult.Capture{}
 	f.SetCapture(capture)
 	if !f.Captured() {
 		t.Fatal("Captured() = false after SetCapture")
@@ -152,7 +152,7 @@ func TestRenderSortKeepsIDsAligned(t *testing.T) {
 	t.Parallel()
 
 	f := output.New(io.Discard, output.FormatTable, "never", true, false)
-	capture := &term.Capture{}
+	capture := &termresult.Capture{}
 	f.SetCapture(capture)
 
 	tbl := output.Table[row]{
@@ -178,11 +178,11 @@ func TestRenderRowsWithRecordsIDsAndActions(t *testing.T) {
 	t.Parallel()
 
 	f := output.New(io.Discard, output.FormatTable, "never", true, false)
-	capture := &term.Capture{}
+	capture := &termresult.Capture{}
 	f.SetCapture(capture)
 
 	rows := [][]any{{"a", 1}, {"b", 2}}
-	actions := []term.RowAction{{Key: "x", Label: "do"}}
+	actions := []termresult.RowAction{{Key: "x", Label: "do"}}
 	if err := output.RenderRowsWith(f, nil, []string{"NAME", "N"}, rows, []string{"a", "b"}, actions); err != nil {
 		t.Fatalf("RenderRowsWith: %v", err)
 	}

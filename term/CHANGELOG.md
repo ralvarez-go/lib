@@ -6,6 +6,19 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.70.0] - 2026-11-21
+
+### Added
+- **`term/result`**: the captured-result model — `Result`, `Capture`, `Data`, `Panel`, `RowAction`,
+  `RowActionMsg` — with the `Capture` methods and its tests. It imports only the standard library, so
+  a renderer that builds tables, panels and captures no longer compiles the root's cobra and
+  bubbletea surface.
+
+### Changed
+- The root aliases those types, so `term.Capture`, `term.Result` and the rest keep working unchanged.
+- `term/output` imports `term/result` and `term/format`; it no longer imports the root. Its remaining
+  bubbletea comes from `term/chart` through `ntcharts`, not from this package.
+
 ## [0.69.1] - 2026-11-21
 
 ### Changed

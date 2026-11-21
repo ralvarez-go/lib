@@ -3,8 +3,8 @@ package output
 import (
 	"fmt"
 
-	"go.ralva.dev/lib/term"
 	termformat "go.ralva.dev/lib/term/format"
+	termresult "go.ralva.dev/lib/term/result"
 )
 
 // Table describes a list view: its column headers and how to project one item
@@ -19,7 +19,7 @@ type Table[T any] struct {
 	// the tab a multi-table result view shows.
 	Title      string
 	Headers    []string
-	Actions    []term.RowAction
+	Actions    []termresult.RowAction
 	Borderless bool
 	Headerless bool
 }
@@ -69,7 +69,7 @@ func RenderRows(f *Formatter, v any, headers []string, rows [][]any, sortBy ...t
 // is the JSON/YAML payload used for non-table formats.
 func RenderRowsWith(
 	f *Formatter, v any, headers []string, rows [][]any,
-	ids []string, actions []term.RowAction, sortBy ...termformat.Sort,
+	ids []string, actions []termresult.RowAction, sortBy ...termformat.Sort,
 ) error {
 	if err := f.Auto(v, func(out *Formatter) {
 		out.table("", headers, rows, ids, actions, sortBy...)
