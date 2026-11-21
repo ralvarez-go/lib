@@ -3,6 +3,7 @@ go 1.27.3
 // One module per directory. The modules are published on go.ralva.dev/lib, so the internal
 // requires name real versions and no replace is needed.
 use (
+	./auth
 	./config
 	./config/viper
 	./conv
