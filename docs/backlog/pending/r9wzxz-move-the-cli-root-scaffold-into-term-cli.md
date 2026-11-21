@@ -1,0 +1,19 @@
+---
+title: Move the CLI root scaffold into term/cli
+priority: p1
+section: libs
+---
+`term/cli` carries only the output `Printer` and the `-o` flag; every binary re-implements the root command around it, and the exit codes disagree:
+
+| binary | scaffold | exit codes |
+| --- | --- | --- |
+| `ralvafi` | `internal/clisetup` 232 lines (`UsageError`, `ExecuteRoot`, `--config/--verbose/--quiet`) | `errkind` to 0..6 |
+| `autobacklog` | `cmd/rdk` (root plus commands) | 0,1,2,3,4,5,6 |
+| `ralvadocket` | `internal/rdk` 739 lines | none (`portal`) |
+| `ralvaskills` | `cmd/rsk` `root.go`/`setup.go`/`flags.go` | `exitError=1`, `exitAborted=130` |
+| `ralvagym` | `cmd/gym/run.go` | `exitError=1`, `exitUsage=2` |
+| `autoreports` | `internal/devtrack/command` 4,018 lines | unknown |
+
+What to move: `cli.Root(Config{Name, Version, ConfigSpec})` (persistent `--config`, `--verbose`, `--quiet`, `--no-color`), `cli.ExitCode(err)` with one `errkind.Kind` table, `cli.Version()` from `debug.ReadBuildInfo`, and the `mcp` subcommand wiring that every CLI repeats (`rdk mcp`, `rsk mcp`, `gym mcp`). `Printer` stays as it is.
+
+Exit: `rdk`, `rsk`, `gym` and `ralvafi` run on it; one exit-code table lives in `term/cli`; the local scaffolds are deleted. Related: the `go-cli-house` skill in the personal skills repo.
