@@ -8,9 +8,9 @@ require (
 	github.com/gin-gonic/gin v1.12.0
 	github.com/go-playground/validator/v10 v10.30.6
 	go.ralva.dev/lib/errkind v0.7.0
-	go.ralva.dev/lib/http/nethttp v0.1.1
-	go.ralva.dev/lib/http/rest v0.21.1
-	go.ralva.dev/lib/ratelimit v0.9.0
+	go.ralva.dev/lib/http/nethttp v0.2.0
+	go.ralva.dev/lib/http/rest v0.21.2
+	go.ralva.dev/lib/ratelimit v0.10.0
 )
 
 require (
@@ -35,10 +35,11 @@ require (
 	github.com/quic-go/quic-go v0.65.0 // indirect
 	github.com/twitchyliquid64/golang-asm v0.15.1 // indirect
 	github.com/ugorji/go/codec v1.3.2 // indirect
-	go.mongodb.org/mongo-driver/v2 v2.10.0 // indirect
+	go.mongodb.org/mongo-driver/v2 v2.10.1 // indirect
+	go.ralva.dev/lib/lifecycle v0.6.1 // indirect
 	golang.org/x/arch v0.33.0 // indirect
 	golang.org/x/crypto v0.59.0 // indirect
-	golang.org/x/net v0.62.0 // indirect
+	golang.org/x/net v0.63.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
