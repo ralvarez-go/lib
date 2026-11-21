@@ -142,11 +142,12 @@ Independent versioning survives — `term` moves fastest and must not drag the r
 
 ## Status
 
-22 modules are grafted with their history and published: the vocabulary (`errkind`, `conv`, `tick`,
+27 modules are grafted with their history and published: the vocabulary (`errkind`, `conv`, `tick`,
 `lifecycle`, `resilience`), the transports (`http/rest`, `http/nethttp`, `http/gin`, `rpc/grpc`,
-`rpc/connectrpc`, `mcpserver`), the data layer (`db/postgres`, `db/sqlite`, `outbox`), the
-platform (`config`, `nats`, `wails`, `term`, `protobuf`) and the rest (`email`, `webpush`,
-`ratelimit`). Every consumer in the list above compiles against these tags with no `replace`.
+`rpc/connectrpc`, `mcpserver`), the data layer (`db/postgres`, `db/postgres/pgtest`, `db/sqlite`,
+`outbox`, `webpush`), the platform (`config`, `config/viper`, `nats`, `wails`, `term`, `obs`,
+`secrets`, `ratelimit`, `email`, `auth`) and the test helper (`ratelimit/valkeytest`). Every
+consumer in the list above compiles against these tags with no `replace`.
 
 Not grafted, by decision: `stylecheck` (was `stylekit`) and `governance` (was `repokit`) — they are
 repository tooling rather than library code, and move only after the rest is settled
