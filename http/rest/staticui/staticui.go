@@ -201,11 +201,14 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request, name string, cac
 			body = cached.gzip
 		}
 	}
-	header.Set("Content-Length", strconv.Itoa(len(body)))
-	w.WriteHeader(http.StatusOK)
 	if r.Method == http.MethodHead {
+		header.Set("Content-Length", strconv.Itoa(len(body)))
+		w.WriteHeader(http.StatusOK)
 		return
 	}
+	// No Content-Length on a GET: a gzip middleware in front decides whether to
+	// compress and must be free to set the length of what it writes.
+	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(body)
 }
 

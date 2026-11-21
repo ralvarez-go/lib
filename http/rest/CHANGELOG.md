@@ -5,6 +5,10 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+## [0.23.1] - 2026-11-21
+### Fixed
+- A `GET` no longer presets `Content-Length`; a gzip middleware in front must be free to decide and
+  label the body it writes. `HEAD` still reports the length.
 ## [0.23.0] - 2026-11-21
 ### Changed
 - `staticui` answers a method other than GET/HEAD with `405` and `Allow: GET, HEAD` instead of `404`.
