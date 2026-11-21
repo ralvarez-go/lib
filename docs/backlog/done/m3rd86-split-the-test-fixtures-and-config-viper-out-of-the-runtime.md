@@ -55,3 +55,14 @@ Every commit and tag above is on the remote (`origin/main` and the six tags). Wh
   v0.5.1/v0.6.0, which still ship the package. They migrate by adding the require in their next
   release window; nothing is broken until then, and uns-platform has 229 uncommitted files, so it
   gets its own window regardless.
+
+### Consumer window closed, 2026-11-21
+All four repositories that imported `go.ralva.dev/lib/config/viper` now require the split module:
+`ralvafi` (`e2397640`), `ralvagym` (`fb3b3b8`), `repuestos-edge-insiders` (`6cac9db`) on
+`config/viper v0.1.1` + `config v0.7.0`, and `uns-platform`'s `internal/svcconfig` (`5bbf48f`) with
+the same pair — its `loader.go:6` no longer leans on v0.6.0 still shipping the package.
+`uns-platform/cmd/kvbridge` keeps `config v0.6.0` **indirect**, through its sibling modules' pseudo
+versions; it imports nothing from it, so it follows when those modules publish.
+
+v0.1.1 exists because v0.1.0 shipped without requires (`c8k2ft`); the window would have moved four
+repositories onto a module whose go.mod listed nothing.
