@@ -1,0 +1,17 @@
+version: "2"
+sql:
+  - engine: "postgresql"
+    # The goose migrations are the schema's source of truth; sqlc reads them
+    # directly so the generated tree cannot drift from what `migrate.Up` runs.
+    schema: "migrations"
+    queries: "postgres/queries"
+    gen:
+      go:
+        package: "db"
+        out: "postgres/db"
+        sql_package: "pgx/v5"
+        overrides:
+          # IDs cross the API as strings (uuid v7 from the database default);
+          # pgtype.UUID would push wid[16]byte through every caller.
+          - db_type: "uuid"
+            go_type: "string"

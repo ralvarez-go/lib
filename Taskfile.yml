@@ -80,6 +80,21 @@ tasks:
         [ -n "$mods" ] || { echo "no modules yet"; exit 0; }
         for dir in $mods; do (cd "$dir" && go mod download); done
 
+  # The sqlc trees are generated and committed. `task check` cannot prove them (no database), so this
+  # target exists to run by hand and diff; a clean `git status` after it is the drift check.
+  sqlc:generate:
+    desc: Regenerate every sqlc package from its config
+    cmds:
+      - |
+        set -e
+        found=""
+        for dir in $(find . -name sqlc.yaml -not -path './.git/*' -exec dirname {} \; | sort); do
+          echo "== $dir"
+          (cd "$dir" && sqlc generate)
+          found="$found $dir"
+        done
+        [ -n "$found" ] || echo "no sqlc.yaml in the tree"
+
   fmt:
     desc: goimports with the workspace as local prefix, then gofmt and golines, in every module
     cmds:
@@ -88,7 +103,7 @@ tasks:
         mods="{{.MODULES}}"
         [ -n "$mods" ] || { echo "no modules yet"; exit 0; }
         # Generated files are skipped: rewriting their imports makes the committed tree differ from
-        # `task proto:generate`, and golangci-lint's formatters already exclude them.
+        # `task sqlc:generate`, and golangci-lint's formatters already exclude them.
         for dir in $mods; do
           (
             cd "$dir"

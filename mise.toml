@@ -8,4 +8,6 @@ golangci-lint = "2.14.0"
 # prebuilt github: release is compiled with an older Go and refuses go 1.27 directives.
 "go:github.com/dkorunic/betteralign/cmd/betteralign" = "0.15.4"
 "go:golang.org/x/tools/cmd/goimports" = "0.48.0"
+# Pinned to the version in the generated headers: rerunning a different release rewrites them.
+"go:github.com/sqlc-dev/sqlc/cmd/sqlc" = "1.31.1"
 trivy = "0.72.0"
