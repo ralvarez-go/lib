@@ -40,6 +40,8 @@ const (
 	edgeCacheHeader = "Cloudflare-CDN-Cache-Control"
 	// problemJSON is the body of the 404, matching the house RFC 9457 shape.
 	problemJSON = `{"title":"Not Found","status":404}`
+	// methodJSON is the body of the 405.
+	methodJSON = `{"title":"Method Not Allowed","status":405}`
 	// indexDefault is the shell name when the caller names none.
 	indexDefault = "index.html"
 	// immutableDefault is the content-hashed directory when the caller names none.
@@ -144,7 +146,8 @@ func (h *Handler) load(fsys fs.FS, compress bool) error {
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h.secure(w.Header())
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
-		h.notFound(w)
+		w.Header().Set("Allow", "GET, HEAD")
+		h.writeProblem(w, http.StatusMethodNotAllowed, methodJSON)
 		return
 	}
 	urlPath := path.Clean("/" + r.URL.Path)
@@ -181,12 +184,14 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request, name string, cac
 		}
 	}
 	header.Set("Content-Type", cached.contentType)
+	// The shell refreshes the cookie on every load, including a 304: a session
+	// that is revalidating must not silently expire.
+	if name == h.indexName && h.session != nil {
+		http.SetCookie(w, h.session)
+	}
 	if match(r.Header.Get("If-None-Match"), cached.etag) {
 		w.WriteHeader(http.StatusNotModified)
 		return
-	}
-	if name == h.indexName && h.session != nil {
-		http.SetCookie(w, h.session)
 	}
 	body := cached.data
 	if len(cached.gzip) > 0 {
@@ -215,9 +220,14 @@ func (h *Handler) secure(header http.Header) {
 
 // notFound writes the house problem body.
 func (h *Handler) notFound(w http.ResponseWriter) {
+	h.writeProblem(w, http.StatusNotFound, problemJSON)
+}
+
+// writeProblem writes one problem body with its status.
+func (h *Handler) writeProblem(w http.ResponseWriter, status int, body string) {
 	w.Header().Set("Content-Type", "application/problem+json")
-	w.WriteHeader(http.StatusNotFound)
-	_, _ = w.Write([]byte(problemJSON))
+	w.WriteHeader(status)
+	_, _ = w.Write([]byte(body))
 }
 
 // isImmutable reports whether name lives in the content-hashed directory.

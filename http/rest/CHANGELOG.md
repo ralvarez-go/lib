@@ -5,6 +5,11 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+## [0.23.0] - 2026-11-21
+### Changed
+- `staticui` answers a method other than GET/HEAD with `405` and `Allow: GET, HEAD` instead of `404`.
+- The shell writes its session cookie before the conditional check, so a `304` refreshes it instead of
+  letting the session expire while the browser revalidates.
 ## [0.22.0] - 2026-11-21
 ### Added
 - **`staticui`**: serves an embedded single-page app from the API process. A content-hashed file is

@@ -196,9 +196,27 @@ func TestGzipWhenCompressedAndAccepted(t *testing.T) {
 func TestOnlyGetAndHead(t *testing.T) {
 	t.Parallel()
 	for _, method := range []string{http.MethodPost, http.MethodPut, http.MethodDelete} {
-		if got := serve(t, staticui.Options{}, method, "/", nil); got.Code != http.StatusNotFound {
-			t.Errorf("%s status = %d, want 404", method, got.Code)
+		got := serve(t, staticui.Options{}, method, "/", nil)
+		if got.Code != http.StatusMethodNotAllowed {
+			t.Errorf("%s status = %d, want 405", method, got.Code)
 		}
+		if allow := got.Header().Get("Allow"); allow != "GET, HEAD" {
+			t.Errorf("%s Allow = %q", method, allow)
+		}
+	}
+}
+
+func Test304KeepsTheSessionCookie(t *testing.T) {
+	t.Parallel()
+	opts := staticui.Options{Session: &http.Cookie{Name: "session", Value: "x"}}
+	first := serve(t, opts, http.MethodGet, "/", nil)
+	etag := first.Header().Get("ETag")
+	again := serve(t, opts, http.MethodGet, "/", http.Header{"If-None-Match": {etag}})
+	if again.Code != http.StatusNotModified {
+		t.Fatalf("status = %d, want 304", again.Code)
+	}
+	if cookie := again.Header().Get("Set-Cookie"); !strings.HasPrefix(cookie, "session=x") {
+		t.Errorf("304 Set-Cookie = %q, want the refreshed cookie", cookie)
 	}
 }
 
