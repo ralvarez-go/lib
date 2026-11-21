@@ -8,3 +8,14 @@ section: consumers
 Extract the check to `repokit paths` (its own item), then wire `task paths:check` into `task check` of every consumer: `ralvafi`, `ralvagym`, `ralvapass`, `ralvasend`, `autobacklog`, `autoreports`, `ralvadocket`, `ralvaskills`, `repuestos-edge-insiders`, `uns-platform`.
 
 Exit: reintroducing a retired path fails in each repo, with no local copy of the allow-list.
+
+### Progress 2026-11-21
+`repokit paths` v0.4.0 is published and every consumer carries `task paths:check`; all ten pass.
+`lib` runs it from `task check` (`b301e77`) and `repuestos-edge-insiders` from its `check` (`606435d`).
+The rest have no aggregate `check`, so CI coverage is what is left, per what each workflow already
+calls:
+- runs `task lint` (make `lint` depend on it): `ralvagym`, `ralvaskills`
+- runs `task ci` (add it there): `autobacklog`, `ralvadocket`
+- runs explicit gates (add a workflow step): `ralvafi`, `uns-platform` (`task gate`)
+- calls no task (add a step, or leave it local): `ralvapass`, `ralvasend`, `autoreports`,
+  `repuestos-edge-insiders`
