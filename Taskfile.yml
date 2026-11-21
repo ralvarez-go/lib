@@ -203,13 +203,7 @@ tasks:
   paths:check:
     desc: No module imports a retired or unknown go.ralva.dev path
     cmds:
-      - |
-        set -e
-        out=$(grep -rhoE 'go\.ralva\.dev/[a-z0-9/_-]+' --include='*.go' --include='go.mod' . \
-          | grep -v '^go\.ralva\.dev/lib/' \
-          | grep -vE '^go\.ralva\.dev/(identity|notifier|contracts)(/|$)' || true)
-        [ -z "$out" ] || { echo "retired or unknown module paths:"; echo "$out" | sort -u; exit 1; }
-        echo "paths: only go.ralva.dev/lib, identity, notifier and contracts"
+      - go run go.ralva.dev/repokit/cmd/paths@v0.4.0 -root .
 
   # For a library, deadcode measures test coverage of the exported API, not dead code: nothing in a
   # module is reachable from a main, so a consumer-facing helper always shows up. Advisory.
