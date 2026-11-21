@@ -1,4 +1,4 @@
-// Package config writes an MCP server into the project configuration the
+// Package clientconfig writes an MCP server into the project configuration the
 // clients read: .mcp.json for Claude Code and opencode.json for OpenCode.
 //
 // The two clients spell the same server differently. Claude Code keeps a
@@ -10,7 +10,7 @@
 // Every write preserves the servers and keys already in the file, and a file
 // that already holds the entry is left byte for byte as it was, so a repeated
 // install changes nothing.
-package config
+package clientconfig
 
 import (
 	"bytes"

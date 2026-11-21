@@ -269,6 +269,25 @@ Two names carry a known collision, both acceptable:
   the name is still the most informative one.
 - `http/gin/gintest` repeats "gin" the way `net/http/httptest` repeats "http" — stdlib precedent.
 
+### Superseded 2026-11-21: three renames
+
+Reviewed again once the packages had consumers. Three rows above reversed, for a reason the first
+audit could not see from the source alone:
+
+- `mcpserver/http` → `mcpserver/mcphttp`. Avoiding parent stutter cost every importer an alias:
+  `httplib "go.ralva.dev/lib/mcpserver/http"`. That is the same trade row 228 already settled the
+  other way as `http/nethttp` — repeat the parent rather than shadow the standard library. The file
+  was named `mcphttp.go` all along.
+- `mcpserver/config` → `mcpserver/clientconfig`. "The parent disambiguates" is true inside the module
+  and false against `go.ralva.dev/lib/config`: `ralvafi`'s `internal/cli` already writes `config.`
+  for two different packages across files. The doc comment has always said it writes the *client's*
+  config.
+- `email/logger` → `email/logmailer`. Listed as "role or protocol, one per adapter"; it names
+  neither. It names the dependency (`slog`), while `smtp` and `memory` name the transport.
+
+`mcpserver/ui` and `term/settings` keep the reasoning above. Released as `mcpserver/v0.14.0` and
+`email/v0.9.0`.
+
 ## Naming rules
 
 1. **No `kit` suffix, and no `go` segment.** The host carries "go"; the leaf names the thing.

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-11-21
+### Changed
+- **Breaking:** `email/logger` is now `email/logmailer` (package `logmailer`). The old name described
+  the dependency (`slog`) instead of the adapter, next to `smtp` and `memory`, which name the
+  transport. `NewMailer`, `WithPreviewRunes` and `Mailer` are unchanged.
+
 ## [0.8.0] - 2026-11-13
 
 ## [0.7.0] - 2026-11-07

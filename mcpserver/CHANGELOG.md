@@ -6,6 +6,15 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-11-21
+### Changed
+- **Breaking:** `mcpserver/http` is now `mcpserver/mcphttp` (package `mcphttp`). Named `http`, every
+  importer had to alias it — the consumers this module was extracted from wrote `httplib` — for the
+  same reason `http/nethttp` repeats its parent instead of shadowing the standard library.
+- **Breaking:** `mcpserver/config` is now `mcpserver/clientconfig` (package `clientconfig`), so a
+  program importing both it and `go.ralva.dev/lib/config` no longer has two packages named `config`.
+  The package has always written the *client's* config; the name now says so.
+
 ## [0.13.0] - 2026-11-13
 
 ### Changed

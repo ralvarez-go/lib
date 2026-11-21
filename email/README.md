@@ -11,7 +11,7 @@ The root package declares the port; a consumer wires whichever adapter fits its 
 - **`email`** (root) — `Mailer` interface, `Message`, validated `Address` (`NewAddress`) and `Message.Validate`. Its only third-party import is `golang.org/x/net/idna`, used to validate internationalised domains.
 - **`smtp/`** — production delivery over SMTP (STARTTLS on 587 or implicit TLS on 465) via go-mail; `Config.From` is the default sender.
 - **`memory/`** — captures sent messages (`Sent`, `Reset`) for assertions in tests.
-- **`logger/`** — logs metadata via `slog` instead of delivering (local dev, staging). **Local development only:** it logs from, to, subject and a 200-rune text preview, which may contain reset tokens and magic links. `logger.WithPreviewRunes(n)` changes the preview length; a negative `n` disables it.
+- **`logmailer/`** — logs metadata via `slog` instead of delivering (local dev, staging). **Local development only:** it logs from, to, subject and a 200-rune text preview, which may contain reset tokens and magic links. `logmailer.WithPreviewRunes(n)` changes the preview length; a negative `n` disables it.
 
 ## Usage
 
@@ -34,7 +34,7 @@ err = mailer.Send(ctx, email.Message{
 })
 ```
 
-Every adapter calls `Message.Validate` first: `To` must be non-empty and at least one of `HTML` or `Text` must be set (`ErrNoRecipients`, `ErrNoBody`). Only `smtp` substitutes a default sender for a zero `Message.From`; `memory` and `logger` record it as is.
+Every adapter calls `Message.Validate` first: `To` must be non-empty and at least one of `HTML` or `Text` must be set (`ErrNoRecipients`, `ErrNoBody`). Only `smtp` substitutes a default sender for a zero `Message.From`; `memory` and `logmailer` record it as is.
 
 ---
 
@@ -113,7 +113,7 @@ flowchart LR
     subgraph adapters["Adapters"]
         smtp["smtp<br/>(production)"]
         memory["memory<br/>(test double)"]
-        logger["logger<br/>(local dev)"]
+        logmailer["logmailer<br/>(local dev)"]
     end
     gomail["go-mail client"]
     idna["golang.org/x/net/idna"]
@@ -122,10 +122,10 @@ flowchart LR
     consumer --> mailer
     smtp --> core
     memory --> core
-    logger --> core
+    logmailer --> core
     smtp --> gomail
     core --> idna
-    logger --> slog
+    logmailer --> slog
 ```
 
 *Figure 1: package dependencies; adapters point inward at the root, which declares the port.*
@@ -239,7 +239,7 @@ classDiagram
         +Sent() Message[]
         +Reset()
     }
-    class LoggerMailer["logger.Mailer"] {
+    class LogMailer["logmailer.Mailer"] {
         +Send(ctx, msg Message) error
     }
     class Option {

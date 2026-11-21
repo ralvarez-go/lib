@@ -1,4 +1,4 @@
-// Package logger provides a Mailer that logs to slog instead of delivering.
+// Package logmailer provides a Mailer that logs to slog instead of delivering.
 // It requires no network connection or credentials, making it suitable for
 // local development.
 //
@@ -6,7 +6,7 @@
 // a preview of the plain-text body, which in real flows contains secrets such
 // as password-reset tokens and magic links. Never use it where logs are
 // shipped or retained; lower the exposure with WithPreviewRunes(-1).
-package logger
+package logmailer
 
 import (
 	"context"
