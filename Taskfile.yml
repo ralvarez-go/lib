@@ -239,6 +239,14 @@ tasks:
     cmds:
       - python3 scripts/verify-release.py
 
+  # Advisory, not in `check`: between releases a module is expected to have moved, and the gate reads
+  # the CHANGELOG, so an `[Unreleased]` block alone is invisible. A release window ends when this
+  # prints nothing. `task status:untagged -- --strict` fails instead.
+  status:untagged:
+    desc: Module files changed since their latest tag (advisory; -- --strict to fail)
+    cmds:
+      - python3 scripts/list-untagged.py {{.CLI_ARGS}}
+
   # A module zip holds only the files under the module directory, so a missing LICENSE here means a
   # published module shipped without one.
   licenses:check:

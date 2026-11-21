@@ -8,6 +8,8 @@ The house Go libraries as one repository: one module per library, served as
 
 - `task modules` — list the workspace modules
 - `task check` — the pre-commit gate: fmt, lint, `stdlib:check`, trivy
+- `task status:untagged` — advisory: modules whose own files changed since their latest tag; a
+  release window ends when it prints nothing (`-- --strict` to fail)
 - `task test` (`-race`), `task test:short`, `task ci:local` (check + test)
 - `task tag MODULE=http/rest VERSION=0.21.1`
 
