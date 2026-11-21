@@ -198,13 +198,6 @@ tasks:
 
   # Audits the tags already cut. A tag that names another commit is grandfathered when it predates
   # FREEZE in the script; everything cut by `task tag` from now on has to name its module's code.
-  # The protos are the source of truth; the generated Go is committed and checked by `task test`.
-  proto:generate:
-    desc: Regenerate protobuf/gen/go from proto/ with the pinned buf config
-    dir: protobuf
-    cmds:
-      - buf generate
-
   release:check:
     desc: Every module's CHANGELOG matches its tag, and tags cut since FREEZE touch their module
     cmds:

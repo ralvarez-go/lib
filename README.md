@@ -25,6 +25,7 @@ deployment, the deployment owns what only exists because it runs
 | `ralvasend/client` | `ralvarez-apps/ralvasend` | same, for the delivery deployment |
 | `notifier` | `ralvarez-go/notifier` | the delivery framework itself |
 | `contracts` | `ralvarez-apis/contracts` | the published language the service and the client both compile against |
+| `protobuf` (the common `.proto` sources) | `ralvarez-apis/contracts` | `.proto` sources and their generated Go belong with the schemas they publish, not in a Go plumbing repo |
 
 Their tags follow the same directory rule as here: `gin/v0.11.1`, `otel/v0.3.1`,
 `client/v0.21.1` — the directory, never the module path.

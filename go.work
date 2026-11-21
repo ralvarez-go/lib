@@ -19,7 +19,6 @@ use (
 	./nats
 	./obs
 	./outbox
-	./protobuf
 	./ratelimit
 	./ratelimit/valkeytest
 	./resilience

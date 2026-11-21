@@ -48,3 +48,16 @@ The decision is made: `protobuf` moves to `ralvarez-apis` beside `contracts`. Th
 in that repository, so this item closes when `lib` no longer holds `proto/` or `gen/`. Until then
 `lib` still ships a module that panics on import (`s8h2sw`), so the move and the fix can be one
 change: regenerate where the schemas live, consume the generated Go from there.
+
+### Done 2026-11-21: moved to `ralvarez-apis/contracts`
+- `contracts/proto/ralvarezdev/common/v1/{date,error,money,pagination}.proto` is byte-for-byte the
+  same schema, differing only in `go_package`, and
+  `contracts/gen/go/ralvarezdev/common/v1/` is the generated Go consumers already import as
+  `commonv1`. There was nothing left to move: `lib` was a second copy.
+- Deleted `lib/protobuf/` (`proto/`, `gen/`, buf config, module). Nothing in the workspace required
+  `go.ralva.dev/lib/protobuf`, so no require changed.
+- Dropped `./protobuf` from `go.work`, the `proto:generate` task, and the `buf` +
+  `protoc-gen-go` pins; README's status list and "what is not here" table follow.
+- The published tags (`protobuf/v0.3.0`, `v0.3.1`) stay as they are: a tag names a commit, and
+  moving or deleting one breaks every checksum that resolved it.
+- Gate: `task check` and `task test:short` pass with the module gone.
