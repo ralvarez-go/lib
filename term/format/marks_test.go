@@ -1,4 +1,4 @@
-package term_test
+package format_test
 
 import (
 	"bytes"
@@ -6,14 +6,14 @@ import (
 	"strings"
 	"testing"
 
-	"go.ralva.dev/lib/term"
+	"go.ralva.dev/lib/term/format"
 )
 
 func TestDividerWidth(t *testing.T) {
 	t.Parallel()
 
-	if got := term.Width(term.TokyoNight.Divider()); got != term.DividerWidth {
-		t.Fatalf("Width(Divider()) = %d, want %d", got, term.DividerWidth)
+	if got := format.Width(format.TokyoNight.Divider()); got != format.DividerWidth {
+		t.Fatalf("Width(Divider()) = %d, want %d", got, format.DividerWidth)
 	}
 }
 
@@ -21,7 +21,7 @@ func TestWriteHeader(t *testing.T) {
 	t.Parallel()
 
 	var buf bytes.Buffer
-	term.TokyoNight.WriteHeader(&buf, "Title")
+	format.TokyoNight.WriteHeader(&buf, "Title")
 
 	lines := strings.Split(strings.TrimRight(buf.String(), "\n"), "\n")
 	if len(lines) != 2 {
@@ -30,8 +30,8 @@ func TestWriteHeader(t *testing.T) {
 	if !strings.Contains(lines[0], "Title") {
 		t.Fatalf("WriteHeader title line = %q, want it to contain %q", lines[0], "Title")
 	}
-	if term.Width(lines[1]) != term.DividerWidth {
-		t.Fatalf("WriteHeader divider line width = %d, want %d", term.Width(lines[1]), term.DividerWidth)
+	if format.Width(lines[1]) != format.DividerWidth {
+		t.Fatalf("WriteHeader divider line width = %d, want %d", format.Width(lines[1]), format.DividerWidth)
 	}
 }
 
@@ -39,7 +39,7 @@ func TestWriteSectionHeader(t *testing.T) {
 	t.Parallel()
 
 	var withSubtitle bytes.Buffer
-	term.TokyoNight.WriteSectionHeader(&withSubtitle, "Title", "subtitle")
+	format.TokyoNight.WriteSectionHeader(&withSubtitle, "Title", "subtitle")
 	lines := strings.Split(strings.TrimRight(withSubtitle.String(), "\n"), "\n")
 	if len(lines) != 2 {
 		t.Fatalf("WriteSectionHeader produced %d lines, want 2", len(lines))
@@ -49,7 +49,7 @@ func TestWriteSectionHeader(t *testing.T) {
 	}
 
 	var noSubtitle bytes.Buffer
-	term.TokyoNight.WriteSectionHeader(&noSubtitle, "Title", "")
+	format.TokyoNight.WriteSectionHeader(&noSubtitle, "Title", "")
 	firstLine, _, _ := strings.Cut(noSubtitle.String(), "\n")
 	if strings.Contains(firstLine, "  ") {
 		t.Fatalf("WriteSectionHeader with no subtitle = %q, want no subtitle padding", firstLine)
@@ -59,7 +59,7 @@ func TestWriteSectionHeader(t *testing.T) {
 func TestLastRunLine(t *testing.T) {
 	t.Parallel()
 
-	c := term.Capability{Color: false}
+	c := format.Capability{Color: false}
 
 	ok := c.LastRunLine("install", nil)
 	if !strings.Contains(ok, "install") || !strings.Contains(ok, "ok") {
@@ -76,10 +76,10 @@ func TestMarksAreNonEmpty(t *testing.T) {
 	t.Parallel()
 
 	for name, mark := range map[string]string{
-		"SuccessMark": term.TokyoNight.SuccessMark(),
-		"WarnMark":    term.TokyoNight.WarnMark(),
-		"ErrorMark":   term.TokyoNight.ErrorMark(),
-		"ArrowMark":   term.TokyoNight.ArrowMark(),
+		"SuccessMark": format.TokyoNight.SuccessMark(),
+		"WarnMark":    format.TokyoNight.WarnMark(),
+		"ErrorMark":   format.TokyoNight.ErrorMark(),
+		"ArrowMark":   format.TokyoNight.ArrowMark(),
 	} {
 		if mark == "" {
 			t.Fatalf("%s is empty", name)
@@ -90,10 +90,10 @@ func TestMarksAreNonEmpty(t *testing.T) {
 func TestDividerN(t *testing.T) {
 	t.Parallel()
 
-	if got := term.Width(term.TokyoNight.DividerN(10)); got != 10 {
+	if got := format.Width(format.TokyoNight.DividerN(10)); got != 10 {
 		t.Fatalf("DividerN(10) width = %d, want 10", got)
 	}
-	if got := term.TokyoNight.DividerN(0); got != "" {
+	if got := format.TokyoNight.DividerN(0); got != "" {
 		t.Fatalf("DividerN(0) = %q, want empty", got)
 	}
 }

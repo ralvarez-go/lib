@@ -6,6 +6,23 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.69.0] - 2026-11-21
+
+### Added
+- **`term/format`**, the formatting half of the root package: tables (`Rows`, `WriteTable`,
+  `WriteTableStyled`, `SortRows`, `MatchHeader`, `ColumnIndex`), text (`Width`, `Wrap`, `Truncate`,
+  `PadLeft`, `PadRight`, `MaxWidth`, `IsNarrow`, `NarrowWidth`), themes (`Theme`, `TokyoNight`,
+  `Catppuccin`, `ThemeFor`, `Themes`), banners, status keywords, capability detection and
+  `StripANSI`. It imports the standard library, lipgloss, `charmbracelet/x/{ansi,term}` and
+  go-pretty — no cobra, bubbletea, huh, glamour, ntcharts or viper.
+- `format.CompareCells` and `format.CellKey`: the comparator the result view and the tables share.
+
+### Changed
+- The root forwards its formatting API to `term/format` with type aliases and shims, so no consumer
+  import or call changes. Removing the shim is the next, breaking step
+  ([design](../docs/designs/2026-11-21-term-format-split.md)).
+- `session.storedTheme` names its results.
+
 ## [0.68.0] - 2026-11-13
 
 ## [0.67.0] - 2026-11-07

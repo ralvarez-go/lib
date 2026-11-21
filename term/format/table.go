@@ -1,4 +1,4 @@
-package term
+package format
 
 import (
 	"cmp"
@@ -339,3 +339,13 @@ func cellKey(row []any, idx int) string {
 	}
 	return strings.ToLower(fmt.Sprint(row[idx]))
 }
+
+// CompareCells compares two rendered cell strings for sorting: numerically when
+// both are numbers or duration-shaped, case-insensitively otherwise. ANSI
+// styling is stripped first. It is [SortRows]'s comparator, exported for a
+// caller that sorts its own rows.
+func CompareCells(a, b string) int { return compareCells(a, b) }
+
+// CellKey returns a row's cell at idx as the lower-cased string the comparator
+// uses; an out-of-range idx is the empty string.
+func CellKey(row []any, idx int) string { return cellKey(row, idx) }

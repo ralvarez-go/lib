@@ -1,4 +1,4 @@
-package term_test
+package format_test
 
 import (
 	"os"
@@ -8,7 +8,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/muesli/termenv"
 
-	"go.ralva.dev/lib/term"
+	"go.ralva.dev/lib/term/format"
 )
 
 // TestMain forces a true-color profile so lipgloss.Style.Render emits ANSI
@@ -22,10 +22,10 @@ func TestMain(m *testing.M) {
 func TestNewCapabilityColor(t *testing.T) {
 	t.Parallel()
 
-	if got := term.NewCapability(true).Color; !got {
+	if got := format.NewCapability(true).Color; !got {
 		t.Fatalf("NewCapability(true).Color = %v, want true", got)
 	}
-	if got := term.NewCapability(false).Color; got {
+	if got := format.NewCapability(false).Color; got {
 		t.Fatalf("NewCapability(false).Color = %v, want false", got)
 	}
 }
@@ -35,12 +35,12 @@ func TestCapabilityPaint(t *testing.T) {
 
 	style := lipgloss.NewStyle().Bold(true)
 
-	off := term.Capability{Color: false}
+	off := format.Capability{Color: false}
 	if got := off.Paint("hi", style); got != "hi" {
 		t.Fatalf("Paint with Color=false = %q, want unstyled %q", got, "hi")
 	}
 
-	on := term.Capability{Color: true}
+	on := format.Capability{Color: true}
 	if got := on.Paint("hi", style); got == "hi" {
 		t.Fatalf("Paint with Color=true = %q, want styled output", got)
 	}
@@ -49,7 +49,7 @@ func TestCapabilityPaint(t *testing.T) {
 func TestCapabilityAccentAndMuted(t *testing.T) {
 	t.Parallel()
 
-	on := term.Capability{Color: true}
+	on := format.Capability{Color: true}
 	if got := on.Accent("x", true); got == "x" {
 		t.Fatalf("Accent with Color=true = %q, want styled output", got)
 	}
@@ -57,7 +57,7 @@ func TestCapabilityAccentAndMuted(t *testing.T) {
 		t.Fatalf("Muted with Color=true = %q, want styled output", got)
 	}
 
-	off := term.Capability{Color: false}
+	off := format.Capability{Color: false}
 	if got := off.Accent("x", true); got != "x" {
 		t.Fatalf("Accent with Color=false = %q, want unstyled %q", got, "x")
 	}
@@ -69,7 +69,7 @@ func TestCapabilityAccentAndMuted(t *testing.T) {
 func TestCapabilityCenter(t *testing.T) {
 	t.Parallel()
 
-	c := term.Capability{}
+	c := format.Capability{}
 	got := c.Center("ab", 6)
 	if lipgloss.Width(got) != 6 {
 		t.Fatalf("Center width = %d, want 6", lipgloss.Width(got))
@@ -83,32 +83,32 @@ func TestColorModeParseAndEnabled(t *testing.T) {
 	t.Parallel()
 
 	for _, spelling := range []string{"auto", "AUTO", "", " always ", "never"} {
-		if _, err := term.ParseColorMode(spelling); err != nil {
+		if _, err := format.ParseColorMode(spelling); err != nil {
 			t.Errorf("ParseColorMode(%q) = %v, want nil", spelling, err)
 		}
 	}
-	if _, err := term.ParseColorMode("sometimes"); err == nil {
+	if _, err := format.ParseColorMode("sometimes"); err == nil {
 		t.Error("ParseColorMode(sometimes) should fail")
 	}
 
 	cases := []struct {
-		mode       term.ColorMode
+		mode       format.ColorMode
 		noColor    bool
 		forceColor bool
 		want       bool
 	}{
-		{term.ColorAlways, false, false, true},
-		{term.ColorAlways, true, false, false},
-		{term.ColorNever, false, true, false},
-		{term.ColorAuto, true, true, false},
+		{format.ColorAlways, false, false, true},
+		{format.ColorAlways, true, false, false},
+		{format.ColorNever, false, true, false},
+		{format.ColorAuto, true, true, false},
 	}
 	for _, c := range cases {
-		if got := term.ColorEnabled(c.mode, c.noColor, c.forceColor); got != c.want {
+		if got := format.ColorEnabled(c.mode, c.noColor, c.forceColor); got != c.want {
 			t.Errorf("ColorEnabled(%v, noColor=%v, force=%v) = %v, want %v",
 				c.mode, c.noColor, c.forceColor, got, c.want)
 		}
 	}
-	if got := term.ColorAuto.String(); got != "auto" {
+	if got := format.ColorAuto.String(); got != "auto" {
 		t.Fatalf("ColorAuto.String() = %q, want auto", got)
 	}
 }
@@ -116,7 +116,7 @@ func TestColorModeParseAndEnabled(t *testing.T) {
 func TestCapabilityColorHelpers(t *testing.T) {
 	t.Parallel()
 
-	on := term.Capability{Color: true}
+	on := format.Capability{Color: true}
 	for name, got := range map[string]string{
 		"Bold":    on.Bold("x"),
 		"Success": on.Success("x"),
@@ -128,7 +128,7 @@ func TestCapabilityColorHelpers(t *testing.T) {
 		}
 	}
 
-	off := term.Capability{Color: false}
+	off := format.Capability{Color: false}
 	if got := off.Danger("x"); got != "x" {
 		t.Fatalf("Danger with Color=false = %q, want unstyled %q", got, "x")
 	}
@@ -136,12 +136,12 @@ func TestCapabilityColorHelpers(t *testing.T) {
 
 func TestIsDumbTerminal(t *testing.T) {
 	t.Setenv("TERM", "dumb")
-	if !term.IsDumbTerminal() {
+	if !format.IsDumbTerminal() {
 		t.Fatal("TERM=dumb should report a dumb terminal")
 	}
 
 	t.Setenv("TERM", "xterm-256color")
-	if term.IsDumbTerminal() {
+	if format.IsDumbTerminal() {
 		t.Fatal("a real terminal must not report as dumb")
 	}
 }

@@ -1144,16 +1144,16 @@ func themeNames(configured []string) []string {
 
 // storedTheme returns the theme store remembered, when it names an offered
 // theme, and its name so the theme screen can mark it; "" when there is none.
-func storedTheme(store ThemeStore, themes []string) (string, term.Theme) {
+func storedTheme(store ThemeStore, themes []string) (themeName string, theme term.Theme) {
 	if store == nil {
 		return "", term.Theme{}
 	}
-	name := store.Theme()
-	if !slices.Contains(themes, name) {
+	themeName = store.Theme()
+	if !slices.Contains(themes, themeName) {
 		return "", term.Theme{}
 	}
-	if theme, ok := term.ThemeFor(name); ok {
-		return name, theme
+	if found, ok := term.ThemeFor(themeName); ok {
+		return themeName, found
 	}
 
 	return "", term.Theme{}

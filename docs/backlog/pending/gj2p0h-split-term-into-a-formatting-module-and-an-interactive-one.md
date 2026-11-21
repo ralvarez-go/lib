@@ -26,3 +26,15 @@ instead of imported.
 - Each resulting module imports only what its own capability needs.
 
 Source: `/tmp/opencode/hygiene-report-2026-11-20.md` §F5.
+
+### Slice 1, 2026-11-21: `term/format` exists, root re-exports
+Design: [`docs/designs/2026-11-21-term-format-split.md`](../../designs/2026-11-21-term-format-split.md).
+
+- Moved into `term/format`: `table.go`, `text.go`, `align.go`, `theme.go`, `banner.go`, `status.go`,
+  `capability.go`, `marks.go` and their tests, plus `StripANSI` (it lives in the comparator's file
+  now).
+- The root keeps the same API as type aliases and forwarding vars, so this release breaks nobody.
+- Proof: `go list -deps ./format` names no cobra, bubbletea, bubbles, huh, glamour, ntcharts or
+  viper; lipgloss, `charmbracelet/x/{ansi,term}`, go-pretty and the standard library only.
+- Remaining: slice 2 (subpackages import `term/format` for formatting symbols), 3 (module boundary
+  only if a second consumer wants it), 4 (drop the shim — breaking, minor bump).
