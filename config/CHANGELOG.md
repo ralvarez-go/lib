@@ -5,6 +5,12 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+## [0.8.0] - 2026-11-21
+### Added
+- **`AppConfigDir`/`AppConfigDirs`**: the per-user config directory under `$XDG_CONFIG_HOME` or
+  `~/.config`, the base each CLI recomputed.
+- **`Expand`**: expands `$VAR` and `${VAR}` and a leading `~`, and fails naming an unset variable, so a
+  missing `HOME` or token cannot silently become an empty path.
 
 ## [0.7.0] - 2026-11-20
 
