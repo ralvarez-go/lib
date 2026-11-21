@@ -38,3 +38,16 @@ Design: [`docs/designs/2026-11-21-term-format-split.md`](../../designs/2026-11-2
   viper; lipgloss, `charmbracelet/x/{ansi,term}`, go-pretty and the standard library only.
 - Remaining: slice 2 (subpackages import `term/format` for formatting symbols), 3 (module boundary
   only if a second consumer wants it), 4 (drop the shim — breaking, minor bump).
+
+### Slice 2, 2026-11-21: the subpackages use `term/format`
+- Every subpackage reaches the formatting symbols through `term/format` (aliased `termformat`), not
+  the root.
+- Root-free now: `format`, `chart`, `markdown`, `datepicker`, `history`, `prefs`.
+  `go list -deps` for each names no cobra, bubbletea, huh or viper — except `chart`, whose ntcharts
+  dependency pulls bubbletea by itself.
+- Still importing the root, for interactive types they use: `cli` (flag helpers), `form`/`huh`/
+  `settings` (`KeyMap`), `session` (`Result`, `Capture`, `Progress`), `output` (`Capture`, `Data`,
+  `Panel`, `RowAction`).
+- Next: the result model (`Result`, `Data`, `Panel`, `Capture`, `RowAction`) is what keeps `output`
+  on the root; moving it into `term/result` is the real prerequisite for slice 3, not the module
+  boundary itself.
