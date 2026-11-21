@@ -29,3 +29,9 @@ Remaining: `rsk` (ralvaskills) and `gym` (ralvagym).
 2026-11-21: `ralvagym` adopted the contract half — `cli.ExitCode`, the shared exit constants and
 `cli.VersionString` for `gym` and `gymmcp`; it keeps its flag dispatcher because each command owns a
 flag set and the MCP gateway owns its CLI. Only `rsk` remains.
+2026-11-21: `ralvaskills` adopted it last — `rsk` builds with `cli.NewRoot`, stamps the shared vars
+and maps through `cli.ExitCode`, keeping its own `execute` for the context it cancels on (abort or
+signal still exits 130). Closed: `rdk`, `rsk` and `ralvafi` build their root with `cli.NewRoot` and
+exit through `cli.Main`/`cli.Run`; `gym` takes `cli.ExitCode` and the version stamp but keeps its
+flag dispatcher, because every command owns a flag set and the MCP gateway owns its CLI. `term`
+released 0.71.0 (root, exit table, version), 0.72.0 (`ExitCoder`) and 0.73.0 (`WithClassifier`).
