@@ -8,3 +8,8 @@ section: libs
 Move the shape into `lib/lifecycle` (`lifecycle.Closers`, or a `Group` option that takes closers); each app keeps only its list of services.
 
 Exit: both `internal/bootstrap` copies deleted; `ralvapass` and `ralvasend` on the module.
+
+### Closed 2026-11-21
+`lifecycle` v0.7.0 ships `Closers` (`Add`/`CloseAll`/`Release`) and `ServerProtocols` (HTTP/1.1 plus
+cleartext HTTP/2). `ralvapass` (`2a2ed3a`) and `ralvasend` (`696188f`) deleted both files and their
+tests and call the module; the order, the once-only release and the listener setup are unchanged.
