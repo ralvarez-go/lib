@@ -24,3 +24,19 @@ Option 1 keeps `pgtest` public and the parent clean.
 
 Exit: `go mod graph` for `db/postgres` and `ratelimit` no longer reaches testcontainers; the
 container tests still run under `task test` and are skipped by `task test:short`.
+
+### Analysis 2026-11-21
+The six postgres files that import `pgtest` are `sqltx_test.go`, `tx_test.go`,
+`idempotency/{migrations,idempotency}_test.go`, `migrate/migrate_test.go` and
+`metrics/pgmetrics_test.go`; the one in `ratelimit` is `valkey/main_test.go`. `pgtest` and
+`valkeytest` are standalone modules (no require on their parents), so moving the tests out of the
+parents removes the require with no module cycle.
+
+The cost is structural: the moved files are external test packages of four different packages
+(`postgres_test`, `idempotency_test`, `migrate_test`, `metrics_test`), and a single test module
+holding them all needs one subdirectory per package to keep the package name matching its directory
+(the archtest rule). That is a new module tree (`db/postgres/tests/<package>/`) plus the same for
+`ratelimit`, not a file move.
+
+Until then, the cost is module-graph weight, not linked code: a consumer downloads the testcontainers
+dependencies and carries them in `go.sum`, but the binary links none of them.
