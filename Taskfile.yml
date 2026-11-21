@@ -87,7 +87,18 @@ tasks:
         set -e
         mods="{{.MODULES}}"
         [ -n "$mods" ] || { echo "no modules yet"; exit 0; }
-        for dir in $mods; do (cd "$dir" && goimports -w -local go.ralva.dev/lib . && go fmt ./... && golangci-lint fmt ./...); done
+        # Generated files are skipped: rewriting their imports makes the committed tree differ from
+        # `task proto:generate`, and golangci-lint's formatters already exclude them.
+        for dir in $mods; do
+          (
+            cd "$dir"
+            # grep -L exits 1 even when it lists files, so the status is discarded on purpose.
+            files=$(grep -rIL --include='*.go' '^// Code generated .* DO NOT EDIT\.$' . || true)
+            if [ -n "$files" ]; then goimports -w -local go.ralva.dev/lib $files; fi
+            go fmt ./...
+            golangci-lint fmt ./...
+          )
+        done
 
   lint:
     desc: golangci-lint in every module
