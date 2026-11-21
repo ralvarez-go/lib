@@ -31,7 +31,7 @@ Root package `term`, plus subpackages listed below.
 - **`history.Open`, `history.DefaultPath`** — optional JSON store for `session.History` (`history` subpackage)
 - **`prefs.Open`, `prefs.DefaultPath`** — optional file store for the session's theme and prefilled field values (`prefs` subpackage)
 
-- **`cli`** — cobra plumbing shared by term-based CLIs: the `--output`/`-o` flag, the format it selects and the formatter a command renders through (`cli` subpackage)
+- **`cli`** — cobra plumbing shared by term-based CLIs: the root command and exit-code table (`NewRoot`, `Run`, `Main`, `ExitCode`/`ExitCodeWith`, `UsageError`, `ErrInterrupted`), the build-version flag (`VersionString`, `SetupVersion`), and the `--output`/`-o` flag with the formatter a command renders through (`cli` subpackage)
 - **`output`** — renders a command's result as a terminal table (optionally with a chart) or a json/yaml/csv stream, and records a run for an interactive session (`output` subpackage)
 
 ---

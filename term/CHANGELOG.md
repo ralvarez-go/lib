@@ -5,6 +5,14 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+## [0.71.0] - 2026-11-21
+### Added
+- **`term/cli` root scaffold**: `NewRoot`, `Run`, `Main`, `ExitCode`/`ExitCodeWith` over
+  `errkind.Kind`, `UsageError`, `ErrInterrupted`, and `VersionString`/`SetupVersion`, which fill the
+  fields ldflags left at their default from `debug.ReadBuildInfo`. The four binaries that each
+  carried a copy of this (rdk, rsk, gym, ralvafi) can share one root and one exit-code table.
+  `UsageError`, `ExitCode` and `ErrInterrupted` are new; `NewRoot` also maps a flag-parsing failure
+  and an unknown subcommand to the usage code.
 
 ## [0.70.3] - 2026-11-21
 ### Changed

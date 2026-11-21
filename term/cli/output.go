@@ -1,7 +1,3 @@
-// Package cli holds the cobra plumbing shared by term-based CLIs: the
-// --output/-o flag, the format it selects, and the formatter a command renders
-// through. A command implements one render path and every CLI that uses this
-// package gets the same flag, validation, completion and session integration.
 package cli
 
 import (
