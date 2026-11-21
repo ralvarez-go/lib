@@ -6,6 +6,14 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-11-21
+
+### Fixed
+- `go.mod` declared no requirements although the package imports viper, pflag,
+  `go-viper/mapstructure/v2` and `go.ralva.dev/lib/config`. A consumer only built because its own
+  `go mod tidy` added those packages as indirect, so the module's dependency set was invisible and the
+  selected versions were whatever the consumer's graph happened to hold.
+
 ## [0.1.0] - 2026-11-20
 
 ### Added
