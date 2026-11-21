@@ -35,7 +35,7 @@ func AppConfigDir(name string) (string, error) {
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
-		return "", fmt.Errorf("%w: %v", ErrNoHome, err)
+		return "", fmt.Errorf("%w: %w", ErrNoHome, err)
 	}
 	return filepath.Join(home, ".config", name), nil
 }
@@ -72,7 +72,7 @@ func Expand(path string) (string, error) {
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
-		return "", fmt.Errorf("%w: %v", ErrNoHome, err)
+		return "", fmt.Errorf("%w: %w", ErrNoHome, err)
 	}
 	return filepath.Join(home, strings.TrimPrefix(expanded, "~")), nil
 }

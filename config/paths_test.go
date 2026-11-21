@@ -91,6 +91,7 @@ func TestExpandHome(t *testing.T) {
 }
 
 func TestExpandNamesAnUnsetVariable(t *testing.T) {
+	t.Parallel()
 	const missing = "RDK_TEST_UNSET_9F3A"
 	_, err := config.Expand("$" + missing + "/x")
 	if !errors.Is(err, config.ErrUnsetVariable) {

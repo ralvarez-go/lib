@@ -5,6 +5,10 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+## [0.8.1] - 2026-11-21
+### Fixed
+- The unset-variable error chain names the underlying cause (`%w`), so `errors.Is` reaches the
+  `*os.PathError` as well as `ErrNoHome`.
 ## [0.8.0] - 2026-11-21
 ### Added
 - **`AppConfigDir`/`AppConfigDirs`**: the per-user config directory under `$XDG_CONFIG_HOME` or
