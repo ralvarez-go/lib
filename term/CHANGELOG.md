@@ -5,6 +5,11 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+## [0.73.0] - 2026-11-21
+### Added
+- **`cli.WithClassifier`**: a `Run` option that wraps the error a command returns before it is
+  printed and mapped, so a library that classifies its own domain sentinels passes its `Classify`
+  function instead of keeping a second exit-code switch. `rdk` adopts it with `backlog.Classify`.
 ## [0.72.0] - 2026-11-21
 ### Added
 - **`cli.ExitCoder`**: an error that names its own exit code, so a command can map a failure the

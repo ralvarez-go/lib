@@ -97,6 +97,24 @@ func TestRunInterrupted(t *testing.T) {
 	}
 }
 
+func TestRunWithClassifier(t *testing.T) {
+	t.Parallel()
+	var out, errb strings.Builder
+	err := cli.Run(
+		newRoot(command("fail", errors.New("domain failure"))),
+		[]string{"fail"}, &out, &errb,
+		cli.WithClassifier(func(err error) error {
+			return &errkind.Error{Kind: errkind.KindConflict, Err: err}
+		}),
+	)
+	if err != cli.ExitConflict {
+		t.Fatalf("code = %d, want %d", err, cli.ExitConflict)
+	}
+	if got := errb.String(); !strings.Contains(got, "domain failure") {
+		t.Errorf("stderr = %q, want the classified error's message", got)
+	}
+}
+
 func TestExitCode(t *testing.T) {
 	t.Parallel()
 	tests := []struct {

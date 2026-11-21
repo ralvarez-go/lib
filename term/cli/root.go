@@ -45,10 +45,32 @@ func NewRoot(cfg RootConfig) *cobra.Command {
 	return root
 }
 
+// RunOption configures [Run].
+type RunOption func(*runConfig)
+
+// runConfig is the resolved set of Run options.
+type runConfig struct {
+	classify func(error) error
+}
+
+// WithClassifier wraps the error a command returns before it is printed and
+// mapped, so an app's own sentinels reach [ExitCode] as [errkind.Error]s. A
+// library that classifies its domain (errkind.Classifier over its sentinels)
+// passes its Classify function here instead of keeping a second switch.
+func WithClassifier(classify func(error) error) RunOption {
+	return func(c *runConfig) {
+		c.classify = classify
+	}
+}
+
 // Run executes root with args and returns the process exit code. It prints the
 // failure once, to stderr, prefixed with the command name, and a usage hint
 // when the code says the invocation was wrong.
-func Run(root *cobra.Command, args []string, stdout, stderr io.Writer) int {
+func Run(root *cobra.Command, args []string, stdout, stderr io.Writer, opts ...RunOption) int {
+	var cfg runConfig
+	for _, opt := range opts {
+		opt(&cfg)
+	}
 	root.SetArgs(args)
 	root.SetOut(stdout)
 	root.SetErr(stderr)
@@ -61,6 +83,9 @@ func Run(root *cobra.Command, args []string, stdout, stderr io.Writer) int {
 	// error function; it is a bad invocation, so it exits as a usage error.
 	if strings.HasPrefix(err.Error(), "unknown command ") {
 		err = NewUsageError("%v", err)
+	}
+	if cfg.classify != nil {
+		err = cfg.classify(err)
 	}
 	fmt.Fprintln(stderr, root.Name()+":", err)
 	if errors.Is(err, ErrInterrupted) {
