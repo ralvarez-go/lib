@@ -17,3 +17,8 @@ section: libs
 What to move: `cli.Root(Config{Name, Version, ConfigSpec})` (persistent `--config`, `--verbose`, `--quiet`, `--no-color`), `cli.ExitCode(err)` with one `errkind.Kind` table, `cli.Version()` from `debug.ReadBuildInfo`, and the `mcp` subcommand wiring that every CLI repeats (`rdk mcp`, `rsk mcp`, `gym mcp`). `Printer` stays as it is.
 
 Exit: `rdk`, `rsk`, `gym` and `ralvafi` run on it; one exit-code table lives in `term/cli`; the local scaffolds are deleted. Related: the `go-cli-house` skill in the personal skills repo.
+### Progress 2026-11-21
+`term` v0.73.0 ships the scaffold: `NewRoot`, `Run`/`Main`, `ExitCode`/`ExitCodeWith`,
+`WithClassifier`, `ExitCoder`, `VersionString`/`SetupVersion`. `rdk` (autobacklog) adopted it and
+deleted its local exit switch and `buildVersion`.
+Remaining: `rsk` (ralvaskills), `gym` (ralvagym) and `ralvafi`.
