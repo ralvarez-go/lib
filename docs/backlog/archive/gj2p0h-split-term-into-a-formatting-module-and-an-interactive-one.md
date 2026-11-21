@@ -2,6 +2,7 @@
 title: Split term into a formatting module and an interactive one
 priority: p3
 section: libs
+resolution: dropped
 ---
 `term` is a framework sold as one library: 13 packages, 8,114 LOC, 15 direct dependencies,
 99 functions and 142 methods — the largest public surface in the estate by 3x. A consumer that wants
@@ -61,3 +62,32 @@ Design: [`docs/designs/2026-11-21-term-format-split.md`](../../designs/2026-11-2
 - The module boundary (slice 4's prerequisite) is now a publishing decision, not a code one:
   `format` and `result` both compile alone. What is left of the root is cobra + bubbletea, which is
   what a formatting-only consumer should not compile.
+
+### Dropped 2026-11-21: the packages stay in the `term` module
+The gate was "a second consumer outside this repo wants it without the TUI". It is unmet:
+
+- No repository imports `go.ralva.dev/lib/term/format` or `go.ralva.dev/lib/term/result`; grep across
+  `~/Dev` finds zero hits outside `lib`. Consumers reach formatting only through the root aliases.
+- The three non-interactive consumers do not become format-only consumers either. `ralvagym` calls
+  the formatting API and `term/chart.Sparkline`, and `chart` stays in the root module. `ralvadocket`
+  and `autobacklog` (both build `rdk`) use `term/output` + `term/cli`, and `output/chart.go` imports
+  `term/chart`. All of them would keep requiring the root module after the split.
+- What the split would buy is real but unclaimed. A scratch module importing `term/format` and nothing
+  else, fresh cache: 75 modules in the build list, 77 MB of module cache, with cobra, bubbletea, huh,
+  glamour, ntcharts and viper present because the root's `go.mod` requires them. The same package
+  under its own `go.mod`: 33 modules. No consumer sits on the paying side of that 42-module
+  difference.
+
+Two modules, two tag lines and a tag-ordering rule for zero changed build lists is the wrong trade
+today. The aliases stay as the API — they are no longer a transition to retire.
+
+The seam consumers do sit behind is **render vs interactive**: `format`, `result`, `chart`, `output`
+and `markdown` versus `session`, `form`, `huh`, `settings`, `cli`, `datepicker`, `history` and
+`prefs`. That cut drops cobra, huh, viper and glamour from a rendering consumer's build list;
+bubbletea, ntcharts and asciigraph stay, because `term/chart` renders through them. It needs the
+render half as one module plus `output/chart.go` beside `chart` — a new design, not a repackaging of
+this one.
+
+Reopen only if a consumer outside this repository imports `term/format` or `term/result` and neither
+the root, `term/chart` nor an interactive subpackage. The reasoning and the numbers are in the
+design's `Decision, 2026-11-21` section.

@@ -1,8 +1,8 @@
 ---
-status: draft
+status: accepted
 project: lib
 date: 2026-11-21
-related: ["../backlog/pending/gj2p0h-split-term-into-a-formatting-module-and-an-interactive-one.md"]
+related: ["../backlog/archive/gj2p0h-split-term-into-a-formatting-module-and-an-interactive-one.md"]
 ---
 
 # Splitting `term`
@@ -39,8 +39,8 @@ subpackage imports the root.
 | `term/chart`, `term/markdown`, `term/cli` | unchanged | `term/format` + the interactive half they already use |
 
 One module, not five, in the first slice: the win is that `term/format` compiles without cobra,
-bubbletea, huh, glamour, ntcharts or viper. Splitting the module boundary itself (separate tags,
-separate requires) buys a consumer nothing more and costs six coordinated bumps.
+bubbletea, huh, glamour, ntcharts or viper. Splitting the module boundary itself is a publishing
+decision rather than a code one, and it is settled — with measurements — at the end of this document.
 
 ## Slices, each shippable
 
@@ -51,10 +51,44 @@ separate requires) buys a consumer nothing more and costs six coordinated bumps.
 2. **Subpackages import `term/format`.** `output`, `chart`, `markdown`, `cli` and the interactive
    packages move off the root for formatting symbols. Gate: unchanged for consumers; the root's
    remaining imports are cobra/pflag/bubbletea only.
-3. **Module boundary.** `term/format` becomes `go.ralva.dev/lib/term/format` with its own tag only if
-   a second consumer outside this repo wants it without the TUI; until then it stays a package.
-4. **Drop the aliases** in a minor release once consumers' imports are the `term/format` ones, then
-   remove the root's formatting files.
+3. **Module boundary — decided, not now.** Measured below: the gate is unmet, so `format` and
+   `result` stay packages of the `term` module.
+4. **Drop the aliases — moot without 3.** They are the API, not a transition: a consumer that reaches
+   formatting through `term` keeps working and there is no second name to retire.
+
+## Decision, 2026-11-21: no module boundary
+
+The gate was "a second consumer outside this repo wants it without the TUI". Measured, not assumed:
+
+- **Nobody imports the packages.** `grep -rn '"go.ralva.dev/lib/term/\(format\|result\)"' ~/Dev`
+  outside this repository returns nothing. The only way a consumer reaches them is the root aliases.
+- **The consumers that look like the case are not.**
+  - `ralvagym` calls `term.Theme`, `term.TokyoNight`, `term.WriteTable`, `term.ParseColorMode`,
+    `term.ColorEnabled`, `term.NewCapability` and `term/chart.Sparkline` — the rendering half with no
+    interactive call — but it needs `term/chart`, which stays in the root module, so it would keep
+    requiring the root module after the split.
+  - `ralvadocket` and `autobacklog` build `rdk` and use `term/output` + `term/cli`; `output/chart.go`
+    imports `term/chart`. Same outcome.
+  - `ralvafi`, `ralvaskills` and `autoreports` are interactive, session and all.
+- **What a formatting-only consumer pays today.** A scratch module importing `term/format` and nothing
+  else, fresh cache, `go mod tidy`: 75 modules in the build list and 77 MB of module cache, with
+  cobra, bubbletea, huh, glamour, ntcharts and viper all present because the root `go.mod` requires
+  them. The same package with its own `go.mod` measures 33 modules. The 42-module difference is real
+  and no consumer is on the paying side of it.
+
+Splitting `format` and `result` alone adds two modules, two tag lines and a tag-ordering rule, and
+changes no consumer's build list. The packages stay where they are.
+
+**The seam consumers sit behind is render vs interactive, not format vs root.** `format`, `result`,
+`chart`, `output` and `markdown` render; `session`, `form`, `huh`, `settings`, `cli`, `datepicker`,
+`history` and `prefs` are interactive. That cut drops cobra, huh, viper and glamour from a rendering
+consumer's build list — bubbletea, ntcharts and asciigraph stay, because `term/chart` renders through
+them. It is a larger release than these slices: the render half becomes one module and
+`output/chart.go` moves beside `chart`.
+
+**Trigger**, so this is not re-argued from scratch: a consumer outside this repository imports
+`go.ralva.dev/lib/term/format` or `term/result` and neither the root, `term/chart` nor an interactive
+subpackage. Nothing else reopens it.
 
 ## Not in scope
 
