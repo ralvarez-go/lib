@@ -6,6 +6,12 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.70.2] - 2026-11-21
+### Changed
+- `term/session` and `term/form` are split across files on their seams instead of one file per package
+  (1,391 and 1,074 lines). `session.New` went from 98 lines to 37 through `Config.defaults` and
+  `Config.picker`. No API change: `go doc -all` for both packages is byte-identical before and after.
+
 ## [0.70.1] - 2026-11-21
 ### Changed
 - `term/settings` and `term/prefs` state the split in their package docs: settings reads declarative
