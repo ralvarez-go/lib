@@ -22,3 +22,7 @@ Exit: `rdk`, `rsk`, `gym` and `ralvafi` run on it; one exit-code table lives in 
 `WithClassifier`, `ExitCoder`, `VersionString`/`SetupVersion`. `rdk` (autobacklog) adopted it and
 deleted its local exit switch and `buildVersion`.
 Remaining: `rsk` (ralvaskills), `gym` (ralvagym) and `ralvafi`.
+2026-11-21: `ralvafi` adopted it too — all three binaries call `cli.Main`, `internal/clisetup` keeps
+only the config/logging flags, and the ldflags point at `cli.{Version,Commit,BuildDate}`. Exit codes
+now follow the shared table (3/4/5/6) instead of 1 for every failure.
+Remaining: `rsk` (ralvaskills) and `gym` (ralvagym).
