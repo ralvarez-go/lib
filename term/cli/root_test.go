@@ -30,6 +30,14 @@ func command(name string, err error) *cobra.Command {
 	}
 }
 
+// codedError names its own exit code, the way a command maps a failure the
+// kind table does not cover.
+type codedError struct{}
+
+func (codedError) Error() string { return "coded" }
+
+func (codedError) ExitCode() int { return 42 }
+
 func TestRunSuccess(t *testing.T) {
 	t.Parallel()
 	var out, errb strings.Builder
@@ -106,6 +114,7 @@ func TestExitCode(t *testing.T) {
 		{name: "unavailable", err: fmt.Errorf("dial: %w", errkind.ErrUnavailable), want: cli.ExitUnavailable},
 		{name: "forbidden", err: fmt.Errorf("write: %w", errkind.ErrForbidden), want: cli.ExitUnavailable},
 		{name: "unclassified", err: errors.New("boom"), want: cli.ExitError},
+		{name: "exit coder wins", err: codedError{}, want: 42},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

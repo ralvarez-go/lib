@@ -54,6 +54,16 @@ func (e *UsageError) Unwrap() error { return e.err }
 // with [ExitInterrupt] instead of treating the shutdown as a failure.
 var ErrInterrupted = errors.New("interrupted")
 
+// ExitCoder is an error that names its own exit code. [ExitCodeWith] prefers
+// it over the kind table, so a command can map a failure the vocabulary does
+// not cover (a commit that could not be made, a lock that is held) without
+// reimplementing the table.
+type ExitCoder interface {
+	error
+	// ExitCode is the process exit code for this failure.
+	ExitCode() int
+}
+
 // ExitCodes is the table [ExitCodeWith] maps to. Every field is an exit code;
 // [DefaultExitCodes] is the house table.
 type ExitCodes struct {
@@ -92,6 +102,7 @@ func ExitCode(err error) int {
 //   - nil is OK;
 //   - [ErrInterrupted] is Interrupt;
 //   - a [UsageError] is Usage;
+//   - an [ExitCoder] is its own ExitCode;
 //   - an [errkind.Error] is Invalid, NotFound, Conflict (conflict or failed
 //     precondition) or Unavailable (unavailable, unauthenticated or forbidden);
 //   - anything else is Error.
@@ -104,6 +115,9 @@ func ExitCodeWith(err error, codes ExitCodes) int {
 	}
 	if _, ok := errors.AsType[*UsageError](err); ok {
 		return codes.Usage
+	}
+	if coder, ok := errors.AsType[ExitCoder](err); ok {
+		return coder.ExitCode()
 	}
 	kind, ok := errkind.KindOf(err)
 	if !ok {

@@ -5,6 +5,11 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+## [0.72.0] - 2026-11-21
+### Added
+- **`cli.ExitCoder`**: an error that names its own exit code, so a command can map a failure the
+  `errkind` vocabulary does not cover (a commit that could not be made, a lock that is held) without
+  reimplementing the table. `ExitCodeWith` checks it after `UsageError` and before `errkind.Kind`.
 ## [0.71.0] - 2026-11-21
 ### Added
 - **`term/cli` root scaffold**: `NewRoot`, `Run`, `Main`, `ExitCode`/`ExitCodeWith` over
