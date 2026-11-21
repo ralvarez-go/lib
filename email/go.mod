@@ -5,7 +5,7 @@ go 1.27.3
 require (
 	github.com/stretchr/testify v1.11.1
 	github.com/wneessen/go-mail v0.8.2
-	golang.org/x/net v0.62.0
+	golang.org/x/net v0.63.0
 	golang.org/x/text v0.44.0
 )
 
