@@ -12,6 +12,7 @@ The framework-free half of the house REST conventions. It imports only the stand
 - **`rest/client`** — HTTP client core: bearer auth, `Do[T]`, `Pages[T]` (cursor iterator), one `*APIError` for both envelope and problem-details errors
 - **`rest/httpcache`** — `http.RoundTripper` caching GET responses: `Cache-Control: max-age` freshness, `If-None-Match` revalidation, offline/refresh modes, pluggable `Store`
 - **`rest/idempotency`** — the `Store` contract between `Idempotency-Key` middleware and its storage backend (pending/completed claims, `ErrLostClaim`), so a router adapter and a store can agree without importing each other
+- **`rest/staticui`** — serves an embedded single-page app: a content-hashed file is immutable, a stable name is revalidated, a path without an extension falls back to the shell, a miss under the API prefix is a 404, with optional CSP, Cloudflare edge-cache header, session cookie on the shell and start-up gzip
 
 ---
 

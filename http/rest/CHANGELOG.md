@@ -5,6 +5,13 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+## [0.22.0] - 2026-11-21
+### Added
+- **`staticui`**: serves an embedded single-page app from the API process. A content-hashed file is
+  immutable, a stable name is revalidated, a path without an extension falls back to the shell, and a
+  miss under the API prefix is a 404 rather than HTML. Optional CSP and security headers, the
+  Cloudflare edge-cache header, a session cookie on the shell, and start-up gzip; ETags give a 304 on
+  a conditional request.
 
 ## [0.21.2] - 2026-11-20
 ### Changed
