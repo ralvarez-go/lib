@@ -19,3 +19,6 @@ calls:
 - runs explicit gates (add a workflow step): `ralvafi`, `uns-platform` (`task gate`)
 - calls no task (add a step, or leave it local): `ralvapass`, `ralvasend`, `autoreports`,
   `repuestos-edge-insiders`
+2026-11-21: every consumer branch is pushed. `uns-platform` landed after a rebase onto `origin/main`
+that dropped nine duplicate commits (backup branch `backup/uns-before-rebase-20261121`); its
+`task paths:check` passes and its CI still needs the step.
