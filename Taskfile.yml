@@ -242,14 +242,15 @@ tasks:
       - python3 scripts/list-untagged.py {{.CLI_ARGS}}
 
   # A module zip holds only the files under the module directory, so a missing LICENSE here means a
-  # published module shipped without one.
+  # published module shipped without one. A `<module>/tests/<name>` module is never released, so it
+  # is skipped.
   licenses:check:
     desc: Every module carries its own LICENSE
     cmds:
       - |
         set -e
         missing=""
-        for dir in $(find . -name go.mod -not -path './.git/*' -exec dirname {} \; | sort); do
+        for dir in $(find . -name go.mod -not -path './.git/*' -not -path '*/tests/*' -exec dirname {} \; | sort); do
           [ -f "$dir/LICENSE" ] || missing="$missing $dir"
         done
         [ -z "$missing" ] || { echo "no LICENSE in:$missing"; exit 1; }

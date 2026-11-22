@@ -40,3 +40,15 @@ holding them all needs one subdirectory per package to keep the package name mat
 
 Until then, the cost is module-graph weight, not linked code: a consumer downloads the testcontainers
 dependencies and carries them in `go.sum`, but the binary links none of them.
+
+### Closed 2026-11-22
+Option 1, as analysed. `db/postgres` 0.16.3 and `ratelimit` 0.10.1 no longer require `pgtest` or
+`valkeytest`; the tests moved to `db/postgres/tests/{postgres,idempotency,migrate,metrics}` and
+`ratelimit/tests/valkey` (commit `30afe3d`). Checked from a throwaway cache with a consumer importing
+`db/postgres` and `ratelimit/valkey`: `go mod graph` and `go.sum` hold no testcontainers or Docker
+entry, and `go mod tidy` downloads neither. Container tests still run under `task test` (31 + 24 +
+11 + 14 s for the postgres four, 16 tests for valkey) and skip under `-short`.
+
+Two things the move cost: `valkey/result_test.go` is gone (it called the unexported `parseResult`
+against a live server; the three-element and malformed-reset tolerance is untested, recorded in the
+changelog), and the release scripts and the licence gate now skip any `<module>/tests/<name>` module.
