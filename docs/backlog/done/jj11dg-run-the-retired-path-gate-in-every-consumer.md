@@ -22,3 +22,18 @@ calls:
 2026-11-21: every consumer branch is pushed. `uns-platform` landed after a rebase onto `origin/main`
 that dropped nine duplicate commits (backup branch `backup/uns-before-rebase-20261121`); its
 `task paths:check` passes and its CI still needs the step.
+
+### Closed 2026-11-22
+Wired, one commit per repo: `ralvagym` f5ffd90 and `ralvaskills` ce3ce9f (`lint` runs it first);
+`autobacklog` 8a88ca9 and `ralvadocket` 3bd26fb (`ci`); `uns-platform` 3300abd (`gate` dependency);
+`ralvafi` 2c99de9c (a lint-job step with `GOPRIVATE` widened to `go.ralva.dev/*`); `ralvapass`
+fe65d51 and `ralvasend` 076ba40 (a `go run repokit/cmd/paths@v0.4.0` step with its own token rewrite,
+since those workflows install no `task`). `lib` and `repuestos-edge-insiders` already ran it.
+
+Left local on purpose: `autoreports`, whose `ci.yml` has no private-module token, so its build cannot
+resolve `go.ralva.dev/lib` on a runner at all; add the step with the token when that is fixed.
+
+None of the workflow steps has run on a runner: the repokit repo is private, so each needs
+`GH_PRIVATE_MODULES_TOKEN` to reach `ralvarez-go`. `uns-platform` has no such secret yet (`b08yzr`), so
+its `gate` fails at `paths:check` on CI until it does. The step's pin (`v0.4.0`) is repeated in the
+workflows of `ralvapass` and `ralvasend`; bump it with the Taskfile.
