@@ -19,3 +19,18 @@ are still app-side:
    hand. A helper needs the app's serve and install functions, so it is the least valuable.
 
 Exit: each piece lands, or is recorded as a deliberate app concern with the reason.
+
+### Closed 2026-11-22
+1. **Landed** as `cli.WithSignals` (`term` 0.74.0), not a `RunContext`: only `rsk` ran a root under a
+   signal context. `gym` is not cobra (a hand-rolled `switch` over `args[0]`), so it never had the
+   duplicate; `rdk watch/mcp` and `ralvafi serve` derive their own context for one long command and
+   keep it. `rsk` migrated in `7df231c` (ralvaskills). `cli.ErrInterrupted` is now
+   `lifecycle.ErrInterrupted`.
+2. **Dropped, an app concern.** `rsk`, `autoreports` and `ralvafi` each register the same three bools
+   (help text differs) but apply them to different state: `rsk` sets `ui` globals, `ralvafi` the
+   `slog` level through `clisetup`, `autoreports` its own struct. The shared part, the config-file
+   search, already lives in `config` and `config/viper`. A flag helper would save three lines per
+   binary and still need a per-app hook.
+3. **Dropped, an app concern.** The two `rdk` copies share the serve and `install` shape, `rsk mcp`
+   is 42 lines and `gym` is not cobra. What is common (writing the client config) is already
+   `mcpserver/clientconfig`; the rest is each app's `Long` text, flags and server constructor.
