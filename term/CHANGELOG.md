@@ -5,6 +5,19 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+## [0.74.0] - 2026-11-22
+### Added
+- **`cli.WithSignals`**: a `Run` option that runs the command tree under a context canceled by the
+  given signals (`os.Interrupt` and `SIGTERM` by default), so a command honoring `cmd.Context()` stops
+  on Ctrl+C. When a signal ended the run, `Run` returns `ExitInterrupt` and prints nothing, whatever
+  the command returned while it unwound. `rsk` drops its own `execute` for it.
+### Changed
+- `cli.ErrInterrupted` is now `lifecycle.ErrInterrupted` (same text), so the cause of a `NotifyContext`
+  context and an error that wraps either one match both.
+### Fixed
+- `go.mod` now requires `go.ralva.dev/lib/errkind`, which `term/cli` has imported since 0.71.0 without
+  declaring it, and `go.ralva.dev/lib/lifecycle`. A consumer outside this workspace no longer needs to
+  require `errkind` itself for `term/cli` to build.
 ## [0.73.0] - 2026-11-21
 ### Added
 - **`cli.WithClassifier`**: a `Run` option that wraps the error a command returns before it is

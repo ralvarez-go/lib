@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -8,6 +9,8 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
+
+	"go.ralva.dev/lib/lifecycle"
 )
 
 // RootConfig describes a root command. The zero value is not a usable root:
@@ -51,6 +54,8 @@ type RunOption func(*runConfig)
 // runConfig is the resolved set of Run options.
 type runConfig struct {
 	classify func(error) error
+	signals  []os.Signal
+	notify   bool
 }
 
 // WithClassifier wraps the error a command returns before it is printed and
@@ -60,6 +65,18 @@ type runConfig struct {
 func WithClassifier(classify func(error) error) RunOption {
 	return func(c *runConfig) {
 		c.classify = classify
+	}
+}
+
+// WithSignals runs the command tree under a context canceled by the given
+// signals (os.Interrupt and SIGTERM when none are given), so a command that
+// honors cmd.Context() stops cleanly on Ctrl+C. When a signal ended the run the
+// process exits with [ExitInterrupt] and prints nothing, whatever the command
+// returned while it unwound.
+func WithSignals(signals ...os.Signal) RunOption {
+	return func(c *runConfig) {
+		c.notify = true
+		c.signals = signals
 	}
 }
 
@@ -75,7 +92,17 @@ func Run(root *cobra.Command, args []string, stdout, stderr io.Writer, opts ...R
 	root.SetOut(stdout)
 	root.SetErr(stderr)
 
-	err := root.Execute()
+	ctx := context.Background()
+	if cfg.notify {
+		var stop context.CancelFunc
+		ctx, stop = lifecycle.NotifyContext(ctx, cfg.signals...)
+		defer stop()
+	}
+
+	err := root.ExecuteContext(ctx)
+	if errors.Is(context.Cause(ctx), ErrInterrupted) {
+		return ExitInterrupt
+	}
 	if err == nil {
 		return ExitOK
 	}

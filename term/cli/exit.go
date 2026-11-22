@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"go.ralva.dev/lib/errkind"
+	"go.ralva.dev/lib/lifecycle"
 )
 
 // Process exit codes. They follow the common CLI convention and give a script
@@ -51,8 +52,10 @@ func (e *UsageError) Unwrap() error { return e.err }
 
 // ErrInterrupted is returned by a long-running command (serve) after a clean
 // shutdown triggered by a caught interrupt or terminate signal, so [Run] exits
-// with [ExitInterrupt] instead of treating the shutdown as a failure.
-var ErrInterrupted = errors.New("interrupted")
+// with [ExitInterrupt] instead of treating the shutdown as a failure. It is
+// [lifecycle.ErrInterrupted], so the cause of a context from [WithSignals] or
+// [lifecycle.NotifyContext] and an error that wraps either match both.
+var ErrInterrupted = lifecycle.ErrInterrupted
 
 // ExitCoder is an error that names its own exit code. [ExitCodeWith] prefers
 // it over the kind table, so a command can map a failure the vocabulary does
