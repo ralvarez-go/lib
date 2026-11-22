@@ -50,6 +50,9 @@ both compile against it, neither owns it. The table is in
   without a pinentry, and the existing tags are lightweight: `git -c tag.gpgSign=false tag …`.
 - **Verify a published tag from a throwaway cache**, not yours:
   `GOPROXY=direct GOMODCACHE=$(mktemp -d) go list -m go.ralva.dev/lib/errkind@v0.7.0`.
+- **A container-backed test lives in `<module>/tests/<package>`**, its own module requiring the parent
+  and the test helper (`pgtest`, `valkeytest`), so the parent's `go.mod` never lists testcontainers.
+  One directory per package. These modules are never tagged; the release scripts skip them.
 - Extend a module only when a second consumer imports it.
 - **`task deadcode` is advisory.** For a library it reports exported API that no test calls, which is
   normal for consumer-facing helpers — the caller lives in another module. A hit is a prompt to add a

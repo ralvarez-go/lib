@@ -9,6 +9,10 @@ use (
 	./conv
 	./db/postgres
 	./db/postgres/pgtest
+	./db/postgres/tests/idempotency
+	./db/postgres/tests/metrics
+	./db/postgres/tests/migrate
+	./db/postgres/tests/postgres
 	./db/sqlite
 	./email
 	./errkind
@@ -21,6 +25,7 @@ use (
 	./obs
 	./outbox
 	./ratelimit
+	./ratelimit/tests/valkey
 	./ratelimit/valkeytest
 	./resilience
 	./rpc/connectrpc

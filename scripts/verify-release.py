@@ -54,8 +54,16 @@ def touches_module(repo: pathlib.Path, commit: str, module: str) -> bool | None:
     return git(repo, 'diff', '--quiet', f'{commit}^', commit, '--', module).returncode == 0
 
 
+def is_test_module(module: str) -> bool:
+    """A `<module>/tests/<name>` module holds container-backed tests: never released, never tagged."""
+    return '/tests/' in f'/{module}/'
+
+
 def modules(repo: pathlib.Path) -> list[str]:
-    return sorted(str(p.parent.relative_to(repo)) for p in repo.rglob('go.mod') if '.git' not in p.parts)
+    return sorted(
+        m for m in (str(p.parent.relative_to(repo)) for p in repo.rglob('go.mod') if '.git' not in p.parts)
+        if not is_test_module(m)
+    )
 
 
 def changelog_version(repo: pathlib.Path, module: str) -> str | None:

@@ -6,6 +6,12 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.3] - 2026-11-22
+### Changed
+- The container-backed tests moved out to `db/postgres/tests/{postgres,idempotency,migrate,metrics}`, so
+  `go.mod` no longer requires `db/postgres/pgtest` and a consumer's module graph no longer reaches
+  testcontainers or the Docker client. No API change.
+
 ## [0.16.2] - 2026-11-21
 ### Changed
 - goose v3.30.1 (was v3.29.0) and `http/rest` v0.21.2, with puddle v2.2.4 and interpolate v0.2.0 in

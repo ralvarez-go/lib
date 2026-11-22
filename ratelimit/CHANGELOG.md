@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-11-22
+### Changed
+- The container-backed tests of `ratelimit/valkey` moved to `ratelimit/tests/valkey`, so `go.mod` no
+  longer requires `ratelimit/valkeytest` and a consumer's module graph no longer reaches testcontainers
+  or the Docker client. No API change.
+### Removed
+- `TestParseResult_ResetOptional`: it exercised the unexported `parseResult` against a live server, so
+  it could not move with the others. The reset field it covered is asserted through `Allow` by the
+  limiter tests; only the tolerance of a three-element or malformed reply is no longer tested.
+
 ## [0.10.0] - 2026-11-20
 ### Changed
 - **Breaking:** `valkeytest` is its own module, `go.ralva.dev/lib/ratelimit/valkeytest` v0.1.0. The

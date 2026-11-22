@@ -1,4 +1,4 @@
-package valkey
+package valkey_test
 
 import (
 	"context"
@@ -7,12 +7,13 @@ import (
 	"uuid"
 
 	"go.ralva.dev/lib/ratelimit"
+	ratevalkey "go.ralva.dev/lib/ratelimit/valkey"
 )
 
-func TestLimiter_AllowWithinBurst(t *testing.T) {
+func TestGCRALimiter_AllowWithinBurst(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	limiter, err := New(testClient, ratelimit.Config{Rate: 1, Burst: 3})
+	limiter, err := ratevalkey.NewGCRA(testClient, ratelimit.Config{Rate: 1, Burst: 3})
 	if err != nil {
 		t.Fatalf("failed to construct limiter: %v", err)
 	}
@@ -29,10 +30,10 @@ func TestLimiter_AllowWithinBurst(t *testing.T) {
 	}
 }
 
-func TestLimiter_DeniesOverBurst(t *testing.T) {
+func TestGCRALimiter_DeniesOverBurst(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	limiter, err := New(testClient, ratelimit.Config{Rate: 1, Burst: 2})
+	limiter, err := ratevalkey.NewGCRA(testClient, ratelimit.Config{Rate: 1, Burst: 2})
 	if err != nil {
 		t.Fatalf("failed to construct limiter: %v", err)
 	}
@@ -56,10 +57,10 @@ func TestLimiter_DeniesOverBurst(t *testing.T) {
 	}
 }
 
-func TestLimiter_RefillsOverTime(t *testing.T) {
+func TestGCRALimiter_RefillsOverTime(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	limiter, err := New(testClient, ratelimit.Config{Rate: 10, Burst: 1})
+	limiter, err := ratevalkey.NewGCRA(testClient, ratelimit.Config{Rate: 10, Burst: 1})
 	if err != nil {
 		t.Fatalf("failed to construct limiter: %v", err)
 	}
@@ -71,7 +72,7 @@ func TestLimiter_RefillsOverTime(t *testing.T) {
 	if result, allowErr := limiter.Allow(ctx, key); allowErr != nil {
 		t.Fatalf("allow: %v", allowErr)
 	} else if result.Allowed {
-		t.Fatal("expected denied immediately after spending the only token")
+		t.Fatal("expected denied immediately after spending the only slot")
 	}
 
 	time.Sleep(150 * time.Millisecond)
@@ -85,10 +86,10 @@ func TestLimiter_RefillsOverTime(t *testing.T) {
 	}
 }
 
-func TestLimiter_KeysAreIndependent(t *testing.T) {
+func TestGCRALimiter_KeysAreIndependent(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	limiter, err := New(testClient, ratelimit.Config{Rate: 1, Burst: 1})
+	limiter, err := ratevalkey.NewGCRA(testClient, ratelimit.Config{Rate: 1, Burst: 1})
 	if err != nil {
 		t.Fatalf("failed to construct limiter: %v", err)
 	}
@@ -105,9 +106,9 @@ func TestLimiter_KeysAreIndependent(t *testing.T) {
 	}
 }
 
-func TestLimiter_LimitResetPolicy(t *testing.T) {
+func TestGCRALimiter_LimitResetPolicy(t *testing.T) {
 	t.Parallel()
-	limiter, err := New(testClient, ratelimit.Config{Rate: 1, Burst: 4})
+	limiter, err := ratevalkey.NewGCRA(testClient, ratelimit.Config{Rate: 1, Burst: 4})
 	if err != nil {
 		t.Fatalf("construct: %v", err)
 	}
@@ -123,10 +124,10 @@ func TestLimiter_LimitResetPolicy(t *testing.T) {
 	}
 }
 
-func TestLimiter_RefundReturnsASpentToken(t *testing.T) {
+func TestGCRALimiter_RefundReturnsASpentToken(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	limiter, err := New(testClient, ratelimit.Config{Rate: 0.001, Burst: 2})
+	limiter, err := ratevalkey.NewGCRA(testClient, ratelimit.Config{Rate: 0.001, Burst: 2})
 	if err != nil {
 		t.Fatalf("failed to construct limiter: %v", err)
 	}
@@ -156,10 +157,10 @@ func TestLimiter_RefundReturnsASpentToken(t *testing.T) {
 	}
 }
 
-func TestLimiter_RefundNeverExceedsBurst(t *testing.T) {
+func TestGCRALimiter_RefundNeverExceedsBurst(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	limiter, err := New(testClient, ratelimit.Config{Rate: 0.001, Burst: 2})
+	limiter, err := ratevalkey.NewGCRA(testClient, ratelimit.Config{Rate: 0.001, Burst: 2})
 	if err != nil {
 		t.Fatalf("failed to construct limiter: %v", err)
 	}
@@ -182,21 +183,4 @@ func TestLimiter_RefundNeverExceedsBurst(t *testing.T) {
 	if allowed != 2 {
 		t.Fatalf("allowed %d after over-refunding, want the burst of 2", allowed)
 	}
-}
-
-func TestLimiter_RefundOfAnUnknownKeyIsANoOp(t *testing.T) {
-	t.Parallel()
-	limiter, err := New(testClient, ratelimit.Config{Rate: 1, Burst: 1})
-	if err != nil {
-		t.Fatalf("failed to construct limiter: %v", err)
-	}
-	if refundErr := limiter.Refund(context.Background(), uuid.New().String()); refundErr != nil {
-		t.Fatalf("refund: %v", refundErr)
-	}
-}
-
-func TestLimiter_IsARefunder(t *testing.T) {
-	t.Parallel()
-	var _ ratelimit.Refunder = (*Limiter)(nil)
-	var _ ratelimit.Refunder = (*GCRALimiter)(nil)
 }

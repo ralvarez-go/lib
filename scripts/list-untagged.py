@@ -12,7 +12,8 @@ window and stop when it prints nothing.
     python3 scripts/list-untagged.py --strict   # exit 1 when anything is untagged
 
 A module's own files exclude nested modules: `config` does not inherit
-`config/viper`'s changes, `db/postgres` does not inherit `db/postgres/pgtest`'s.
+`config/viper`'s changes, `db/postgres` does not inherit `db/postgres/pgtest`'s. A `<module>/tests/<name>` module is
+never listed (it is not released) but is still excluded from its parent's own files.
 The tag is the exact `<dir>/v<digits>` prefix, compared numerically, so
 `ratelimit/valkeytest/v0.1.0` never stands in for `ratelimit/v0.10.0`.
 """
@@ -31,8 +32,14 @@ def git(repo: pathlib.Path, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run(['git', '-C', str(repo), *args], capture_output=True, text=True)
 
 
-def modules(repo: pathlib.Path) -> list[str]:
-    return sorted(str(p.parent.relative_to(repo)) for p in repo.rglob('go.mod') if '.git' not in p.parts)
+def is_test_module(module: str) -> bool:
+    """A `<module>/tests/<name>` module holds container-backed tests: never released, never tagged."""
+    return '/tests/' in f'/{module}/'
+
+
+def modules(repo: pathlib.Path, with_tests: bool = False) -> list[str]:
+    found = (str(p.parent.relative_to(repo)) for p in repo.rglob('go.mod') if '.git' not in p.parts)
+    return sorted(m for m in found if with_tests or not is_test_module(m))
 
 
 def latest_tag(repo: pathlib.Path, module: str) -> str | None:
@@ -75,12 +82,13 @@ def main() -> int:
 
     rows = []
     all_modules = modules(repo)
+    every_module = modules(repo, with_tests=True)
     for module in all_modules:
         tag = latest_tag(repo, module)
         if tag is None:
             rows.append((module, '-', 0, 'no tag'))
             continue
-        nested = [m for m in all_modules if m.startswith(module + '/')]
+        nested = [m for m in every_module if m.startswith(module + '/')]
         files = changed_files(repo, tag, module, nested)
         notes = unreleased_notes(repo, module)
         if files or notes or args.all:
