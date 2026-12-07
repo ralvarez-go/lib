@@ -1,6 +1,6 @@
 version = 2
 tools = ["claude-code", "opencode"]
-pinned = ["rsk-guide", "go-architect", "repo-tooling-architect", "docs-architect", "commit-author", "test-designer"]
+pinned = ["rsk-guide", "go-architect", "repo-tooling-architect", "docs-architect", "commit-author", "test-designer", "comment-hygiene"]
 
 [skills]
   "@ralvarezdev/skills/go-estate-surfaces" = "*"
@@ -13,6 +13,7 @@ pinned = ["rsk-guide", "go-architect", "repo-tooling-architect", "docs-architect
   cli-tool-architect = "*"
   code-design-refactor = "*"
   codebase-hygiene-reviewer = "*"
+  comment-hygiene = "*"
   commit-author = "*"
   connectrpc-architect = "*"
   ddd-architect = "*"

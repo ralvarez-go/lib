@@ -259,3 +259,9 @@ version = 2
   commit = "cb88a6e6872a296befad6198cd1897c1bcfe7c18"
   tree = "022b8ca7ebba06649e1ff7bf4cbc09f1a8adcd82"
   path = "skills/workflows/go-estate-surfaces"
+
+[[skills]]
+  name = "comment-hygiene"
+  version = "0.1.0"
+  source = "@ralvarez-ai/ralvaskills"
+  transport = "registry"
