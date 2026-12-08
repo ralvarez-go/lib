@@ -2,25 +2,25 @@ version = 2
 
 [[skills]]
   name = "rsk-guide"
-  version = "0.5.4"
+  version = "0.5.6"
   source = "@ralvarez-ai/ralvaskills"
   transport = "registry"
 
 [[skills]]
   name = "go-architect"
-  version = "1.20.3"
+  version = "1.23.1"
   source = "@ralvarez-ai/ralvaskills"
   transport = "registry"
 
 [[skills]]
   name = "repo-tooling-architect"
-  version = "1.6.4"
+  version = "1.8.2"
   source = "@ralvarez-ai/ralvaskills"
   transport = "registry"
 
 [[skills]]
   name = "docs-architect"
-  version = "1.2.2"
+  version = "1.2.3"
   source = "@ralvarez-ai/ralvaskills"
   transport = "registry"
 
@@ -44,7 +44,7 @@ version = 2
 
 [[skills]]
   name = "rest-api-architect"
-  version = "1.2.2"
+  version = "1.2.4"
   source = "@ralvarez-ai/ralvaskills"
   transport = "registry"
 
@@ -62,7 +62,7 @@ version = 2
 
 [[skills]]
   name = "mcp-architect"
-  version = "2.5.1"
+  version = "2.6.0"
   source = "@ralvarez-ai/ralvaskills"
   transport = "registry"
 
@@ -86,7 +86,7 @@ version = 2
 
 [[skills]]
   name = "docker-architect"
-  version = "1.5.0"
+  version = "1.6.0"
   source = "@ralvarez-ai/ralvaskills"
   transport = "registry"
 
@@ -146,7 +146,7 @@ version = 2
 
 [[skills]]
   name = "api-contract-reviewer"
-  version = "1.1.1"
+  version = "1.2.0"
   source = "@ralvarez-ai/ralvaskills"
   transport = "registry"
 
@@ -262,6 +262,6 @@ version = 2
 
 [[skills]]
   name = "comment-hygiene"
-  version = "0.1.0"
+  version = "0.1.2"
   source = "@ralvarez-ai/ralvaskills"
   transport = "registry"
