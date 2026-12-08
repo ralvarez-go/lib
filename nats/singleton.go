@@ -97,21 +97,20 @@ func (c *Client) lockBucketFor(name string) (*lockBucket, error) {
 	return bucket, nil
 }
 
-// RunSingleton runs job on exactly one replica at a time and blocks until ctx ends.
+// RunSingleton runs job on exactly one replica at a time and blocks until ctx
+// ends.
 //
-// A replica takes the lease by creating the job's key; the others wait and try again.
-// The holder renews every third of the lease. If it cannot renew, because the key was
-// taken or the broker is unreachable, the job's context is canceled a sixth of the lease
-// before the lease can expire (measured from before the last renewal was sent, so a slow
-// round trip only makes it earlier) and the replica goes back to waiting. The job is
-// therefore told to stop before another replica can take the lease; how long it takes to
-// obey is the job's own wind-down time, which should be shorter than that margin. On
-// shutdown the lease is released at once so another replica takes over
-// without waiting it out.
+// A replica takes the lease by creating the job's key; the others wait and try
+// again. The holder renews every third of the lease. If it cannot renew (the key
+// was taken or the broker is unreachable), the job's context is canceled a sixth
+// of the lease before expiry, measured from before the last renewal was sent, so
+// a slow round trip only makes it earlier. The job is therefore told to stop
+// before another replica can take the lease; its wind-down time should be
+// shorter than that margin. On shutdown the lease is released at once.
 //
-// job must block until its context ends (a loop on a ticker, for example). A job that
-// returns while ctx is live gives up the lease and the replica competes for it again
-// after a pause.
+// job must block until its context ends (a loop on a ticker, for example). A job
+// that returns while ctx is live gives up the lease and the replica competes
+// again after a pause.
 func (c *Client) RunSingleton(ctx context.Context, cfg SingletonConfig, job func(ctx context.Context)) error {
 	bucket, err := c.lockBucketFor(cfg.Bucket)
 	if err != nil {

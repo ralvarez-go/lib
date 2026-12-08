@@ -23,12 +23,12 @@ type collector struct {
 	acquires, emptyAcquires, canceledAcquires, acquireSec, newConns *prometheus.Desc
 }
 
-// Register adds the pool's metrics to reg and returns an error if any of them
-// is already registered (for example a second pool without distinguishing
-// labels). labels are attached to every series, so two pools in one process can
-// be told apart: pass prometheus.Labels{"pool": "reports"}. nil means none.
+// Register adds the pool's metrics to reg and fails if any is already
+// registered (for example a second pool without distinguishing labels). labels
+// are attached to every series, so two pools in one process can be told apart;
+// nil means none.
 //
-// Gauges, read from one snapshot per scrape so they agree with each other:
+// Gauges, from one snapshot per scrape so they agree:
 //
 //	db_pool_acquired_conns      connections checked out
 //	db_pool_idle_conns          connections open and free
@@ -39,7 +39,7 @@ type collector struct {
 // Counters, cumulative since the pool was created:
 //
 //	db_pool_acquires_total                 successful acquires
-//	db_pool_empty_acquires_total           acquires that had to wait for a connection
+//	db_pool_empty_acquires_total           acquires that had to wait
 //	db_pool_canceled_acquires_total        acquires abandoned by their context
 //	db_pool_acquire_duration_seconds_total time spent acquiring
 //	db_pool_new_conns_total                connections opened

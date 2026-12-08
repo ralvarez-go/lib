@@ -3,13 +3,10 @@
 // session.Config.
 //
 // It only reads: the consumer owns the viper instance and the file it came
-// from. The last choices a user makes at the prompt are a different thing and
-// belong to prefs, which stores them.
+// from. The last choices a user makes at the prompt belong to prefs.
 //
-// It is a subpackage so viper's dependency tree is only pulled in by CLIs that
-// want file/env-driven configuration; the core packages stay plain structs.
-// The consumer owns the viper instance (config file, env prefix, flags), so
-// this package never picks a file location or format.
+// It is a subpackage so viper's tree is only pulled in by CLIs that want
+// file/env configuration; the core packages stay plain structs.
 //
 // A settings block looks like this in YAML:
 //

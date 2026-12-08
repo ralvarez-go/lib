@@ -2,23 +2,20 @@
 // reapers, pruners and refresh loops.
 //
 // It replaces the hand-written "ticker; select on ctx.Done and ticker.C; log
-// the error" loop with one implementation that has precise, documented
-// semantics:
+// the error" loop with one implementation:
 //
 //   - Cadence: a [time.Ticker] drives the loop, so the period does not drift
-//     with the duration of the job (no time.Sleep).
-//   - No overlap: runs are sequential. A run slower than the interval never
-//     overlaps the next one; ticks that arrive meanwhile are dropped, exactly
-//     like [time.Ticker] (at most one pending tick is kept, so a run that
-//     overran starts again immediately and the cadence re-synchronizes).
+//     with the job's duration (no time.Sleep).
+//   - No overlap: runs are sequential; a slow run never overlaps the next, and
+//     ticks that arrive meanwhile are dropped like [time.Ticker] does.
 //   - First run: after one interval, or immediately with [Config.RunImmediately].
-//   - Errors: a failing run is logged and reported to [Config.OnError]; the loop
-//     continues unless [Config.StopOnError] is set.
+//   - Errors: a failing run is logged and reported to [Config.OnError]; the
+//     loop continues unless [Config.StopOnError] is set.
 //   - Panics: recovered by default, logged with the stack and treated as a
 //     failed run (see [PanicError]).
-//   - Shutdown: canceling the context stops the loop. [Every] then returns nil
-//     after the in-flight run has returned; the run's context is canceled too,
-//     so the job should honor it.
+//   - Shutdown: canceling the context stops the loop; [Every] returns nil after
+//     the in-flight run, whose context is canceled too, so the job should honor
+//     it.
 package tick
 
 import (

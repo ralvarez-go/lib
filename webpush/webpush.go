@@ -24,20 +24,17 @@ type Sender interface {
 
 // SubscriptionStore persists browser push subscriptions.
 type SubscriptionStore interface {
-	// Save upserts sub, keyed on Endpoint — a browser may resubscribe with
-	// the same endpoint after re-granting notification permission. ID is an
-	// adapter-assigned storage detail; implementations ignore any value the
-	// caller supplies and assign one on first insert.
+	// Save upserts sub, keyed on Endpoint: a browser may resubscribe with the
+	// same endpoint after re-granting permission. ID is adapter-assigned;
+	// implementations ignore any caller value and assign one on first insert.
 	//
-	// The endpoint is unique across users, so saving one that another user
-	// owns transfers it to sub.UserID, replacing its keys. A user who submits
-	// a victim's endpoint therefore cannot read anything: they can only make
-	// the victim stop receiving notifications on that browser (denial of
-	// service), because payloads are encrypted to the keys the browser
-	// generated, which the attacker does not have. Applications should call
-	// Save only with subscriptions obtained from the authenticated user's own
-	// browser, and may reject the call when OwnerReader reports another owner.
-	// Save returns an error wrapping ErrInvalidKeys for malformed keys.
+	// The endpoint is unique across users, so saving one another user owns
+	// transfers it to sub.UserID and replaces its keys. The other user cannot
+	// read anything: payloads are encrypted to keys the browser generated, so
+	// the worst case is that they stop receiving notifications on that browser.
+	// Call Save only with subscriptions from the authenticated user's browser,
+	// and reject the call when OwnerReader reports another owner. Malformed keys
+	// return an error wrapping ErrInvalidKeys.
 	Save(ctx context.Context, sub Subscription) error
 
 	// FindByUserID returns every subscription registered for userID, since a

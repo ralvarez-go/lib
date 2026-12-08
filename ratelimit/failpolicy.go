@@ -23,21 +23,19 @@ const (
 )
 
 // FailOpen wraps l so a limiter failure lets the request through instead of
-// surfacing as an error: when l.Allow returns an error, the wrapper calls
-// onError and returns an allowed Result with Degraded set (every other field
-// zero, so Limit is "unknown") and a nil error. The limit then guards against
-// runaway clients and floods, not against a determined caller during an outage
-// of the backing store. Use it where a limiter outage must not take a feature
-// down (sending a password-reset mail, an API route).
+// surfacing an error: when l.Allow returns an error, the wrapper calls onError
+// and returns an allowed Result with Degraded set (every other field zero) and
+// a nil error. The limit then guards against runaway clients and floods, not a
+// determined caller during an outage. Use it where an outage must not take a
+// feature down (password-reset mail, an API route).
 //
-// onError may be nil. It receives the context and key Allow was called with and
-// the limiter's error, and is the place to log or count the outage.
+// onError may be nil; it receives the context and key Allow was called with and
+// the error, and is the place to log or count the outage.
 //
-// The wrapper keeps the optional capabilities of l that callers assert for:
-// Refund forwards to l when it is a Refunder (and is a no-op otherwise), and
-// Policy forwards to l when it has one (and is the zero Policy otherwise). A
-// caller that refunds should skip it for a Degraded Result: no token was spent.
-// l must not be nil.
+// The wrapper keeps l's optional capabilities: Refund forwards when l is a
+// Refunder (no-op otherwise), Policy forwards when it has one (zero otherwise).
+// A caller that refunds should skip it for a Degraded Result: no token was
+// spent. l must not be nil.
 func FailOpen(l Limiter, onError func(ctx context.Context, key string, err error)) *FailPolicyLimiter {
 	return &FailPolicyLimiter{limiter: l, onError: onError, mode: modeOpen}
 }

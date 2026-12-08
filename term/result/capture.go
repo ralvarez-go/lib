@@ -18,22 +18,18 @@ type (
 		View(width, height int) string
 	}
 
-	// Data is one table a command would have rendered: its column headers and the
-	// rows, captured instead of written so a caller can render them with its own
-	// table widget. Title is optional — a label for this table when a captured
-	// run produces more than one (e.g. one per scanned section), shown by
-	// ResultView when switching between them; empty when there's only ever one.
+	// Data is one table a command would have rendered: its headers and rows,
+	// captured instead of written so a caller can render them with its own
+	// widget. Title labels the table when a captured run produces more than one
+	// (for example one per section); it is empty when there is only one.
 	//
-	// IDs and Actions are optional and only used together: IDs names each row
-	// (e.g. a skill name) independently of how it's displayed, 1:1 with Rows,
-	// and Actions lists the keybindings offered for the row currently selected
-	// in this table. ResultView reports the selected row's ID when an Action
-	// fires — see RowAction and RowActionMsg.
+	// IDs and Actions are used together: IDs names each row 1:1 with Rows, and
+	// Actions lists the keybindings for the selected row. ResultView reports the
+	// selected row's ID when an Action fires (see RowAction and RowActionMsg).
 	//
-	// Panel, when non-nil, makes this entry a panel page instead of a table:
-	// Headers/Rows/IDs/Actions are ignored and ResultView renders Panel.View at
-	// the current content size. Use Capture.AddPanel rather than setting this by
-	// hand.
+	// Panel, when non-nil, makes this a panel page instead of a table: the other
+	// fields are ignored and ResultView renders Panel.View at the content size.
+	// Use Capture.AddPanel rather than setting this by hand.
 	Data struct {
 		Panel   Panel
 		Title   string

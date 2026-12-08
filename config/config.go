@@ -1,30 +1,19 @@
 // Package config holds the house configuration helpers: file-sourced secrets,
 // environment decoding and the viper binding.
 //
-// It resolves file-sourced secrets: for an environment variable
-// VAR, an accompanying VAR_FILE may point at a file whose contents become VAR.
-// This lets a deployment mount secrets as files -- Docker Compose `secrets:`,
-// systemd `LoadCredential=` -- instead of putting the value in the environment,
-// the same shape cloudflared's TUNNEL_TOKEN_FILE uses.
+// For an environment variable VAR, VAR_FILE may name a file whose contents
+// become VAR, so a deployment mounts secrets (Compose secrets, systemd
+// LoadCredential) instead of putting them in the environment.
 //
-// The root package is stdlib-only; the viper-specific helpers live in the
-// viper subpackage, so a consumer that only needs file resolution never
-// compiles viper.
+// The root package is stdlib-only; viper lives in the viper subpackage, so a
+// consumer that only resolves files never compiles viper.
 //
-// # Which API to use
-//
-// A binary that assembles one configuration struct uses viper.Load: it takes
-// the whole struct and applies flag > environment > TOML > default precedence,
-// rejects keys the struct does not consume, and validates once.
-//
-// The package-level readers (String, Int, Bool, Duration, List and Secret) read
-// one value from the ambient environment at the point of use. They are the
-// low-precedence fallback for a value that no flag or file overrides -- a
-// library's default, a test, a small command -- not the way to build a
-// service's configuration. A new call site in a service should reach for Load.
-//
-// File-sourced secrets apply to both: ResolveFileSecret and ResolveFileSecrets
-// copy VAR_FILE into VAR before Load runs, and ReadFileSecret reads one without
+// A service assembles one struct with viper.Load: flag > environment > TOML >
+// default, unknown keys rejected, validated once. The package-level readers
+// (String, Int, Bool, Duration, List, Secret) read one ambient value at the
+// point of use: a library default or a small command, not a service's
+// configuration. ResolveFileSecret and ResolveFileSecrets copy VAR_FILE into
+// VAR before Load; ReadFileSecret reads one without touching the environment.
 // touching the environment when the value stays in a struct.
 package config
 

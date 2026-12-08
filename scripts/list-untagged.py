@@ -1,21 +1,19 @@
 #!/usr/bin/env python3
-"""list-untagged.py — show every module whose own code moved since its latest tag.
+"""list-untagged.py: show every module whose own code moved since its latest tag.
 
 `verify-release.py` reads the first numbered CHANGELOG heading, so an
-`## [Unreleased]` block is invisible to the gate: a module can gain code, keep
-its old tag, and still pass `task check`. That is the normal state between
-releases, so this is a status report, not a gate — run it before a release
-window and stop when it prints nothing.
+`## [Unreleased]` block is invisible: a module can gain code, keep its old tag
+and still pass `task check`. That is normal between releases, so this is a
+status report, not a gate.
 
     python3 scripts/list-untagged.py            # modules with unreleased changes
     python3 scripts/list-untagged.py --all      # every module, changed or not
     python3 scripts/list-untagged.py --strict   # exit 1 when anything is untagged
 
-A module's own files exclude nested modules: `config` does not inherit
-`config/viper`'s changes, `db/postgres` does not inherit `db/postgres/pgtest`'s. A `<module>/tests/<name>` module is
-never listed (it is not released) but is still excluded from its parent's own files.
-The tag is the exact `<dir>/v<digits>` prefix, compared numerically, so
-`ratelimit/valkeytest/v0.1.0` never stands in for `ratelimit/v0.10.0`.
+A module's own files exclude nested modules (`config` does not inherit
+`config/viper`), `<module>/tests/<name>` is never listed but is excluded from
+its parent, and the tag is the exact `<dir>/v<digits>` prefix compared
+numerically.
 """
 import argparse
 import pathlib
