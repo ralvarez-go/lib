@@ -66,3 +66,6 @@ jobs:
               | grep -v '^$' | grep -v '^go\.ralva\.dev/lib/' || true)
             [ -z "$out" ] || { echo "$m imports outside the standard library:"; echo "$out"; exit 1; }
           done
+
+      - name: comment hygiene
+        run: python3 scripts/comment-hygiene.py --root . --tracked-only --baseline .rsk/comment-baseline.txt --fail-on severe

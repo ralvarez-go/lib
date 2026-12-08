@@ -69,6 +69,7 @@ a6d8ce372032020c	go	run	85-96	564	./resilience/supervise/supervise.go
 ad60ce5581a13ebc	go	run	1-11	661	./rpc/grpc/doc.go
 760b3f9adb2f7e7a	go	run	10-18	533	./rpc/grpc/errormap.go
 63e1c824218e0dce	go	run	54-62	469	./rpc/grpc/server.go
+7be41349d80038a7	py	docstring	2-12	408	./scripts/comment-hygiene.py
 7aa564e5df461515	py	docstring	2-17	809	./scripts/list-untagged.py
 21cdb528b3592d03	py	docstring	1-11	486	./scripts/post-rewrite.py
 9d70ef0a7f7bff2f	py	docstring	2-13	701	./scripts/verify-history.py
