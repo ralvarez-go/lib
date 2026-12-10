@@ -1,6 +1,6 @@
 version = 2
 tools = ["claude-code", "opencode"]
-pinned = ["rsk-guide", "go-architect", "repo-tooling-architect", "docs-architect", "commit-author", "test-designer", "comment-hygiene"]
+pinned = ["rsk-guide", "go-architect", "repo-tooling-architect", "docs-architect", "commit-author", "test-designer", "comment-hygiene", "token-economy"]
 
 [skills]
   "@ralvarezdev/skills/go-estate-surfaces" = "*"
