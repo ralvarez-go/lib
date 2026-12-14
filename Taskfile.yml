@@ -224,14 +224,14 @@ tasks:
   history:check:
     desc: Verify every grafted commit still matches its source repository's date and subject
     cmds:
-      - python3 scripts/verify-history.py
+      - uv run --project scripts python scripts/verify-history.py
 
   # Audits the tags already cut. A tag that names another commit is grandfathered when it predates
   # FREEZE in the script; everything cut by `task tag` from now on has to name its module's code.
   release:check:
     desc: Every module's CHANGELOG matches its tag, and tags cut since FREEZE touch their module
     cmds:
-      - python3 scripts/verify-release.py
+      - uv run --project scripts python scripts/verify-release.py
 
   # Advisory, not in `check`: between releases a module is expected to have moved, and the gate reads
   # the CHANGELOG, so an `[Unreleased]` block alone is invisible. A release window ends when this
@@ -239,7 +239,7 @@ tasks:
   status:untagged:
     desc: Module files changed since their latest tag (advisory; -- --strict to fail)
     cmds:
-      - python3 scripts/list-untagged.py {{.CLI_ARGS}}
+      - uv run --project scripts python scripts/list-untagged.py {{.CLI_ARGS}}
 
   # A module zip holds only the files under the module directory, so a missing LICENSE here means a
   # published module shipped without one. A `<module>/tests/<name>` module is never released, so it

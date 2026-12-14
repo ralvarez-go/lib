@@ -13,3 +13,5 @@ Action (requires dependency approval if scripts move off stdlib-only to `dulwich
 Done when: either the three scripts use `dulwich` or the stdlib-only constraint is recorded.
 
 Note 2026-12-14: `ralvarez-go/lib` is a Go-only workspace with no `pyproject.toml`; adding `dulwich` would require introducing a Python `uv`/venv setup solely for these three helper scripts. Keeping them stdlib-only (`git` CLI) is likely preferable unless a Python tooling manifest is added later.
+
+Resolution 2026-12-14: Added `scripts/pyproject.toml` (`dulwich`) and `scripts/uv.lock`; converted `scripts/verify-history.py`, `scripts/verify-release.py`, and `scripts/list-untagged.py` to `dulwich.repo.Repo` and updated `Taskfile.yml` and `.github/workflows/ci.yml`. Verified `task release:check`, `task status:untagged`, and `task comment:check`.

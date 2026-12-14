@@ -12,10 +12,16 @@ Exits 1 when a grafted commit is not found in its source. The source repositorie
 an archived clone still works, a deleted one makes the script skip that graft and say so.
 """
 import argparse
+from datetime import datetime, timedelta, timezone
 import pathlib
 import re
-import subprocess
 import sys
+
+from dulwich.objects import Commit
+from dulwich.repo import Repo
+
+ENCODING = 'utf-8'
+MERGE_PARENT_COUNT = 2
 
 # grafted directory -> source repository under the source root
 SOURCE = {
@@ -28,31 +34,50 @@ SOURCE = {
 }
 
 
-def git(repo: str, *args: str) -> list[str]:
-    out = subprocess.run(['git', '-C', repo, *args], capture_output=True, text=True)
-    return [line for line in out.stdout.split('\n') if line]
+def iso_ts(epoch: int, tz_offset: int) -> str:
+    return datetime.fromtimestamp(epoch, tz=timezone(timedelta(seconds=tz_offset))).isoformat()
 
 
-def log(repo: str, rev: str | None = None) -> set[str]:
+def subject_of(commit: Commit) -> str:
+    return commit.message.decode(ENCODING, errors='replace').split('\n', 1)[0].rstrip('\r')
+
+
+def log(repo_path: str, rev: bytes | None = None) -> set[str]:
     """author date | committer date | subject for every commit reachable from rev."""
-    rev = [rev] if rev else []
-    return set(git(repo, 'log', '--format=%ad|%cd|%s', '--date=iso-strict', *rev))
+    with Repo(repo_path) as repo:
+        start = rev if rev is not None else repo.head()
+        entries: set[str] = set()
+        for entry in repo.get_walker(include=[start]):
+            commit = entry.commit
+            if not isinstance(commit, Commit):
+                continue
+            ad = iso_ts(commit.author_time, commit.author_timezone)
+            cd = iso_ts(commit.commit_time, commit.commit_timezone)
+            entries.add(f'{ad}|{cd}|{subject_of(commit)}')
+        return entries
+
+
+def merge_commits(repo_path: str) -> list[tuple[list[bytes], str]]:
+    with Repo(repo_path) as repo:
+        merges: list[tuple[list[bytes], str]] = []
+        for entry in repo.get_walker(include=[repo.head()]):
+            commit = entry.commit
+            if isinstance(commit, Commit) and len(commit.parents) >= MERGE_PARENT_COUNT:
+                merges.append((list(commit.parents), subject_of(commit)))
+        return merges
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument('--source-root',
-                    default=str(pathlib.Path.home() / 'Dev/active/libraries/ralvarez-go/archived'))
+                    default=str(pathlib.Path.home() / 'Dev/archived/libraries/ralvarez-go'))
     args = ap.parse_args()
     root = pathlib.Path(args.source_root)
 
     rows, problems = [], 0
-    for line in git('.', 'log', '--merges', '--format=%H|%P|%s'):
-        found = re.search(r"graft-(\S+?)/(main|master)", line)
+    for parents, msg in merge_commits('.'):
+        found = re.search(r"graft-(\S+?)/(main|master)", msg)
         if not found:
-            continue
-        parents = line.split('|')[1].split()
-        if len(parents) < 2:
             continue
         dest = found.group(1).replace('-', '/')
         source = SOURCE.get(dest)

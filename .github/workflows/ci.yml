@@ -35,7 +35,9 @@ jobs:
           [ -z "$out" ] || { echo "retired or unknown module paths:"; echo "$out" | sort -u; exit 1; }
 
       - name: every module's CHANGELOG matches its tag
-        run: python3 scripts/verify-release.py
+        run: |
+          python3 -m pip install --quiet dulwich
+          python3 scripts/verify-release.py
 
       - name: generated sqlc trees match their config
         run: |

@@ -7,6 +7,7 @@ docs/internal/
 coverage.out
 coverage.html
 .opencode/
+scripts/.venv/
 
 # Skills installed by rsk (symlinks into the rsk cache; rsk.lock pins them)
 .agents/skills/
