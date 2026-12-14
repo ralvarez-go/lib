@@ -6,7 +6,12 @@ import (
 	"net/http"
 
 	"github.com/modelcontextprotocol/go-sdk/auth"
+	"github.com/modelcontextprotocol/go-sdk/oauthex"
 )
+
+// AudienceExtraKey is the TokenInfo.Extra key carrying a token's audience
+// claims (string or []string) for RequireResourceAudience.
+const AudienceExtraKey = "aud"
 
 // TokenCheck validates token against a backend (for example a GET /auth/me
 // call) and returns the ID of the user it belongs to.
@@ -44,4 +49,52 @@ func CallerToken(ctx context.Context, extraKey, fallback string) string {
 	}
 
 	return fallback
+}
+
+// RequireResourceAudience wraps inner so tokens whose AudienceExtraKey claim
+// does not match resource (per RFC 8707 / oauthex.MatchesResource) are
+// rejected with auth.ErrInvalidToken. An empty resource disables the check.
+func RequireResourceAudience(resource string, inner auth.TokenVerifier) auth.TokenVerifier {
+	if resource == "" {
+		return inner
+	}
+
+	return func(ctx context.Context, token string, req *http.Request) (*auth.TokenInfo, error) {
+		ti, err := inner(ctx, token, req)
+		if err != nil {
+			return nil, err
+		}
+		if ti == nil || !oauthex.MatchesResource(audienceClaims(ti.Extra), resource) {
+			return nil, fmt.Errorf("%w: token audience does not match resource %q", auth.ErrInvalidToken, resource)
+		}
+
+		return ti, nil
+	}
+}
+
+func audienceClaims(extra map[string]any) []string {
+	if extra == nil {
+		return nil
+	}
+	switch v := extra[AudienceExtraKey].(type) {
+	case string:
+		if v == "" {
+			return nil
+		}
+
+		return []string{v}
+	case []string:
+		return v
+	case []any:
+		out := make([]string, 0, len(v))
+		for _, item := range v {
+			if s, ok := item.(string); ok && s != "" {
+				out = append(out, s)
+			}
+		}
+
+		return out
+	default:
+		return nil
+	}
 }

@@ -265,3 +265,79 @@ func TestRecoverWith_NilLoggerAndPassthrough(t *testing.T) {
 		t.Fatalf("got (%v, %v)", got, err)
 	}
 }
+
+func TestRequireResourceAudience(t *testing.T) {
+	t.Parallel()
+
+	const wantResource = "https://gym.ralva.app/mcp"
+
+	makeVerifier := func(extra map[string]any) auth.TokenVerifier {
+		return func(context.Context, string, *http.Request) (*auth.TokenInfo, error) {
+			return &auth.TokenInfo{
+				UserID:     "u-1",
+				Expiration: time.Now().Add(time.Hour),
+				Extra:      extra,
+			}, nil
+		}
+	}
+
+	cases := []struct {
+		extra    map[string]any
+		name     string
+		resource string
+		wantErr  bool
+	}{
+		{
+			name:     "empty resource disables check",
+			resource: "",
+			extra:    nil,
+		},
+		{
+			name:     "matching string audience",
+			resource: wantResource,
+			extra:    map[string]any{mcpserver.AudienceExtraKey: wantResource},
+		},
+		{
+			name:     "matching slice with trailing slash variant",
+			resource: "https://gym.ralva.app",
+			extra: map[string]any{
+				mcpserver.AudienceExtraKey: []string{"https://other.ralva.app", "https://gym.ralva.app/"},
+			},
+		},
+		{
+			name:     "matching []any audience",
+			resource: wantResource,
+			extra:    map[string]any{mcpserver.AudienceExtraKey: []any{wantResource}},
+		},
+		{
+			name:     "missing audience fails",
+			resource: wantResource,
+			extra:    nil,
+			wantErr:  true,
+		},
+		{
+			name:     "mismatched audience fails",
+			resource: wantResource,
+			extra:    map[string]any{mcpserver.AudienceExtraKey: []string{"https://fi.ralva.app/mcp"}},
+			wantErr:  true,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			v := mcpserver.RequireResourceAudience(tc.resource, makeVerifier(tc.extra))
+			ti, err := v(context.Background(), "tok", nil)
+			if tc.wantErr {
+				if !errors.Is(err, auth.ErrInvalidToken) || ti != nil {
+					t.Fatalf("got (%v, %v), want ErrInvalidToken", ti, err)
+				}
+
+				return
+			}
+			if err != nil || ti == nil {
+				t.Fatalf("got (%v, %v), want success", ti, err)
+			}
+		})
+	}
+}

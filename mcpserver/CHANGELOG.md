@@ -4,7 +4,11 @@ All notable changes to this project are documented in this file. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.15.0] - 2026-12-14
+
+### Added
+- `mcphttp`: `ProtectedResource` / `ProtectedResourcePath` on `Config` to serve RFC 9728 OAuth Protected Resource Metadata (`/.well-known/oauth-protected-resource` and suffixed MCP paths) unauthenticated behind `Before`, `ReadOnlyMCP` / `ReadOnlyPath` / `ReadOnlyAuth` to mount an optional read-only endpoint (`/mcp/readonly`), and `BearerAuth` / `BearerAuthConfig` for `WWW-Authenticate` `resource_metadata` challenges.
+- `mcpserver`: `RequireResourceAudience` and `AudienceExtraKey` for RFC 8707 / `oauthex.MatchesResource` audience validation.
 
 ## [0.14.1] - 2026-11-21
 ### Changed

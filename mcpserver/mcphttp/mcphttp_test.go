@@ -2,12 +2,16 @@ package mcphttp_test
 
 import (
 	"context"
+	"encoding/json"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
+
+	sdkauth "github.com/modelcontextprotocol/go-sdk/auth"
+	"github.com/modelcontextprotocol/go-sdk/oauthex"
 
 	"go.ralva.dev/lib/mcpserver/mcphttp"
 )
@@ -154,5 +158,131 @@ func TestServeRefusesAMissingAddressOrHandler(t *testing.T) {
 	}
 	if err := mcphttp.Serve(context.Background(), mcphttp.Config{Addr: "127.0.0.1:0"}); err == nil {
 		t.Error("no handler was accepted")
+	}
+	if err := mcphttp.Serve(context.Background(), mcphttp.Config{
+		Addr:              "127.0.0.1:0",
+		MCP:               http.NotFoundHandler(),
+		ProtectedResource: &oauthex.ProtectedResourceMetadata{},
+	}); err == nil {
+		t.Error("protected resource metadata with empty Resource was accepted")
+	}
+}
+
+func TestHandlerProtectedResourceMetadata(t *testing.T) {
+	t.Parallel()
+
+	h := mcphttp.Handler(mcphttp.Config{
+		MCP:         http.NotFoundHandler(),
+		ReadOnlyMCP: http.NotFoundHandler(),
+		Before:      []mcphttp.Middleware{tag("host")},
+		Auth: func(http.Handler) http.Handler {
+			return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(http.StatusUnauthorized)
+			})
+		},
+		ProtectedResource: &oauthex.ProtectedResourceMetadata{
+			Resource:             "https://gym.ralva.app/mcp",
+			AuthorizationServers: []string{"https://id.ralva.app"},
+		},
+	})
+
+	for _, metaPath := range []string{
+		"/.well-known/oauth-protected-resource",
+		"/.well-known/oauth-protected-resource/mcp",
+		"/.well-known/oauth-protected-resource/mcp/readonly",
+	} {
+		rec, trail := get(t, h, metaPath)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("%s status = %d, want 200", metaPath, rec.Code)
+		}
+		if trail != "host" {
+			t.Errorf("%s trail = %q, want host (unauthenticated, behind Before)", metaPath, trail)
+		}
+		var meta oauthex.ProtectedResourceMetadata
+		if err := json.Unmarshal(rec.Body.Bytes(), &meta); err != nil {
+			t.Fatalf("%s invalid json: %v", metaPath, err)
+		}
+		if meta.Resource != "https://gym.ralva.app/mcp" {
+			t.Errorf("%s Resource = %q", metaPath, meta.Resource)
+		}
+	}
+
+	if rec, _ := get(t, h, "/mcp"); rec.Code != http.StatusUnauthorized {
+		t.Errorf("/mcp status = %d, want 401", rec.Code)
+	}
+	if rec, _ := get(t, h, "/mcp/readonly"); rec.Code != http.StatusUnauthorized {
+		t.Errorf("/mcp/readonly status = %d, want 401 (inherits Auth)", rec.Code)
+	}
+}
+
+func TestHandlerReadOnlyRouteAndBearerAuthChallenge(t *testing.T) {
+	t.Parallel()
+
+	verifier := func(_ context.Context, token string, _ *http.Request) (*sdkauth.TokenInfo, error) {
+		if token != "good" {
+			return nil, sdkauth.ErrInvalidToken
+		}
+
+		return &sdkauth.TokenInfo{
+			UserID:     "u-1",
+			Scopes:     []string{"read"},
+			Expiration: time.Now().Add(time.Hour),
+		}, nil
+	}
+	metaURL := "https://gym.ralva.app/.well-known/oauth-protected-resource"
+
+	h := mcphttp.Handler(mcphttp.Config{
+		MCP: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusOK)
+		}),
+		Auth: mcphttp.BearerAuth(mcphttp.BearerAuthConfig{
+			Verifier:            verifier,
+			ResourceMetadataURL: metaURL,
+			Scopes:              []string{"write"},
+		}),
+		ReadOnlyMCP: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			r.Header.Add("X-Trail", "ro")
+			w.WriteHeader(http.StatusAccepted)
+		}),
+		ReadOnlyAuth: mcphttp.BearerAuth(mcphttp.BearerAuthConfig{
+			Verifier:            verifier,
+			ResourceMetadataURL: metaURL,
+			Scopes:              []string{"read"},
+		}),
+		Before: []mcphttp.Middleware{tag("before")},
+		After:  []mcphttp.Middleware{tag("after")},
+	})
+
+	// Unauthenticated request gets 401 with RFC 9728 resource_metadata challenge.
+	rec, _ := get(t, h, "/mcp/readonly")
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("unauth status = %d, want 401", rec.Code)
+	}
+	if got := rec.Header().Get("WWW-Authenticate"); !strings.Contains(got, metaURL) {
+		t.Errorf("WWW-Authenticate = %q, want it to contain %q", got, metaURL)
+	}
+
+	// Token with "read" scope succeeds on /mcp/readonly and is rejected on /mcp (requires "write").
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/mcp/readonly", http.NoBody)
+	req.Header.Set("Authorization", "Bearer good")
+	rec = httptest.NewRecorder()
+	var trail string
+	http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h.ServeHTTP(w, r)
+		trail = strings.Join(r.Header.Values("X-Trail"), ",")
+	}).ServeHTTP(rec, req)
+	if rec.Code != http.StatusAccepted {
+		t.Fatalf("auth /mcp/readonly status = %d, want 202", rec.Code)
+	}
+	if trail != "before,after,ro" {
+		t.Errorf("trail = %q, want before,after,ro", trail)
+	}
+
+	reqWrite := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/mcp", http.NoBody)
+	reqWrite.Header.Set("Authorization", "Bearer good")
+	recWrite := httptest.NewRecorder()
+	h.ServeHTTP(recWrite, reqWrite)
+	if recWrite.Code != http.StatusForbidden {
+		t.Errorf("read token on /mcp status = %d, want 403", recWrite.Code)
 	}
 }
