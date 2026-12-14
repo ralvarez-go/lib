@@ -62,9 +62,9 @@ A directory is a module when it holds a `go.mod`, and the directory name is the 
 1. **No `kit` suffix and no `go` segment.** The host already says `go`; the leaf names the thing.
 2. **A group directory is a capability; a leaf is a vendor.** `http/gin`, `rpc/grpc`, `db/postgres`.
    Same shape as the adapter rule in `go-architect` (`client/rest`, `client/grpc`).
-3. **A group exists only when it has a second real child.** `http/` earns it (`nethttp` is next).
-   `config`, `nats`, `wails`, `term` and `mcpserver` stay flat: either the vendor is the whole
-   capability, or the capability name hides it (`term` for bubbletea and friends).
+3. **A group exists only when it has a second real child.** `http/` earns it (`gin`, `nethttp`),
+   and `config/` (`config/viper`). `nats`, `wails`, `term` and `mcpserver` stay flat: either the
+   vendor is the whole capability, or the capability name hides it (`term` for bubbletea and friends).
 4. **One module per vendor inside a group.** A single `http` module holding gin *and* nethttp would
    put gin in every nethttp consumer's `go.sum` and module graph.
 
