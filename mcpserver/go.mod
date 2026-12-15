@@ -6,6 +6,7 @@ require (
 	github.com/google/jsonschema-go v0.4.3
 	github.com/modelcontextprotocol/go-sdk v1.8.0
 	go.ralva.dev/lib/errkind v0.7.0
+	go.ralva.dev/lib/fileio v0.2.0
 	go.ralva.dev/lib/lifecycle v0.6.1
 	go.ralva.dev/lib/ratelimit v0.10.0
 	go.ralva.dev/lib/resilience v0.5.0

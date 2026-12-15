@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.16.1] - 2026-12-15
+
+### Changed
+- `clientconfig` writes MCP client configuration through `go.ralva.dev/lib/fileio.WriteFileAtomic`
+  instead of overwriting the JSON file directly, so a crash cannot leave a truncated config; the
+  module now requires `fileio` v0.2.0.
+
 ## [0.16.0] - 2026-12-15
 
 ### Added

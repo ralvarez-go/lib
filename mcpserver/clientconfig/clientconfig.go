@@ -21,6 +21,8 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+
+	"go.ralva.dev/lib/fileio"
 )
 
 // The keys of an MCP client's server entry.
@@ -222,7 +224,7 @@ func writeConfig(path string, cfg map[string]any) error {
 	if err != nil {
 		return fmt.Errorf("mcpconfig: encode %s: %w", path, err)
 	}
-	if err = os.WriteFile(path, append(data, '\n'), fileMode); err != nil {
+	if err = fileio.WriteFileAtomic(path, append(data, '\n'), fileMode); err != nil {
 		return fmt.Errorf("mcpconfig: write %s: %w", path, err)
 	}
 	return nil
