@@ -5,6 +5,10 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+### Fixed
+- The default `cli.Printer` unsupported `--output` error is a `UsageError`, so a bad format exits
+  with the usage code (2) instead of the generic failure code (1).
+
 ## [0.74.0] - 2026-11-22
 ### Added
 - **`cli.WithSignals`**: a `Run` option that runs the command tree under a context canceled by the

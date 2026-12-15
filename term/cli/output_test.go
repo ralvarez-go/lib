@@ -112,6 +112,15 @@ func TestAddFlagValidatesOutput(t *testing.T) {
 	}
 }
 
+func TestAddFlagUnknownOutputIsUsageError(t *testing.T) {
+	t.Parallel()
+
+	err := runFlag(t, cli.NewPrinter(cli.OutputConfig{}), "xml")
+	if code := cli.ExitCode(err); code != cli.ExitUsage {
+		t.Fatalf("ExitCode(%v) = %d, want %d", err, code, cli.ExitUsage)
+	}
+}
+
 func TestAddFlagUsesErrorf(t *testing.T) {
 	t.Parallel()
 

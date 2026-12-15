@@ -26,7 +26,7 @@ type OutputConfig struct {
 	// mode, chart sizing). Nil means zero Options.
 	Options func(cmd *cobra.Command) output.Options
 	// Errorf builds the error returned for a --output value the command does
-	// not support. Nil builds a plain error. allowed is the command's set.
+	// not support. Nil builds a [UsageError]. allowed is the command's set.
 	Errorf func(cmd *cobra.Command, value string, allowed []output.OutputFormat) error
 	// ExcludeForm excludes the flag from a generated session form. Nil means
 	// true. With Persistent it marks cmd itself; a session that builds forms
@@ -267,7 +267,7 @@ func (p *Printer) errorf(cmd *cobra.Command, raw string, formats []output.Output
 		return p.cfg.Errorf(cmd, raw, formats)
 	}
 
-	return fmt.Errorf(
+	return NewUsageError(
 		"unknown --output format %q for %q (want %s)",
 		raw, cmd.CommandPath(), strings.Join(output.Names(formats), "|"),
 	)

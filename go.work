@@ -16,6 +16,7 @@ use (
 	./db/sqlite
 	./email
 	./errkind
+	./fileio
 	./http/gin
 	./http/nethttp
 	./http/rest
