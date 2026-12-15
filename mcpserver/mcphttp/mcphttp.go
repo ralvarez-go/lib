@@ -16,6 +16,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -190,6 +191,22 @@ func protectedResourcePaths(override, mcpPath, roPath string) []string {
 	}
 
 	return paths
+}
+
+// ResourceMetadataURL returns the RFC 9728 protected-resource metadata URL for
+// resource: the origin plus DefaultProtectedResourcePath, with the resource's
+// path appended. An unparseable or non-absolute resource returns "".
+func ResourceMetadataURL(resource string) string {
+	u, err := url.Parse(strings.TrimSpace(resource))
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return ""
+	}
+	path := strings.TrimRight(u.Path, "/")
+	if path == "" || path == "/" {
+		return u.Scheme + "://" + u.Host + DefaultProtectedResourcePath
+	}
+
+	return u.Scheme + "://" + u.Host + DefaultProtectedResourcePath + path
 }
 
 // Serve runs the server on cfg.Addr until ctx ends, then shuts it down

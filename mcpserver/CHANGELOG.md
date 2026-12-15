@@ -4,6 +4,16 @@ All notable changes to this project are documented in this file. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.16.0] - 2026-12-15
+
+### Added
+- `mcpserver`: `IsJWT`, `PopulateJWTClaims` and `AudienceVerifier`, so MCP servers sharing backend
+  personal access tokens and OAuth 2.1 JWTs stop copying the claim decoder and RFC 8707 audience
+  wrapper. `PopulateJWTClaims` decodes aud, exp and scope directly, since ML-DSA-65 is not registered
+  with golang-jwt.
+- `mcphttp`: `ResourceMetadataURL`, the RFC 9728 metadata URL for a resource (origin plus the
+  protected-resource path and the resource's own path).
+
 ## [0.15.0] - 2026-12-14
 
 ### Added

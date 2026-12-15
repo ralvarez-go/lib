@@ -5,6 +5,13 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-15
+
+### Added
+- `ConsoleConfigPath` and `ConsoleConfigHandler`: the `/console-config.json` runtime settings endpoint
+  shared by the operator consoles (environment label from `prod`/`production`, `staging`,
+  `dev`/`development`, GET/HEAD only).
+
 ## [0.2.1] - 2026-11-21
 ### Changed
 - `go.ralva.dev/lib/http/rest` v0.21.2 (was v0.21.1).

@@ -6,6 +6,14 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-15
+
+### Added
+
+- `obs/metricsserver`: the private Prometheus listener shared by `ralvafi` and `ralvagym`:
+  `Config` (with `Enabled` / `Validate` loopback guard), `NewRegistry` (Go runtime and process
+  collectors), `Handler`, `Server` and `Path`.
+
 ## [0.1.1] - 2026-11-21
 ### Changed
 - The OpenTelemetry graph moved: grpc-gateway v2.34.0, otlp v1.11.1, grpc v1.85.0, x/net 0.63.0,
