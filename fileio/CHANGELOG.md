@@ -6,6 +6,12 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+## [0.2.0] - 2026-12-15
+### Added
+- `WriteFileFunc` and `Options`: streaming writer callback, custom temp pattern, optional
+  `PreserveExisting` mode preservation and zero-perm default (0o600); `WriteFileAtomic` now shares
+  the same implementation.
+
 ## [0.1.0] - 2026-12-15
 ### Added
 - `WriteFileAtomic`: write data through a synced temporary file in the destination directory,
