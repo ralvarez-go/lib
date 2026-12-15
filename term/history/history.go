@@ -13,10 +13,16 @@ import (
 	"path/filepath"
 	"slices"
 	"sync"
+
+	"go.ralva.dev/lib/fileio"
 )
 
-// dirMode keeps the config directory private to the user and their group.
-const dirMode = 0o750
+const (
+	// dirMode keeps the config directory private to the user and their group.
+	dirMode = 0o750
+	// fileMode keeps the store file private to the user.
+	fileMode = 0o600
+)
 
 type (
 	// Store is a session.History backed by a JSON file: Recent and Record, with
@@ -138,25 +144,8 @@ func (s *Store) save() error {
 		return fmt.Errorf("create history dir %s: %w", dir, mkdirErr)
 	}
 
-	tmp, err := os.CreateTemp(dir, ".history-*.tmp")
-	if err != nil {
-		return fmt.Errorf("create history temp file: %w", err)
-	}
-	if _, writeErr := tmp.Write(data); writeErr != nil {
-		_ = tmp.Close()
-		_ = os.Remove(tmp.Name())
-
-		return fmt.Errorf("write history: %w", writeErr)
-	}
-	if closeErr := tmp.Close(); closeErr != nil {
-		_ = os.Remove(tmp.Name())
-
-		return fmt.Errorf("close history temp file: %w", closeErr)
-	}
-	if renameErr := os.Rename(tmp.Name(), s.path); renameErr != nil {
-		_ = os.Remove(tmp.Name())
-
-		return fmt.Errorf("replace history %s: %w", s.path, renameErr)
+	if writeErr := fileio.WriteFileAtomic(s.path, data, fileMode); writeErr != nil {
+		return fmt.Errorf("save history: %w", writeErr)
 	}
 
 	return nil

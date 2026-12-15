@@ -18,10 +18,16 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+
+	"go.ralva.dev/lib/fileio"
 )
 
-// dirMode keeps the config directory private to the user and their group.
-const dirMode = 0o750
+const (
+	// dirMode keeps the config directory private to the user and their group.
+	dirMode = 0o750
+	// fileMode keeps the store file private to the user.
+	fileMode = 0o600
+)
 
 type (
 	// Store is a file-backed prefs store: the chosen theme name and the last
@@ -177,25 +183,8 @@ func (s *Store) save() error {
 		return fmt.Errorf("create prefs dir %s: %w", dir, mkdirErr)
 	}
 
-	tmp, err := os.CreateTemp(dir, ".prefs-*.tmp")
-	if err != nil {
-		return fmt.Errorf("create prefs temp file: %w", err)
-	}
-	if _, writeErr := tmp.Write(data); writeErr != nil {
-		_ = tmp.Close()
-		_ = os.Remove(tmp.Name())
-
-		return fmt.Errorf("write prefs: %w", writeErr)
-	}
-	if closeErr := tmp.Close(); closeErr != nil {
-		_ = os.Remove(tmp.Name())
-
-		return fmt.Errorf("close prefs temp file: %w", closeErr)
-	}
-	if renameErr := os.Rename(tmp.Name(), s.path); renameErr != nil {
-		_ = os.Remove(tmp.Name())
-
-		return fmt.Errorf("replace prefs %s: %w", s.path, renameErr)
+	if writeErr := fileio.WriteFileAtomic(s.path, data, fileMode); writeErr != nil {
+		return fmt.Errorf("save prefs: %w", writeErr)
 	}
 
 	return nil

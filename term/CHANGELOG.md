@@ -5,6 +5,13 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+## [0.74.1] - 2026-12-15
+### Changed
+- `history` and `prefs` save through `go.ralva.dev/lib/fileio.WriteFileAtomic`, adding file and
+  directory fsync while keeping the store file private to the user (0600); the module now requires
+  `fileio` v0.1.0.
+
 ### Fixed
 - The default `cli.Printer` unsupported `--output` error is a `UsageError`, so a bad format exits
   with the usage code (2) instead of the generic failure code (1).
