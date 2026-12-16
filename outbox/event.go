@@ -61,6 +61,16 @@ func NewEvent(typ, aggregateID string, payload []byte, at time.Time) (Event, err
 	}, nil
 }
 
+// UUID v7 byte offsets and bit masks from RFC 9562.
+const (
+	uuidVersionOffset = 6
+	uuidVariantOffset = 8
+	uuidVersionMask   = 0x0f
+	uuidVersion7      = 0x70
+	uuidVariantMask   = 0x3f
+	uuidVariant10     = 0x80
+)
+
 // newID returns a UUID v7: 48 bits of Unix milliseconds, then random bits.
 func newID(at time.Time) (string, error) {
 	var b [16]byte
@@ -70,8 +80,8 @@ func newID(at time.Time) (string, error) {
 	var ms [8]byte
 	binary.BigEndian.PutUint64(ms[:], uint64(at.UnixMilli())) // the top 16 bits are zero until the year 10889
 	copy(b[:6], ms[2:])
-	b[6] = b[6]&0x0f | 0x70 // version 7
-	b[8] = b[8]&0x3f | 0x80 // variant 10
+	b[uuidVersionOffset] = b[uuidVersionOffset]&uuidVersionMask | uuidVersion7
+	b[uuidVariantOffset] = b[uuidVariantOffset]&uuidVariantMask | uuidVariant10
 
 	h := hex.EncodeToString(b[:])
 

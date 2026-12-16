@@ -63,7 +63,7 @@ var (
 	}
 
 	// offsetPattern matches a signed offset expression, e.g. "-1m", "+2w", "30d".
-	offsetPattern = regexp.MustCompile(`^([+-]?)(\d+)\s*([dwqmy])$`)
+	offsetPattern = regexp.MustCompile(`^(?P<sign>[+-]?)(?P<amount>\d+)\s*(?P<unit>[dwqmy])$`)
 
 	// weekdays maps a name to time.Weekday.
 	weekdays = map[string]time.Weekday{
@@ -121,12 +121,13 @@ func ParseAny(s string, base time.Time) (time.Time, error) {
 		return t, nil
 	}
 	if match := offsetPattern.FindStringSubmatch(low); match != nil {
-		amount, _ := strconv.Atoi(match[2])
-		if match[1] != "+" { // bare or "-" means past
+		sign := match[offsetPattern.SubexpIndex("sign")]
+		amount, _ := strconv.Atoi(match[offsetPattern.SubexpIndex("amount")])
+		if sign != "+" { // bare or "-" means past
 			amount = -amount
 		}
 
-		return addUnit(now, amount, Unit(match[3])), nil
+		return addUnit(now, amount, Unit(match[offsetPattern.SubexpIndex("unit")])), nil
 	}
 
 	return Parse(s)

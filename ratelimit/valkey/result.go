@@ -15,6 +15,43 @@ import (
 // {allowed, remaining, retry_after}. A fourth element, reset, is optional.
 const replyFields = 3
 
+// reply is the decoded {allowed, remaining, retry_after} reply shared by the
+// token-bucket and GCRA scripts; reset is present when the script sent a fourth
+// element.
+type reply struct {
+	allowed    int64
+	remaining  float64
+	retryAfter float64
+	reset      float64
+	hasReset   bool
+}
+
+func decodeReply(fields []valkey.ValkeyMessage) (reply, error) {
+	if len(fields) < replyFields {
+		return reply{}, fmt.Errorf("valkey: allow: unexpected reply length %d", len(fields))
+	}
+	allowed, err := fields[0].ToInt64()
+	if err != nil {
+		return reply{}, fmt.Errorf("valkey: parse allowed: %w", err)
+	}
+	remaining, err := parseFloatField(fields[1], "remaining")
+	if err != nil {
+		return reply{}, err
+	}
+	retryAfter, err := parseFloatField(fields[2], "retry_after")
+	if err != nil {
+		return reply{}, err
+	}
+	out := reply{allowed: allowed, remaining: remaining, retryAfter: retryAfter}
+	if len(fields) > replyFields {
+		if reset, resetErr := parseFloatField(fields[replyFields], "reset"); resetErr == nil {
+			out.reset, out.hasReset = reset, true
+		}
+	}
+
+	return out, nil
+}
+
 // parseResult decodes the {allowed, remaining, retry_after} reply shared by
 // the token-bucket and GCRA scripts. remaining may be fractional (token
 // bucket) and is rounded down; it is never negative.
@@ -26,36 +63,22 @@ func parseResult(resp valkey.ValkeyResult, limit int) (ratelimit.Result, error) 
 	if err != nil {
 		return ratelimit.Result{}, fmt.Errorf("valkey: allow: %w", err)
 	}
-	if len(fields) < replyFields {
-		return ratelimit.Result{}, fmt.Errorf("valkey: allow: unexpected reply length %d", len(fields))
-	}
-
-	allowed, err := fields[0].ToInt64()
-	if err != nil {
-		return ratelimit.Result{}, fmt.Errorf("valkey: parse allowed: %w", err)
-	}
-	remaining, err := parseFloatField(fields[1], "remaining")
-	if err != nil {
-		return ratelimit.Result{}, err
-	}
-	retryAfter, err := parseFloatField(fields[2], "retry_after")
+	decoded, err := decodeReply(fields)
 	if err != nil {
 		return ratelimit.Result{}, err
 	}
 
 	var reset time.Duration
-	if len(fields) > replyFields {
-		if f, err := parseFloatField(fields[replyFields], "reset"); err == nil && f > 0 {
-			reset = time.Duration(f * float64(time.Second))
-		}
+	if decoded.hasReset && decoded.reset > 0 {
+		reset = time.Duration(decoded.reset * float64(time.Second))
 	}
 
 	return ratelimit.Result{
 		Limit:      limit,
 		Reset:      reset,
-		Allowed:    allowed == 1,
-		Remaining:  int(math.Max(0, remaining)),
-		RetryAfter: time.Duration(retryAfter * float64(time.Second)),
+		Allowed:    decoded.allowed == 1,
+		Remaining:  int(math.Max(0, decoded.remaining)),
+		RetryAfter: time.Duration(decoded.retryAfter * float64(time.Second)),
 	}, nil
 }
 
