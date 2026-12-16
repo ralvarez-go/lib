@@ -1,4 +1,4 @@
-go.ralva.dev/lib/http/rest v0.21.2 h1:ymEC47qGJwrzYBFMclv4Nb7ncToX6zZCYSoKxFWTSe8=
-go.ralva.dev/lib/http/rest v0.21.2/go.mod h1:11pae43y7MStnbQmx8nUlXF/qM6FehNmN+4lEuMqReY=
-go.ralva.dev/lib/lifecycle v0.6.1 h1:IBxWW+t1rhz2dNo18+i1NH7CZeiKY1khqxrsI6e3OyA=
-go.ralva.dev/lib/lifecycle v0.6.1/go.mod h1:7dMyzLZ5djuSJJP2pou6Lik+Z8XQ24lP/DfI9I5zVms=
+go.ralva.dev/lib/http/rest v0.23.1 h1:iaMcVpAqzyQIzD0sqTJbldRRpqYZuzO2QUN/JndTSyk=
+go.ralva.dev/lib/http/rest v0.23.1/go.mod h1:11pae43y7MStnbQmx8nUlXF/qM6FehNmN+4lEuMqReY=
+go.ralva.dev/lib/lifecycle v0.7.0 h1:PPVcob67KDw0tltDRZkJY63qbu7BF+VpbouaVUHmWY0=
+go.ralva.dev/lib/lifecycle v0.7.0/go.mod h1:7dMyzLZ5djuSJJP2pou6Lik+Z8XQ24lP/DfI9I5zVms=
