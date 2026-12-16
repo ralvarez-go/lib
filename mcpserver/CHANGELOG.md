@@ -4,6 +4,15 @@ All notable changes to this project are documented in this file. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.18.0] - 2026-12-16
+
+### Added
+- `Config.Title` on `mcpserver.Config`, `ToolListCacheable` for raw SDK servers
+  that want the shared five-minute public tools/list cache hint, and
+  `mcphttp.ApplyEdge` / `mcphttp.VerifiedUser` / `mcphttp.EdgeConfig` for the
+  shared HostGuard, cross-origin, per-address and optional per-caller rate-limit
+  edge chain.
+
 ## [0.17.0] - 2026-12-16
 
 ### Added

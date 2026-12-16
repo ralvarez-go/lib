@@ -48,6 +48,8 @@ type Config struct {
 	Messages Messages
 	// Name is the implementation name advertised, for example "finance-mcp".
 	Name string
+	// Title is the human-readable implementation title advertised; empty omits it.
+	Title string
 	// Version is the implementation version advertised; empty means
 	// DefaultVersion.
 	Version string
@@ -115,8 +117,8 @@ func New(cfg Config) *Server {
 		attempts = DefaultMaxAttempts
 	}
 	server := mcp.NewServer(
-		&mcp.Implementation{Name: cfg.Name, Version: advertisedVersion(cfg.Version)},
-		&mcp.ServerOptions{Instructions: cfg.Instructions, SetCacheable: cacheable(ttl)},
+		&mcp.Implementation{Name: cfg.Name, Title: cfg.Title, Version: advertisedVersion(cfg.Version)},
+		&mcp.ServerOptions{Instructions: cfg.Instructions, SetCacheable: ToolListCacheable(ttl)},
 	)
 	server.AddReceivingMiddleware(RecoverWith(RecoverConfig{Logger: logger}))
 
@@ -158,10 +160,15 @@ func (s *Server) RegisterTool(spec ToolSpec, argsSchema, outputSchema json.RawMe
 	return nil
 }
 
-// cacheable sets the cache-control fields of a tools/list result. It returns
-// nil when ttl is negative, which leaves every result with what the SDK
-// produces.
-func cacheable(ttl time.Duration) func(context.Context, mcp.Request, *mcp.Cacheable) {
+// ToolListCacheable returns the SetCacheable callback for an SDK server that
+// wants the tools/list result reused for ttl. Zero means DefaultToolsTTL; a
+// negative value returns nil (no hint), which leaves results as the SDK
+// produces them. Only tools/list is marked cacheable; tool results keep the
+// SDK defaults.
+func ToolListCacheable(ttl time.Duration) func(context.Context, mcp.Request, *mcp.Cacheable) {
+	if ttl == 0 {
+		ttl = DefaultToolsTTL
+	}
 	if ttl < 0 {
 		return nil
 	}
