@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -146,6 +147,37 @@ func TestVerifier_JWKS(t *testing.T) {
 	}
 	if claims.Subject != "user-2" {
 		t.Fatalf("subject = %q", claims.Subject)
+	}
+}
+
+func TestVerifier_AcceptAndPreflight(t *testing.T) {
+	t.Parallel()
+
+	_, pub := newIssuer(t)
+	verifier, err := auth.NewVerifier(auth.Config{
+		Keys: auth.KeyConfig{Pinned: map[string]ed25519.PublicKey{testKID: pub}},
+		Accept: []jwt.Algorithm{
+			jwt.AlgorithmEdDSA,
+			jwt.AlgorithmMLDSA65,
+		},
+	})
+	if err != nil {
+		t.Fatalf("new verifier: %v", err)
+	}
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/preflight", http.NoBody)
+	jwt.PreflightHandler(verifier.PreflightVerifier()).ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("preflight status = %d, want 200", rec.Code)
+	}
+	var report jwt.PreflightReport
+	if err := json.Unmarshal(rec.Body.Bytes(), &report); err != nil {
+		t.Fatalf("decode preflight: %v", err)
+	}
+	if len(report.Accepted) != 2 || report.Accepted[0] != jwt.AlgorithmEdDSA ||
+		report.Accepted[1] != jwt.AlgorithmMLDSA65 {
+		t.Fatalf("accepted = %v, want [EdDSA ML-DSA-65]", report.Accepted)
 	}
 }
 

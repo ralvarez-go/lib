@@ -66,6 +66,11 @@ type Config struct {
 	// is rejected.
 	Audiences []string
 
+	// Accept is the algorithm allow-list. Empty means EdDSA only, the
+	// identity library's default. List every algorithm the issuer may use so
+	// the verifier can advertise and enforce it in preflight.
+	Accept []jwt.Algorithm
+
 	// Leeway tolerates this much clock skew when checking exp and nbf.
 	Leeway time.Duration
 
@@ -95,6 +100,7 @@ func NewVerifier(cfg Config) (*Verifier, error) {
 
 	verifier, err := jwt.NewVerifier(jwt.VerifierConfig{
 		Keys:               keys,
+		Accept:             cfg.Accept,
 		Issuer:             cfg.Issuer,
 		Audience:           cfg.Audiences,
 		RequireApplication: cfg.RequireApplication,
@@ -123,6 +129,12 @@ func (v *Verifier) Validate(ctx context.Context, raw string) (Claims, error) {
 // application claims the request is scoped to.
 func (v *Verifier) RequiresApplication() bool {
 	return v.verifier.RequiresApplication()
+}
+
+// PreflightVerifier returns the underlying identity verifier so a consumer can
+// mount jwt.PreflightHandler and advertise its accepted algorithms.
+func (v *Verifier) PreflightVerifier() jwt.PreflightVerifier {
+	return v.verifier
 }
 
 // keySource turns the configuration into the identity library's key source.

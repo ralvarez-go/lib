@@ -2,12 +2,16 @@ package mcpserver
 
 import (
 	"context"
+	"crypto/subtle"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/auth"
 	"github.com/modelcontextprotocol/go-sdk/oauthex"
 )
+
+const staticTokenTTL = time.Hour
 
 // AudienceExtraKey is the TokenInfo.Extra key carrying a token's audience
 // claims (string or []string) for RequireResourceAudience.
@@ -32,6 +36,29 @@ func BackendVerifier(check TokenCheck, extraKey string) auth.TokenVerifier {
 		return &auth.TokenInfo{
 			UserID: userID,
 			Extra:  map[string]any{extraKey: token},
+		}, nil
+	}
+}
+
+// StaticTokenVerifier accepts a single static bearer token, for local
+// development or single-caller setups, and maps it to userID. When
+// resourceAudience is non-empty the token also carries that RFC 8707 audience
+// claim so RequireResourceAudience can validate it. A missing expected token
+// or a mismatch yields auth.ErrInvalidToken.
+func StaticTokenVerifier(expectedToken, userID, resourceAudience string) auth.TokenVerifier {
+	return func(_ context.Context, token string, _ *http.Request) (*auth.TokenInfo, error) {
+		if expectedToken == "" || subtle.ConstantTimeCompare([]byte(token), []byte(expectedToken)) != 1 {
+			return nil, fmt.Errorf("%w: unknown token", auth.ErrInvalidToken)
+		}
+		extra := make(map[string]any)
+		if resourceAudience != "" {
+			extra[AudienceExtraKey] = []string{resourceAudience}
+		}
+
+		return &auth.TokenInfo{
+			UserID:     userID,
+			Expiration: time.Now().Add(staticTokenTTL),
+			Extra:      extra,
 		}, nil
 	}
 }

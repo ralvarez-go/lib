@@ -92,6 +92,10 @@ type Entry struct {
 	ETag string
 	// ContentType is the response's Content-Type, or empty.
 	ContentType string
+	// Header is the response's headers, or nil when a store does not persist
+	// them. cachedResponse restores it on a cache hit or revalidation so a
+	// consumer's pagination or rate-limit headers survive a 304.
+	Header http.Header
 	// Body is the raw response body.
 	Body []byte
 	// MaxAge is the response's own Cache-Control freshness lifetime; zero when
@@ -319,6 +323,7 @@ func (t *Transport) storeResponse(req *http.Request, key string, resp *http.Resp
 		MaxAge:      cacheControl.maxAge,
 		ETag:        resp.Header.Get(headerETag),
 		ContentType: resp.Header.Get(headerContentType),
+		Header:      resp.Header.Clone(),
 		Body:        body,
 	}
 	_ = t.store.Put(req.Context(), key, entry)
@@ -390,7 +395,10 @@ func cachedResponse(req *http.Request, entry Entry) *http.Response {
 	if contentType == "" {
 		contentType = defaultContentType
 	}
-	header := http.Header{}
+	header := make(http.Header)
+	for name, values := range entry.Header {
+		header[name] = append([]string(nil), values...)
+	}
 	if entry.ETag != "" {
 		header.Set(headerETag, entry.ETag)
 	}

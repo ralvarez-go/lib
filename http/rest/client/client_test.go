@@ -96,6 +96,40 @@ func TestDo_sendsBearerBodyAndPrefix(t *testing.T) {
 	}
 }
 
+func TestSendWith_optionsHeadersAndTokenOverride(t *testing.T) {
+	t.Parallel()
+
+	var gotAuth, gotIfMatch, gotIdem string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotAuth = r.Header.Get("Authorization")
+		gotIfMatch = r.Header.Get("If-Match")
+		gotIdem = r.Header.Get("Idempotency-Key")
+		writeJSON(w, http.StatusOK, map[string]any{"data": map[string]any{"ok": true}})
+	}))
+	defer srv.Close()
+
+	base, err := client.New(client.Config{
+		BaseURL: srv.URL,
+		Token:   func(context.Context) string { return "read-token" },
+	})
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	got, err := client.PutWith[map[string]any](t.Context(), base, "/days/1", map[string]any{"x": 1}, client.RequestOptions{
+		Token: "write-token",
+		Headers: http.Header{
+			"If-Match":        []string{`"1-open"`},
+			"Idempotency-Key": []string{"k-1"},
+		},
+	})
+	if err != nil {
+		t.Fatalf("PutWith: %v", err)
+	}
+	if got["ok"] != true || gotAuth != "Bearer write-token" || gotIfMatch != `"1-open"` || gotIdem != "k-1" {
+		t.Fatalf("got=%v auth=%q ifMatch=%q idem=%q", got, gotAuth, gotIfMatch, gotIdem)
+	}
+}
+
 func TestDo_noTokenNoAuthorizationHeader(t *testing.T) {
 	t.Parallel()
 

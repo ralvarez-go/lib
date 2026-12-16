@@ -146,6 +146,53 @@ func TestRoundTrip_staleETagRevalidates(t *testing.T) {
 	}
 }
 
+func TestRoundTrip_revalidationPreservesResponseHeaders(t *testing.T) {
+	t.Parallel()
+	const tag = `W/"v1"`
+	var notModified int
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("If-None-Match") == tag {
+			notModified++
+			w.WriteHeader(http.StatusNotModified)
+
+			return
+		}
+		w.Header().Set("ETag", tag)
+		w.Header().Set("Link", `<https://example.test/r?page=2>; rel="next"`)
+		w.Header().Set("X-RateLimit-Remaining", "42")
+		w.Header().Set("Cache-Control", "max-age=0")
+		_, _ = io.WriteString(w, "body")
+	}))
+	defer srv.Close()
+
+	tr := mustTransport(t, httpcache.Config{Store: newMemStore()})
+
+	_, first := get(t, tr, srv.URL+"/r", "")
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, srv.URL+"/r", http.NoBody)
+	if err != nil {
+		t.Fatalf("NewRequest: %v", err)
+	}
+	resp, err := tr.RoundTrip(req)
+	if err != nil {
+		t.Fatalf("RoundTrip: %v", err)
+	}
+	defer resp.Body.Close()
+	raw, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatalf("ReadAll: %v", err)
+	}
+
+	if first != "body" || string(raw) != "body" || notModified != 1 {
+		t.Fatalf("first=%q body=%q notModified=%d", first, raw, notModified)
+	}
+	if got := resp.Header.Get("Link"); got != `<https://example.test/r?page=2>; rel="next"` {
+		t.Fatalf("Link = %q", got)
+	}
+	if got := resp.Header.Get("X-RateLimit-Remaining"); got != "42" {
+		t.Fatalf("X-RateLimit-Remaining = %q", got)
+	}
+}
+
 func TestRoundTrip_staleWithoutETagRefetches(t *testing.T) {
 	t.Parallel()
 	var full int

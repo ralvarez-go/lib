@@ -4,6 +4,15 @@ All notable changes to this project are documented in this file. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.17.0] - 2026-12-16
+
+### Added
+- `ReadOnlyAnnotations` and `WriteAnnotations`, so MCP servers stop writing
+  the same explicit `mcp.ToolAnnotations` constructors around every tool.
+- `StaticTokenVerifier`, a constant-time single-token verifier with optional
+  RFC 8707 resource audience metadata, shared by local and single-caller MCP
+  servers.
+
 ## [0.16.1] - 2026-12-15
 
 ### Changed

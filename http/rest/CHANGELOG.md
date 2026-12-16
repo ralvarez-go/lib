@@ -5,6 +5,12 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+## [0.24.0] - 2026-12-16
+### Added
+- `httpcache.Entry.Header` stores the response headers and `cachedResponse` restores them on a fresh hit, a 304 revalidation and an offline hit, so pagination (`Link`) and rate-limit headers survive a cached response. Stores that do not persist headers keep the previous `ETag`/`Content-Type` fallback.
+- `client.RequestOptions`, `Client.SendWith`, `client.DoWith` and `client.PutWith`: per-request headers (`If-Match`, `Idempotency-Key`, endpoint headers) and an optional token override. `Send`, `Do`, `Get`, `Post`, `Put`, `Delete` and `List` keep their existing behavior.
+- `http/rest/idempotency/memory`: a bounded, concurrency-safe `idempotency.Store` for single-process servers and tests, with pending timeout and oldest-record eviction.
+
 ## [0.23.1] - 2026-11-21
 ### Fixed
 - A `GET` no longer presets `Content-Length`; a gzip middleware in front must be free to decide and

@@ -6,6 +6,14 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-16
+
+### Added
+- `Config.Accept` algorithm allow-list, forwarded to the identity verifier, and
+  `Verifier.PreflightVerifier()` so a consumer can mount `jwt.PreflightHandler`
+  without rebuilding the verifier. The existing `NewVerifier` behavior is
+  unchanged when `Accept` is empty (EdDSA only).
+
 ## [0.1.0] - 2026-11-21
 
 ### Added

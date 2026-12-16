@@ -99,11 +99,30 @@ func (e *APIError) DebugString() string {
 	return fmt.Sprintf("%s fields=%v", e.Error(), e.Fields)
 }
 
+// RequestOptions overrides per-request client behavior. The zero value uses
+// the client's configured token and no extra headers.
+type RequestOptions struct {
+	// Headers are added to the request after the standard headers, so a caller
+	// can send If-Match, Idempotency-Key or endpoint-specific headers. Nil is
+	// a no-op; a header present here replaces the default of the same name.
+	Headers http.Header
+	// Token, when non-empty, replaces the token returned by Config.Token for
+	// this request (for example a write token on a mutating call).
+	Token string
+}
+
 // Send issues a request and returns the raw response; the caller closes the
 // body. path must not contain a query string: url.JoinPath percent-encodes
 // "?", so pass query separately. body, when non-nil, is sent as JSON.
 func (c *Client) Send(
 	ctx context.Context, method, path string, query url.Values, body any,
+) (*http.Response, error) {
+	return c.SendWith(ctx, method, path, query, body, RequestOptions{})
+}
+
+// SendWith is Send with per-request headers and an optional token override.
+func (c *Client) SendWith(
+	ctx context.Context, method, path string, query url.Values, body any, opts RequestOptions,
 ) (*http.Response, error) {
 	raw, err := url.JoinPath(c.cfg.BaseURL, c.cfg.BasePath, path)
 	if err != nil {
@@ -134,9 +153,17 @@ func (c *Client) Send(
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
-	if c.cfg.Token != nil {
-		if token := c.cfg.Token(ctx); token != "" {
-			req.Header.Set("Authorization", "Bearer "+token)
+	token := opts.Token
+	if token == "" && c.cfg.Token != nil {
+		token = c.cfg.Token(ctx)
+	}
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	for name, values := range opts.Headers {
+		req.Header.Del(name)
+		for _, value := range values {
+			req.Header.Add(name, value)
 		}
 	}
 
@@ -221,6 +248,36 @@ func Do[T any](
 	}
 
 	return env.Data, env.Meta, nil
+}
+
+// DoWith is Do with per-request headers and an optional token override.
+func DoWith[T any](
+	ctx context.Context, c *Client, method, path string, query url.Values, body any, opts RequestOptions,
+) (T, *rest.Meta, error) {
+	var zero T
+
+	resp, err := c.SendWith( //nolint:bodyclose // Decode closes the body
+		ctx, method, path, query, body, opts,
+	)
+	if err != nil {
+		return zero, nil, err
+	}
+
+	env, err := Decode[T](resp)
+	if err != nil {
+		return zero, nil, err
+	}
+
+	return env.Data, env.Meta, nil
+}
+
+// PutWith sends a PUT with request options and returns the envelope's data.
+func PutWith[T any](
+	ctx context.Context, c *Client, path string, body any, opts RequestOptions,
+) (T, error) {
+	data, _, err := DoWith[T](ctx, c, http.MethodPut, path, nil, body, opts)
+
+	return data, err
 }
 
 // Get sends a GET and returns the envelope's data.
