@@ -9,7 +9,7 @@ each module keeps its own `go.mod`, tags and `CHANGELOG.md`.
 the old-to-new map.
 
 Eleven repositories build against these modules and no consumer carries a `replace`:
-`autobacklog`, `autoreports`, `ralvaskills`, `ralvadocket`, `ralvasend`,
+`ralvabacklog`, `autoreports`, `ralvaskills`, `ralvadocket`, `ralvasend`,
 `repuestos-edge-insiders`, `identity`, `notifier`, `ralvagym`, `ralvapass` and `ralvafi`.
 
 ## Setup

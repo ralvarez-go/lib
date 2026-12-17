@@ -18,4 +18,4 @@ repositories that import these modules, **tooling** is the vanity host, tags, CI
 machinery.
 
 A row states its own gate; when it needs a decision, ask instead of guessing. Closing an item:
-`rdk done <id>`. Review it monthly, and delete what has gone stale rather than archiving it.
+`rbg done <id>`. Review it monthly, and delete what has gone stale rather than archiving it.

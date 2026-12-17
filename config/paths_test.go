@@ -12,11 +12,11 @@ import (
 func TestAppConfigDirUsesXDG(t *testing.T) {
 	base := t.TempDir()
 	t.Setenv(config.XDGConfigHomeEnv, base)
-	got, err := config.AppConfigDir("rdk")
+	got, err := config.AppConfigDir("rbg")
 	if err != nil {
 		t.Fatalf("AppConfigDir: %v", err)
 	}
-	if want := filepath.Join(base, "rdk"); got != want {
+	if want := filepath.Join(base, "rbg"); got != want {
 		t.Errorf("AppConfigDir = %q, want %q", got, want)
 	}
 }
@@ -44,19 +44,19 @@ func TestAppConfigDirRequiresName(t *testing.T) {
 func TestAppConfigDirsShape(t *testing.T) {
 	base := t.TempDir()
 	t.Setenv(config.XDGConfigHomeEnv, base)
-	dirs := config.AppConfigDirs("rdk")
-	if len(dirs) != 1 || dirs[0] != filepath.Join(base, "rdk") {
+	dirs := config.AppConfigDirs("rbg")
+	if len(dirs) != 1 || dirs[0] != filepath.Join(base, "rbg") {
 		t.Fatalf("AppConfigDirs = %v", dirs)
 	}
 }
 
 func TestExpandVariables(t *testing.T) {
-	t.Setenv("RDK_HOME", "/srv/rdk")
-	t.Setenv("RDK_EMPTY", "")
+	t.Setenv("RBG_HOME", "/srv/rbg")
+	t.Setenv("RBG_EMPTY", "")
 	tests := map[string]string{
-		"$RDK_HOME/repos":   "/srv/rdk/repos",
-		"${RDK_HOME}/repos": "/srv/rdk/repos",
-		"$RDK_EMPTY/x":      "/x",
+		"$RBG_HOME/repos":   "/srv/rbg/repos",
+		"${RBG_HOME}/repos": "/srv/rbg/repos",
+		"$RBG_EMPTY/x":      "/x",
 		"/plain/path":       "/plain/path",
 	}
 	for in, want := range tests {
@@ -92,7 +92,7 @@ func TestExpandHome(t *testing.T) {
 
 func TestExpandNamesAnUnsetVariable(t *testing.T) {
 	t.Parallel()
-	const missing = "RDK_TEST_UNSET_9F3A"
+	const missing = "RBG_TEST_UNSET_9F3A"
 	_, err := config.Expand("$" + missing + "/x")
 	if !errors.Is(err, config.ErrUnsetVariable) {
 		t.Fatalf("err = %v, want ErrUnsetVariable", err)

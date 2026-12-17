@@ -24,7 +24,7 @@ func readJSON(t *testing.T, path string) map[string]any {
 func TestInstallLocalWritesBothShapes(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
-	server := Server{Name: "rdk", Command: []string{"rdk", "mcp", "--read-only"}}
+	server := Server{Name: "rbg", Command: []string{"rbg", "mcp", "--read-only"}}
 
 	paths, err := Install(dir, nil, server)
 	if err != nil {
@@ -34,8 +34,8 @@ func TestInstallLocalWritesBothShapes(t *testing.T) {
 		t.Fatalf("paths: got %d want 2", len(paths))
 	}
 
-	claude := readJSON(t, filepath.Join(dir, claudeFile))[claudeKey].(map[string]any)["rdk"].(map[string]any)
-	if claude["command"] != "rdk" {
+	claude := readJSON(t, filepath.Join(dir, claudeFile))[claudeKey].(map[string]any)["rbg"].(map[string]any)
+	if claude["command"] != "rbg" {
 		t.Errorf("claude command: %v", claude["command"])
 	}
 	args := claude["args"].([]any)
@@ -44,12 +44,12 @@ func TestInstallLocalWritesBothShapes(t *testing.T) {
 	}
 
 	block := readJSON(t, filepath.Join(dir, openCodeFile))[openCodeKey].(map[string]any)
-	nested := block[serversKey].(map[string]any)["rdk"].(map[string]any)
+	nested := block[serversKey].(map[string]any)["rbg"].(map[string]any)
 	if nested["type"] != "local" {
 		t.Errorf("opencode type: %v", nested["type"])
 	}
 	cmd := nested["command"].([]any)
-	if len(cmd) != 3 || cmd[0] != "rdk" || cmd[2] != "--read-only" {
+	if len(cmd) != 3 || cmd[0] != "rbg" || cmd[2] != "--read-only" {
 		t.Errorf("opencode command: %v", cmd)
 	}
 }
@@ -110,22 +110,22 @@ func TestInstallReadsTheFlatShape(t *testing.T) {
 		t.Fatalf("seed: %v", err)
 	}
 
-	if _, err := Install(dir, []Tool{OpenCode}, Server{Name: "rdk", Command: []string{"rdk", "mcp"}}); err != nil {
+	if _, err := Install(dir, []Tool{OpenCode}, Server{Name: "rbg", Command: []string{"rbg", "mcp"}}); err != nil {
 		t.Fatalf("Install: %v", err)
 	}
 	servers := readJSON(t, filepath.Join(dir, openCodeFile))[openCodeKey].(map[string]any)[serversKey].(map[string]any)
 	if _, ok := servers["rsk"]; !ok {
 		t.Error("the flat rsk entry was dropped")
 	}
-	if _, ok := servers["rdk"]; !ok {
-		t.Error("the rdk entry was not written")
+	if _, ok := servers["rbg"]; !ok {
+		t.Error("the rbg entry was not written")
 	}
 }
 
 func TestInstallIsIdempotent(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
-	server := Server{Name: "rdk", Command: []string{"rdk", "mcp"}}
+	server := Server{Name: "rbg", Command: []string{"rbg", "mcp"}}
 	if _, err := Install(dir, nil, server); err != nil {
 		t.Fatalf("first Install: %v", err)
 	}

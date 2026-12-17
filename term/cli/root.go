@@ -16,7 +16,7 @@ import (
 // RootConfig describes a root command. The zero value is not a usable root:
 // Use must name the binary as the user types it.
 type RootConfig struct {
-	// Use is the command name, e.g. "rdk".
+	// Use is the command name, e.g. "rbg".
 	Use string
 	// Short is the one-line description cobra shows in a parent's help.
 	Short string
