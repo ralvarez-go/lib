@@ -43,7 +43,7 @@ tasks:
         set -e
         mods="{{.MODULES}}"
         [ -n "$mods" ] || { echo "no modules yet"; exit 0; }
-        for dir in $mods; do echo "== $dir"; (cd "$dir" && go test -race -count=1 ./...); done
+        for dir in $mods; do echo "== $dir"; (cd "$dir" && go test -race -count=1 ./... -p 2 -parallel 2); done
 
   test:short:
     desc: Fast tests only — skips container-backed integration tests
@@ -52,7 +52,7 @@ tasks:
         set -e
         mods="{{.MODULES}}"
         [ -n "$mods" ] || { echo "no modules yet"; exit 0; }
-        for dir in $mods; do echo "== $dir"; (cd "$dir" && go test -short -count=1 ./...); done
+        for dir in $mods; do echo "== $dir"; (cd "$dir" && go test -short -count=1 ./... -p 2 -parallel 2); done
 
   tidy:
     desc: go mod tidy in every module, then go work sync
