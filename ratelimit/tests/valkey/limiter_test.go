@@ -75,9 +75,7 @@ func TestLimiter_RefillsOverTime(t *testing.T) {
 		t.Fatal("expected denied immediately after spending the only token")
 	}
 
-	time.Sleep(150 * time.Millisecond)
-
-	result, err := limiter.Allow(ctx, key)
+	result, err := awaitRefill(ctx, limiter, key)
 	if err != nil {
 		t.Fatalf("allow: %v", err)
 	}

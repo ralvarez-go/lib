@@ -140,17 +140,24 @@ func TestClientCredentialsCallersShareOneRefreshAndLeaveWhenTheirContextEnds(t *
 	require.ErrorIs(t, err, context.DeadlineExceeded)
 	require.Less(t, time.Since(start), 2*time.Second)
 
-	// Callers that stay get the single shared refresh.
+	// Callers that stay get the single shared refresh. Each caller announces
+	// itself at the call site, so the refresh is only released once all of
+	// them are in; the old blind 50ms sleep proved neither that they had
+	// joined nor that they had even been scheduled on a loaded machine.
 	const callers = 5
 	results := make(chan string, callers)
+	entered := make(chan struct{}, callers)
 	for range callers {
 		go func() {
+			entered <- struct{}{}
 			token, tokenErr := source.Token(t.Context())
 			assert.NoError(t, tokenErr)
 			results <- token
 		}()
 	}
-	time.Sleep(50 * time.Millisecond)
+	for range callers {
+		<-entered
+	}
 	close(release)
 	for range callers {
 		require.Equal(t, "tok", <-results)

@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/valkey-io/valkey-go"
 
+	"go.ralva.dev/lib/ratelimit"
 	"go.ralva.dev/lib/ratelimit/valkeytest"
 )
 
@@ -34,4 +36,24 @@ func TestMain(m *testing.M) {
 	code := m.Run()
 	cleanup()
 	os.Exit(code)
+}
+
+// awaitRefill polls Allow until the key is allowed again or the deadline
+// passes. The refill window is the Valkey server's clock, so a test can only
+// observe it elapsing, not force it; a denied call does not consume the slot
+// and refill accrues at the same rate with or without the poll, so polling
+// is safe.
+func awaitRefill(ctx context.Context, limiter ratelimit.Limiter, key string) (ratelimit.Result, error) {
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		result, err := limiter.Allow(ctx, key)
+		if err != nil {
+			return result, fmt.Errorf("refill: %w", err)
+		}
+		if result.Allowed || !time.Now().Before(deadline) {
+			return result, nil
+		}
+
+		time.Sleep(10 * time.Millisecond)
+	}
 }

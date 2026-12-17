@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	contract "go.ralva.dev/lib/http/rest/idempotency"
@@ -42,26 +43,31 @@ func TestReserveCompleteReplay(t *testing.T) {
 func TestReleaseAndPendingTimeout(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
-	store := memory.New(memory.Options{PendingTimeout: time.Nanosecond})
-	claim, _, err := store.Reserve(ctx, "k1", "owner", "PUT /x", "h")
-	if err != nil {
-		t.Fatalf("Reserve: %v", err)
-	}
-	if err := store.Release(ctx, claim); err != nil {
-		t.Fatalf("Release: %v", err)
-	}
-	if err := store.Release(ctx, claim); !errors.Is(err, contract.ErrLostClaim) {
-		t.Fatalf("second Release err = %v, want ErrLostClaim", err)
-	}
+	synctest.Test(t, func(t *testing.T) {
+		ctx := context.Background()
+		store := memory.New(memory.Options{PendingTimeout: time.Nanosecond})
+		claim, _, err := store.Reserve(ctx, "k1", "owner", "PUT /x", "h")
+		if err != nil {
+			t.Fatalf("Reserve: %v", err)
+		}
+		if err := store.Release(ctx, claim); err != nil {
+			t.Fatalf("Release: %v", err)
+		}
+		if err := store.Release(ctx, claim); !errors.Is(err, contract.ErrLostClaim) {
+			t.Fatalf("second Release err = %v, want ErrLostClaim", err)
+		}
 
-	_, _, err = store.Reserve(ctx, "k2", "owner", "PUT /x", "h")
-	if err != nil {
-		t.Fatalf("Reserve k2: %v", err)
-	}
-	time.Sleep(2 * time.Nanosecond)
-	newClaim, existing, err := store.Reserve(ctx, "k2", "owner", "PUT /x", "h")
-	if err != nil || existing != nil || newClaim == (memory.Claim{}) {
-		t.Fatalf("expired pending reserve = (%+v, %+v, %v)", newClaim, existing, err)
-	}
+		_, _, err = store.Reserve(ctx, "k2", "owner", "PUT /x", "h")
+		if err != nil {
+			t.Fatalf("Reserve k2: %v", err)
+		}
+		// The store reads the clock through time.Now, which synctest fakes:
+		// the sleep advances the pending window without waiting on the wall
+		// clock.
+		time.Sleep(2 * time.Nanosecond)
+		newClaim, existing, err := store.Reserve(ctx, "k2", "owner", "PUT /x", "h")
+		if err != nil || existing != nil || newClaim == (memory.Claim{}) {
+			t.Fatalf("expired pending reserve = (%+v, %+v, %v)", newClaim, existing, err)
+		}
+	})
 }

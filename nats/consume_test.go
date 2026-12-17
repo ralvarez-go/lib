@@ -118,6 +118,9 @@ func TestConsumeBoundsConcurrency(t *testing.T) {
 
 	const concurrency, total = 2, 6
 	var running, peak, done atomic.Int32
+	hold := make(chan struct{})
+	var releaseHold sync.Once
+	release := func() { releaseHold.Do(func() { close(hold) }) }
 	start(t, c, consumer, concurrency, func(_ context.Context, _ jetstream.Msg) Disposition {
 		now := running.Add(1)
 		for {
@@ -126,16 +129,23 @@ func TestConsumeBoundsConcurrency(t *testing.T) {
 				break
 			}
 		}
-		time.Sleep(50 * time.Millisecond)
+		<-hold
 		running.Add(-1)
 		done.Add(1)
 
 		return Ack()
 	})
+	// If the gate below never passes, the cleanup must still free the parked
+	// handlers; registered after start's cleanup, so it runs before stop.
+	t.Cleanup(release)
 	for range total {
 		require.NoError(t, c.Publish(t.Context(), Message{Subject: "jobs.a", Lane: "a", Data: []byte("x")}))
 	}
 
+	// Wait until every worker lane is busy so the overlap is real, then let
+	// the handlers finish; a broken limiter shows up in peak, not in timing.
+	require.Eventually(t, func() bool { return running.Load() >= concurrency }, waitFor, tick)
+	release()
 	require.Eventually(t, func() bool { return done.Load() == total }, waitFor, tick)
 	require.LessOrEqual(t, peak.Load(), int32(concurrency))
 }
@@ -147,6 +157,7 @@ func TestRunLetsInFlightHandlersFinishWithinTheDrain(t *testing.T) {
 	consumer := r.workQueue(c, time.Minute, 5)
 
 	started := make(chan struct{})
+	release := make(chan struct{})
 	var finished atomic.Bool
 	ctx, cancel := context.WithCancel(t.Context())
 	ran := make(chan struct{})
@@ -162,7 +173,7 @@ func TestRunLetsInFlightHandlersFinishWithinTheDrain(t *testing.T) {
 					Concurrency: 1,
 					Handler: func(_ context.Context, _ jetstream.Msg) Disposition {
 						close(started)
-						time.Sleep(300 * time.Millisecond)
+						<-release
 						finished.Store(true)
 
 						return Ack()
@@ -174,6 +185,20 @@ func TestRunLetsInFlightHandlersFinishWithinTheDrain(t *testing.T) {
 	require.NoError(t, c.Publish(t.Context(), Message{Subject: "jobs.a", Lane: "a", Data: []byte("x")}))
 	<-started
 	cancel()
+
+	// The drain must hold Run open while the handler is still in flight
+	// instead of returning at once; the handler is released only after that
+	// window, so a premature return fails here rather than in finished.
+	require.Never(t, func() bool {
+		select {
+		case <-ran:
+			return true
+		default:
+			return false
+		}
+	}, 300*time.Millisecond, tick, "Run returned while a handler was in flight")
+
+	close(release)
 	<-ran
 
 	require.True(t, finished.Load(), "the drain must wait for the handler to finish")

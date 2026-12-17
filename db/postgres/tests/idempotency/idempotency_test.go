@@ -3,6 +3,7 @@ package idempotency_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -32,6 +33,58 @@ func newStore(t *testing.T, cfg idempotency.Config) (*idempotency.Store, *pgxpoo
 	})
 
 	return idempotency.New(pool, cfg), pool
+}
+
+// awaitTakeover polls Reserve until the pending claim is taken over or the
+// deadline passes. The pending window is measured by Postgres' clock, so the
+// test observes it elapsing instead of sleeping a fixed amount; a still
+// blocked Reserve matches no row in the takeover UPDATE, so polling it is
+// read-only.
+func awaitTakeover(
+	ctx context.Context,
+	s *idempotency.Store,
+	key string,
+) (idempotency.Claim, *idempotency.Record, error) {
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		claim, rec, err := s.Reserve(ctx, key, "u", "r", "h")
+		if err != nil {
+			return claim, rec, fmt.Errorf("idempotency: await takeover: %w", err)
+		}
+		if rec == nil || !time.Now().Before(deadline) {
+			return claim, rec, nil
+		}
+
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+// awaitPendingWindow polls Postgres' clock until at least window has passed
+// since the key was created — the moment an abandoned pending claim would be
+// taken over. A completed record must survive that moment, so the test waits
+// for it on the server's clock instead of sleeping a fixed amount.
+func awaitPendingWindow(t *testing.T, pool *pgxpool.Pool, key string, window time.Duration) {
+	t.Helper()
+
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		var expired bool
+		err := pool.QueryRow(t.Context(),
+			`SELECT EXISTS(SELECT 1 FROM idempotency_keys
+			  WHERE idempotency_key = $1 AND created_at < now() - make_interval(secs => $2))`,
+			key, window.Seconds()).Scan(&expired)
+		if err != nil {
+			t.Fatalf("pending window probe: %v", err)
+		}
+		if expired {
+			return
+		}
+		if !time.Now().Before(deadline) {
+			t.Fatal("the pending window never elapsed on the server clock")
+		}
+
+		time.Sleep(10 * time.Millisecond)
+	}
 }
 
 func TestReserve_firstCallerOwnsTheKey(t *testing.T) {
@@ -138,9 +191,7 @@ func TestReserve_abandonedPendingClaimIsTakenOver(t *testing.T) {
 		t.Fatal("a fresh pending claim must still block")
 	}
 
-	time.Sleep(400 * time.Millisecond)
-
-	fresh, rec, err := s.Reserve(ctx, "k", "u", "r", "h")
+	fresh, rec, err := awaitTakeover(ctx, s, "k")
 	if err != nil || rec != nil {
 		t.Fatalf("abandoned claim was not taken over: rec=%+v err=%v", rec, err)
 	}
@@ -160,12 +211,12 @@ func TestReserve_abandonedPendingClaimIsTakenOver(t *testing.T) {
 
 func TestReserve_completedRecordIsNeverTakenOver(t *testing.T) {
 	t.Parallel()
-	s, _ := newStore(t, idempotency.Config{PendingTimeout: 50 * time.Millisecond})
+	s, pool := newStore(t, idempotency.Config{PendingTimeout: 50 * time.Millisecond})
 	claim, _, _ := s.Reserve(t.Context(), "k", "u", "r", "h")
 	if err := s.Complete(t.Context(), claim, 200, "text/plain", []byte("done")); err != nil {
 		t.Fatal(err)
 	}
-	time.Sleep(150 * time.Millisecond)
+	awaitPendingWindow(t, pool, "k", 50*time.Millisecond)
 	if _, rec, err := s.Reserve(
 		t.Context(),
 		"k",

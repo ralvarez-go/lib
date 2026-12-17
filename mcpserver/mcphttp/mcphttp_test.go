@@ -123,14 +123,7 @@ func TestServeListensAndStopsWithTheContext(t *testing.T) {
 		})
 	}()
 
-	var resp *http.Response
-	for range 50 {
-		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+addr+"/healthz", http.NoBody)
-		if resp, err = http.DefaultClient.Do(req); err == nil {
-			break
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
+	resp, err := awaitServer(ctx, addr)
 	if err != nil {
 		t.Fatalf("server never came up: %v", err)
 	}
@@ -148,6 +141,25 @@ func TestServeListensAndStopsWithTheContext(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("Serve did not return after the context ended")
 	}
+}
+
+// awaitServer polls /healthz until the server answers or the attempts run
+// out; the attempt bound only prevents a hang, the poll is the readiness
+// check.
+func awaitServer(ctx context.Context, addr string) (*http.Response, error) {
+	var lastErr error
+	for range 50 {
+		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+addr+"/healthz", http.NoBody)
+		resp, err := http.DefaultClient.Do(req)
+		if err == nil {
+			return resp, nil
+		}
+		lastErr = err
+
+		time.Sleep(20 * time.Millisecond)
+	}
+
+	return nil, lastErr
 }
 
 func TestServeRefusesAMissingAddressOrHandler(t *testing.T) {

@@ -28,10 +28,7 @@ func TestMain(m *testing.M) {
 	code := m.Run()
 
 	http.DefaultClient.CloseIdleConnections()
-	deadline := time.Now().Add(3 * time.Second)
-	for runtime.NumGoroutine() > before && time.Now().Before(deadline) {
-		time.Sleep(10 * time.Millisecond)
-	}
+	awaitGoroutineDrain(before, 3*time.Second)
 	if after := runtime.NumGoroutine(); after > before && code == 0 {
 		buf := make([]byte, 1<<16)
 		buf = buf[:runtime.Stack(buf, true)]
@@ -39,6 +36,15 @@ func TestMain(m *testing.M) {
 		code = 1
 	}
 	os.Exit(code)
+}
+
+// awaitGoroutineDrain polls until the goroutine count is back to before,
+// bounded by wait; the deadline only bounds a hang.
+func awaitGoroutineDrain(before int, wait time.Duration) {
+	deadline := time.Now().Add(wait)
+	for runtime.NumGoroutine() > before && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
 }
 
 // quiet returns a logger that discards everything.

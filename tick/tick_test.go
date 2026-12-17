@@ -766,11 +766,17 @@ func TestNoGoroutineLeak(t *testing.T) {
 	cancel()
 	recv(t, done)
 
+	awaitGoroutineDrain(before, wait)
+	if after := runtime.NumGoroutine(); after > before {
+		t.Fatalf("goroutines leaked: before=%d after=%d", before, after)
+	}
+}
+
+// awaitGoroutineDrain polls until the goroutine count is back to before,
+// bounded by wait; the deadline only bounds a hang.
+func awaitGoroutineDrain(before int, wait time.Duration) {
 	deadline := time.Now().Add(wait)
 	for runtime.NumGoroutine() > before && time.Now().Before(deadline) {
 		time.Sleep(5 * time.Millisecond)
-	}
-	if after := runtime.NumGoroutine(); after > before {
-		t.Fatalf("goroutines leaked: before=%d after=%d", before, after)
 	}
 }
