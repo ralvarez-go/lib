@@ -32,6 +32,7 @@ pinned = ["rsk-guide", "go-architect", "repo-tooling-architect", "docs-architect
   logic-cleaner = "*"
   mcp-architect = "*"
   nethttp-architect = "*"
+  notebook-source-writer = "*"
   observability-architect = "*"
   performance-reviewer = "*"
   protobuf-architect = "*"
