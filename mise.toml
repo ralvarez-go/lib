@@ -12,3 +12,4 @@ golangci-lint = "2.15.0"
 # Pinned to the version in the generated headers: rerunning a different release rewrites them.
 "go:github.com/sqlc-dev/sqlc/cmd/sqlc" = "1.31.1"
 trivy = "0.72.0"
+"go:go.ralva.dev/ralvabacklog/cmd/rbg" = "0.2.0"
