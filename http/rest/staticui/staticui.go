@@ -5,6 +5,8 @@
 // without an extension is a client-side route that the shell answers. A miss
 // under the API prefix is a real 404, never the shell, so a typo in an endpoint
 // does not answer with HTML.
+//
+// This is the one SPA handler: nethttp.SinglePageApp is deprecated in its favor.
 package staticui
 
 import (

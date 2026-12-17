@@ -4,6 +4,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Deprecated
+- `SinglePageApp`: use `go.ralva.dev/lib/http/rest/staticui`, the one SPA handler; this
+  primitive stays for callers that cannot import the rest module.
 
 ## [0.3.0] - 2026-12-15
 

@@ -21,6 +21,10 @@ const (
 // index is sent with no-cache so a new build is picked up at once, and files under assets/ (named by
 // content hash) are cached forever. Only GET and HEAD are allowed. Without an index.html it answers
 // 503, so a binary built without the app says so instead of showing a blank page.
+//
+// Deprecated: use go.ralva.dev/lib/http/rest/staticui, which serves the same shell fallback with
+// ETag revalidation, optional compression, security headers and an API-prefix 404. This primitive
+// stays for callers that cannot import the rest module.
 func SinglePageApp(fsys fs.FS) http.Handler {
 	files := http.FileServerFS(fsys)
 
