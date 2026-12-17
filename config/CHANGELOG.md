@@ -5,6 +5,12 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+## [0.9.0] - 2026-12-17
+### Added
+- **`sections`**: the configuration sections the services share - `Identity`, `NATS`,
+  `Notifier`, `SMTP`, `WebPush` and `Valkey` - with their constants, the
+  application-independent defaults and the validation that couples one section to another.
+
 ## [0.8.1] - 2026-11-21
 ### Fixed
 - The unset-variable error chain names the underlying cause (`%w`), so `errors.Is` reaches the
