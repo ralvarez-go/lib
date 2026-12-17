@@ -9,7 +9,7 @@ vars:
     sh: find . -name go.mod -not -path './.git/*' -exec dirname {} \; | sed 's|^\./||' | sort
   # The vocabulary modules: no third-party code by rule. task stdlib:check enforces it.
   # `conv` is exempt — it carries shopspring/decimal, a pure-Go value type.
-  VOCABULARY: errkind lifecycle tick resilience
+  VOCABULARY: errkind lifecycle tick resilience secretbox
 
 tasks:
   default:

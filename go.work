@@ -32,6 +32,7 @@ use (
 	./rpc/connectrpc
 	./rpc/grpc
 	./secrets
+	./secretbox
 	./term
 	./tick
 	./wails
