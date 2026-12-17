@@ -1,5 +1,6 @@
 // Package sections holds the configuration sections the services share: the
-// identity client, NATS, the notifier, SMTP, Web Push and Valkey.
+// identity client, NATS, the notifier, SMTP, Web Push, Valkey and the
+// credential registry.
 //
 // Each section is a plain struct with the mapstructure tags a service already
 // binds, its constants, the defaults that do not depend on the application and

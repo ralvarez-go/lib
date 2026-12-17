@@ -5,6 +5,10 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+### Added
+- **`sections`**: `Secrets`, the credential-registry shape, and the config key
+  names that carry credentials in the shared sections.
+
 ## [0.9.0] - 2026-12-17
 ### Added
 - **`sections`**: the configuration sections the services share - `Identity`, `NATS`,
