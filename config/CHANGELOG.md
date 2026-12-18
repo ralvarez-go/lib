@@ -5,9 +5,15 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+## [0.10.0] - 2026-12-18
 ### Added
 - **`sections`**: `Secrets`, the credential-registry shape, and the config key
   names that carry credentials in the shared sections.
+- **`sections`**: `AndroidAssetLinks`, `AssetLinkRelation` typed enum,
+  `AssetLinksNamespace`, `AssetLinkStatement`, and `AssetLinkTarget` with
+  `WithDefaults`, `Validate`, and `AssetLinkStatements` for
+  `/.well-known/assetlinks.json`.
 
 ## [0.9.0] - 2026-12-17
 ### Added
