@@ -2,7 +2,7 @@ version = 2
 
 [[skills]]
   name = "rsk-guide"
-  version = "0.5.6"
+  version = "0.6.0"
   source = "@ralvarez-ai/ralvaskills"
   transport = "registry"
 
@@ -14,7 +14,7 @@ version = 2
 
 [[skills]]
   name = "repo-tooling-architect"
-  version = "1.11.0"
+  version = "1.14.1"
   source = "@ralvarez-ai/ralvaskills"
   transport = "registry"
 
@@ -44,7 +44,7 @@ version = 2
 
 [[skills]]
   name = "rest-api-architect"
-  version = "1.2.4"
+  version = "1.2.5"
   source = "@ralvarez-ai/ralvaskills"
   transport = "registry"
 
@@ -62,7 +62,7 @@ version = 2
 
 [[skills]]
   name = "mcp-architect"
-  version = "2.6.0"
+  version = "2.6.1"
   source = "@ralvarez-ai/ralvaskills"
   transport = "registry"
 
@@ -86,7 +86,7 @@ version = 2
 
 [[skills]]
   name = "docker-architect"
-  version = "1.7.0"
+  version = "1.7.1"
   source = "@ralvarez-ai/ralvaskills"
   transport = "registry"
 
@@ -218,7 +218,7 @@ version = 2
 
 [[skills]]
   name = "test-designer"
-  version = "1.6.1"
+  version = "1.8.1"
   source = "@ralvarez-ai/ralvaskills"
   transport = "registry"
 
