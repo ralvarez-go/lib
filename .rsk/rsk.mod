@@ -1,10 +1,11 @@
 version = 2
 tools = ["claude-code", "opencode", "antigravity"]
-pinned = ["rsk-guide", "go-architect", "repo-tooling-architect", "docs-architect", "commit-author", "test-designer", "comment-hygiene", "token-economy"]
+pinned = ["rsk-guide", "go-architect", "repo-tooling-architect", "docs-architect", "commit-author", "test-designer", "comment-hygiene", "token-economy", "@ralvarezdev/skills/ralvabacklog"]
 
 [skills]
   "@ralvarezdev/skills/go-estate-surfaces" = "*"
   "@ralvarezdev/skills/go-lib-module" = "*"
+  "@ralvarezdev/skills/ralvabacklog" = "*"
   adhd-mode = "*"
   api-contract-reviewer = "*"
   backend-performance-architect = "*"
