@@ -1,3 +1,3 @@
 module go.ralva.dev/lib/tick
 
-go 1.27.3
+go 1.27.4

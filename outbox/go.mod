@@ -1,7 +1,6 @@
 module go.ralva.dev/lib/outbox
 
-go 1.27.3
-
+go 1.27.4
 require (
 	github.com/jackc/pgx/v5 v5.13.0
 	go.ralva.dev/lib/db/postgres v0.16.3

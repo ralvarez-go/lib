@@ -1,7 +1,6 @@
 module go.ralva.dev/lib/webpush
 
-go 1.27.3
-
+go 1.27.4
 require (
 	github.com/SherClockHolmes/webpush-go v1.4.0
 	github.com/jackc/pgx/v5 v5.13.0

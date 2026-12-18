@@ -1,7 +1,6 @@
 module go.ralva.dev/lib/email
 
-go 1.27.3
-
+go 1.27.4
 require (
 	github.com/stretchr/testify v1.11.1
 	github.com/wneessen/go-mail v0.8.2

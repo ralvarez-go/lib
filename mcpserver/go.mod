@@ -1,7 +1,6 @@
 module go.ralva.dev/lib/mcpserver
 
-go 1.27.3
-
+go 1.27.4
 require (
 	github.com/google/jsonschema-go v0.4.4
 	github.com/modelcontextprotocol/go-sdk v1.9.1

@@ -1,7 +1,6 @@
 module go.ralva.dev/lib/term
 
-go 1.27.3
-
+go 1.27.4
 require (
 	github.com/NimbleMarkets/ntcharts v0.5.2
 	github.com/charmbracelet/bubbles v1.0.1
