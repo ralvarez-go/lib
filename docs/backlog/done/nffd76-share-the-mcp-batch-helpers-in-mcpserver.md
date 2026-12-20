@@ -20,3 +20,5 @@ Done when the package is tagged in the lib, one personal repo consumes it, and i
 Note: Automation Labs does not import `go.ralva.dev/lib`; the equivalent for its MCPs belongs to `planttalk/busbar/mcpserver` (busbar backlog), not here.
 
 Status 2026-12-20: `mcpserver/batch.go` now provides `ItemResult[T]`, `BatchResult[T]`, `RunBatch`, `CheckForms`, `UnionInputSchema[In]` and `NotifyProgress`, with tests; the mcpserver package lint is clean (the only remaining issue is a pre-existing `mcphttp/edge.go` fieldalignment). Remains: tag a new mcpserver version and migrate one consumer.
+
+Status 2026-12-20 (done): tagged `mcpserver/v0.19.0` and migrated ralvaskills (`bd2803d`) to the shared `RunBatch`/`CheckForms`/envelope types.
