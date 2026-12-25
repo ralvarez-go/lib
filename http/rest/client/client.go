@@ -19,13 +19,20 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
+	"time"
 
 	"go.ralva.dev/lib/http/rest"
 	"go.ralva.dev/lib/http/rest/problem"
 )
 
 // CursorParam is the query parameter carrying the pagination cursor.
-const CursorParam = "cursor"
+const (
+	CursorParam      = "cursor"
+	defaultTimeout   = 30 * time.Second
+	maxIdleConns     = 100
+	idleConnTimeout  = 90 * time.Second
+	maxResponseBytes = 16 << 20
+)
 
 // ErrBaseURLRequired is returned by New when Config.BaseURL is empty.
 var ErrBaseURLRequired = errors.New("client: base URL is required")
@@ -77,7 +84,14 @@ func New(cfg Config) (*Client, error) {
 		if err != nil {
 			return nil, fmt.Errorf("client: cookie jar: %w", err)
 		}
-		cfg.HTTP = &http.Client{Jar: jar}
+		transport := &http.Transport{}
+		if base, ok := http.DefaultTransport.(*http.Transport); ok {
+			transport = base.Clone()
+		}
+		transport.MaxIdleConns = maxIdleConns
+		transport.MaxIdleConnsPerHost = maxIdleConns
+		transport.IdleConnTimeout = idleConnTimeout
+		cfg.HTTP = &http.Client{Jar: jar, Transport: transport, Timeout: defaultTimeout}
 	}
 
 	return &Client{cfg: cfg}, nil
@@ -179,9 +193,12 @@ func (c *Client) SendWith(
 // becomes an *APIError, whether the body is the envelope or problem details.
 // An empty 2xx body (for example 204) yields the zero envelope.
 func Decode[T any](resp *http.Response) (rest.Response[T], error) {
-	defer resp.Body.Close()
+	defer func() {
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, maxResponseBytes))
+		_ = resp.Body.Close()
+	}()
 
-	data, err := io.ReadAll(resp.Body)
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes))
 	if err != nil {
 		return rest.Response[T]{}, fmt.Errorf("client: read response: %w", err)
 	}

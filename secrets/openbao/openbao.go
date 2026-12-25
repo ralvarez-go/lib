@@ -32,6 +32,9 @@ const (
 	renewFraction = 0.8
 	// maxBody caps what is read from a response: a secret is small, and an error page is smaller.
 	maxBody = 1 << 20
+	// maxIdleConns and idleConnTimeout raise per-host reuse above DefaultTransport's 2/host cap.
+	maxIdleConns    = 100
+	idleConnTimeout = 90 * time.Second
 )
 
 // Config configures a Store.
@@ -80,7 +83,14 @@ func New(cfg Config) (*Store, error) {
 	cfg.Prefix = strings.Trim(cfg.Prefix, "/")
 	client := cfg.HTTPClient
 	if client == nil {
-		client = &http.Client{Timeout: defaultTimeout}
+		transport := &http.Transport{}
+		if base, ok := http.DefaultTransport.(*http.Transport); ok {
+			transport = base.Clone()
+		}
+		transport.MaxIdleConns = maxIdleConns
+		transport.MaxIdleConnsPerHost = maxIdleConns
+		transport.IdleConnTimeout = idleConnTimeout
+		client = &http.Client{Transport: transport, Timeout: defaultTimeout}
 	}
 	now := cfg.Now
 	if now == nil {

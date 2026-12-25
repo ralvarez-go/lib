@@ -75,7 +75,7 @@ func NewClientCredentialsSource(cfg ClientCredentialsConfig) (*ClientCredentials
 
 	client := cfg.HTTPClient
 	if client == nil {
-		client = &http.Client{Timeout: defaultTokenTimeout} //nolint:exhaustruct // only the timeout matters
+		client = defaultHTTPClient(defaultTokenTimeout)
 	}
 	now := cfg.Now
 	if now == nil {

@@ -3,7 +3,6 @@ package mcpserver
 import (
 	"context"
 	"fmt"
-	"log"
 	"log/slog"
 	"runtime/debug"
 
@@ -25,7 +24,7 @@ func RecoverMiddleware(next mcp.MethodHandler) mcp.MethodHandler {
 	return func(ctx context.Context, method string, req mcp.Request) (result mcp.Result, err error) {
 		defer func() {
 			if r := recover(); r != nil {
-				log.Printf("panic handling %s: %v", method, r)
+				slog.Default().ErrorContext(ctx, "panic handling mcp request", "method", method, "panic", r)
 				err = fmt.Errorf("internal error handling %s", method)
 			}
 		}()

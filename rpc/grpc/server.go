@@ -4,6 +4,7 @@ import (
 	"log/slog"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/keepalive"
 	"google.golang.org/grpc/reflection"
 )
 
@@ -12,6 +13,11 @@ import (
 type ServerConfig struct {
 	// Logger receives request and panic logs. Nil means slog.Default().
 	Logger *slog.Logger
+
+	// Keepalive and KeepalivePolicy configure HTTP/2 keepalive pings so dead
+	// sockets are reaped and idle load balancers do not drop connections.
+	Keepalive       *keepalive.ServerParameters
+	KeepalivePolicy *keepalive.EnforcementPolicy
 
 	// Validate, when set, runs on every incoming request message (see
 	// [Validator]). A nil Validate disables validation.
@@ -94,6 +100,12 @@ func NewServer(cfg ServerConfig, opts ...grpc.ServerOption) *grpc.Server {
 	}
 	if cfg.MaxSendMsgSize > 0 {
 		all = append(all, grpc.MaxSendMsgSize(cfg.MaxSendMsgSize))
+	}
+	if cfg.Keepalive != nil {
+		all = append(all, grpc.KeepaliveParams(*cfg.Keepalive))
+	}
+	if cfg.KeepalivePolicy != nil {
+		all = append(all, grpc.KeepaliveEnforcementPolicy(*cfg.KeepalivePolicy))
 	}
 	all = append(all, opts...)
 

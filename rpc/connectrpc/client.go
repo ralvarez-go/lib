@@ -59,14 +59,31 @@ func (c ClientConfig) ClientOptions() []connect.ClientOption {
 	return opts
 }
 
-// NewHTTPClient returns the configured HTTP client or a default one with the
-// Connect-appropriate transport.
+// NewHTTPClient returns the configured HTTP client or a default one with a
+// cloned transport tuned for concurrent per-host reuse.
 func (c ClientConfig) NewHTTPClient() *http.Client {
 	if c.HTTPClient != nil {
 		return c.HTTPClient
 	}
 
-	return &http.Client{} //nolint:exhaustruct // defaults are intentional
+	return defaultHTTPClient(0)
+}
+
+const (
+	maxIdleConns    = 100
+	idleConnTimeout = 90 * time.Second
+)
+
+func defaultHTTPClient(timeout time.Duration) *http.Client {
+	transport := &http.Transport{} //nolint:exhaustruct // defaults for the rest
+	if base, ok := http.DefaultTransport.(*http.Transport); ok {
+		transport = base.Clone()
+	}
+	transport.MaxIdleConns = maxIdleConns
+	transport.MaxIdleConnsPerHost = maxIdleConns
+	transport.IdleConnTimeout = idleConnTimeout
+
+	return &http.Client{Transport: transport, Timeout: timeout} //nolint:exhaustruct // transport and timeout
 }
 
 // NewClient builds a typed Connect client with the house defaults. url is the

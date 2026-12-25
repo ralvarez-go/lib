@@ -102,13 +102,18 @@ func NewServer(cfg ServerConfig) *Server {
 		mux.Handle("/", cfg.Handler)
 	}
 
+	defaults := lifecycle.DefaultTimeouts()
 	return &Server{
 		cfg: cfg,
 		mux: mux,
 		http: &http.Server{
-			Addr:      cfg.Addr,
-			Handler:   RequestID(problems.Recovery(mux)),
-			TLSConfig: cfg.TLSConfig,
+			Addr:              cfg.Addr,
+			Handler:           RequestID(problems.Recovery(mux)),
+			TLSConfig:         cfg.TLSConfig,
+			ReadHeaderTimeout: defaults.ReadHeaderTimeout,
+			ReadTimeout:       defaults.ReadTimeout,
+			WriteTimeout:      defaults.WriteTimeout,
+			IdleTimeout:       defaults.IdleTimeout,
 		},
 	}
 }
