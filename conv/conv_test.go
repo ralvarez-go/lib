@@ -1,6 +1,7 @@
 package conv_test
 
 import (
+	"strconv"
 	"testing"
 	"time"
 
@@ -12,7 +13,7 @@ import (
 func TestMapSlice(t *testing.T) {
 	t.Parallel()
 
-	got := conv.MapSlice([]int{1, 2, 3}, func(n int) string { return string(rune('0' + n)) })
+	got := conv.MapSlice([]int{1, 2, 3}, strconv.Itoa)
 	if len(got) != 3 || got[0] != "1" || got[2] != "3" {
 		t.Fatalf("MapSlice = %v", got)
 	}

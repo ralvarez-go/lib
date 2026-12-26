@@ -40,6 +40,7 @@ func TestWriteFileAtomicReplacesFile(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
 	path := filepath.Join(dir, "state.json")
+	//nolint:gosec // test seeds non-0600 file to verify atomic replacement sets 0600
 	if err := os.WriteFile(path, []byte("old"), 0o644); err != nil {
 		t.Fatalf("seed file: %v", err)
 	}
@@ -136,6 +137,7 @@ func TestWriteFileFuncPreserveExisting(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
 	path := filepath.Join(dir, "existing.md")
+	//nolint:gosec // test asserts PreserveExisting keeps 0644 mode
 	if err := os.WriteFile(path, []byte("old"), 0o644); err != nil {
 		t.Fatalf("seed file: %v", err)
 	}
@@ -170,7 +172,7 @@ func TestWriteFileFuncWriteErrorLeavesTargetUntouched(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
 	path := filepath.Join(dir, "untouched.txt")
-	if err := os.WriteFile(path, []byte("original\n"), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte("original\n"), 0o600); err != nil {
 		t.Fatalf("seed file: %v", err)
 	}
 	wantErr := errors.New("writer failed")

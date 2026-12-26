@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -59,7 +60,7 @@ func (f *fakeServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		f.logins.Add(1)
 		f.nextTok++
-		token := "tok-" + string(rune('a'+f.nextTok))
+		token := "tok-" + strconv.Itoa(f.nextTok)
 		f.valid[token] = true
 		_ = json.NewEncoder(w).
 			Encode(map[string]any{"auth": map[string]any{"client_token": token, "lease_duration": f.lease}})

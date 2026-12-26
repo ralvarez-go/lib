@@ -48,7 +48,7 @@ func ReadFileSecret(variable string) (value string, ok bool, err error) {
 		return "", false, nil
 	}
 
-	body, err := os.ReadFile(path)
+	body, err := os.ReadFile(path) //nolint:gosec // operator-configured <VAR>_FILE secret path by contract
 	if err != nil {
 		return "", false, fmt.Errorf("config: read %s: %w", name, err)
 	}

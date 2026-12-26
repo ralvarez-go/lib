@@ -58,7 +58,8 @@ func newIsolationRig(t *testing.T) *isolationRig {
 	t.Helper()
 
 	users := make([]*server.User, 0, 3)
-	users = append(users, &server.User{Username: "notifier", Password: "pw-notifier"}) //nolint:exhaustruct // no limits
+	//nolint:exhaustruct,gosec // test server fixture, no limits
+	users = append(users, &server.User{Username: "notifier", Password: "pw-notifier"})
 	for _, app := range []string{appFinance, appGym} {
 		users = append(
 			users,

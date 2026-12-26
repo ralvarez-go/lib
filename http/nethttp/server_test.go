@@ -3,6 +3,7 @@ package nethttp_test
 import (
 	"context"
 	"errors"
+	"html"
 	"io"
 	"net"
 	"net/http"
@@ -58,7 +59,7 @@ func TestNewServer_mountsApplicationHandler(t *testing.T) {
 	srv := nethttp.NewServer(nethttp.ServerConfig{
 		Logger: quiet(),
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			_, _ = w.Write([]byte("app:" + r.URL.Path))
+			_, _ = w.Write([]byte("app:" + html.EscapeString(r.URL.Path)))
 		}),
 	})
 

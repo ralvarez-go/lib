@@ -9,7 +9,7 @@ import (
 func TestTimeoutsApplyToFillsZeroFields(t *testing.T) {
 	t.Parallel()
 
-	srv := &http.Server{}
+	srv := &http.Server{} //nolint:gosec // test verifies DefaultTimeouts fills zero ReadHeaderTimeout
 	DefaultTimeouts().applyTo(srv)
 
 	if srv.ReadHeaderTimeout != 10*time.Second ||
@@ -37,7 +37,7 @@ func TestTimeoutsApplyToRespectsExisting(t *testing.T) {
 func TestZeroTimeoutsLeaveServerUntouched(t *testing.T) {
 	t.Parallel()
 
-	srv := &http.Server{}
+	srv := &http.Server{} //nolint:gosec // test verifies zero Timeouts leaves server untouched
 	Timeouts{}.applyTo(srv)
 
 	if srv.ReadHeaderTimeout != 0 || srv.ReadTimeout != 0 || srv.WriteTimeout != 0 || srv.IdleTimeout != 0 {

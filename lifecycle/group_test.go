@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"syscall"
 	"testing"
+	"time"
 
 	"go.ralva.dev/lib/lifecycle"
 )
@@ -101,13 +102,17 @@ func TestGroupServersBindFailureStopsSibling(t *testing.T) {
 	g := lifecycle.NewGroup(t.Context())
 	up := make(chan struct{})
 	g.Go("api", func(ctx context.Context) error {
-		return lifecycle.Serve(ctx, &http.Server{Addr: "127.0.0.1:0"}, lifecycle.Config{
+		return lifecycle.Serve(ctx, &http.Server{Addr: "127.0.0.1:0", ReadHeaderTimeout: time.Second}, lifecycle.Config{
 			Logger: quiet(), OnListening: func(net.Addr) { close(up) },
 		})
 	})
 	<-up
 	g.Go("metrics", func(ctx context.Context) error {
-		return lifecycle.Serve(ctx, &http.Server{Addr: occupied.Addr().String()}, lifecycle.Config{Logger: quiet()})
+		return lifecycle.Serve(
+			ctx,
+			&http.Server{Addr: occupied.Addr().String(), ReadHeaderTimeout: time.Second},
+			lifecycle.Config{Logger: quiet()},
+		)
 	})
 	err := g.Wait()
 	var se *lifecycle.ServiceError

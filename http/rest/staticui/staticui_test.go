@@ -162,7 +162,9 @@ func TestSecurityHeaders(t *testing.T) {
 
 func TestSessionCookieIsWrittenOnTheShellOnly(t *testing.T) {
 	t.Parallel()
-	opts := staticui.Options{Session: &http.Cookie{Name: "session", Value: "x"}}
+	opts := staticui.Options{Session: &http.Cookie{
+		Name: "session", Value: "x", Secure: true, HttpOnly: true, SameSite: http.SameSiteStrictMode,
+	}}
 	shell := serve(t, opts, http.MethodGet, "/", nil)
 	if cookie := shell.Header().Get("Set-Cookie"); !strings.HasPrefix(cookie, "session=x") {
 		t.Errorf("shell Set-Cookie = %q", cookie)
@@ -208,7 +210,9 @@ func TestOnlyGetAndHead(t *testing.T) {
 
 func Test304KeepsTheSessionCookie(t *testing.T) {
 	t.Parallel()
-	opts := staticui.Options{Session: &http.Cookie{Name: "session", Value: "x"}}
+	opts := staticui.Options{Session: &http.Cookie{
+		Name: "session", Value: "x", Secure: true, HttpOnly: true, SameSite: http.SameSiteStrictMode,
+	}}
 	first := serve(t, opts, http.MethodGet, "/", nil)
 	etag := first.Header().Get("ETag")
 	again := serve(t, opts, http.MethodGet, "/", http.Header{"If-None-Match": {etag}})

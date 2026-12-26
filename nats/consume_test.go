@@ -248,7 +248,7 @@ func TestRunCancelsHandlersAfterTheDrainAndLeavesTheMessage(t *testing.T) {
 	require.True(t, sawCancel.Load())
 	info, err := consumerInfo(t.Context(), c, consumer)
 	require.NoError(t, err)
-	require.EqualValues(t, 1, uint64(info.NumAckPending)+info.NumPending, "the message stays for redelivery")
+	require.EqualValues(t, 1, uint64(max(info.NumAckPending, 0))+info.NumPending, "the message stays for redelivery")
 }
 
 func TestWatchMaxDeliverCountsTheAdvisory(t *testing.T) {

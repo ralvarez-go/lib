@@ -17,7 +17,7 @@ func TestRunBatchKeepsOrderAndPartialFailure(t *testing.T) {
 			return "", boom
 		}
 
-		return string(rune('a' + n)), nil
+		return string(rune('a' + n)), nil //nolint:gosec // test fixture with values 1..3
 	})
 
 	if got.Succeeded != 2 || got.Failed != 1 || len(got.Results) != 3 {

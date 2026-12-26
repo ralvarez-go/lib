@@ -170,7 +170,7 @@ func TestNotifierValidateAndWithIdentity(t *testing.T) {
 	if err := (sections.Notifier{URL: "https://notifier.example"}).Validate(); err == nil {
 		t.Fatal("Validate() = nil, want missing token/account errors")
 	}
-	bad := sections.Notifier{
+	bad := sections.Notifier{ //nolint:gosec // dummy test fixture for Validate()
 		URL:          "https://notifier.example",
 		GRPCURL:      "nope",
 		TokenURL:     "https://i/t",

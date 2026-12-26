@@ -222,6 +222,7 @@ func isConflict(err error) bool {
 
 // pause waits for d, plus a little jitter so replicas do not retry in step, or until ctx ends.
 func pause(ctx context.Context, d time.Duration) {
+	//nolint:gosec // retry backoff jitter, not security-sensitive randomness
 	jitter := time.Duration(mrand.Int64N(int64(d/jitterDivisor) + 1))
 	select {
 	case <-ctx.Done():

@@ -24,6 +24,8 @@ import (
 //
 // Returns {allowed (0/1), tokens remaining (string), retry_after seconds (string),
 // reset seconds (string)}.
+//
+//nolint:gosec // Lua rate-limiter script, not a credential
 const tokenBucketScript = `
 local key = KEYS[1]
 local rate = tonumber(ARGV[1])

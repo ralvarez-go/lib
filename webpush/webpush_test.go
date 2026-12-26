@@ -115,7 +115,7 @@ func TestSubscriptionValidate(t *testing.T) {
 		},
 		{
 			name: "embedded credentials",
-			sub: webpush.Subscription{
+			sub: webpush.Subscription{ //nolint:gosec // negative test verifying embedded credentials are rejected
 				Endpoint: "https://user:pw@example.com/push",
 				Auth:     validAuth,
 				P256dh:   validP256dh,

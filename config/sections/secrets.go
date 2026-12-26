@@ -16,7 +16,7 @@ type Secrets struct {
 // The config keys that carry credentials in the shared sections. A service
 // lists the ones it binds in Secrets.Keys.
 const (
-	KeyAuthSeedPassword      = "auth.seed_password"
+	KeyAuthSeedPassword      = "auth.seed_password" //nolint:gosec // config key name constant, not a credential
 	KeyDatabaseDSN           = "database.dsn"
 	KeyIdentityClientSecret  = "identity.client_secret"
 	KeyIdentityRevocationDSN = "identity.revocation_dsn"
