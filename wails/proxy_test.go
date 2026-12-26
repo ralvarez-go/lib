@@ -29,7 +29,14 @@ func newAPI(t *testing.T) (*httptest.Server, *http.Request) {
 			)
 			http.SetCookie(
 				w,
-				&http.Cookie{Name: "refresh", Value: "ref", Path: "/v1/auth", Secure: true, HttpOnly: true},
+				&http.Cookie{
+					Name:     "refresh",
+					Value:    "ref",
+					Path:     "/v1/auth",
+					Secure:   true,
+					SameSite: http.SameSiteStrictMode,
+					HttpOnly: true,
+				},
 			)
 		}
 		w.WriteHeader(http.StatusOK)

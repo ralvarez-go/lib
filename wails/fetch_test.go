@@ -2,6 +2,7 @@ package wails
 
 import (
 	"encoding/base64"
+	"html"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -85,12 +86,14 @@ func TestFetcherThroughHandlerKeepsCookies(t *testing.T) {
 	t.Parallel()
 	api := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/v1/auth/login" {
-			http.SetCookie(w, &http.Cookie{Name: "sid", Value: "s1", Path: "/"})
+			http.SetCookie(w, &http.Cookie{
+				Name: "sid", Value: "s1", Path: "/", Secure: true, HttpOnly: true, SameSite: http.SameSiteStrictMode,
+			})
 
 			return
 		}
 		if c, err := r.Cookie("sid"); err == nil {
-			_, _ = w.Write([]byte(c.Value))
+			_, _ = w.Write([]byte(html.EscapeString(c.Value)))
 		}
 	})
 	srv := httptest.NewServer(api)

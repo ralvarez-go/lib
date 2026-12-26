@@ -6,13 +6,19 @@ import (
 	"encoding/base64"
 	"fmt"
 	"net/http"
-	"net/http/httptest"
 	"strings"
+	"time"
 )
 
-// fetchHost is the placeholder authority of the requests a [Fetcher] builds.
-// The handler routes on the path, so the host is never contacted.
-const fetchHost = "http://wails.localhost"
+const (
+	// fetchHost is the placeholder authority of the requests a [Fetcher] builds.
+	// The handler routes on the path, so the host is never contacted.
+	fetchHost = "http://wails.localhost"
+
+	// defaultFetchTimeout bounds each bridged API call so a hung upstream
+	// cannot wedge the web view bridge indefinitely.
+	defaultFetchTimeout = 30 * time.Second
+)
 
 // FetchRequest is one API call forwarded from the web view. Body is base64.
 type FetchRequest struct {
@@ -63,7 +69,9 @@ func (f *Fetcher) Fetch(req FetchRequest) (FetchResponse, error) {
 	if !strings.HasPrefix(req.Path, "/") {
 		return FetchResponse{}, fmt.Errorf("wails: fetch path %q must start with /", req.Path)
 	}
-	r, err := http.NewRequestWithContext(context.Background(), method, fetchHost+req.Path, bytes.NewReader(raw))
+	ctx, cancel := context.WithTimeout(context.Background(), defaultFetchTimeout)
+	defer cancel()
+	r, err := http.NewRequestWithContext(ctx, method, fetchHost+req.Path, bytes.NewReader(raw))
 	if err != nil {
 		return FetchResponse{}, fmt.Errorf("wails: fetch request: %w", err)
 	}
@@ -72,18 +80,57 @@ func (f *Fetcher) Fetch(req FetchRequest) (FetchResponse, error) {
 			r.Header.Add(name, value)
 		}
 	}
-	rec := httptest.NewRecorder()
+	rec := newBufferResponseWriter()
 	f.handler.ServeHTTP(rec, r)
-	res := rec.Result()
-	defer res.Body.Close()
 
-	out := rec.Body.Bytes()
-	headers := res.Header.Clone()
+	headers := rec.header.Clone()
 	headers.Del("Content-Length")
 
 	return FetchResponse{
-		Status:  res.StatusCode,
+		Status:  rec.statusCode(),
 		Headers: headers,
-		Body:    base64.StdEncoding.EncodeToString(out),
+		Body:    base64.StdEncoding.EncodeToString(rec.body.Bytes()),
 	}, nil
+}
+
+// bufferResponseWriter captures an HTTP response in memory without importing
+// net/http/httptest (which registers test flags in production binaries).
+type bufferResponseWriter struct {
+	header      http.Header
+	body        bytes.Buffer
+	status      int
+	wroteHeader bool
+}
+
+func newBufferResponseWriter() *bufferResponseWriter {
+	return &bufferResponseWriter{header: make(http.Header)}
+}
+
+func (w *bufferResponseWriter) Header() http.Header { return w.header }
+
+func (w *bufferResponseWriter) WriteHeader(status int) {
+	if w.wroteHeader {
+		return
+	}
+	w.status = status
+	w.wroteHeader = true
+}
+
+func (w *bufferResponseWriter) Write(p []byte) (int, error) {
+	if !w.wroteHeader {
+		if w.header.Get("Content-Type") == "" && w.header.Get("Content-Encoding") == "" {
+			w.header.Set("Content-Type", http.DetectContentType(p))
+		}
+		w.WriteHeader(http.StatusOK)
+	}
+
+	return w.body.Write(p)
+}
+
+func (w *bufferResponseWriter) statusCode() int {
+	if !w.wroteHeader {
+		return http.StatusOK
+	}
+
+	return w.status
 }

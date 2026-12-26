@@ -20,7 +20,9 @@ func TestJarScopesCookiesByPath(t *testing.T) {
 	t.Parallel()
 	j := NewJar()
 	j.Store([]*http.Cookie{
+		//nolint:gosec // client-side jar test fixture
 		{Name: "access", Value: "a", Path: "/"},
+		//nolint:gosec // client-side jar test fixture
 		{Name: "refresh", Value: "r", Path: "/v1/auth"},
 	})
 
@@ -41,8 +43,8 @@ func TestJarScopesCookiesByPath(t *testing.T) {
 func TestJarRemovesOnNegativeMaxAge(t *testing.T) {
 	t.Parallel()
 	j := NewJar()
-	j.Store([]*http.Cookie{{Name: "access", Value: "a", Path: "/"}})
-	j.Store([]*http.Cookie{{Name: "access", Path: "/", MaxAge: -1}})
+	j.Store([]*http.Cookie{{Name: "access", Value: "a", Path: "/"}}) //nolint:gosec // client-side jar test fixture
+	j.Store([]*http.Cookie{{Name: "access", Path: "/", MaxAge: -1}}) //nolint:gosec // client-side jar test fixture
 
 	if got := cookieHeader(t, j, "/x"); got != "" {
 		t.Errorf("Cookie = %q, want none", got)
@@ -55,7 +57,9 @@ func TestJarRemovesOnNegativeMaxAge(t *testing.T) {
 func TestJarRemovesOnPastExpires(t *testing.T) {
 	t.Parallel()
 	j := NewJar()
+	//nolint:gosec // client-side jar test fixture
 	j.Store([]*http.Cookie{{Name: "a", Value: "1", Path: "/"}})
+	//nolint:gosec // client-side jar test fixture
 	j.Store([]*http.Cookie{{Name: "a", Path: "/", Expires: time.Now().Add(-time.Hour)}})
 
 	if j.Len() != 0 {
@@ -68,6 +72,7 @@ func TestJarExpiresCookies(t *testing.T) {
 	now := time.Now()
 	j := NewJar()
 	j.now = func() time.Time { return now }
+	//nolint:gosec // client-side jar test fixture
 	j.Store([]*http.Cookie{{Name: "a", Value: "1", Path: "/", MaxAge: 60}})
 
 	if got := cookieHeader(t, j, "/x"); got != "a=1" {
@@ -85,7 +90,7 @@ func TestJarExpiresCookies(t *testing.T) {
 func TestJarClear(t *testing.T) {
 	t.Parallel()
 	j := NewJar()
-	j.Store([]*http.Cookie{{Name: "a", Value: "1"}})
+	j.Store([]*http.Cookie{{Name: "a", Value: "1"}}) //nolint:gosec // client-side jar test fixture
 	j.Clear()
 
 	if j.Len() != 0 {

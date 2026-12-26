@@ -11,7 +11,7 @@
 
   const ROUTES = __ROUTES__;
   const METHOD = 'go.ralva.dev/lib/wails.Fetcher.Fetch';
-  const NULL_BODY = [101, 204, 205, 304];
+  const NULL_BODY = [101, 103, 204, 205, 304];
   const pending = new Map();
   let seq = 0;
 

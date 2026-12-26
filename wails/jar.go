@@ -47,7 +47,9 @@ func (j *Jar) Store(cookies []*http.Cookie) {
 		case c.MaxAge > 0:
 			expires = now.Add(time.Duration(c.MaxAge) * time.Second)
 		}
-		j.cookies[key] = &http.Cookie{Name: c.Name, Value: c.Value, Path: cookiePath, Expires: expires}
+		j.cookies[key] = &http.Cookie{ //nolint:gosec // in-process client jar entry, never serialized as Set-Cookie
+			Name: c.Name, Value: c.Value, Path: cookiePath, Expires: expires,
+		}
 	}
 }
 
@@ -77,6 +79,7 @@ func (j *Jar) Attach(r *http.Request) {
 	})
 	r.Header.Del("Cookie")
 	for _, c := range matched {
+		//nolint:gosec // outbound Cookie header carries only Name/Value
 		r.AddCookie(&http.Cookie{Name: c.Name, Value: c.Value})
 	}
 }
