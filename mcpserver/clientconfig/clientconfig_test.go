@@ -33,6 +33,15 @@ func TestInstallLocalWritesBothShapes(t *testing.T) {
 	if len(paths) != 2 {
 		t.Fatalf("paths: got %d want 2", len(paths))
 	}
+	for _, p := range paths {
+		info, statErr := os.Stat(p)
+		if statErr != nil {
+			t.Fatalf("stat %s: %v", p, statErr)
+		}
+		if got := info.Mode().Perm(); got != 0o600 {
+			t.Errorf("%s mode = %o, want 0600", p, got)
+		}
+	}
 
 	claude := readJSON(t, filepath.Join(dir, claudeFile))[claudeKey].(map[string]any)["rbg"].(map[string]any)
 	if claude["command"] != "rbg" {

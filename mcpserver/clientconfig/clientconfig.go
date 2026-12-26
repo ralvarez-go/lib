@@ -52,7 +52,7 @@ const (
 	// serversKey is the key OpenCode nests its servers under, as its own
 	// `opencode mcp add` writes them.
 	serversKey = "servers"
-	fileMode   = 0o644
+	fileMode   = 0o600
 )
 
 // Server is one MCP server: local when it carries a Command, remote when it

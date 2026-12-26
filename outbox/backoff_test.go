@@ -1,6 +1,7 @@
 package outbox_test
 
 import (
+	"math"
 	"testing"
 	"time"
 
@@ -78,6 +79,18 @@ func TestDelayIsTheUnjitteredBackoff(t *testing.T) {
 		if got := outbox.Delay(tt.attempts, time.Second, time.Minute); got != tt.want {
 			t.Fatalf("Delay(%d) = %v, want %v", tt.attempts, got, tt.want)
 		}
+	}
+}
+
+func TestDelaySaturatesWithoutOverflow(t *testing.T) {
+	t.Parallel()
+
+	limit := time.Duration(math.MaxInt64)
+	if got := outbox.Delay(100, time.Second, limit); got != limit {
+		t.Fatalf("Delay(100, 1s, MaxInt64) = %v, want %v", got, limit)
+	}
+	if got := outbox.Delay(100, 0, time.Minute); got != 0 {
+		t.Fatalf("Delay(100, 0, 1m) = %v, want 0", got)
 	}
 }
 

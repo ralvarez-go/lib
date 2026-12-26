@@ -6,8 +6,14 @@ import "time"
 // (1-based): base, 2x base, 4x base ... capped at limit. Attempts below 1 count as
 // the first. It carries no jitter, so it is also the schedule to show an operator.
 func Delay(attempts int, base, limit time.Duration) time.Duration {
+	if base <= 0 || limit <= 0 || attempts <= 1 {
+		return min(base, limit)
+	}
 	delay := base
 	for i := 1; i < attempts && delay < limit; i++ {
+		if delay > limit/2 {
+			return limit
+		}
 		delay *= 2
 	}
 

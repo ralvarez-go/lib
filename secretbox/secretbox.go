@@ -19,6 +19,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 )
@@ -170,7 +171,7 @@ func (b *Box) Reseal(sealed string, aad []byte) (resealed string, changed bool, 
 func AAD(fields ...string) []byte {
 	var out []byte
 	for _, field := range fields {
-		out = binary.BigEndian.AppendUint32(out, uint32(len(field)))
+		out = binary.BigEndian.AppendUint32(out, uint32(min(len(field), math.MaxUint32)))
 		out = append(out, field...)
 	}
 
@@ -209,10 +210,10 @@ func parseEnvelope(sealed string) (env envelope, err error) {
 func associatedData(version int, aad []byte) []byte {
 	var out []byte
 	for _, field := range []string{sealDomain, schemeAESGCM, strconv.Itoa(version)} {
-		out = binary.BigEndian.AppendUint32(out, uint32(len(field)))
+		out = binary.BigEndian.AppendUint32(out, uint32(min(len(field), math.MaxUint32)))
 		out = append(out, field...)
 	}
-	out = binary.BigEndian.AppendUint32(out, uint32(len(aad)))
+	out = binary.BigEndian.AppendUint32(out, uint32(min(len(aad), math.MaxUint32)))
 	out = append(out, aad...)
 
 	return out
