@@ -2,10 +2,21 @@ package grpc
 
 import (
 	"log/slog"
+	"time"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/keepalive"
 	"google.golang.org/grpc/reflection"
+)
+
+const (
+	// DefaultMaxConnectionAge bounds how long a single HTTP/2 connection stays
+	// open when ServerConfig.Keepalive is nil, so clients re-resolve DNS and
+	// rebalance across backends.
+	DefaultMaxConnectionAge = 30 * time.Minute
+	// DefaultMaxConnectionAgeGrace allows in-flight RPCs to finish after
+	// [DefaultMaxConnectionAge] before the connection is closed.
+	DefaultMaxConnectionAgeGrace = 5 * time.Minute
 )
 
 // ServerConfig configures [NewServer]. The zero value is valid: recovery and
@@ -15,7 +26,9 @@ type ServerConfig struct {
 	Logger *slog.Logger
 
 	// Keepalive and KeepalivePolicy configure HTTP/2 keepalive pings so dead
-	// sockets are reaped and idle load balancers do not drop connections.
+	// sockets are reaped and idle load balancers do not drop connections. A nil
+	// Keepalive defaults to [DefaultMaxConnectionAge] and
+	// [DefaultMaxConnectionAgeGrace].
 	Keepalive       *keepalive.ServerParameters
 	KeepalivePolicy *keepalive.EnforcementPolicy
 
@@ -58,11 +71,12 @@ func (c ServerConfig) logger() *slog.Logger {
 }
 
 // NewServer returns a *grpc.Server whose interceptor chain is, outermost
-// first: recovery, logging, cfg.UnaryInterceptors / cfg.StreamInterceptors,
-// validation, cfg.MapError. Recovery is outermost so it also catches panics
-// raised by the interceptors below it. opts are appended after the options
-// grpc sets, so extra grpc.ChainUnaryInterceptor options run inside the
-// grpc chain.
+// first: recovery, request id, logging, cfg.UnaryInterceptors /
+// cfg.StreamInterceptors, validation, cfg.MapError. Recovery is outermost so
+// it also catches panics raised by the interceptors below it; request id
+// precedes logging so logs see the request id. opts are appended after the
+// options grpc sets, so extra grpc.ChainUnaryInterceptor options run inside
+// the grpc chain.
 //
 // Register services on the returned server, then run it with lifecycle or
 // Serve directly.
@@ -70,17 +84,19 @@ func NewServer(cfg ServerConfig, opts ...grpc.ServerOption) *grpc.Server {
 	logger := cfg.logger()
 
 	unary := make([]grpc.UnaryServerInterceptor, 0, len(cfg.UnaryInterceptors))
-	unary = append(unary, RecoveryUnary(logger), LoggingUnary(logger))
+	unary = append(unary, RecoveryUnary(logger))
 	if cfg.RequestID {
 		unary = append(unary, RequestIDUnary())
 	}
+	unary = append(unary, LoggingUnary(logger))
 	unary = append(unary, cfg.UnaryInterceptors...)
 
 	stream := make([]grpc.StreamServerInterceptor, 0, len(cfg.StreamInterceptors))
-	stream = append(stream, RecoveryStream(logger), LoggingStream(logger))
+	stream = append(stream, RecoveryStream(logger))
 	if cfg.RequestID {
 		stream = append(stream, RequestIDStream())
 	}
+	stream = append(stream, LoggingStream(logger))
 	stream = append(stream, cfg.StreamInterceptors...)
 
 	if cfg.Validate != nil {
@@ -101,9 +117,14 @@ func NewServer(cfg ServerConfig, opts ...grpc.ServerOption) *grpc.Server {
 	if cfg.MaxSendMsgSize > 0 {
 		all = append(all, grpc.MaxSendMsgSize(cfg.MaxSendMsgSize))
 	}
-	if cfg.Keepalive != nil {
-		all = append(all, grpc.KeepaliveParams(*cfg.Keepalive))
+	ka := keepalive.ServerParameters{
+		MaxConnectionAge:      DefaultMaxConnectionAge,
+		MaxConnectionAgeGrace: DefaultMaxConnectionAgeGrace,
 	}
+	if cfg.Keepalive != nil {
+		ka = *cfg.Keepalive
+	}
+	all = append(all, grpc.KeepaliveParams(ka))
 	if cfg.KeepalivePolicy != nil {
 		all = append(all, grpc.KeepaliveEnforcementPolicy(*cfg.KeepalivePolicy))
 	}

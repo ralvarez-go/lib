@@ -272,11 +272,16 @@ func logCall(ctx context.Context, l *slog.Logger, procedure, kind string, start 
 	if code != codeOK {
 		level = slog.LevelWarn
 	}
-	l.LogAttrs(ctx, level, msgRequest,
+	attrs := make([]slog.Attr, 0, 6) //nolint:mnd // fixed fields plus optional request_id
+	attrs = append(attrs,
 		slog.String("procedure", procedure),
 		slog.String("kind", kind),
 		slog.String("code", code.String()),
 		slog.Int64("duration_ms", time.Since(start).Milliseconds()),
 		slog.String("peer", addr),
 	)
+	if id := RequestIDFromContext(ctx); id != "" {
+		attrs = append(attrs, slog.String("request_id", id))
+	}
+	l.LogAttrs(ctx, level, msgRequest, attrs...)
 }

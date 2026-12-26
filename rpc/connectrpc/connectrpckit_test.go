@@ -1,11 +1,13 @@
 package connectrpc_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"connectrpc.com/connect"
@@ -141,6 +143,63 @@ func TestRequestIDRoundTrip(t *testing.T) {
 	resp, err := client.CallUnary(ctx, connect.NewRequest(wrapperspb.String("hi")))
 	require.NoError(t, err)
 	require.Equal(t, "hi|req-123", resp.Msg.GetValue())
+}
+
+func TestRequestIDLoggedBeforeLoggingInterceptor(t *testing.T) {
+	t.Parallel()
+
+	var buf bytes.Buffer
+	logger := slog.New(slog.NewJSONHandler(&buf, nil))
+	server := connectrpc.NewServer(connectrpc.ServerConfig{ //nolint:exhaustruct // defaults plus request id
+		Logger:    logger,
+		RequestID: true,
+	})
+	procedure := "/test.v1.EchoService/LogReqID"
+	handler := connect.NewUnaryHandler(
+		procedure,
+		func(_ context.Context, req *connect.Request[wrapperspb.StringValue]) (*connect.Response[wrapperspb.StringValue], error) {
+			return connect.NewResponse(req.Msg), nil
+		},
+		server.Options()...,
+	)
+	mux := http.NewServeMux()
+	mux.Handle(procedure, handler)
+	testServer := httptest.NewServer(mux)
+	t.Cleanup(testServer.Close)
+
+	client := connectrpc.NewClient[wrapperspb.StringValue, wrapperspb.StringValue](
+		testServer.URL+procedure,
+		connectrpc.ClientConfig{RequestID: true}, //nolint:exhaustruct // defaults plus request id
+	)
+	ctx := connectrpc.WithRequestID(t.Context(), "req-log-42")
+	_, err := client.CallUnary(ctx, connect.NewRequest(wrapperspb.String("hi")))
+	require.NoError(t, err)
+	require.Contains(t, buf.String(), `"request_id":"req-log-42"`)
+}
+
+func TestDefaultReadMaxBytesRejectsOversizedMessage(t *testing.T) {
+	t.Parallel()
+
+	server := connectrpc.NewServer(connectrpc.ServerConfig{Logger: discardLogger()}) //nolint:exhaustruct // defaults
+	procedure := "/test.v1.EchoService/Big"
+	handler := connect.NewUnaryHandler(
+		procedure,
+		func(_ context.Context, req *connect.Request[wrapperspb.StringValue]) (*connect.Response[wrapperspb.StringValue], error) {
+			return connect.NewResponse(req.Msg), nil
+		},
+		server.Options()...,
+	)
+	mux := http.NewServeMux()
+	mux.Handle(procedure, handler)
+	testServer := httptest.NewServer(mux)
+	t.Cleanup(testServer.Close)
+
+	client := connectrpc.NewClient[wrapperspb.StringValue, wrapperspb.StringValue](
+		testServer.URL+procedure, connectrpc.ClientConfig{}, //nolint:exhaustruct // defaults
+	)
+	big := strings.Repeat("a", connectrpc.DefaultReadMaxBytes+1024)
+	_, err := client.CallUnary(t.Context(), connect.NewRequest(wrapperspb.String(big)))
+	require.Equal(t, connect.CodeResourceExhausted, connect.CodeOf(err))
 }
 
 func TestRequestIDMintsWhenAbsent(t *testing.T) {

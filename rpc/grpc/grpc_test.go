@@ -244,6 +244,21 @@ func TestInterceptorOrder(t *testing.T) {
 	}
 }
 
+func TestLoggingIncludesRequestID(t *testing.T) {
+	t.Parallel()
+	logger, buf := newLogger()
+	_, client := startServer(t, grpclib.ServerConfig{Logger: logger, RequestID: true})
+
+	ctx := metadata.AppendToOutgoingContext(context.Background(), grpclib.RequestIDHeader, "req-grpc-7")
+	if _, err := client.Check(ctx, &healthpb.HealthCheckRequest{}); err != nil {
+		t.Fatalf("Check: %v", err)
+	}
+	recs := buf.records(t)
+	if len(recs) != 1 || recs[0]["request_id"] != "req-grpc-7" {
+		t.Fatalf("records = %v, want request_id=req-grpc-7", recs)
+	}
+}
+
 func TestReflection(t *testing.T) {
 	t.Parallel()
 	const name = "grpc.reflection.v1.ServerReflection"

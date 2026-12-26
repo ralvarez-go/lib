@@ -8,9 +8,15 @@ import (
 	"connectrpc.com/grpcreflect"
 )
 
-// builtinInterceptors is the most interceptors NewServer adds itself; it sizes the
-// slice up front.
-const builtinInterceptors = 5
+const (
+	// builtinInterceptors is the most interceptors NewServer adds itself; it sizes the
+	// slice up front.
+	builtinInterceptors = 5
+
+	// DefaultReadMaxBytes bounds one incoming message when ServerConfig.ReadMaxBytes
+	// is zero (4 MiB, matching the gRPC default receive limit).
+	DefaultReadMaxBytes = 4 << 20
+)
 
 // ServerConfig configures [NewServer]. The zero value is valid: recovery and
 // logging on the default slog logger, no validation, no request id.
@@ -35,8 +41,10 @@ type ServerConfig struct {
 	// handler context (see [RequestIDFromContext]).
 	RequestID bool
 
-	// ReadMaxBytes and SendMaxBytes bound one message, in bytes. Zero leaves
-	// the Connect default; raise them for large payloads.
+	// ReadMaxBytes and SendMaxBytes bound one message, in bytes. Zero for
+	// ReadMaxBytes applies [DefaultReadMaxBytes]; negative disables the limit.
+	// Zero for SendMaxBytes leaves the Connect default; raise them for large
+	// payloads.
 	ReadMaxBytes int
 	SendMaxBytes int
 }
@@ -58,15 +66,16 @@ type Server struct {
 }
 
 // NewServer returns a Server whose interceptor chain is, outermost first:
-// recovery, logging, request id, cfg.Interceptors, validation, cfg.MapError.
+// recovery, request id, logging, cfg.Interceptors, validation, cfg.MapError.
 // Recovery is outermost so it also catches panics raised by the interceptors
-// below it.
+// below it; request id precedes logging so logs see the request id.
 func NewServer(cfg ServerConfig) *Server {
 	interceptors := make([]connect.Interceptor, 0, len(cfg.Interceptors)+builtinInterceptors)
-	interceptors = append(interceptors, Recovery(cfg.logger()), Logging(cfg.logger()))
+	interceptors = append(interceptors, Recovery(cfg.logger()))
 	if cfg.RequestID {
 		interceptors = append(interceptors, RequestID())
 	}
+	interceptors = append(interceptors, Logging(cfg.logger()))
 	interceptors = append(interceptors, cfg.Interceptors...)
 	if cfg.Validate != nil {
 		interceptors = append(interceptors, Validate(cfg.Validate))
@@ -83,8 +92,11 @@ func NewServer(cfg ServerConfig) *Server {
 func (s *Server) Options() []connect.HandlerOption {
 	opts := make([]connect.HandlerOption, 0, 3)
 	opts = append(opts, connect.WithInterceptors(s.interceptors...))
-	if s.cfg.ReadMaxBytes > 0 {
+	switch {
+	case s.cfg.ReadMaxBytes > 0:
 		opts = append(opts, connect.WithReadMaxBytes(s.cfg.ReadMaxBytes))
+	case s.cfg.ReadMaxBytes == 0:
+		opts = append(opts, connect.WithReadMaxBytes(DefaultReadMaxBytes))
 	}
 	if s.cfg.SendMaxBytes > 0 {
 		opts = append(opts, connect.WithSendMaxBytes(s.cfg.SendMaxBytes))
