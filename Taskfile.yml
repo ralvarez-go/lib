@@ -52,7 +52,7 @@ tasks:
         set -e
         mods="{{.MODULES}}"
         [ -n "$mods" ] || { echo "no modules yet"; exit 0; }
-        for dir in $mods; do echo "== $dir"; (cd "$dir" && go test -short -count=1 ./... -p {{.TEST_P | default "2"}} -parallel {{.TEST_PARALLEL | default "2"}}); done
+        for dir in $mods; do echo "== $dir"; (cd "$dir" && go test -race -short -count=1 ./... -p {{.TEST_P | default "2"}} -parallel {{.TEST_PARALLEL | default "2"}}); done
 
   tidy:
     desc: go mod tidy in every module, then go work sync
@@ -133,6 +133,33 @@ tasks:
             if [ -n "$files" ]; then goimports -w -local go.ralva.dev/lib $files; fi
             go fmt ./...
             golangci-lint fmt ./...
+          )
+        done
+
+  fmt:check:
+    desc: Verify formatting without modifying files
+    cmds:
+      - |
+        set -e
+        mods="{{.MODULES}}"
+        [ -n "$mods" ] || { echo "no modules yet"; exit 0; }
+        for dir in $mods; do
+          (
+            cd "$dir"
+            files=$(grep -rIL --include='*.go' '^// Code generated .* DO NOT EDIT\.$' . || true)
+            if [ -n "$files" ]; then
+              unformatted=$(goimports -l -local go.ralva.dev/lib $files)
+              if [ -n "$unformatted" ]; then
+                echo "unformatted files in $dir:"
+                echo "$unformatted"
+                exit 1
+              fi
+            fi
+            diff_out=$(golangci-lint fmt --diff ./...)
+            if [ -n "$diff_out" ]; then
+              echo "$diff_out"
+              exit 1
+            fi
           )
         done
 
@@ -305,10 +332,11 @@ tasks:
         git push origin "{{.MODULE}}/v{{.VERSION}}"
 
   check:
-    desc: Pre-commit gate — fmt, lint, stdlib:check, paths:check, sqlc:check, scan
+    desc: Pre-commit gate — fmt:check, lint, test:short, stdlib:check, paths:check, sqlc:check, release:check, licenses:check, scan
     cmds:
-      - task: fmt
+      - task: fmt:check
       - task: lint
+      - task: test:short
       - task: stdlib:check
       - task: paths:check
       - task: sqlc:check
