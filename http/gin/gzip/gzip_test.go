@@ -74,8 +74,8 @@ func TestGzipSkipsWithoutAcceptEncoding(t *testing.T) {
 func TestGzipSkipsSmallBody(t *testing.T) {
 	t.Parallel()
 
-	rec := gzipProbe(gzipRouter(gkgzip.Config{MinLength: 1024}), "/small", "gzip")
+	rec := gzipProbe(gzipRouter(gkgzip.Config{MinLength: gkgzip.DefaultMinLength}), "/small", "gzip")
 	if got := rec.Header().Get("Content-Encoding"); got != "" {
-		t.Errorf("Content-Encoding = %q, want empty under MinLength", got)
+		t.Errorf("Content-Encoding = %q, want empty under DefaultMinLength", got)
 	}
 }

@@ -292,3 +292,50 @@ func TestValkeyEnabled(t *testing.T) {
 		t.Error("Valkey with a DSN is not enabled")
 	}
 }
+
+func TestIdentityEffectiveTokenURL(t *testing.T) {
+	t.Parallel()
+
+	if got := (sections.Identity{URL: "https://id.example/"}).EffectiveTokenURL(); got != "https://id.example/oauth/token" {
+		t.Errorf("derived EffectiveTokenURL() = %q", got)
+	}
+	explicit := sections.Identity{ //nolint:gosec // dummy test fixture URL
+		URL:      "https://id.example/",
+		TokenURL: "https://tok.example/t",
+	}
+	if got := explicit.EffectiveTokenURL(); got != "https://tok.example/t" {
+		t.Errorf("explicit EffectiveTokenURL() = %q", got)
+	}
+	if got := (sections.Identity{}).EffectiveTokenURL(); got != "" {
+		t.Errorf("empty EffectiveTokenURL() = %q, want empty", got)
+	}
+}
+
+func TestPostgresPoolDefaultsAndValidate(t *testing.T) {
+	t.Parallel()
+
+	got := (sections.PostgresPool{}).WithDefaults()
+	if got.MaxConns != sections.DefaultDBMaxConns || got.MinConns != sections.DefaultDBMinConns {
+		t.Fatalf("WithDefaults() conns = %+v", got)
+	}
+	if err := got.Validate(); err != nil {
+		t.Fatalf("Validate() = %v, want nil", err)
+	}
+	if err := (sections.PostgresPool{MaxConns: 2, MinConns: 5}).Validate(); err == nil {
+		t.Fatal("Validate() = nil, want min > max error")
+	}
+	if err := (sections.PostgresPool{MaxConnLifetime: -1}).Validate(); err == nil {
+		t.Fatal("Validate() = nil, want negative lifetime error")
+	}
+}
+
+func TestHTTPTimeoutsValidate(t *testing.T) {
+	t.Parallel()
+
+	if err := (sections.HTTPTimeouts{}).Validate(); err != nil {
+		t.Fatalf("zero Validate() = %v, want nil", err)
+	}
+	if err := (sections.HTTPTimeouts{ReadTimeout: -1}).Validate(); err == nil {
+		t.Fatal("Validate() = nil, want negative timeout error")
+	}
+}

@@ -5,6 +5,10 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// DefaultMinLength is the recommended smallest response body, in bytes, worth
+// compressing (1 KiB).
+const DefaultMinLength = 1024
+
 // Config tunes Gzip. The zero value compresses every compressible response
 // at the default level with gin-contrib/gzip's default excluded extensions.
 type Config struct {

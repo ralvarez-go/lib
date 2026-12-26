@@ -9,6 +9,9 @@ import (
 	"go.ralva.dev/lib/http/nethttp"
 )
 
+// DefaultReadinessTimeout is the recommended per-check readiness timeout.
+const DefaultReadinessTimeout = 3 * time.Second
+
 // Check reports whether a dependency is ready. It is nethttp.Check, so a check
 // written for the net/http adapter also works here.
 type Check = nethttp.Check

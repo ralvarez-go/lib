@@ -44,10 +44,7 @@ func (c Notifier) WithIdentity(id Identity) Notifier {
 		c.ClientID, c.ClientSecret = id.ClientID, id.ClientSecret
 	}
 	if c.TokenURL == "" {
-		c.TokenURL = id.TokenURL
-		if c.TokenURL == "" {
-			c.TokenURL = strings.TrimRight(strings.TrimSpace(id.URL), "/") + "/oauth/token"
-		}
+		c.TokenURL = id.EffectiveTokenURL()
 	}
 	if c.Application == "" {
 		c.Application = id.Audience

@@ -43,6 +43,19 @@ func (c Identity) WithDefaults(application string) Identity {
 	return c
 }
 
+// EffectiveTokenURL returns the configured token endpoint, or derives
+// `<URL>/oauth/token` when TokenURL is empty and URL is set.
+func (c Identity) EffectiveTokenURL() string {
+	if trimmed := strings.TrimSpace(c.TokenURL); trimmed != "" {
+		return trimmed
+	}
+	if base := strings.TrimRight(strings.TrimSpace(c.URL), "/"); base != "" {
+		return base + "/oauth/token"
+	}
+
+	return ""
+}
+
 // Validate checks that the connection settings are complete.
 func (c Identity) Validate() error {
 	var errs []error

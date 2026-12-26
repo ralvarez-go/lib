@@ -16,6 +16,14 @@ const (
 	// DefaultReadMaxBytes bounds one incoming message when ServerConfig.ReadMaxBytes
 	// is zero (4 MiB, matching the gRPC default receive limit).
 	DefaultReadMaxBytes = 4 << 20
+
+	// DefaultCompressMinBytes is the recommended minimum response size (1 KiB)
+	// before Connect compresses a message.
+	DefaultCompressMinBytes = 1024
+
+	// defaultHandlerOptionCap sizes Server.Options' slice for interceptors,
+	// read/send limits and compression threshold.
+	defaultHandlerOptionCap = 4
 )
 
 // ServerConfig configures [NewServer]. The zero value is valid: recovery and
@@ -47,6 +55,11 @@ type ServerConfig struct {
 	// payloads.
 	ReadMaxBytes int
 	SendMaxBytes int
+
+	// CompressMinBytes sets the smallest response body, in bytes, that Connect
+	// compresses. Zero leaves Connect's default; pass [DefaultCompressMinBytes]
+	// to skip compressing tiny payloads.
+	CompressMinBytes int
 }
 
 // logger returns the configured logger or the default one.
@@ -90,7 +103,7 @@ func NewServer(cfg ServerConfig) *Server {
 // Options returns the handler options to pass to every generated
 // NewXServiceHandler call: the interceptor chain and the message-size bounds.
 func (s *Server) Options() []connect.HandlerOption {
-	opts := make([]connect.HandlerOption, 0, 3)
+	opts := make([]connect.HandlerOption, 0, defaultHandlerOptionCap)
 	opts = append(opts, connect.WithInterceptors(s.interceptors...))
 	switch {
 	case s.cfg.ReadMaxBytes > 0:
@@ -100,6 +113,9 @@ func (s *Server) Options() []connect.HandlerOption {
 	}
 	if s.cfg.SendMaxBytes > 0 {
 		opts = append(opts, connect.WithSendMaxBytes(s.cfg.SendMaxBytes))
+	}
+	if s.cfg.CompressMinBytes > 0 {
+		opts = append(opts, connect.WithCompressMinBytes(s.cfg.CompressMinBytes))
 	}
 
 	return opts

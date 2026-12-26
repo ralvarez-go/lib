@@ -7,6 +7,9 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// DefaultMaxBodyBytes is the recommended default request body cap (1 MiB).
+const DefaultMaxBodyBytes int64 = 1 << 20
+
 // MaxBodySize caps the request body at n bytes. Reading past the cap fails
 // with an *http.MaxBytesError, which IsBodyTooLarge recognizes and
 // ValidationProblem maps to a 413 problem.

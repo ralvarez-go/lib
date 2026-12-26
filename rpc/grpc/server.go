@@ -17,7 +17,40 @@ const (
 	// DefaultMaxConnectionAgeGrace allows in-flight RPCs to finish after
 	// [DefaultMaxConnectionAge] before the connection is closed.
 	DefaultMaxConnectionAgeGrace = 5 * time.Minute
+	// DefaultKeepaliveTime is how long a connection may be idle before the
+	// server sends an HTTP/2 keepalive ping.
+	DefaultKeepaliveTime = 2 * time.Minute
+	// DefaultKeepaliveTimeout is how long the server waits for a keepalive
+	// ping acknowledgement before closing the connection.
+	DefaultKeepaliveTimeout = 20 * time.Second
+	// DefaultKeepaliveMinTime is the shortest interval clients may use for
+	// keepalive pings without triggering enforcement.
+	DefaultKeepaliveMinTime = 30 * time.Second
+	// DefaultMaxMessageBytes is the default per-message send/receive limit
+	// (4 MiB) matching gRPC's baseline cap.
+	DefaultMaxMessageBytes = 4 << 20
 )
+
+// DefaultKeepaliveParams returns the house-default HTTP/2 keepalive server
+// parameters so callers do not repeat the same durations.
+func DefaultKeepaliveParams() *keepalive.ServerParameters {
+	return &keepalive.ServerParameters{
+		Time:                  DefaultKeepaliveTime,
+		Timeout:               DefaultKeepaliveTimeout,
+		MaxConnectionAge:      DefaultMaxConnectionAge,
+		MaxConnectionAgeGrace: DefaultMaxConnectionAgeGrace,
+	}
+}
+
+// DefaultKeepalivePolicy returns the house-default HTTP/2 keepalive
+// enforcement policy allowing pings without active streams at
+// [DefaultKeepaliveMinTime] intervals.
+func DefaultKeepalivePolicy() *keepalive.EnforcementPolicy {
+	return &keepalive.EnforcementPolicy{
+		MinTime:             DefaultKeepaliveMinTime,
+		PermitWithoutStream: true,
+	}
+}
 
 // ServerConfig configures [NewServer]. The zero value is valid: recovery and
 // logging on the default slog logger, no validation and no reflection.
