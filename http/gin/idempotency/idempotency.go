@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"time"
 
 	ginlib "go.ralva.dev/lib/http/gin"
 
@@ -25,6 +26,8 @@ const (
 	DefaultBodyLimit = 1 << 20
 	// DefaultResponseLimit caps the response body stored for replay.
 	DefaultResponseLimit = 1 << 20
+
+	defaultStoreTimeout = 5 * time.Second
 
 	maxIdempotencyKeyLen = 255
 
@@ -51,7 +54,8 @@ type Config[C any] struct {
 	// Logger receives store failures. Nil means slog.Default().
 	Logger *slog.Logger
 	// Release reports whether a response must not be replayed, so the key is
-	// dropped and a retry runs the handler again. Nil means status >= 500.
+	// dropped and a retry runs the handler again. Nil means 401, 403, 429, or
+	// status >= 500.
 	Release func(status int) bool
 	// Header is the request header carrying the key. Empty means
 	// DefaultIdempotencyHeader.
@@ -83,9 +87,9 @@ type captureWriter struct {
 // The first request with a key runs the handler and its response is stored.
 // A retry gets that response back with New-Replayed: true. A retry
 // while the first is still running gets 409. A key reused with a different
-// method, route or body gets 422. A 5xx response, or a panic, releases the key
-// so a retry runs fresh. Store failures answer 503 and never let the handler
-// run, because running it could duplicate a payment.
+// method, route or body gets 422. A 401, 403, 429 or 5xx response, or a panic,
+// releases the key so a retry runs fresh. Store failures answer 503 and never
+// let the handler run, because running it could duplicate a payment.
 //
 // Install it after RequestID and authentication. The key is scoped to
 // (key, owner, method and route pattern).
@@ -161,10 +165,17 @@ func (cfg Config[C]) withDefaults() Config[C] {
 		cfg.Logger = slog.Default()
 	}
 	if cfg.Release == nil {
-		cfg.Release = func(status int) bool { return status >= http.StatusInternalServerError }
+		cfg.Release = defaultRelease
 	}
 
 	return cfg
+}
+
+func defaultRelease(status int) bool {
+	return status == http.StatusUnauthorized ||
+		status == http.StatusForbidden ||
+		status == http.StatusTooManyRequests ||
+		status >= http.StatusInternalServerError
 }
 
 // run executes the handler as the owner of claim, then stores or releases.
@@ -195,14 +206,18 @@ func (cfg Config[C]) run(c *gin.Context, claim C) {
 }
 
 func (cfg Config[C]) complete(c *gin.Context, claim C, status int, w *captureWriter) {
-	// A client that hung up must not stop the outcome being recorded.
-	ctx := context.WithoutCancel(c.Request.Context())
+	// A client that hung up must not stop the outcome being recorded, but the
+	// write itself must still be bounded.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(c.Request.Context()), defaultStoreTimeout)
+	defer cancel()
 	err := cfg.Store.Complete(ctx, claim, status, w.Header().Get("Content-Type"), w.body.Bytes())
 	cfg.logOutcome(c, opComplete, err)
 }
 
 func (cfg Config[C]) release(c *gin.Context, claim C) {
-	err := cfg.Store.Release(context.WithoutCancel(c.Request.Context()), claim)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(c.Request.Context()), defaultStoreTimeout)
+	defer cancel()
+	err := cfg.Store.Release(ctx, claim)
 	cfg.logOutcome(c, opRelease, err)
 }
 

@@ -37,6 +37,10 @@ const (
 	// defaultContentType is assumed for a cached body whose origin response
 	// carried no Content-Type, so a decoded cache hit matches a decoded fetch.
 	defaultContentType = "application/json"
+
+	// DefaultMaxBodyBytes caps the response body size eligible for caching when
+	// Config.MaxBodyBytes is zero or negative (16 MiB, matching rest/client).
+	DefaultMaxBodyBytes int64 = 16 << 20
 )
 
 const (
@@ -140,6 +144,10 @@ type Config struct {
 	// Cache-Control: max-age. Zero means such a response is never served from
 	// the fresh window and is always revalidated or refetched.
 	DefaultMaxAge time.Duration
+	// MaxBodyBytes caps the response body size eligible for caching. Larger
+	// responses stream through without being stored. Zero or negative means
+	// DefaultMaxBodyBytes.
+	MaxBodyBytes int64
 	// Mode selects normal, offline or refresh behavior.
 	Mode Mode
 }
@@ -153,6 +161,7 @@ type Transport struct {
 	cacheable     func(*http.Request) bool
 	onEvent       func(Event)
 	defaultMaxAge time.Duration
+	maxBodyBytes  int64
 	mode          Mode
 }
 
@@ -174,6 +183,10 @@ func New(cfg Config) (*Transport, error) {
 	if cacheable == nil {
 		cacheable = isGET
 	}
+	maxBodyBytes := cfg.MaxBodyBytes
+	if maxBodyBytes <= 0 {
+		maxBodyBytes = DefaultMaxBodyBytes
+	}
 
 	return &Transport{
 		store:         cfg.Store,
@@ -182,6 +195,7 @@ func New(cfg Config) (*Transport, error) {
 		cacheable:     cacheable,
 		onEvent:       cfg.OnEvent,
 		defaultMaxAge: cfg.DefaultMaxAge,
+		maxBodyBytes:  maxBodyBytes,
 		mode:          cfg.Mode,
 	}, nil
 }
@@ -294,8 +308,15 @@ func (t *Transport) fetch(req *http.Request, key string) (*http.Response, error)
 	return t.storeResponse(req, key, resp)
 }
 
-// storeResponse buffers and stores a 200 response that is storable, then
-// returns it with a fresh body. Other responses pass through unread.
+// readCloser pairs a composite Reader with the original response Body Closer.
+type readCloser struct {
+	io.Reader
+	io.Closer
+}
+
+// storeResponse buffers and stores a 200 response that is storable and fits
+// within maxBodyBytes, then returns it with a fresh body. Other responses pass
+// through unread (or stitched back together when larger than maxBodyBytes).
 func (t *Transport) storeResponse(req *http.Request, key string, resp *http.Response) (*http.Response, error) {
 	if resp.StatusCode != http.StatusOK {
 		return resp, nil
@@ -305,12 +326,21 @@ func (t *Transport) storeResponse(req *http.Request, key string, resp *http.Resp
 		return resp, nil
 	}
 
-	body, err := io.ReadAll(resp.Body)
-	closeErr := resp.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(resp.Body, t.maxBodyBytes+1))
 	if err != nil {
+		_ = resp.Body.Close()
+
 		return nil, fmt.Errorf("httpcache: read body: %w", err)
 	}
-	if closeErr != nil {
+	if int64(len(body)) > t.maxBodyBytes {
+		resp.Body = readCloser{
+			Reader: io.MultiReader(bytes.NewReader(body), resp.Body),
+			Closer: resp.Body,
+		}
+
+		return resp, nil
+	}
+	if closeErr := resp.Body.Close(); closeErr != nil {
 		return nil, fmt.Errorf("httpcache: close body: %w", closeErr)
 	}
 

@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -367,6 +368,32 @@ func TestDefaultKey_scopesByCredentials(t *testing.T) {
 
 	if httpcache.DefaultKey(base) == httpcache.DefaultKey(other) {
 		t.Fatal("keys must differ when only the Authorization header differs")
+	}
+}
+
+func TestRoundTrip_oversizedBodyPassesThroughWithoutCaching(t *testing.T) {
+	t.Parallel()
+	payload := strings.Repeat("x", 64)
+	var full int
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		full++
+		w.Header().Set("Cache-Control", "max-age=60")
+		_, _ = io.WriteString(w, payload)
+	}))
+	defer srv.Close()
+
+	store := newMemStore()
+	tr := mustTransport(t, httpcache.Config{Store: store, MaxBodyBytes: 16})
+
+	status, got := get(t, tr, srv.URL+"/big", "")
+	if status != http.StatusOK || got != payload {
+		t.Fatalf("got %d len=%d, want 200 len=%d", status, len(got), len(payload))
+	}
+	if store.len() != 0 {
+		t.Fatalf("store has %d entries, want 0 for oversized response", store.len())
+	}
+	if full != 1 {
+		t.Fatalf("origin calls = %d, want 1", full)
 	}
 }
 

@@ -26,12 +26,14 @@ import (
 
 // fakeStore is an in-memory idempotency.Store whose claim token is a string.
 type fakeStore struct {
-	reserveErr  error
-	completeErr error
-	rows        map[string]*idempotency.Record
-	tokens      map[string]string
-	mu          sync.Mutex
-	next        int
+	reserveErr      error
+	completeErr     error
+	rows            map[string]*idempotency.Record
+	tokens          map[string]string
+	mu              sync.Mutex
+	next            int
+	completeHasDead bool
+	releaseHasDead  bool
 }
 
 func newFakeStore() *fakeStore {
@@ -58,9 +60,10 @@ func (s *fakeStore) Reserve(_ context.Context, key, owner, route, hash string) (
 	return tok, nil, nil
 }
 
-func (s *fakeStore) Complete(_ context.Context, claim string, status int, ct string, body []byte) error {
+func (s *fakeStore) Complete(ctx context.Context, claim string, status int, ct string, body []byte) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	_, s.completeHasDead = ctx.Deadline()
 	if s.completeErr != nil {
 		return s.completeErr
 	}
@@ -76,9 +79,10 @@ func (s *fakeStore) Complete(_ context.Context, claim string, status int, ct str
 	return nil
 }
 
-func (s *fakeStore) Release(_ context.Context, claim string) error {
+func (s *fakeStore) Release(ctx context.Context, claim string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	_, s.releaseHasDead = ctx.Deadline()
 	id, _, _ := strings.Cut(claim, "#")
 	if s.tokens[id] != claim || s.rows[id] == nil || s.rows[id].Status != idempotency.StatusPending {
 		return idempotency.ErrLostClaim
@@ -226,8 +230,33 @@ func TestIdempotency_serverErrorIsReleasedSoRetryRunsAgain(t *testing.T) {
 	if store.held() != 0 {
 		t.Fatal("the 5xx key was not released")
 	}
+	if !store.releaseHasDead {
+		t.Fatal("Release context must have a deadline")
+	}
 	if rec := post(t, e, "/flaky", "k", "x"); rec.Code != http.StatusCreated || runs.Load() != 2 {
 		t.Fatalf("retry = %d after %d runs, want 201 after 2", rec.Code, runs.Load())
+	}
+	if !store.completeHasDead {
+		t.Fatal("Complete context must have a deadline")
+	}
+}
+
+func TestIdempotency_nonCacheableErrorStatusesReleaseKey(t *testing.T) {
+	t.Parallel()
+	for _, status := range []int{
+		http.StatusUnauthorized,
+		http.StatusForbidden,
+		http.StatusTooManyRequests,
+	} {
+		store := newFakeStore()
+		e := idemEngine(gkidempotency.Config[string]{Store: store})
+		e.POST("/x", func(c *gin.Context) { c.Status(status) })
+		if rec := post(t, e, "/x", "k", "x"); rec.Code != status {
+			t.Fatalf("status = %d, want %d", rec.Code, status)
+		}
+		if store.held() != 0 {
+			t.Fatalf("status %d left its key claimed", status)
+		}
 	}
 }
 

@@ -15,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"time"
 
 	"embed"
@@ -231,6 +232,9 @@ func (s *Store) get(ctx context.Context, key, owner, route string) (*Record, err
 // Complete stores the final response so retries replay it. It returns
 // ErrLostClaim when the claim no longer owns the key.
 func (s *Store) Complete(ctx context.Context, c Claim, status int, contentType string, body []byte) error {
+	if status < 0 || status > math.MaxInt32 {
+		return fmt.Errorf("idempotency: complete: status %d out of int32 range", status)
+	}
 	tag, err := s.db.Exec(ctx, completeSQL, c.Key, c.Owner, c.Route, c.token, int32(status), contentType, body)
 	if err != nil {
 		return fmt.Errorf("idempotency: complete: %w", err)

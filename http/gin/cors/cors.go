@@ -19,8 +19,9 @@ import (
 )
 
 const (
-	headerOrigin = "Origin"
-	headerVary   = "Vary"
+	headerOrigin        = "Origin"
+	headerVary          = "Vary"
+	headerAuthorization = "Authorization"
 
 	// originWildcard allows any origin. It is refused together with credentials.
 	originWildcard = "*"
@@ -44,13 +45,15 @@ type Config struct {
 	// "https://app.example.com". Entries are trimmed, lowercased and stripped
 	// of a trailing slash, and blanks are skipped. At least one is required:
 	// an empty list is an error, never "allow everyone". "*" allows any origin
-	// but must be the only entry and cannot be combined with AllowCredentials.
+	// but must be the only entry and cannot be combined with AllowCredentials
+	// or the Authorization header.
 	AllowOrigins []string
 	// AllowMethods are the methods a preflight may ask for. Nil means GET,
 	// HEAD, POST, PUT, PATCH, DELETE and OPTIONS.
 	AllowMethods []string
 	// AllowHeaders are the request headers a preflight may ask for. Nil means
-	// Authorization, Content-Type, Accept and Idempotency-Key.
+	// Authorization, Content-Type, Accept and Idempotency-Key (omitting
+	// Authorization when AllowOrigins is "*").
 	AllowHeaders []string
 	// ExposeHeaders are the response headers browser scripts may read. Nil
 	// means X-Request-Id, Retry-After and Idempotency-Replayed.
@@ -86,6 +89,12 @@ func New(cfg Config) (gin.HandlerFunc, error) {
 			ErrConfig, originWildcard,
 		)
 	}
+	if wildcard && hasHeader(cfg.AllowHeaders, headerAuthorization) {
+		return nil, fmt.Errorf(
+			"%w: %q cannot be combined with %s header; list the allowed origins explicitly",
+			ErrConfig, originWildcard, headerAuthorization,
+		)
+	}
 
 	c := cors.Config{
 		AllowMethods:     cfg.AllowMethods,
@@ -101,7 +110,11 @@ func New(cfg Config) (gin.HandlerFunc, error) {
 		}
 	}
 	if c.AllowHeaders == nil {
-		c.AllowHeaders = []string{"Authorization", "Content-Type", "Accept", ginlib.DefaultIdempotencyHeader}
+		if wildcard {
+			c.AllowHeaders = []string{"Content-Type", "Accept", ginlib.DefaultIdempotencyHeader}
+		} else {
+			c.AllowHeaders = []string{headerAuthorization, "Content-Type", "Accept", ginlib.DefaultIdempotencyHeader}
+		}
 	}
 	if c.ExposeHeaders == nil {
 		c.ExposeHeaders = []string{nethttp.RequestIDHeader, ginlib.HeaderRetryAfter, ginlib.HeaderIdempotencyReplayed}
@@ -192,6 +205,13 @@ func normalizeOrigins(raw []string) (origins []string, wildcard bool, err error)
 	}
 
 	return origins, false, nil
+}
+
+// hasHeader reports whether headers contains target (case-insensitive).
+func hasHeader(headers []string, target string) bool {
+	return slices.ContainsFunc(headers, func(h string) bool {
+		return strings.EqualFold(strings.TrimSpace(h), target)
+	})
 }
 
 // checkOrigin accepts scheme://host[:port] for http and https and nothing else.

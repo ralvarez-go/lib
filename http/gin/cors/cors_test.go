@@ -198,6 +198,16 @@ func TestCORS_wildcardWithoutCredentials(t *testing.T) {
 	if w.Header().Get("Access-Control-Allow-Credentials") != "" {
 		t.Error("credentials were allowed with a wildcard origin")
 	}
+	pre := doCORS(t, r, http.MethodOptions, "https://anything.example.org", map[string]string{
+		"Access-Control-Request-Method":  "POST",
+		"Access-Control-Request-Headers": "Content-Type",
+	})
+	if strings.Contains(strings.ToLower(pre.Header().Get("Access-Control-Allow-Headers")), "authorization") {
+		t.Errorf(
+			"wildcard default Allow-Headers must omit Authorization, got %q",
+			pre.Header().Get("Access-Control-Allow-Headers"),
+		)
+	}
 }
 
 func TestCORS_refusesUnsafeOrMalformedConfig(t *testing.T) {
@@ -210,6 +220,14 @@ func TestCORS_refusesUnsafeOrMalformedConfig(t *testing.T) {
 		{"no origins is not allow-all", cors.Config{}},
 		{"only blanks", cors.Config{AllowOrigins: []string{" ", ""}}},
 		{"wildcard with credentials", cors.Config{AllowOrigins: []string{"*"}, AllowCredentials: true}},
+		{
+			"wildcard with Authorization header",
+			cors.Config{AllowOrigins: []string{"*"}, AllowHeaders: []string{"Authorization"}},
+		},
+		{
+			"wildcard with lowercase authorization",
+			cors.Config{AllowOrigins: []string{"*"}, AllowHeaders: []string{" authorization "}},
+		},
 		{"wildcard mixed with origins", cors.Config{AllowOrigins: []string{"*", appOrigin}}},
 		{"subdomain wildcard", cors.Config{AllowOrigins: []string{"https://*.example.com"}}},
 		{"no scheme", cors.Config{AllowOrigins: []string{"app.example.com"}}},
