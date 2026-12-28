@@ -5,6 +5,7 @@ sections:
 - libs
 - consumers
 - tooling
+- diagrams
 ---
 
 # lib backlog
