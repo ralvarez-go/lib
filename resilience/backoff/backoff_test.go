@@ -268,7 +268,7 @@ func TestLinearAttemptBelowOneIsFirstDelay(t *testing.T) {
 	}
 }
 
-// plc-platform's casBackoff grows a window by a fixed base and sleeps
+// A casBackoff implementation grows a window by a fixed base and sleeps
 // window/2 + rand(0..window)/2, which is JitterEqual over a Linear window.
 func TestLinearEqualJitterSpansTheCASRange(t *testing.T) {
 	t.Parallel()

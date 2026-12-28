@@ -1,6 +1,6 @@
 # mcpserver
 
-Small helpers for MCP servers built on the official [go-sdk](https://github.com/modelcontextprotocol/go-sdk) (`v1.8.0`) that the SDK does not provide. Extracted from finance-platform's MCP server, with the tool-result and auth helpers from the plc-platform and uns-platform gateways.
+Small helpers for MCP servers built on the official [go-sdk](https://github.com/modelcontextprotocol/go-sdk) (`v1.8.0`) that the SDK does not provide. Extracted from finance-platform's MCP server, with the tool-result and auth helpers from the uns-platform gateway.
 
 **Note:** This module is `v0.x`. It is extracted from a single consumer, so the API is expected to move until a second MCP server adopts it.
 
