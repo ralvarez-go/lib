@@ -1,7 +1,7 @@
 ---
 title: Decide what to do with notifier and protokit, archived on GitHub
 priority: p3
-section: lib
+section: libs
 topics:
     - go-module-host
     - ralva-dev

@@ -1,7 +1,7 @@
 ---
 title: Standardise on the injected sleep for the remaining sleep tests
 priority: p2
-section: lib
+section: libs
 topics:
     - sleeps
     - go

@@ -1,7 +1,7 @@
 ---
 title: Decide the module host of the other repositories under ralvarezdev
 priority: p3
-section: lib
+section: libs
 topics:
     - go-module-host
     - ralva-dev
