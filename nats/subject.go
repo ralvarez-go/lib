@@ -24,15 +24,16 @@ const (
 // (dots, wildcards, whitespace, uppercase, or exceeds MaxTokenLen).
 var ErrInvalidToken = errors.New("nats: invalid subject token")
 
-// ValidToken reports whether token matches ^[a-z0-9][a-z0-9-]{0,62}$.
+// ValidToken reports whether token matches ^[a-z0-9][a-z0-9_-]{0,62}$.
 // Use it for every caller-supplied scope token (application, pool, profile, pair)
-// so a dot or wildcard can never route a message onto another tenant's subject.
+// and event segment so a dot or wildcard can never route a message onto another
+// tenant's subject.
 func ValidToken(token string) bool {
-	if token == "" || len(token) > MaxTokenLen || token[0] == '-' {
+	if token == "" || len(token) > MaxTokenLen || token[0] == '-' || token[0] == '_' {
 		return false
 	}
 	for _, r := range token {
-		if (r < 'a' || r > 'z') && (r < '0' || r > '9') && r != '-' {
+		if (r < 'a' || r > 'z') && (r < '0' || r > '9') && r != '-' && r != '_' {
 			return false
 		}
 	}

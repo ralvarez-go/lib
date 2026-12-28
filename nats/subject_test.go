@@ -12,14 +12,14 @@ import (
 )
 
 func TestValidToken(t *testing.T) {
-	valid := []string{"a", "finance", "usd-ves", "app-123", strings.Repeat("a", nats.MaxTokenLen)}
+	valid := []string{"a", "finance", "usd-ves", "app-123", "low_stock", "email_bounced", strings.Repeat("a", nats.MaxTokenLen)}
 	for _, tok := range valid {
 		assert.True(t, nats.ValidToken(tok), "expected valid: %q", tok)
 	}
 
 	invalid := []string{
-		"", "-lead", "Upper", "with.dot", "wild*", "gt>", "space here",
-		"under_score", strings.Repeat("a", nats.MaxTokenLen+1),
+		"", "-lead", "_lead", "Upper", "with.dot", "wild*", "gt>", "space here",
+		strings.Repeat("a", nats.MaxTokenLen+1),
 	}
 	for _, tok := range invalid {
 		assert.False(t, nats.ValidToken(tok), "expected invalid: %q", tok)
