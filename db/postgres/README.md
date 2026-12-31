@@ -41,6 +41,33 @@ err := postgres.RunInTx(ctx, pool, func(tx pgx.Tx) error { ... })        // *pgx
 err := postgres.RunInSQLTx(ctx, db, func(tx *sql.Tx) error { ... })      // *sql.DB, *sql.Conn
 ```
 
+### Pool, replica and bulk-write helpers
+
+```go
+pool, err := postgres.OpenPool(ctx, postgres.PoolConfig{
+    DSN:                    dsn,
+    MaxConns:               25,
+    QueryExecMode:          pgx.QueryExecModeExec, // behind transaction-mode PgBouncer; default keeps cache_statement
+    StatementCacheCapacity: 512,                   // optional; zero keeps pgx's default
+})
+
+reads, err := postgres.OpenReadPool(ctx, postgres.ReadPoolConfig{
+    Primary: pool,
+    Replica: postgres.PoolConfig{DSN: replicaDSN, MaxConns: 10},
+    MaxLag:  5 * time.Second,
+    // Lag: nil uses ReplicaLag; a custom hook can measure primary/replica LSN
+    // distance. Read falls back to Primary when the hook errors or lag exceeds MaxLag.
+})
+defer reads.Close() // closes the replica pool; Primary stays owned by the caller
+q := reads.Read(ctx) // replica when healthy and within budget, otherwise primary
+w := reads.Primary() // writes and read-after-write paths always go here
+
+n, err := postgres.CopyRows(ctx, pool, pgx.Identifier{"events"}, []string{"id", "payload"}, rows, 1000,
+    func(r Event) ([]any, error) { return []any{r.ID, r.Payload}, nil })
+```
+
+`CopyRows` chunks `pgx.CopyFrom` into separate COPY statements (`batchSize` zero uses `DefaultCopyBatchSize = 1000`); each batch commits independently unless wrapped in a transaction. COPY fires triggers but cannot express `ON CONFLICT`, `RETURNING` or `WHERE` - use `INSERT ... ON CONFLICT`, `UNNEST` or `pgx.Batch` when those are needed.
+
 ## postgres
 
 ```go

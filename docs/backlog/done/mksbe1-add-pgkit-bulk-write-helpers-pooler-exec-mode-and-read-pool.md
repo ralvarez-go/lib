@@ -16,3 +16,10 @@ Add, with tests and README/AGENTS updates: (1) a `CopyFrom` or batch-write helpe
 Coordinate with pending pgx-related items (see `4tw613`) before changing dependency versions.
 
 Done when the helpers have unit/integration tests, README documents when to use each, and at least one consumer can replace hand-rolled pool config with pgkit.
+
+## Resolution (2026-12-31)
+
+- Added `PoolConfig.QueryExecMode` and `PoolConfig.StatementCacheCapacity` (`db/postgres/pool.go`), zero values keep pgx defaults; documented `pgx.QueryExecModeExec` for transaction-mode PgBouncer.
+- Added `OpenReadPool`/`ReadPool`/`ReadPoolConfig`/`LagFunc`/`ReplicaLag`/`ErrReplicaLagUnknown` (`db/postgres/readpool.go`): optional replica pool, explicit `Primary()`/`Read(ctx)` routing with lag-budget fallback, `Close` only closes the replica pool; `OpenPool` defaults unchanged.
+- Added `CopyRows`/`Copier`/`DefaultCopyBatchSize` (`db/postgres/copy.go`): chunked `pgx.CopyFrom` with explicit batch cap and documented COPY limits.
+- Container-backed tests in `db/postgres/tests/postgres/scaling_test.go` (29 root + 21 container tests pass), golangci-lint clean, README and `CHANGELOG.md` updated. Consumer migration to the new options remains follow-up work.

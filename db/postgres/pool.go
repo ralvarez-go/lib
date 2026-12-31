@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -16,13 +17,24 @@ const (
 	DefaultMaxConnIdleTime       = time.Minute
 )
 
-// PoolConfig configures [OpenPool]. Zero-valued bounds take the defaults above.
+// PoolConfig configures [OpenPool] and [OpenReadPool]. Zero-valued bounds take
+// the defaults above.
 type PoolConfig struct {
 	DSN             string
 	MaxConnLifetime time.Duration
 	MaxConnIdleTime time.Duration
 	MaxConns        int32
 	MinConns        int32
+	// QueryExecMode overrides pgx's default query execution mode. The zero
+	// value keeps pgx's default (pgx.QueryExecModeCacheStatement). Behind a
+	// transaction-mode pooler such as PgBouncer, set pgx.QueryExecModeExec to
+	// skip the prepared-statement cache unless the pooler supports prepared
+	// statements itself.
+	QueryExecMode pgx.QueryExecMode
+	// StatementCacheCapacity overrides pgx's per-connection statement cache
+	// size. The zero value keeps pgx's default (512). It has no effect with
+	// pgx.QueryExecModeExec or pgx.QueryExecModeSimpleProtocol.
+	StatementCacheCapacity int
 }
 
 // OpenPool parses cfg.DSN, applies explicit pool bounds (defaulting zero
@@ -36,6 +48,12 @@ func OpenPool(ctx context.Context, cfg PoolConfig) (*pgxpool.Pool, error) {
 	poolCfg.MinConns = defaultInt32(cfg.MinConns, DefaultMinConns)
 	poolCfg.MaxConnLifetime = defaultDuration(cfg.MaxConnLifetime, DefaultMaxConnLifetime)
 	poolCfg.MaxConnIdleTime = defaultDuration(cfg.MaxConnIdleTime, DefaultMaxConnIdleTime)
+	if cfg.QueryExecMode != 0 {
+		poolCfg.ConnConfig.DefaultQueryExecMode = cfg.QueryExecMode
+	}
+	if cfg.StatementCacheCapacity > 0 {
+		poolCfg.ConnConfig.StatementCacheCapacity = cfg.StatementCacheCapacity
+	}
 
 	pool, err := pgxpool.NewWithConfig(ctx, poolCfg)
 	if err != nil {

@@ -6,6 +6,12 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `PoolConfig.QueryExecMode` and `PoolConfig.StatementCacheCapacity` so callers can configure pgx for transaction-mode poolers (for example `pgx.QueryExecModeExec` behind PgBouncer) without hand-rolling `pgxpool.ParseConfig`. Zero values keep pgx's defaults.
+- `ReadPool`, `ReadPoolConfig`, `LagFunc`, `ReplicaLag`, `ErrReplicaLagUnknown` and `OpenReadPool`: explicit read routing to an optional replica pool with a lag-budget fallback hook to the primary. `Close` releases only the replica pool; the caller owns the primary. No change to `OpenPool` defaults.
+- `CopyRows`, `Copier` and `DefaultCopyBatchSize`: chunked `pgx.CopyFrom` bulk appends with an explicit batch cap; each batch is a separate COPY and commits independently unless the caller wraps it in a transaction.
+
 ## [0.16.3] - 2026-11-22
 ### Changed
 - The container-backed tests moved out to `db/postgres/tests/{postgres,idempotency,migrate,metrics}`, so
