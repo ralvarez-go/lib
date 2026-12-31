@@ -14,3 +14,7 @@ User confirmed the config stack is `github.com/knadh/koanf/v2` (latest v2.4.1), 
 - [x] Add the new module to `go.work` with a relative path; keep `config/viper` as deprecated compatibility shim until all consumers migrate.
 - [ ] Migrate personal app consumers (`ralvacommerce`, `ralvadocket`, `ralvafi`, `ralvagym`, `uns-platform`, `repuestos-edge-insiders`, others using viper directly).
 - [ ] Remove viper dependency from `go.ralva.dev/lib/config/viper` after consumers move; update docs/README and CHANGELOG.
+
+## Progress (2026-12-31)
+- Added the module in commit `8849fc5` (9 files, v0.1.0): `RejectFileSecrets`, `BindEnv`, `Load[T]`, `Options[T]`; `go.work` has `./config/koanf`.
+- Tests/lint green (`GOWORK=off go test -count=1 -race ./...`, `go vet`, `golangci-lint`). Remaining: migrate consumers (also inspect direct viper use in `go.ralva.dev/lib/term`), retire `config/viper`, docs/CHANGELOG.
