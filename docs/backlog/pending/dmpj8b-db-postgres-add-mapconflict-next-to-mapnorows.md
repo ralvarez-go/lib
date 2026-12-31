@@ -26,3 +26,5 @@ Motivation: ralvadocket maps restore conflicts by hand in `RestoreProject` and
 
 Tests: nil, a real unique violation (two active rows behind a partial unique
 index), and an unrelated error that keeps `op` and the cause.
+
+Progress 2026-12-31: added `MapConflict` to `db/postgres/convert.go` with unit tests for nil, direct and wrapped unique violation, and unrelated error wrapping; README updated. A pgtest real-database unique-violation test remains optional follow-up.

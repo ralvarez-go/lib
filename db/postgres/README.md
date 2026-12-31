@@ -29,6 +29,7 @@ func OptUUIDOf[T ~[16]byte](u *T) pgtype.UUID   // nil -> Valid: false
 func UUIDPtr[T ~[16]byte](u pgtype.UUID) *T     // invalid -> nil; UUIDPtr[uuid.UUID](u)
 func NullDecimal(d decimal.Decimal) decimal.NullDecimal // zero -> NULL
 func MapNoRows(err, notFound error, op string) error    // pgx.ErrNoRows -> notFound, else wrap with op
+func MapConflict(err, conflict error, op string) error  // unique violation -> conflict, else wrap with op
 func MapErr(err error, op string) error                 // pgx.ErrNoRows -> errkind kind NotFound, unique violation -> Conflict, else wrap with op
 func MapRows[S, T any](rows []S, fn func(S) T) []T
 ```

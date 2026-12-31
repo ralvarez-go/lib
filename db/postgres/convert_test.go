@@ -2,6 +2,7 @@ package postgres_test
 
 import (
 	"errors"
+	"fmt"
 	"strconv"
 	"testing"
 	"time"
@@ -110,6 +111,27 @@ func TestMapNoRows(t *testing.T) {
 	got := postgres.MapNoRows(boom, notFound, "load user")
 	if !errors.Is(got, boom) || got.Error() != "load user: boom" {
 		t.Fatalf("got %v", got)
+	}
+}
+
+func TestMapConflict(t *testing.T) {
+	t.Parallel()
+
+	conflict := errors.New("conflict")
+	if got := postgres.MapConflict(nil, conflict, "insert"); got != nil {
+		t.Fatalf("MapConflict(nil) = %v, want nil", got)
+	}
+	unique := &pgconn.PgError{Code: postgres.UniqueViolation}
+	if got := postgres.MapConflict(unique, conflict, "insert"); !errors.Is(got, conflict) {
+		t.Fatalf("MapConflict(unique) = %v, want conflict", got)
+	}
+	if got := postgres.MapConflict(fmt.Errorf("wrap: %w", unique), conflict, "insert"); !errors.Is(got, conflict) {
+		t.Fatalf("MapConflict(wrapped unique) = %v, want conflict", got)
+	}
+	boom := errors.New("boom")
+	got := postgres.MapConflict(boom, conflict, "insert account")
+	if !errors.Is(got, boom) || got.Error() != "insert account: boom" {
+		t.Fatalf("MapConflict(plain) = %v", got)
 	}
 }
 

@@ -201,6 +201,20 @@ func MapNoRows(err, notFound error, op string) error {
 	return fmt.Errorf("%s: %w", op, err)
 }
 
+// MapConflict maps a unique-constraint violation to conflict, wrapping any
+// other non-nil error with op. It is the companion to [MapNoRows] for stores
+// that return a conflict sentinel instead of an errkind.
+func MapConflict(err, conflict error, op string) error {
+	if err == nil {
+		return nil
+	}
+	if IsUniqueViolation(err) {
+		return conflict
+	}
+
+	return fmt.Errorf("%s: %w", op, err)
+}
+
 // MapErr classifies a query error into a [errkind] kind and, for an
 // unclassified error, wraps it with op.
 //
