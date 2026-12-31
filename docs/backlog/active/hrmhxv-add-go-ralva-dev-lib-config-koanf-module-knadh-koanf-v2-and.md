@@ -17,5 +17,7 @@ User confirmed the config stack is `github.com/knadh/koanf/v2` (latest v2.4.1), 
 
 ## Progress (2026-12-31)
 - Added the module in commit `8849fc5` (9 files, v0.1.0): `RejectFileSecrets`, `BindEnv`, `Load[T]`, `Options[T]`; `go.work` has `./config/koanf`.
-- Tests/lint green (`GOWORK=off go test -count=1 -race ./...`, `go vet`, `golangci-lint`). Remaining: migrate consumers (also inspect direct viper use in `go.ralva.dev/lib/term`), retire `config/viper`, docs/CHANGELOG.
+- Tests/lint green (`GOWORK=off go test -count=1 -race ./...`, `go vet`, `golangci-lint`). - Published: tag `config/koanf/v0.1.0` on `8849fc5`; main pushed at `2f474e9`.
+- Migrated consumers: `ralvacommerce` (`8906c1b`), `autoreports` (`0afd357`), `m2p` (`587f420`). Remaining: `ralvadocket`, `ralvafi`, `ralvagym`, `uns-platform`, `repuestos-edge-insiders`, other viper users; inspect direct viper use in `go.ralva.dev/lib/term`.
+- Remaining: retire `config/viper`, docs/CHANGELOG.
 - Released: lightweight tag `config/koanf/v0.1.0` at `8849fc5` (the module-changing commit, per the `task tag` convention); `main` and the tag go to origin with this release.
