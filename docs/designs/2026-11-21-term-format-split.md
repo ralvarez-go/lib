@@ -1,8 +1,8 @@
 ---
-status: accepted
+status: done
 project: lib
 date: 2026-11-21
-related: ["../backlog/archive/gj2p0h-split-term-into-a-formatting-module-and-an-interactive-one.md"]
+related: ["backlog/archive/gj2p0h-split-term-into-a-formatting-module-and-an-interactive-one.md"]
 ---
 
 # Splitting `term`
