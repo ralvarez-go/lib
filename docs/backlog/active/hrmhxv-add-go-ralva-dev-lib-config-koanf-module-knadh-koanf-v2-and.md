@@ -21,3 +21,7 @@ User confirmed the config stack is `github.com/knadh/koanf/v2` (latest v2.4.1), 
 - Migrated consumers: `ralvacommerce` (`8906c1b`), `autoreports` (`0afd357`), `m2p` (`587f420`), `ralvadocket` (`96d862f`). `ralvagym` (`edc7d65`) migrated direct to koanf v2 without this module; `mcp-solver` (`5664c83`) and `plclang` (`c3135b7`) likewise in Automation Labs. Remaining consumers: `ralvafi` (`fr9hy8` active), `repuestos-edge-insiders` (`18f2w0` active), `uns-platform` (`enhg0c`); inspect direct viper use in `go.ralva.dev/lib/term`.
 - Remaining: retire `config/viper`, docs/CHANGELOG.
 - Released: lightweight tag `config/koanf/v0.1.0` at `8849fc5` (the module-changing commit, per the `task tag` convention); `main` and the tag go to origin with this release.
+
+## Progress later (2026-12-31)
+- `uns-platform` migrated (`05c3c3d9`): `internal/configfile` and `workerruntime` now use `go.ralva.dev/lib/config/koanf` v0.1.0; `enhg0c` closed. Also closed docs-lint item `x6639c`.
+- Still pending: `ralvafi` (`fr9hy8`) still imports `config/viper`; `go.ralva.dev/lib/term/settings` still takes `*viper.Viper` (ralvafi TUI caller). After those, retire `go.ralva.dev/lib/config/viper` and update docs/CHANGELOG.
