@@ -122,7 +122,8 @@ key table. See
 `docs/designs/2026-09-28-session-scope.md` for the API and the work still open.
 
 Keys (`term.KeyMap`) and session/form behavior are plain-struct
-configuration; `term/config` optionally loads them from a viper instance.
+configuration; `term/settings` optionally loads them from any `Unmarshaler`
+(such as `*koanf.Koanf`).
 
 ---
 

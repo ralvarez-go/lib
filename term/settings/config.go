@@ -1,16 +1,16 @@
 // Package settings loads term's user-tunable settings (key bindings, session
-// and form behavior, palette) from a viper instance and applies them to a
+// and form behavior, palette) from a configuration source and applies them to a
 // session.Config.
 //
-// It only reads: the consumer owns the viper instance and the file it came
+// It only reads: the consumer owns the config loader and the file it came
 // from. The last choices a user makes at the prompt belong to prefs.
 //
-// It is a subpackage so viper's tree is only pulled in by CLIs that want
-// file/env configuration; the core packages stay plain structs.
+// It is a subpackage so config decoding stays outside the core packages, which
+// remain plain structs.
 //
 // A settings block looks like this in YAML:
 //
-//	term:
+//	termkit:
 //	  palette: catppuccin
 //	  keys:
 //	    picker_quit: [x]
@@ -28,12 +28,16 @@ package settings
 import (
 	"fmt"
 
-	"github.com/spf13/viper"
-
 	"go.ralva.dev/lib/term"
 	termformat "go.ralva.dev/lib/term/format"
 	"go.ralva.dev/lib/term/session"
 )
+
+// Unmarshaler decodes the configuration subtree at key into out (satisfied
+// directly by *koanf.Koanf).
+type Unmarshaler interface {
+	Unmarshal(key string, out any) error
+}
 
 type (
 	// Settings is the user-tunable subset of term's configuration. Every
@@ -72,18 +76,18 @@ type (
 	}
 )
 
-// Key is the conventional viper key holding a Settings block.
+// Key is the conventional config key holding a Settings block.
 const Key = "termkit"
 
-// Load reads the Settings block at key (Key when empty) from v. A missing block
+// Load reads the Settings block at key (Key when empty) from u. A missing block
 // yields zero Settings.
-func Load(v *viper.Viper, key string) (Settings, error) {
+func Load(u Unmarshaler, key string) (Settings, error) {
 	if key == "" {
 		key = Key
 	}
 
 	var settings Settings
-	if err := v.UnmarshalKey(key, &settings); err != nil {
+	if err := u.Unmarshal(key, &settings); err != nil {
 		return Settings{}, fmt.Errorf("load %q settings: %w", key, err)
 	}
 

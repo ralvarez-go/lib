@@ -23,7 +23,7 @@ itself (scaffolding, workspace tooling, naming rules).
 - `config/viper.Load[T]`: one loader with flag > environment > TOML > default, explicit key→env
   bindings, unknown file keys rejected and an optional validator (backlog `tcmxyt`).
 - `config/koanf`: the koanf twin of `config/viper.Load[T]` (same precedence, bindings, strict decode
-  and validator) on `github.com/knadh/koanf/v2`; `config/viper` stays until consumers migrate
+  and validator) on `github.com/knadh/koanf/v2`; `config/viper` retired after all consumers migrated
   (backlog `hrmhxv`).
 - `nats.NewKV`: a bucket wrapper that retries the transient NATS sentinels with bounded backoff and
   structured logs (backlog `v4jswk`).

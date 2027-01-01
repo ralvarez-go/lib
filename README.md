@@ -63,7 +63,7 @@ A directory is a module when it holds a `go.mod`, and the directory name is the 
 2. **A group directory is a capability; a leaf is a vendor.** `http/gin`, `rpc/grpc`, `db/postgres`.
    Same shape as the adapter rule in `go-architect` (`client/rest`, `client/grpc`).
 3. **A group exists only when it has a second real child.** `http/` earns it (`gin`, `nethttp`),
-   and `config/` (`config/viper`). `nats`, `wails`, `term` and `mcpserver` stay flat: either the
+   and `config/` (`config/koanf`). `nats`, `wails`, `term` and `mcpserver` stay flat: either the
    vendor is the whole capability, or the capability name hides it (`term` for bubbletea and friends).
 4. **One module per vendor inside a group.** A single `http` module holding gin *and* nethttp would
    put gin in every nethttp consumer's `go.sum` and module graph.
@@ -145,7 +145,7 @@ Independent versioning survives — `term` moves fastest and must not drag the r
 27 modules are grafted with their history and published: the vocabulary (`errkind`, `conv`, `tick`,
 `lifecycle`, `resilience`), the transports (`http/rest`, `http/nethttp`, `http/gin`, `rpc/grpc`,
 `rpc/connectrpc`, `mcpserver`), the data layer (`db/postgres`, `db/postgres/pgtest`, `db/sqlite`,
-`outbox`, `webpush`), the platform (`config`, `config/viper`, `nats`, `wails`, `term`, `obs`,
+`outbox`, `webpush`), the platform (`config`, `config/koanf`, `nats`, `wails`, `term`, `obs`,
 `secrets`, `ratelimit`, `email`, `auth`) and the test helper (`ratelimit/valkeytest`). Every
 consumer in the list above compiles against these tags with no `replace`.
 

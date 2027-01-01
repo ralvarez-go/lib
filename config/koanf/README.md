@@ -1,9 +1,9 @@
 # config/koanf
 
-`go.ralva.dev/lib/config/koanf` — the koanf twin of [`config/viper`](../viper): the same `Load[T]`
-loader — flag > environment > TOML > default, per-key environment bindings, a `CONFIG_FILE_<service>`
-override, unknown file keys rejected, optional validator — built on `github.com/knadh/koanf/v2`.
-`config/viper` stays until every consumer has migrated; new services start here.
+`go.ralva.dev/lib/config/koanf` — the house configuration loader, replacing the retired
+`config/viper` module: `Load[T]` provides flag > environment > TOML > default, per-key environment
+bindings, a `CONFIG_FILE_<service>` override, unknown file keys rejected, and an optional
+validator — built on `github.com/knadh/koanf/v2`.
 
 ```go
 type Config struct {

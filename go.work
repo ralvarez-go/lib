@@ -5,7 +5,6 @@ use (
 	./auth
 	./config
 	./config/koanf
-	./config/viper
 	./conv
 	./db/postgres
 	./db/postgres/pgtest

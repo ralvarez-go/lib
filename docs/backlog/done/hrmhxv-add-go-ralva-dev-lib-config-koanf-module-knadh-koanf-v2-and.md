@@ -12,8 +12,8 @@ User confirmed the config stack is `github.com/knadh/koanf/v2` (latest v2.4.1), 
 ## Tasks
 - [x] Add `go.ralva.dev/lib/config/koanf` module with env/file/flag providers, typed unmarshal into config sections, precedence/validation matching the current API, and tests.
 - [x] Add the new module to `go.work` with a relative path; keep `config/viper` as deprecated compatibility shim until all consumers migrate.
-- [ ] Migrate personal app consumers (`ralvacommerce`, `ralvadocket`, `ralvafi`, `ralvagym`, `uns-platform`, `repuestos-edge-insiders`, others using viper directly).
-- [ ] Remove viper dependency from `go.ralva.dev/lib/config/viper` after consumers move; update docs/README and CHANGELOG.
+- [x] Migrate personal app consumers (`ralvacommerce`, `ralvadocket`, `ralvafi`, `ralvagym`, `uns-platform`, `repuestos-edge-insiders`, others using viper directly).
+- [x] Remove viper dependency from `go.ralva.dev/lib/config/viper` after consumers move; update docs/README and CHANGELOG.
 
 ## Progress (2026-12-31)
 - Added the module in commit `8849fc5` (9 files, v0.1.0): `RejectFileSecrets`, `BindEnv`, `Load[T]`, `Options[T]`; `go.work` has `./config/koanf`.
@@ -24,4 +24,8 @@ User confirmed the config stack is `github.com/knadh/koanf/v2` (latest v2.4.1), 
 
 ## Progress later (2026-12-31)
 - `uns-platform` migrated (`05c3c3d9`): `internal/configfile` and `workerruntime` now use `go.ralva.dev/lib/config/koanf` v0.1.0; `enhg0c` closed. Also closed docs-lint item `x6639c`.
-- Still pending: `ralvafi` (`fr9hy8`) still imports `config/viper`; `go.ralva.dev/lib/term/settings` still takes `*viper.Viper` (ralvafi TUI caller). After those, retire `go.ralva.dev/lib/config/viper` and update docs/CHANGELOG.
+- `ralvafi` migrated (`33e5ea6a`): `clisetup.Store`, `config/koanf v0.1.0`, `mcpconfig`, CLI/apiserver callers/tests; zero external callers of `config/viper` or `term/settings.Load` remain.
+- Retired `config/viper` module (removed from `go.work` and working tree; historical `config/viper/v0.1.2` tag stays in git).
+- `term/settings.Load` now accepts `settings.Unmarshaler` (`Unmarshal(key string, out any) error`, satisfied by `*koanf.Koanf`); `spf13/viper` dropped from `term/go.mod`.
+- Updated `README.md`, `CHANGELOG.md`, `config/README.md`, `config/koanf/README.md`, `term/README.md`, `term/CHANGELOG.md`.
+- Verified: `lib/term` `go test -count=1 -race ./settings/...` (4 passed) and `go vet ./...`; zero `spf13/viper` imports in `lib`.

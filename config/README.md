@@ -6,9 +6,9 @@ lets a deployment mount secrets as files — Docker Compose `secrets:`, systemd
 `LoadCredential=`, Kubernetes projected volumes — instead of putting the value
 in the environment, the same shape cloudflared's `TUNNEL_TOKEN_FILE` uses.
 
-The root package is stdlib-only; the viper-specific helpers live in the
-`viper` subpackage, so a consumer that only needs file resolution never
-compiles viper.
+The root package is stdlib-only; the koanf-specific helpers live in the
+`koanf` subpackage (`config/koanf`), so a consumer that only needs file
+resolution never compiles koanf.
 
 ---
 
@@ -31,9 +31,9 @@ func FileSecretName(variable string) string          // variable + "_FILE"
 func ResolveFileSecret(variable string) (ok bool, err error)
 func ResolveFileSecrets(vars ...string) error
 
-// go.ralva.dev/lib/config/viper
-func RejectFileSecrets(v *viper.Viper, keys ...string) error
-func BindEnv(v *viper.Viper, key, envVar string) error
+// go.ralva.dev/lib/config/koanf
+func RejectFileSecrets(path string, k *koanf.Koanf, keys ...string) error
+func BindEnv(k *koanf.Koanf, key, envVar string) error
 func Load[T any](o Options[T]) (*T, error)          // flag > env > TOML > default
 ```
 
@@ -45,7 +45,7 @@ trailing newline is trimmed.
 
 ## Usage
 
-Without viper:
+Without koanf:
 
 ```go
 if err := config.ResolveFileSecrets(
@@ -57,19 +57,15 @@ if err := config.ResolveFileSecrets(
 }
 ```
 
-With viper — resolve and bind in one call, and reject secrets committed in a
-TOML file:
+With koanf — resolve and bind in one call, and reject secrets committed in a
+TOML file (see [`koanf/README.md`](koanf/README.md) for `Load[T]`):
 
 ```go
-v := viper.New()
-v.SetConfigFile("config.toml")
-_ = v.ReadInConfig()
-
-if err := viper.RejectFileSecrets(v,
+if err := koanflib.RejectFileSecrets(path, fileKoanf,
     "auth.jwt_secret", "auth.seed_password", "database.dsn"); err != nil {
     return err
 }
-if err := viper.BindEnv(v, "auth.jwt_secret", "FINANCE_AUTH_JWT_SECRET"); err != nil {
+if err := koanflib.BindEnv(k, "auth.jwt_secret", "FINANCE_AUTH_JWT_SECRET"); err != nil {
     return err
 }
 ```
@@ -82,7 +78,8 @@ Then a deployment sets either `FINANCE_AUTH_JWT_SECRET=…` **or**
 ## Layout
 
 - root `config` — stdlib-only file resolution.
-- `viper` — viper integration (owns the viper dependency).
+- `koanf` — koanf v2 integration (owns the koanf dependency). `config/viper`
+  was retired once every consumer migrated; historical tags remain available.
 
 ## Development
 

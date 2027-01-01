@@ -6,6 +6,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- **Breaking:** `settings.Load` now accepts a `settings.Unmarshaler` interface
+  (`Unmarshal(key string, out any) error`, satisfied directly by `*koanf.Koanf`)
+  instead of `*viper.Viper`. `github.com/spf13/viper` is removed from `go.mod`.
+
 ## [0.74.1] - 2026-12-15
 ### Changed
 - `history` and `prefs` save through `go.ralva.dev/lib/fileio.WriteFileAtomic`, adding file and
