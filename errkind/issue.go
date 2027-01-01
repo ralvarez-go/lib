@@ -28,6 +28,18 @@ const (
 	SeverityWarning
 )
 
+// String returns the stable name of s, or "unknown" for an unrecognized value.
+func (s Severity) String() string {
+	switch s {
+	case SeverityError:
+		return "error"
+	case SeverityWarning:
+		return "warning"
+	default:
+		return "unknown"
+	}
+}
+
 // HasErrors reports whether issues contains at least one error-severity
 // finding.
 func HasErrors(issues []Issue) bool {

@@ -106,3 +106,21 @@ func TestEventKindString(t *testing.T) {
 		}
 	}
 }
+
+func TestModeString(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		mode httpcache.Mode
+		want string
+	}{
+		{httpcache.ModeNormal, "normal"},
+		{httpcache.ModeOffline, "offline"},
+		{httpcache.ModeRefresh, "refresh"},
+		{httpcache.Mode(99), "unknown"},
+	}
+	for _, c := range cases {
+		if got := c.mode.String(); got != c.want {
+			t.Errorf("Mode(%d).String() = %q, want %q", c.mode, got, c.want)
+		}
+	}
+}

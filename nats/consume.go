@@ -27,6 +27,22 @@ const (
 // Action is what to do with a message once its handler has run.
 type Action int
 
+// String returns the stable name of a, or "unknown" for an unrecognized value.
+func (a Action) String() string {
+	switch a {
+	case ActionAck:
+		return "ack"
+	case ActionNak:
+		return "nak"
+	case ActionTerm:
+		return "term"
+	case ActionLeave:
+		return "leave"
+	default:
+		return "unknown"
+	}
+}
+
 // Disposition is a handler's verdict on one message.
 type Disposition struct {
 	// Delay applies to ActionNak only.
@@ -154,9 +170,13 @@ func (c *Client) dispatch(handlerCtx context.Context, cfg ConsumeConfig, msg jet
 		}
 		c.observeLag(cfg.Lane, msg)
 	case ActionNak:
-		_ = msg.NakWithDelay(disposition.Delay)
+		if err := msg.NakWithDelay(disposition.Delay); err != nil {
+			c.cfg.Logger.WarnContext(handlerCtx, "nats nak failed", "lane", cfg.Lane, "error", err)
+		}
 	case ActionTerm:
-		_ = msg.Term()
+		if err := msg.Term(); err != nil {
+			c.cfg.Logger.WarnContext(handlerCtx, "nats term failed", "lane", cfg.Lane, "error", err)
+		}
 	case ActionLeave:
 	}
 }

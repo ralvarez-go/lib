@@ -1,9 +1,10 @@
 package wails
 
 import (
+	"cmp"
 	"net/http"
 	"path"
-	"sort"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -70,12 +71,12 @@ func (j *Jar) Attach(r *http.Request) {
 			matched = append(matched, c)
 		}
 	}
-	sort.Slice(matched, func(a, b int) bool {
-		if len(matched[a].Path) != len(matched[b].Path) {
-			return len(matched[a].Path) > len(matched[b].Path)
+	slices.SortFunc(matched, func(a, b *http.Cookie) int {
+		if c := cmp.Compare(len(b.Path), len(a.Path)); c != 0 {
+			return c
 		}
 
-		return matched[a].Name < matched[b].Name
+		return cmp.Compare(a.Name, b.Name)
 	})
 	r.Header.Del("Cookie")
 	for _, c := range matched {

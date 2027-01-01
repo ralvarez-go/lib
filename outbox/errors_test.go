@@ -58,3 +58,22 @@ func TestErrNotInTx(t *testing.T) {
 		t.Fatal("ErrNotInTx must be matchable with errors.Is")
 	}
 }
+
+func TestOutcomeString(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		outcome outbox.Outcome
+		want    string
+	}{
+		{outbox.Done, "done"},
+		{outbox.Failed, "failed"},
+		{outbox.Outcome(0), "unknown"},
+		{outbox.Outcome(99), "unknown"},
+	}
+	for _, c := range cases {
+		if got := c.outcome.String(); got != c.want {
+			t.Errorf("Outcome(%d).String() = %q, want %q", c.outcome, got, c.want)
+		}
+	}
+}

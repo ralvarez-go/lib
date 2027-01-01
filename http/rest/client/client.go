@@ -27,11 +27,12 @@ import (
 
 // CursorParam is the query parameter carrying the pagination cursor.
 const (
-	CursorParam      = "cursor"
-	defaultTimeout   = 30 * time.Second
-	maxIdleConns     = 100
-	idleConnTimeout  = 90 * time.Second
-	maxResponseBytes = 16 << 20
+	CursorParam       = "cursor"
+	headerContentType = "Content-Type"
+	defaultTimeout    = 30 * time.Second
+	maxIdleConns      = 100
+	idleConnTimeout   = 90 * time.Second
+	maxResponseBytes  = 16 << 20
 )
 
 // ErrBaseURLRequired is returned by New when Config.BaseURL is empty.
@@ -165,7 +166,7 @@ func (c *Client) SendWith(
 		return nil, fmt.Errorf("client: build request: %w", err)
 	}
 	if body != nil {
-		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set(headerContentType, "application/json")
 	}
 	token := opts.Token
 	if token == "" && c.cfg.Token != nil {
@@ -221,7 +222,7 @@ func Decode[T any](resp *http.Response) (rest.Response[T], error) {
 func decodeError(resp *http.Response, data []byte) *APIError {
 	apiErr := &APIError{Status: resp.StatusCode}
 
-	mediaType, _, _ := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+	mediaType, _, _ := mime.ParseMediaType(resp.Header.Get(headerContentType))
 	if mediaType == problem.ContentType {
 		var p problem.Problem
 		if json.Unmarshal(data, &p) == nil {

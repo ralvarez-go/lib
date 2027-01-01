@@ -79,6 +79,20 @@ var (
 // Mode selects how a Transport uses its Store.
 type Mode uint8
 
+// String returns the stable name of m, or "unknown" for an unrecognized value.
+func (m Mode) String() string {
+	switch m {
+	case ModeNormal:
+		return "normal"
+	case ModeOffline:
+		return "offline"
+	case ModeRefresh:
+		return "refresh"
+	default:
+		return "unknown"
+	}
+}
+
 // EventKind classifies a cache decision.
 type EventKind uint8
 

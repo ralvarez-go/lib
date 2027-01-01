@@ -32,7 +32,8 @@ var ErrNoIndex = errors.New("staticui: no index.html in the build")
 const (
 	// immutableCache fits a file whose name carries its content hash: a new build
 	// never reuses the URL, so the browser may keep it for a year.
-	immutableCache = "public, max-age=31536000, immutable"
+	immutableCache    = "public, max-age=31536000, immutable"
+	headerContentType = "Content-Type"
 	// revalidateCache fits a stable name: the deploy must be seen, so every load
 	// asks and usually gets a 304.
 	revalidateCache = "no-cache"
@@ -185,7 +186,7 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request, name string, cac
 			header.Set(edgeCacheHeader, "no-store")
 		}
 	}
-	header.Set("Content-Type", cached.contentType)
+	header.Set(headerContentType, cached.contentType)
 	// The shell refreshes the cookie on every load, including a 304: a session
 	// that is revalidating must not silently expire.
 	if name == h.indexName && h.session != nil {
@@ -230,7 +231,7 @@ func (h *Handler) notFound(w http.ResponseWriter) {
 
 // writeProblem writes one problem body with its status.
 func (h *Handler) writeProblem(w http.ResponseWriter, status int, body string) {
-	w.Header().Set("Content-Type", "application/problem+json")
+	w.Header().Set(headerContentType, "application/problem+json")
 	w.WriteHeader(status)
 	_, _ = w.Write([]byte(body))
 }

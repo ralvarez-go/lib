@@ -3,6 +3,8 @@ package gin
 // Header names shared by the middleware subpackages (cors, idempotency,
 // ratelimit), kept in the root so none of them imports a sibling.
 const (
+	// HeaderContentType names the Content-Type header.
+	HeaderContentType = "Content-Type"
 	// DefaultIdempotencyHeader is the request header that carries the
 	// idempotency key.
 	DefaultIdempotencyHeader = "Idempotency-Key"

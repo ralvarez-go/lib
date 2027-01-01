@@ -31,6 +31,18 @@ type Job struct {
 // Outcome is how a job ended.
 type Outcome int
 
+// String returns the stable name of o, or "unknown" for an unrecognized value.
+func (o Outcome) String() string {
+	switch o {
+	case Done:
+		return "done"
+	case Failed:
+		return "failed"
+	default:
+		return "unknown"
+	}
+}
+
 // Record is what one attempt leaves behind, written in the same transaction as the
 // outcome it belongs to.
 type Record struct {

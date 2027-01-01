@@ -111,9 +111,9 @@ func New(cfg Config) (gin.HandlerFunc, error) {
 	}
 	if c.AllowHeaders == nil {
 		if wildcard {
-			c.AllowHeaders = []string{"Content-Type", "Accept", ginlib.DefaultIdempotencyHeader}
+			c.AllowHeaders = []string{ginlib.HeaderContentType, "Accept", ginlib.DefaultIdempotencyHeader}
 		} else {
-			c.AllowHeaders = []string{headerAuthorization, "Content-Type", "Accept", ginlib.DefaultIdempotencyHeader}
+			c.AllowHeaders = []string{headerAuthorization, ginlib.HeaderContentType, "Accept", ginlib.DefaultIdempotencyHeader}
 		}
 	}
 	if c.ExposeHeaders == nil {

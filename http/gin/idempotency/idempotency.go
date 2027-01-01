@@ -136,7 +136,7 @@ func New[C any](cfg Config[C]) gin.HandlerFunc {
 		claim, existing, err := cfg.Store.Reserve(c.Request.Context(), key, owner, route, hash)
 		if err != nil {
 			cfg.Logger.ErrorContext(c.Request.Context(), "idempotency reserve failed",
-				"error", err, "correlation_id", ginlib.CorrelationID(c))
+				"error", err, problem.CorrelationIDKey, ginlib.CorrelationID(c))
 			ginlib.AbortProblem(c, problem.FromStatus(http.StatusServiceUnavailable, msgStoreDown))
 
 			return
@@ -198,7 +198,7 @@ func (cfg Config[C]) run(c *gin.Context, claim C) {
 		cfg.release(c, claim)
 	case capture.overflow:
 		cfg.Logger.WarnContext(c.Request.Context(), logResponseSize,
-			"limit", cfg.ResponseLimit, "correlation_id", ginlib.CorrelationID(c))
+			"limit", cfg.ResponseLimit, problem.CorrelationIDKey, ginlib.CorrelationID(c))
 		cfg.release(c, claim)
 	default:
 		cfg.complete(c, claim, status, capture)
@@ -210,7 +210,7 @@ func (cfg Config[C]) complete(c *gin.Context, claim C, status int, w *captureWri
 	// write itself must still be bounded.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(c.Request.Context()), defaultStoreTimeout)
 	defer cancel()
-	err := cfg.Store.Complete(ctx, claim, status, w.Header().Get("Content-Type"), w.body.Bytes())
+	err := cfg.Store.Complete(ctx, claim, status, w.Header().Get(ginlib.HeaderContentType), w.body.Bytes())
 	cfg.logOutcome(c, opComplete, err)
 }
 
@@ -226,13 +226,13 @@ func (cfg Config[C]) logOutcome(c *gin.Context, op string, err error) {
 	case err == nil:
 	case errors.Is(err, idempotency.ErrLostClaim):
 		cfg.Logger.WarnContext(c.Request.Context(), "idempotency claim lost",
-			"op", op, "correlation_id", ginlib.CorrelationID(c))
+			"op", op, problem.CorrelationIDKey, ginlib.CorrelationID(c))
 	case op == opComplete:
 		cfg.Logger.ErrorContext(c.Request.Context(), "idempotency complete failed",
-			"error", err, "correlation_id", ginlib.CorrelationID(c))
+			"error", err, problem.CorrelationIDKey, ginlib.CorrelationID(c))
 	default:
 		cfg.Logger.ErrorContext(c.Request.Context(), "idempotency release failed",
-			"error", err, "correlation_id", ginlib.CorrelationID(c))
+			"error", err, problem.CorrelationIDKey, ginlib.CorrelationID(c))
 	}
 }
 
@@ -244,7 +244,7 @@ func replayOrReject(c *gin.Context, rec *idempotency.Record, hash string) {
 	case rec.Status == idempotency.StatusCompleted:
 		c.Header(ginlib.HeaderIdempotencyReplayed, "true")
 		if rec.ResponseContentType != "" {
-			c.Header("Content-Type", rec.ResponseContentType)
+			c.Header(ginlib.HeaderContentType, rec.ResponseContentType)
 		}
 		c.Abort()
 		c.Writer.WriteHeader(rec.ResponseStatus)

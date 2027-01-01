@@ -8,6 +8,8 @@ import (
 	"go.ralva.dev/lib/http/rest/problem"
 )
 
+const headerContentType = "Content-Type"
+
 // Config holds the shared settings of the problem writer and Recovery. The
 // zero value is usable: it logs to slog.Default, hides 5xx detail and emits
 // about:blank problem types.
@@ -69,7 +71,7 @@ func WriteProblem(w http.ResponseWriter, r *http.Request, p problem.Problem) {
 		body, _ = json.Marshal(p) //nolint:errchkjson // fixed problem of plain strings cannot fail
 	}
 
-	w.Header().Set("Content-Type", problem.ContentType)
+	w.Header().Set(headerContentType, problem.ContentType)
 	w.WriteHeader(p.Status)
 	_, _ = w.Write(append(body, '\n'))
 }
@@ -87,7 +89,7 @@ func (c Config) WriteError(w http.ResponseWriter, r *http.Request, status int, d
 		"status", status,
 		"method", r.Method,
 		"path", r.URL.Path,
-		"correlation_id", RequestIDFromContext(r.Context()),
+		problem.CorrelationIDKey, RequestIDFromContext(r.Context()),
 		"error", err,
 	)
 

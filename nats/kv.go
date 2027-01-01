@@ -138,7 +138,7 @@ func kvRetry[T any](ctx context.Context, cfg KVConfig, op, key string, fn func()
 	}
 
 	backoff := cfg.BackoffMin
-	for attempt := 0; attempt <= cfg.Retries; attempt++ {
+	for attempt := range cfg.Retries + 1 {
 		result, err := fn()
 		if err == nil {
 			return result, nil

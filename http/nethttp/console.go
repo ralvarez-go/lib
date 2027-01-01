@@ -34,7 +34,7 @@ func ConsoleConfigHandler(env string) http.Handler {
 			return
 		}
 
-		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set(headerContentType, "application/json")
 		_, _ = w.Write(append(body, '\n'))
 	})
 }

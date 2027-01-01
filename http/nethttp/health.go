@@ -25,7 +25,7 @@ type readinessBody struct {
 // 200 with "ok" and performs no checks. Use Readiness for dependency checks.
 func Health() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.Header().Set(headerContentType, "text/plain; charset=utf-8")
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok"))
 	})
@@ -52,7 +52,7 @@ func ReadinessWithTimeout(timeout time.Duration, checks map[string]Check) http.H
 			body = readinessBody{Status: "unavailable", Failed: failed}
 		}
 
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.Header().Set(headerContentType, "application/json; charset=utf-8")
 		w.WriteHeader(status)
 		_ = json.NewEncoder(w).Encode(body)
 	})

@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+
+	"go.ralva.dev/lib/http/rest/problem"
 )
 
 // LoggerConfig configures Logger. The zero value logs to slog.Default.
@@ -56,7 +58,7 @@ func Logger(cfg LoggerConfig) gin.HandlerFunc {
 			"status", status,
 			"latency_ms", time.Since(start).Milliseconds(),
 			"client_ip", c.ClientIP(),
-			"correlation_id", CorrelationID(c),
+			problem.CorrelationIDKey, CorrelationID(c),
 		}
 		if cfg.UserID != nil {
 			if id := cfg.UserID(c); id != "" {

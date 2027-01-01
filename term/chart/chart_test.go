@@ -126,3 +126,21 @@ func TestSparkRenders(t *testing.T) {
 		t.Fatalf("no art = %q, want empty", got)
 	}
 }
+
+func TestFitString(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		fit  Fit
+		want string
+	}{
+		{FitStretch, "stretch"},
+		{FitNatural, "natural"},
+		{Fit(99), "unknown"},
+	}
+	for _, c := range cases {
+		if got := c.fit.String(); got != c.want {
+			t.Errorf("Fit(%d).String() = %q, want %q", c.fit, got, c.want)
+		}
+	}
+}

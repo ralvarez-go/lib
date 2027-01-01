@@ -44,6 +44,18 @@ const (
 	FitNatural
 )
 
+// String returns the stable name of f, or "unknown" for an unrecognized value.
+func (f Fit) String() string {
+	switch f {
+	case FitStretch:
+		return "stretch"
+	case FitNatural:
+		return "natural"
+	default:
+		return "unknown"
+	}
+}
+
 // nonEmptySeries returns the series that actually carry values, preserving
 // order, so a renderer never has to special-case an empty one.
 func nonEmptySeries(series []Series) []Series {

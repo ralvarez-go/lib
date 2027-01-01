@@ -36,10 +36,16 @@ func Permanent(err error) error {
 	return &permanentError{err: err}
 }
 
+// permanentClassifier is implemented by errors that report whether retrying is
+// pointless, matching the method email and webpush expose.
+type permanentClassifier interface {
+	IsPermanent() bool
+}
+
 // IsPermanent reports whether err, anywhere in its chain, says retrying is pointless:
 // a Permanent error or any error with an IsPermanent() bool method returning true.
 func IsPermanent(err error) bool {
-	var classified interface{ IsPermanent() bool }
+	var classified permanentClassifier
 
 	return errors.As(err, &classified) && classified.IsPermanent()
 }

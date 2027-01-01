@@ -18,6 +18,8 @@ const (
 	// defaultFetchTimeout bounds each bridged API call so a hung upstream
 	// cannot wedge the web view bridge indefinitely.
 	defaultFetchTimeout = 30 * time.Second
+
+	headerContentType = "Content-Type"
 )
 
 // FetchRequest is one API call forwarded from the web view. Body is base64.
@@ -118,8 +120,8 @@ func (w *bufferResponseWriter) WriteHeader(status int) {
 
 func (w *bufferResponseWriter) Write(p []byte) (int, error) {
 	if !w.wroteHeader {
-		if w.header.Get("Content-Type") == "" && w.header.Get("Content-Encoding") == "" {
-			w.header.Set("Content-Type", http.DetectContentType(p))
+		if w.header.Get(headerContentType) == "" && w.header.Get("Content-Encoding") == "" {
+			w.header.Set(headerContentType, http.DetectContentType(p))
 		}
 		w.WriteHeader(http.StatusOK)
 	}

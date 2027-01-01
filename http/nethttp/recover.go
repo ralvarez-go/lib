@@ -3,6 +3,8 @@ package nethttp
 import (
 	"net/http"
 	"runtime/debug"
+
+	"go.ralva.dev/lib/http/rest/problem"
 )
 
 // Recovery converts a panic in a downstream handler into a 500 problem and
@@ -35,7 +37,7 @@ func (c Config) handlePanic(w http.ResponseWriter, r *http.Request, rec any) {
 	c.logger().ErrorContext(r.Context(), "http panic recovered",
 		"method", r.Method,
 		"path", r.URL.Path,
-		"correlation_id", RequestIDFromContext(r.Context()),
+		problem.CorrelationIDKey, RequestIDFromContext(r.Context()),
 		"panic", rec,
 		"stack", string(debug.Stack()),
 	)

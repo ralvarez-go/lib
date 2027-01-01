@@ -28,5 +28,5 @@ func (r problemRender) Render(w http.ResponseWriter) error {
 
 // WriteContentType implements render.Render.
 func (problemRender) WriteContentType(w http.ResponseWriter) {
-	w.Header().Set("Content-Type", problem.ContentType)
+	w.Header().Set(HeaderContentType, problem.ContentType)
 }

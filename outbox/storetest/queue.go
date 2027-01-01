@@ -11,7 +11,10 @@ import (
 	"go.ralva.dev/lib/outbox"
 )
 
-const firstPayload = "payload-1"
+const (
+	firstPayload   = "payload-1"
+	testTopicEmail = "email"
+)
 
 // labels are the job names the cases use. uid maps each to a UUID-shaped id, ordered like the labels,
 // so a store that keys jobs by uuid can run the suite and ties break the way insertion order does.
@@ -165,12 +168,12 @@ func (f QueueFixture) rec(n int) outbox.Record {
 }
 
 func putThenClaim(t *testing.T, f QueueFixture) {
-	j := job("j1", "email", 1)
+	j := job("j1", testTopicEmail, 1)
 	put(t, f, j)
 
 	got := claimJobs(t, f, f.at(10), "", 10)
 	wantJobs(t, got, "j1")
-	if got[0].Topic != "email" || f.payload(got[0]) != firstPayload || got[0].Attempts != 0 {
+	if got[0].Topic != testTopicEmail || f.payload(got[0]) != firstPayload || got[0].Attempts != 0 {
 		t.Fatalf("job changed in storage: %+v", got[0])
 	}
 	if got[0].Token == "" {
@@ -180,7 +183,7 @@ func putThenClaim(t *testing.T, f QueueFixture) {
 
 func putOutsideTx(t *testing.T, f QueueFixture) {
 	skipWithoutProducer(t, f)
-	if err := f.Producer.Put(t.Context(), job("j1", "email", 1)); !errors.Is(err, outbox.ErrNotInTx) {
+	if err := f.Producer.Put(t.Context(), job("j1", testTopicEmail, 1)); !errors.Is(err, outbox.ErrNotInTx) {
 		t.Fatalf("Put outside a transaction = %v, want ErrNotInTx", err)
 	}
 }
@@ -189,7 +192,7 @@ func putRollsBack(t *testing.T, f QueueFixture) {
 	skipWithoutProducer(t, f)
 	boom := errors.New("boom")
 	err := f.Tx.WithinTx(t.Context(), func(ctx context.Context) error {
-		if err := f.Producer.Put(ctx, job("j1", "email", 1)); err != nil {
+		if err := f.Producer.Put(ctx, job("j1", testTopicEmail, 1)); err != nil {
 			return err
 		}
 
@@ -203,8 +206,8 @@ func putRollsBack(t *testing.T, f QueueFixture) {
 
 func putIsIdempotent(t *testing.T, f QueueFixture) {
 	skipWithoutProducer(t, f)
-	put(t, f, job("j1", "email", 1))
-	put(t, f, job("j1", "email", 2))
+	put(t, f, job("j1", testTopicEmail, 1))
+	put(t, f, job("j1", testTopicEmail, 2))
 
 	got := claimJobs(t, f, f.at(10), "", 10)
 	wantJobs(t, got, "j1")
@@ -214,21 +217,21 @@ func putIsIdempotent(t *testing.T, f QueueFixture) {
 }
 
 func claimFiltersByTopic(t *testing.T, f QueueFixture) {
-	put(t, f, job("mail", "email", 1), job("push", "push", 2))
+	put(t, f, job("mail", testTopicEmail, 1), job("push", "push", 2))
 
 	wantJobs(t, claimJobs(t, f, f.at(10), "push", 10), "push")
 	wantJobs(t, claimJobs(t, f, f.at(10), "", 10), "mail")
 }
 
 func claimOrdersByDueTime(t *testing.T, f QueueFixture) {
-	put(t, f, job("a", "email", 1), job("b", "email", 2), job("c", "email", 3))
+	put(t, f, job("a", testTopicEmail, 1), job("b", testTopicEmail, 2), job("c", testTopicEmail, 3))
 
 	wantJobs(t, claimJobs(t, f, f.at(10), "", 2), "a", "b")
 	wantJobs(t, claimJobs(t, f, f.at(10), "", 2), "c")
 }
 
 func queueClaimLeases(t *testing.T, f QueueFixture) {
-	put(t, f, job("a", "email", 1))
+	put(t, f, job("a", testTopicEmail, 1))
 
 	first := claimJobs(t, f, f.at(10), "", 10)
 	wantJobs(t, first, "a")
@@ -246,7 +249,7 @@ func queueClaimLeases(t *testing.T, f QueueFixture) {
 }
 
 func acquireConsumesTheToken(t *testing.T, f QueueFixture) {
-	put(t, f, job("a", "email", 1))
+	put(t, f, job("a", testTopicEmail, 1))
 	claimed := claimJobs(t, f, f.at(10), "", 10)[0]
 
 	if _, ok, err := f.Queue.Acquire(t.Context(), uid("a"), "wrong", f.at(11), time.Minute); err != nil || ok {
@@ -269,7 +272,7 @@ func acquireConsumesTheToken(t *testing.T, f QueueFixture) {
 	}
 
 	// A stale token from an earlier claim is voided by the next claim.
-	put(t, f, job("b", "email", 2))
+	put(t, f, job("b", testTopicEmail, 2))
 	old := claimJobs(t, f, f.at(100), "", 10)[0]
 	fresh := claimJobs(t, f, f.at(100+61), "", 10)
 	wantJobs(t, fresh, "b")
@@ -279,7 +282,7 @@ func acquireConsumesTheToken(t *testing.T, f QueueFixture) {
 }
 
 func finishDoneIsFinal(t *testing.T, f QueueFixture) {
-	put(t, f, job("a", "email", 1))
+	put(t, f, job("a", testTopicEmail, 1))
 	claimJobs(t, f, f.at(10), "", 10)
 
 	if err := f.Queue.Finish(t.Context(), uid("a"), outbox.Done, 1, f.rec(10)); err != nil {
@@ -300,7 +303,7 @@ func finishDoneIsFinal(t *testing.T, f QueueFixture) {
 }
 
 func finishFailedIsFinal(t *testing.T, f QueueFixture) {
-	put(t, f, job("a", "email", 1))
+	put(t, f, job("a", testTopicEmail, 1))
 	claimJobs(t, f, f.at(10), "", 10)
 
 	if err := f.Queue.Finish(t.Context(), uid("a"), outbox.Failed, 3, f.rec(10)); err != nil {
@@ -310,7 +313,7 @@ func finishFailedIsFinal(t *testing.T, f QueueFixture) {
 }
 
 func queueRescheduleKeepsAttempts(t *testing.T, f QueueFixture) {
-	put(t, f, job("a", "email", 1))
+	put(t, f, job("a", testTopicEmail, 1))
 	claimJobs(t, f, f.at(10), "", 10)
 
 	if err := f.Queue.Reschedule(t.Context(), uid("a"), 1, f.at(100), f.rec(10)); err != nil {
@@ -326,7 +329,7 @@ func queueRescheduleKeepsAttempts(t *testing.T, f QueueFixture) {
 }
 
 func deferDoesNotCountAnAttempt(t *testing.T, f QueueFixture) {
-	put(t, f, job("a", "email", 1))
+	put(t, f, job("a", testTopicEmail, 1))
 	claimed := claimJobs(t, f, f.at(10), "", 10)[0]
 
 	if err := f.Queue.Defer(t.Context(), uid("a"), f.at(100)); err != nil {
@@ -347,7 +350,7 @@ func queuePrune(t *testing.T, f QueueFixture) {
 	if f.SkipPrune {
 		t.Skip("the fixture retires settled jobs by its own retention")
 	}
-	put(t, f, job("old1", "email", 1), job("old2", "email", 2), job("fresh", "email", 3), job("waiting", "email", 4))
+	put(t, f, job("old1", testTopicEmail, 1), job("old2", testTopicEmail, 2), job("fresh", testTopicEmail, 3), job("waiting", testTopicEmail, 4))
 	claimJobs(t, f, f.at(10), "", 10)
 	for i, id := range []string{"old1", "old2", "fresh"} {
 		if err := f.Queue.Finish(

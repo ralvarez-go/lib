@@ -78,78 +78,17 @@ func (f *Form) hideStep(step string) func() bool {
 func (f *Form) build(field *form.Field) huh.Field {
 	switch field.Kind {
 	case form.KindBool:
-		value := f.boolSeed(field)
-		f.bools[field.Name] = &value
-
-		// The toggle's alignment is an option rather than fixed: huh centers it within
-		// the question's width, so bool fields of differing question lengths
-		// land on different columns. See termformat.SelectAlign.
-		return huh.NewConfirm().
-			Title(field.Label).
-			Description(field.Help).
-			Value(&value).
-			WithButtonAlignment(f.opts.SelectAlign.Position())
+		return f.buildBool(field)
 	case form.KindEnum:
-		value := f.textSeed(field)
-		f.texts[field.Name] = &value
-		options := make([]huh.Option[string], 0, len(field.Options)+1)
-		if value == "" && !field.Required {
-			// An optional enum with no default must be able to stay unset,
-			// otherwise huh binds the first option and it is emitted.
-			options = append(options, huh.NewOption(f.opts.NoneLabel, ""))
-		}
-		for _, option := range field.Options {
-			options = append(options, huh.NewOption(option, option))
-		}
-
-		return huh.NewSelect[string]().
-			Title(f.title(field)).
-			Description(field.Help).
-			Options(options...).
-			Filtering(len(options) > f.opts.FilterThreshold).
-			Value(&value)
+		return f.buildEnum(field)
 	case form.KindMultiSelect:
-		value := f.multiSeed(field)
-		f.multis[field.Name] = &value
-
-		return huh.NewMultiSelect[string]().
-			Title(f.title(field)).
-			Description(field.Help).
-			Options(huh.NewOptions(field.Options...)...).
-			Filterable(len(field.Options) > f.opts.FilterThreshold).
-			Value(&value).
-			Validate(field.ValidateSelected)
+		return f.buildMultiSelect(field)
 	case form.KindSecret:
-		value := f.textSeed(field)
-		f.texts[field.Name] = &value
-
-		return huh.NewInput().
-			Title(f.title(field)).
-			Description(field.Help).
-			EchoMode(huh.EchoModePassword).
-			Value(&value).
-			Validate(f.validator(field))
+		return f.buildSecret(field)
 	case form.KindFile:
-		value := f.textSeed(field)
-		f.texts[field.Name] = &value
-
-		return huh.NewFilePicker().
-			Title(f.title(field)).
-			Description(field.Help).
-			FileAllowed(true).
-			DirAllowed(true).
-			Value(&value).
-			Validate(f.validator(field))
+		return f.buildFile(field)
 	case form.KindTextArea:
-		value := f.textSeed(field)
-		f.texts[field.Name] = &value
-
-		return huh.NewText().
-			Title(f.title(field)).
-			Description(field.Help).
-			Lines(f.opts.TextLines).
-			Value(&value).
-			Validate(f.validator(field))
+		return f.buildTextArea(field)
 	case form.KindNote:
 		// A note carries no value, so it is not registered under f.texts and
 		// never reaches Argv or Values.
@@ -157,15 +96,104 @@ func (f *Form) build(field *form.Field) huh.Field {
 			Title(field.Label).
 			Description(field.Help)
 	default:
-		value := f.textSeed(field)
-		f.texts[field.Name] = &value
-
-		return withSuggestions(huh.NewInput().
-			Title(f.title(field)).
-			Description(f.description(field)).
-			Value(&value).
-			Validate(f.validator(field)), field, &value)
+		return f.buildText(field)
 	}
+}
+
+func (f *Form) buildBool(field *form.Field) *huh.Confirm {
+	value := f.boolSeed(field)
+	f.bools[field.Name] = &value
+
+	// The toggle's alignment is an option rather than fixed: huh centers it within
+	// the question's width, so bool fields of differing question lengths
+	// land on different columns. See termformat.SelectAlign.
+	return huh.NewConfirm().
+		Title(field.Label).
+		Description(field.Help).
+		Value(&value).
+		WithButtonAlignment(f.opts.SelectAlign.Position())
+}
+
+func (f *Form) buildEnum(field *form.Field) *huh.Select[string] {
+	value := f.textSeed(field)
+	f.texts[field.Name] = &value
+	options := make([]huh.Option[string], 0, len(field.Options)+1)
+	if value == "" && !field.Required {
+		// An optional enum with no default must be able to stay unset,
+		// otherwise huh binds the first option and it is emitted.
+		options = append(options, huh.NewOption(f.opts.NoneLabel, ""))
+	}
+	for _, option := range field.Options {
+		options = append(options, huh.NewOption(option, option))
+	}
+
+	return huh.NewSelect[string]().
+		Title(f.title(field)).
+		Description(field.Help).
+		Options(options...).
+		Filtering(len(options) > f.opts.FilterThreshold).
+		Value(&value)
+}
+
+func (f *Form) buildMultiSelect(field *form.Field) *huh.MultiSelect[string] {
+	value := f.multiSeed(field)
+	f.multis[field.Name] = &value
+
+	return huh.NewMultiSelect[string]().
+		Title(f.title(field)).
+		Description(field.Help).
+		Options(huh.NewOptions(field.Options...)...).
+		Filterable(len(field.Options) > f.opts.FilterThreshold).
+		Value(&value).
+		Validate(field.ValidateSelected)
+}
+
+func (f *Form) buildSecret(field *form.Field) *huh.Input {
+	value := f.textSeed(field)
+	f.texts[field.Name] = &value
+
+	return huh.NewInput().
+		Title(f.title(field)).
+		Description(field.Help).
+		EchoMode(huh.EchoModePassword).
+		Value(&value).
+		Validate(f.validator(field))
+}
+
+func (f *Form) buildFile(field *form.Field) *huh.FilePicker {
+	value := f.textSeed(field)
+	f.texts[field.Name] = &value
+
+	return huh.NewFilePicker().
+		Title(f.title(field)).
+		Description(field.Help).
+		FileAllowed(true).
+		DirAllowed(true).
+		Value(&value).
+		Validate(f.validator(field))
+}
+
+func (f *Form) buildTextArea(field *form.Field) *huh.Text {
+	value := f.textSeed(field)
+	f.texts[field.Name] = &value
+
+	return huh.NewText().
+		Title(f.title(field)).
+		Description(field.Help).
+		Lines(f.opts.TextLines).
+		Value(&value).
+		Validate(f.validator(field))
+}
+
+func (f *Form) buildText(field *form.Field) *huh.Input {
+	value := f.textSeed(field)
+	f.texts[field.Name] = &value
+
+	return withSuggestions(huh.NewInput().
+		Title(f.title(field)).
+		Description(f.description(field)).
+		Value(&value).
+		Validate(f.validator(field)), field, &value)
 }
 
 // withSuggestions attaches a field's autocomplete values to a text input,

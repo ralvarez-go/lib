@@ -159,3 +159,21 @@ func TestClassifierWrap(t *testing.T) {
 		}
 	})
 }
+
+func TestSeverityString(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		severity errkind.Severity
+		want     string
+	}{
+		{errkind.SeverityError, "error"},
+		{errkind.SeverityWarning, "warning"},
+		{errkind.Severity(99), "unknown"},
+	}
+	for _, c := range cases {
+		if got := c.severity.String(); got != c.want {
+			t.Errorf("Severity(%d).String() = %q, want %q", c.severity, got, c.want)
+		}
+	}
+}
