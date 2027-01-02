@@ -79,7 +79,8 @@ Then a deployment sets either `FINANCE_AUTH_JWT_SECRET=…` **or**
 
 - root `config` — stdlib-only file resolution.
 - `koanf` — koanf v2 integration (owns the koanf dependency). `config/viper`
-  was retired once every consumer migrated; historical tags remain available.
+  was retired in `02f8c2f` (after `config/koanf/v0.1.0` in `8849fc5`); historical tags
+  remain available for legacy consumers (e.g. `uns-platform` still pins `v0.1.2`).
 
 ## Development
 

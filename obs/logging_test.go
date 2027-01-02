@@ -53,3 +53,26 @@ func TestNewLoggerKeepsTheExistingReplaceAttr(t *testing.T) {
 		t.Fatalf("the password reached the sink: %s", out)
 	}
 }
+
+func TestNewTextLoggerRedactsSensitiveKeys(t *testing.T) {
+	t.Parallel()
+
+	var buf bytes.Buffer
+	opts := &slog.HandlerOptions{Level: slog.LevelDebug}
+	logger := obs.NewTextLogger(&buf, opts)
+	logger.Debug("login", "api_key", "sk-secret", "user", "ana")
+
+	out := buf.String()
+	if strings.Contains(out, "sk-secret") {
+		t.Fatalf("the api_key reached the sink: %s", out)
+	}
+	if !strings.Contains(out, "api_key=[REDACTED]") {
+		t.Fatalf("the api_key was not redacted: %s", out)
+	}
+	if !strings.Contains(out, "user=ana") {
+		t.Fatalf("a non-sensitive attribute was lost: %s", out)
+	}
+	if opts.ReplaceAttr != nil {
+		t.Fatal("caller-owned HandlerOptions was mutated")
+	}
+}

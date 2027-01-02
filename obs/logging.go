@@ -34,20 +34,17 @@ var sensitiveKeys = map[string]bool{
 	KeyCertificate:  true,
 }
 
-// NewLogger builds the house JSON *slog.Logger. It wraps opts.ReplaceAttr
-// (running the existing hook first) so that an attribute whose Key matches a
-// known-sensitive key — pairing codes, secret IDs, tokens, passwords and
-// similar — is replaced with "[REDACTED]" before it reaches the sink.
-// Redaction is by key name only, never by value content.
-//
-// opts may be nil; a new slog.HandlerOptions is created when it is.
-func NewLogger(w io.Writer, opts *slog.HandlerOptions) *slog.Logger {
-	if opts == nil {
-		opts = &slog.HandlerOptions{}
+// withRedaction returns a shallow copy of opts with sensitive-key redaction
+// chained after any caller-supplied ReplaceAttr hook. The caller's struct is
+// never mutated.
+func withRedaction(opts *slog.HandlerOptions) *slog.HandlerOptions {
+	var copied slog.HandlerOptions
+	if opts != nil {
+		copied = *opts
 	}
 
-	prevReplaceAttr := opts.ReplaceAttr
-	opts.ReplaceAttr = func(groups []string, a slog.Attr) slog.Attr {
+	prevReplaceAttr := copied.ReplaceAttr
+	copied.ReplaceAttr = func(groups []string, a slog.Attr) slog.Attr {
 		if prevReplaceAttr != nil {
 			a = prevReplaceAttr(groups, a)
 		}
@@ -58,5 +55,24 @@ func NewLogger(w io.Writer, opts *slog.HandlerOptions) *slog.Logger {
 		return a
 	}
 
-	return slog.New(slog.NewJSONHandler(w, opts))
+	return &copied
+}
+
+// NewLogger builds the house JSON *slog.Logger. It wraps opts.ReplaceAttr
+// (running the existing hook first) so that an attribute whose Key matches a
+// known-sensitive key — pairing codes, secret IDs, tokens, passwords and
+// similar — is replaced with "[REDACTED]" before it reaches the sink.
+// Redaction is by key name only, never by value content.
+//
+// opts may be nil; a new slog.HandlerOptions is created when it is.
+func NewLogger(w io.Writer, opts *slog.HandlerOptions) *slog.Logger {
+	return slog.New(slog.NewJSONHandler(w, withRedaction(opts)))
+}
+
+// NewTextLogger builds a text *slog.Logger with the same sensitive-key
+// redaction as NewLogger, for CLI, stdio MCP, and human-readable stderr logs.
+//
+// opts may be nil; a new slog.HandlerOptions is created when it is.
+func NewTextLogger(w io.Writer, opts *slog.HandlerOptions) *slog.Logger {
+	return slog.New(slog.NewTextHandler(w, withRedaction(opts)))
 }
