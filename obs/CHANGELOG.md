@@ -6,6 +6,17 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.0] - 2027-01-01
+
+### Added
+
+- `NewTextLogger`: text `slog` handler with the same sensitive-key redaction as
+  `NewLogger`, for CLI, stdio MCP, and human-readable stderr logs.
+
+### Fixed
+
+- `NewLogger` no longer mutates caller-owned `*slog.HandlerOptions` in place.
+
 ## [0.2.0] - 2026-12-15
 
 ### Added
